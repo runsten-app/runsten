@@ -386,7 +386,8 @@ func run(args []string) error {
 		"polestar_id_discovery_url", cfg.polestarID.Discovery, "polestar_id_pccs_url", cfg.polestarID.PCCS,
 		"bmw_auth_url", cfg.bmw.Auth, "bmw_api_url", cfg.bmw.API, "bmw_stream_url", cfg.bmwStream,
 		"daily_quota", cfg.quota.Daily, "quota_per_user", cfg.quota.PerUser, "instance_key", cfg.apiKey != "",
-		"mqtt_private_brokers", cfg.privateBrokers)
+		"mqtt_private_brokers", cfg.privateBrokers,
+		"heap_mib", collector.HeapBytes()>>20, "total_mib", collector.TotalBytes()>>20, "memory_limit_mib", memoryLimitMiB())
 	// The notifications' kinds and their Notifier, which sends nothing until an extension
 	// gives it a PushSender: each derivation tells of its charges and trips, a check of
 	// the connections of their credentials.
@@ -493,6 +494,10 @@ func run(args []string) error {
 	credsDone := make(chan struct{})
 	go func() { defer close(credsDone); creds.run(credsCtx) }()
 	defer func() { stopCreds(); <-credsDone }()
+	memoryCtx, stopMemory := context.WithCancel(ctx)
+	memoryDone := make(chan struct{})
+	go func() { defer close(memoryDone); logMemory(memoryCtx, log, c) }()
+	defer func() { stopMemory(); <-memoryDone }()
 	if err := c.Run(ctx, cfg.tick, beat.Beat); err != nil {
 		return fmt.Errorf("collect: %w", err)
 	}

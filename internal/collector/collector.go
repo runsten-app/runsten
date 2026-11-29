@@ -33,6 +33,7 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"runsten/internal/platform/clock"
@@ -395,7 +396,10 @@ type Collector struct {
 	der    Deriver
 	pub    Publisher
 	budget *budget
-	policy Policy
+	heap   func() uint64 // HeapBytes, or a test's
+	// passing is the vehicle whose pass runs now (Passing), read by another goroutine.
+	passing atomic.Pointer[Target]
+	policy  Policy
 	// reads is the policy's latest answer, which holds while it cannot be asked.
 	reads map[string]Reads
 	// noInstanceKey: the instance has no application key, a connection reads with its
@@ -453,6 +457,7 @@ func New(api API, store Store, tokens TokenSource, clk clock.Clock, iv Intervals
 	}
 	return &Collector{
 		api: api, store: store, tokens: tokens, clk: clk, iv: iv, log: log, obs: obs, der: der,
+		heap:              HeapBytes,
 		budget:            newBudget(q, clk.Now()),
 		noInstanceKey:     q.NoInstanceKey,
 		volvo:             volvoSource(iv),
@@ -599,19 +604,11 @@ func (c *Collector) PollOnce(ctx context.Context) error {
 			return nil //nolint:nilerr // shutdown requested: not a polling error
 		}
 		seen[t.VehicleID] = true
-		if !c.pollVehicle(ctx, t) {
-			continue
-		}
-		if c.der != nil {
-			if err := c.der.Update(ctx, t.AccountID, t.VehicleID); err != nil {
-				c.log.Error("derive events", "vehicle", t.VehicleID, "err", err)
-			}
-		}
-		if c.pub != nil && !c.reads[t.AccountID].NoPublish {
-			if err := c.pub.Publish(ctx, t.AccountID, t.VehicleID); err != nil && ctx.Err() == nil {
-				c.log.Warn("publish state", "vehicle", t.VehicleID, "err", err)
-			}
-		}
+		before := c.heap()
+		c.passing.Store(&t)
+		c.passVehicle(ctx, t)
+		c.passing.Store(nil)
+		c.heapGrew(t, before)
 	}
 	for id := range c.vehicles {
 		if !seen[id] {
@@ -620,6 +617,23 @@ func (c *Collector) PollOnce(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// passVehicle polls t, then derives and publishes what a saved snapshot changed.
+func (c *Collector) passVehicle(ctx context.Context, t Target) {
+	if !c.pollVehicle(ctx, t) {
+		return
+	}
+	if c.der != nil {
+		if err := c.der.Update(ctx, t.AccountID, t.VehicleID); err != nil {
+			c.log.Error("derive events", "vehicle", t.VehicleID, "err", err)
+		}
+	}
+	if c.pub != nil && !c.reads[t.AccountID].NoPublish {
+		if err := c.pub.Publish(ctx, t.AccountID, t.VehicleID); err != nil && ctx.Err() == nil {
+			c.log.Warn("publish state", "vehicle", t.VehicleID, "err", err)
+		}
+	}
 }
 
 // syncPublisher has the publisher's connections follow the brokers' configurations, the
