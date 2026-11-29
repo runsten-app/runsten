@@ -11,9 +11,10 @@ import (
 	"runsten/internal/collector"
 )
 
-// memoryEvery is the pace of the memory's line: a slow leak shows over hours, a sudden
-// rise in the line of the vehicle whose pass made it (collector's heapGrew).
-const memoryEvery = 5 * time.Minute
+// memoryEvery is the pace of the memory's line: a slow leak shows over hours; a sudden
+// rise in the line of the vehicle whose pass made it (collector's heapGrew), or, when the
+// pass is killed before its end, in this line's vehicle in progress.
+const memoryEvery = time.Minute
 
 // memoryLimitMiB is GOMEMLIMIT in MiB, 0 when it is not set.
 func memoryLimitMiB() int64 {
@@ -24,8 +25,9 @@ func memoryLimitMiB() int64 {
 	return limit >> 20
 }
 
-// logMemory logs the heap and the goroutines every memoryEvery until ctx is canceled.
-func logMemory(ctx context.Context, log *slog.Logger) {
+// logMemory logs the heap, the memory obtained from the OS, the goroutines and the
+// vehicle whose pass runs, if any, every memoryEvery until ctx is canceled.
+func logMemory(ctx context.Context, log *slog.Logger, c *collector.Collector) {
 	t := time.NewTicker(memoryEvery)
 	defer t.Stop()
 	for {
@@ -33,7 +35,14 @@ func logMemory(ctx context.Context, log *slog.Logger) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
-			log.Info("memory", "heap_mib", collector.HeapBytes()>>20, "goroutines", runtime.NumGoroutine())
+			args := []any{
+				"heap_mib", collector.HeapBytes() >> 20, "total_mib", collector.TotalBytes() >> 20,
+				"goroutines", runtime.NumGoroutine(),
+			}
+			if account, vehicle, provider, ok := c.Passing(); ok {
+				args = append(args, "passing_account", account, "passing_vehicle", vehicle, "passing_provider", provider)
+			}
+			log.Info("memory", args...)
 		}
 	}
 }

@@ -35,15 +35,19 @@ func TestHeapGrowthLogged(t *testing.T) {
 			if line != tc.logged {
 				t.Fatalf("logged %v, want %v:\n%s", line, tc.logged, &logs)
 			}
-			if tc.logged && !strings.Contains(logs.String(), "vehicle="+target().VehicleID) {
-				t.Errorf("the vehicle is not named:\n%s", &logs)
+			// The target's provider is empty: Volvo's, named.
+			if tc.logged && !strings.Contains(logs.String(), "vehicle="+target().VehicleID+" provider=volvo ") {
+				t.Errorf("the vehicle or its provider is not named:\n%s", &logs)
+			}
+			if _, _, _, ok := c.Passing(); ok {
+				t.Error("a pass is still told as running after PollOnce")
 			}
 		})
 	}
 }
 
-func TestHeapBytes(t *testing.T) {
-	if HeapBytes() == 0 {
-		t.Fatal("the runtime's heap metric is not read")
+func TestMemoryBytes(t *testing.T) {
+	if HeapBytes() == 0 || TotalBytes() < HeapBytes() {
+		t.Fatalf("the runtime's metrics are not read: heap %d, total %d", HeapBytes(), TotalBytes())
 	}
 }

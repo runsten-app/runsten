@@ -33,6 +33,7 @@ import (
 	"log/slog"
 	"maps"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"runsten/internal/platform/clock"
@@ -396,7 +397,9 @@ type Collector struct {
 	pub    Publisher
 	budget *budget
 	heap   func() uint64 // HeapBytes, or a test's
-	policy Policy
+	// passing is the vehicle whose pass runs now (Passing), read by another goroutine.
+	passing atomic.Pointer[Target]
+	policy  Policy
 	// reads is the policy's latest answer, which holds while it cannot be asked.
 	reads map[string]Reads
 	// noInstanceKey: the instance has no application key, a connection reads with its
@@ -602,7 +605,9 @@ func (c *Collector) PollOnce(ctx context.Context) error {
 		}
 		seen[t.VehicleID] = true
 		before := c.heap()
+		c.passing.Store(&t)
 		c.passVehicle(ctx, t)
+		c.passing.Store(nil)
 		c.heapGrew(t, before)
 	}
 	for id := range c.vehicles {
