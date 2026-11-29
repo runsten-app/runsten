@@ -14,8 +14,12 @@
 # Local tools
 .playwright-mcp/
 
-# Go artifacts
+# Go artifacts; go build ./cmd/<binary> at the root writes /<binary>
 bin/
+/runsten-api
+/runsten-collector
+/runsten-simulator
+/runsten-web
 coverage.out
 
 # Rendered API documentation (DEVELOPMENT.md, "Looking inside")
