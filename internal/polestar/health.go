@@ -12,12 +12,12 @@ import (
 // NormalizeHealth converts a raw response of domain d into a health reading; a domain
 // that tells nothing of it gives an empty one.
 //
-// Assumption: the tyres' fields are named after the community's reading of the Data
-// Portal's documentation, never seen in a response (the Polestar 2 recorded reports
-// none): the pressures <wheel>TyrePressureKpa, the recommended ones
-// recommended<Front|Rear>TyrePressureKpa, the warnings tyrePressure<Wheel>Warning
-// (TYRE_PRESSURE_WARNING_*). Corrected here, a rebuild needs nothing: the history is
-// read from the stored responses.
+// The tyres' fields are named as the Data Portal's OpenAPI description names them
+// (HealthState): the pressures <wheel>TyrePressureKpa, the reference ones
+// <front|rear>TyresReferencePressureKpa, the warnings <wheel>TyrePressureWarning
+// (TYRE_PRESSURE_WARNING_*); all optional, the Polestar 2 recorded reports none.
+// Corrected here, a rebuild needs nothing: the history is read from the stored
+// responses.
 func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 	if d != Health {
 		return core.Health{}, nil
@@ -30,12 +30,12 @@ func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 			FrontRightKPa     *float64 `json:"frontRightTyrePressureKpa"`
 			RearLeftKPa       *float64 `json:"rearLeftTyrePressureKpa"`
 			RearRightKPa      *float64 `json:"rearRightTyrePressureKpa"`
-			RecommendedFront  *float64 `json:"recommendedFrontTyrePressureKpa"`
-			RecommendedRear   *float64 `json:"recommendedRearTyrePressureKpa"`
-			FrontLeftWarning  string   `json:"tyrePressureFrontLeftWarning"`
-			FrontRightWarning string   `json:"tyrePressureFrontRightWarning"`
-			RearLeftWarning   string   `json:"tyrePressureRearLeftWarning"`
-			RearRightWarning  string   `json:"tyrePressureRearRightWarning"`
+			RecommendedFront  *float64 `json:"frontTyresReferencePressureKpa"`
+			RecommendedRear   *float64 `json:"rearTyresReferencePressureKpa"`
+			FrontLeftWarning  string   `json:"frontLeftTyrePressureWarning"`
+			FrontRightWarning string   `json:"frontRightTyrePressureWarning"`
+			RearLeftWarning   string   `json:"rearLeftTyrePressureWarning"`
+			RearRightWarning  string   `json:"rearRightTyrePressureWarning"`
 
 			DaysToService       *float64 `json:"daysToService"`
 			DistanceToServiceKm *float64 `json:"distanceToServiceKm"`
