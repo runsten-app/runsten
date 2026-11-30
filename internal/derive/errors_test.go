@@ -30,6 +30,14 @@ func (s *scriptedStore) SnapshotsBetween(context.Context, string, string, time.T
 	return s.snaps, s.snapErr
 }
 
+func (s *scriptedStore) SnapshotsIn(_ context.Context, _, _ string, _ []core.Kind, intervals []core.Interval) ([][]Snapshot, error) {
+	out := make([][]Snapshot, len(intervals))
+	for i := range out {
+		out[i] = s.snaps
+	}
+	return out, s.snapErr
+}
+
 func (s *scriptedStore) SaveDerivation(_ context.Context, _, _ string, _ time.Time, res core.Result) error {
 	s.saved = &res
 	return s.saveErr

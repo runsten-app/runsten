@@ -122,6 +122,25 @@ func (m *memStore) SnapshotsBetween(_ context.Context, _, vehicleID string, from
 	return out[:min(limit, len(out))], nil
 }
 
+func (m *memStore) SnapshotsIn(_ context.Context, _, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]Snapshot, error) {
+	out := make([][]Snapshot, len(intervals))
+	for i, iv := range intervals {
+		for _, k := range kinds {
+			var last *Snapshot
+			for _, r := range m.vehicle(vehicleID).rows[k] {
+				if r.FetchedAt.Before(iv.To) {
+					last = &r
+				}
+			}
+			if last != nil && !last.CheckedAt.Before(iv.From) {
+				out[i] = append(out[i], *last)
+			}
+		}
+		sort.Slice(out[i], func(a, b int) bool { return out[i][a].FetchedAt.Before(out[i][b].FetchedAt) })
+	}
+	return out, nil
+}
+
 func (m *memStore) SaveChargeSessions(_ context.Context, _, vehicleID, source string, sessions []core.ChargeSession,
 	capacity core.Value[core.Capacity],
 ) error {
@@ -576,6 +595,35 @@ func TestCurrent(t *testing.T) {
 		t.Errorf("before the first pass: %+v, %v", c.Snapshot, err)
 	}
 	if _, err := New(&scriptedStore{snapErr: errors.New("boom")}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet).Current(context.Background(), "a", "v", now); err == nil {
+		t.Error("store error ignored")
+	}
+}
+
+// TestCurrentIn: each interval is read on its own, and an interval the store answers
+// nothing for knows nothing.
+func TestCurrentIn(t *testing.T) {
+	at := time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
+	energy := Snapshot{
+		Kind: core.Kind{Source: volvo.Source, Endpoint: string(volvo.EnergyState)}, FetchedAt: at, CheckedAt: at,
+		Payload: []byte(`{"batteryHealth":{"status":"OK","value":96.5,"unit":"percentage","updatedAt":"2026-10-15T12:00:00Z"}}`),
+	}
+	ivs := []core.Interval{{From: at.AddDate(0, -1, 0), To: at}, {From: at, To: at.AddDate(0, 1, 0)}}
+	d := New(&scriptedStore{snaps: []Snapshot{energy}}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet)
+	got, err := d.CurrentIn(context.Background(), "a", "v", ivs)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("%d states, %v", len(got), err)
+	}
+	for i, c := range got {
+		if h := c.Snapshot.StateOfHealthPct; !h.OK || h.V != 96.5 {
+			t.Errorf("interval %d: state of health %+v", i, h)
+		}
+	}
+	empty := New(&scriptedStore{}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet)
+	if got, err := empty.CurrentIn(context.Background(), "a", "v", ivs); err != nil || got[0].Snapshot.Covers != 0 {
+		t.Errorf("without a reading: %+v, %v", got, err)
+	}
+	failing := New(&scriptedStore{snapErr: errors.New("boom")}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet)
+	if _, err := failing.CurrentIn(context.Background(), "a", "v", ivs); err == nil {
 		t.Error("store error ignored")
 	}
 }

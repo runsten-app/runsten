@@ -8,6 +8,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -244,6 +245,61 @@ func TestSnapshotsBetween(t *testing.T) {
 	// Another account's vehicle reads nothing, even by its ID.
 	if got, err := s.SnapshotsBetween(ctx, a, vb, at(0), at(100), energy, 10); err != nil || len(got) != 0 {
 		t.Errorf("account A read B's snapshots: %+v, %v", got, err)
+	}
+}
+
+func TestSnapshotsIn(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, v := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, vb := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	save := func(acc, vehicle string, ep volvo.Endpoint, at time.Time, raw string) {
+		t.Helper()
+		h, _ := volvo.Fingerprint([]byte(raw))
+		if _, err := s.SaveSnapshot(ctx, collector.Snapshot{AccountID: acc, VehicleID: vehicle, Source: volvo.Source, Endpoint: collector.Endpoint(ep), FetchedAt: at, Payload: []byte(raw), Hash: h}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := func(m int) time.Time { return t0.Add(time.Duration(m) * time.Minute) }
+	save(a, v, volvo.EnergyState, at(0), `{"v":1}`)
+	save(a, v, volvo.EnergyState, at(10), `{"v":2}`)
+	save(a, v, volvo.EnergyState, at(15), `{"v":2}`) // read again: 2 holds until 15
+	save(a, v, volvo.EnergyState, at(60), `{"v":3}`)
+	save(a, v, volvo.Odometer, at(5), `{"v":1}`)
+	save(b, vb, volvo.EnergyState, at(5), `{"v":9}`)
+	kinds := []core.Kind{volvoKind(volvo.EnergyState), volvoKind(volvo.Odometer)}
+	ivs := []core.Interval{
+		{From: at(0), To: at(10)},   // 1 is the latest before 10; the odometer too
+		{From: at(12), To: at(40)},  // 2, read again at 15
+		{From: at(20), To: at(40)},  // 2 was over at 15: nothing read in it
+		{From: at(40), To: at(100)}, // 3
+	}
+	got, err := s.SnapshotsIn(ctx, a, v, kinds, ivs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payloads := func(ss []derive.Snapshot) string {
+		var out []string
+		for _, sn := range ss {
+			out = append(out, string(sn.Payload))
+		}
+		return strings.Join(out, " ")
+	}
+	want := []string{`{"v": 1} {"v": 1}`, `{"v": 2}`, "", `{"v": 3}`}
+	if len(got) != len(want) {
+		t.Fatalf("%d intervals, want %d", len(got), len(want))
+	}
+	for i, w := range want {
+		if p := payloads(got[i]); p != w {
+			t.Errorf("interval %d: %q, want %q", i, p, w)
+		}
+	}
+	// Another account's vehicle reads nothing, even by its ID.
+	if got, err := s.SnapshotsIn(ctx, a, vb, kinds, ivs); err != nil || payloads(got[0]) != "" || payloads(got[3]) != "" {
+		t.Errorf("account A read B's snapshots: %+v, %v", got, err)
+	}
+	if got, err := s.SnapshotsIn(ctx, a, v, kinds, nil); err != nil || len(got) != 0 {
+		t.Errorf("no interval: %+v, %v", got, err)
 	}
 }
 

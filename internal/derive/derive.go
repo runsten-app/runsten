@@ -35,6 +35,11 @@ type Store interface {
 	// the kinds read within [from, to]: fetched in it, or fetched before and read again,
 	// unchanged, at from or later.
 	SnapshotsBetween(ctx context.Context, accountID, vehicleID string, from, to time.Time, kinds []core.Kind, limit int) ([]Snapshot, error)
+	// SnapshotsIn returns, for each of the intervals, the latest snapshot of each kind read
+	// within it: fetched before its To and read again, unchanged, at or after its From.
+	// The result has one slice per interval, oldest first; each interval walks the primary
+	// key, never the vehicle's whole history.
+	SnapshotsIn(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]Snapshot, error)
 	// SaveDerivation replaces the events detected after the given time with those of res
 	// and records res.Cursor, atomically.
 	SaveDerivation(ctx context.Context, accountID, vehicleID string, after time.Time, res core.Result) error
@@ -226,6 +231,21 @@ func (d *Deriver) Current(ctx context.Context, accountID, vehicleID string, at t
 	// Those fetched after at are returned too: at is in the past.
 	records = slices.DeleteFunc(records, func(r core.Record) bool { return r.FetchedAt.After(at) })
 	return core.Latest(records), nil
+}
+
+// CurrentIn returns, for each of the intervals, the vehicle's latest known values within
+// it, from the latest snapshot of each endpoint read in it: a value of a month, say. An
+// interval without a reading gives an empty state.
+func (d *Deriver) CurrentIn(ctx context.Context, accountID, vehicleID string, intervals []core.Interval) ([]core.Current, error) {
+	snaps, err := d.st.SnapshotsIn(ctx, accountID, vehicleID, d.norm.Kinds(), intervals)
+	if err != nil {
+		return nil, fmt.Errorf("snapshots: %w", err)
+	}
+	out := make([]core.Current, len(intervals))
+	for i, ss := range snaps {
+		out[i] = core.Latest(d.normalize(vehicleID, ss))
+	}
+	return out, nil
 }
 
 // OpenSince returns since when the vehicle stands parked and open (core.OpenSince), from

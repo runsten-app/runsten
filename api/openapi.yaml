@@ -318,6 +318,11 @@ components:
             - type: "null"
         time_zone:
           type: string
+        vendor_health:
+          description: "The battery's state of health as the vendor reports it, in % of its capacity when new (value), for a vehicle that tells it (a Volvo's, when it supports it); null for the others. The vendor's own figure, whose method Runsten does not know: kept apart from the estimates, never mixed with them. reported_at is the date the vendor gives it."
+          oneOf:
+            - $ref: "#/components/schemas/ReadingFloat64"
+            - type: "null"
       required:
         - time_zone
         - basis
@@ -329,6 +334,7 @@ components:
         - cycles
         - estimates
         - excluded
+        - vendor_health
         - months
       type: object
     Bmw:
@@ -598,11 +604,18 @@ components:
           format: date-time
           pattern: Z$
           type: string
+        vendor_health_pct:
+          description: "The state of health the vendor reports, in %: the latest value read in the month, that of the last response read in it. null when the vehicle reported none in the month."
+          format: double
+          type:
+            - number
+            - "null"
       required:
         - start
         - end
         - capacity
         - range_at_full
+        - vendor_health_pct
       type: object
     CapacityQuartiles:
       additionalProperties: false
@@ -10038,7 +10051,7 @@ paths:
         - events
   /vehicles/{vehicle}/battery:
     get:
-      description: "Over the whole history of the vehicle, one capacity estimate per source and charge and their aggregates: no period is chosen. A power estimate is the integral of the charging power over the charge's retained span, over the SoC change of the same readings; a billed one is the energy entered from the charge's receipt, over the SoC change of the whole charge. Neither is a measurement: the vehicle exposes no energy meter, and the integer SoC rounds a 20-point span by ±5 %. A rated one, for a vehicle that tells a rated range and measures the energy it charges (a Tesla), is the rated range at the end of the charge brought back to 100 % of the usable level, times the vehicle's rated efficiency (`rated_efficiency`), as TeslaMate reads it: the battery management system's own count. `current` is the median of the latest 20 estimates of the `basis`, every source together, or the rated estimates alone once there are 5; `deviation_pct` compares it with the reference capacity, signed and never clamped, so that a bias of the method shows as one instead of passing for a new battery. `change` waits for 12 months of history and twice 20 estimates: a ratio of two medians of the same method, in which a constant bias cancels, and the trend says more than the level. `cycles` is an estimate too, and `excluded` counts the candidates the filters set aside, by reason, so that the reader sees why there are few points. `range_at_full` is the vehicle's own forecast of its consumption, which follows the season and the driving: shown apart, and never a measure of the battery. The months are split in the requested time zone, empty ones included; at most 400 of them."
+      description: "Over the whole history of the vehicle, one capacity estimate per source and charge and their aggregates: no period is chosen. A power estimate is the integral of the charging power over the charge's retained span, over the SoC change of the same readings; a billed one is the energy entered from the charge's receipt, over the SoC change of the whole charge. Neither is a measurement: the vehicle exposes no energy meter, and the integer SoC rounds a 20-point span by ±5 %. A rated one, for a vehicle that tells a rated range and measures the energy it charges (a Tesla), is the rated range at the end of the charge brought back to 100 % of the usable level, times the vehicle's rated efficiency (`rated_efficiency`), as TeslaMate reads it: the battery management system's own count. `current` is the median of the latest 20 estimates of the `basis`, every source together, or the rated estimates alone once there are 5; `deviation_pct` compares it with the reference capacity, signed and never clamped, so that a bias of the method shows as one instead of passing for a new battery. `change` waits for 12 months of history and twice 20 estimates: a ratio of two medians of the same method, in which a constant bias cancels, and the trend says more than the level. `cycles` is an estimate too, and `excluded` counts the candidates the filters set aside, by reason, so that the reader sees why there are few points. `vendor_health` is the state of health the vendor reports, and `vendor_health_pct` of each month the latest it reported in it: the vendor's own figure, shown beside the estimates and never mixed with them. `range_at_full` is the vehicle's own forecast of its consumption, which follows the season and the driving: shown apart, and never a measure of the battery. The months are split in the requested time zone, empty ones included; at most 400 of them."
       operationId: getVehicleBattery
       parameters:
         - description: The vehicle ID.

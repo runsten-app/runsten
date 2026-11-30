@@ -272,6 +272,7 @@ var goldenRequests = map[string]string{
 	"trip-map.json":                     "GET /api/v1/vehicles/" + car + "/trip-map",
 	"battery.json":                      "GET /api/v1/vehicles/" + car + "/battery",
 	"battery-empty.json":                "GET /api/v1/vehicles/" + car + "/battery",
+	"battery-vendor-health.json":        "GET /api/v1/vehicles/" + car + "/battery",
 	"battery-rated.json":                "GET /api/v1/vehicles/" + car + "/battery",
 	"software-versions.json":            "GET /api/v1/vehicles/" + car + "/software-versions",
 	"state-software.json":               "GET /api/v1/vehicles/" + car + "/state",

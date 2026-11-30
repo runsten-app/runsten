@@ -135,7 +135,11 @@ type batteryView struct {
 		InitialKWh float64   `json:"initial_kwh"`
 		ChangePct  int       `json:"change_pct"`
 	} `json:"change"`
-	Cycles    *float64 `json:"cycles"`
+	Cycles       *float64 `json:"cycles"`
+	VendorHealth *struct {
+		Value      float64    `json:"value"`
+		ReportedAt *time.Time `json:"reported_at"`
+	} `json:"vendor_health"`
 	Estimates []struct {
 		Charge     string   `json:"charge"`
 		OdometerKm *float64 `json:"odometer_km"`
@@ -158,6 +162,7 @@ type batteryView struct {
 		RangeAtFull *struct {
 			Readings int `json:"readings"`
 		} `json:"range_at_full"`
+		VendorHealthPct *float64 `json:"vendor_health_pct"`
 	} `json:"months"`
 }
 
@@ -310,6 +315,50 @@ func TestBatteryJSON(t *testing.T) {
 		}
 		if b.Change != nil {
 			t.Errorf("change = %+v, want none", b.Change)
+		}
+	})
+
+	t.Run("a vehicle that tells its state of health", func(t *testing.T) {
+		e, c := readerEnv(t)
+		jun := time.Date(2026, 6, 5, 12, 0, 0, 0, time.UTC)
+		health := func(at time.Time, pct float64) core.Snapshot {
+			return core.Snapshot{Covers: core.FieldStateOfHealth, StateOfHealthPct: core.Some(pct, at)}
+		}
+		e.reader.current[car] = []core.Record{
+			{FetchedAt: jun.AddDate(0, 0, 5), CheckedAt: jun.AddDate(0, 0, 15), Snapshot: health(jun.AddDate(0, 0, 5), 97)},
+			// A response of July, and one of August that does not report it.
+			{FetchedAt: jun.AddDate(0, 1, 5), CheckedAt: jun.AddDate(0, 1, 6), Snapshot: health(jun.AddDate(0, 1, 5), 96.5)},
+			{FetchedAt: jun.AddDate(0, 2, 5), CheckedAt: jun.AddDate(0, 2, 5), Snapshot: core.Snapshot{Covers: core.FieldStateOfHealth}},
+		}
+		e.reader.charges[car] = []core.Charge{
+			batteryCharge(jun, core.AC, 50, 37.5, 23000),
+			batteryCharge(jun.AddDate(0, 2, 0), core.AC, 50, 37.5, 23300),
+		}
+		jun97, jul965 := 97.0, 96.5
+		base := e.api.URL + "/api/v1/vehicles/" + car + "/battery"
+		b := readBattery(t, base, c)
+		// The latest response did not report it: unknown, whatever came before.
+		if b.VendorHealth != nil {
+			t.Errorf("vendor_health = %+v, want none", b.VendorHealth)
+		}
+		if len(b.Months) != 3 {
+			t.Fatalf("%d months, want 3", len(b.Months))
+		}
+		for i, want := range []*float64{&jun97, &jul965, nil} {
+			got := b.Months[i].VendorHealthPct
+			if (got == nil) != (want == nil) || got != nil && *got != *want {
+				t.Errorf("month %d: vendor_health_pct = %v, want %v", i, got, want)
+			}
+		}
+
+		// Reported by the latest response: the latest value and the date the vendor gives.
+		e.reader.current[car][2].Snapshot = health(jun.AddDate(0, 2, 5), 96)
+		_, body := get(t, noFollow(), base, c)
+		golden(t, "battery-vendor-health.json", body)
+		b = readBattery(t, base, c)
+		if b.VendorHealth == nil || b.VendorHealth.Value != 96 || b.VendorHealth.ReportedAt == nil ||
+			!b.VendorHealth.ReportedAt.Equal(jun.AddDate(0, 2, 5)) {
+			t.Errorf("vendor_health = %+v", b.VendorHealth)
 		}
 	})
 

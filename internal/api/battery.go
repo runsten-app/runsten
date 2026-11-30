@@ -90,10 +90,11 @@ type rangeAtFullJSON struct {
 // it, and the displayed range of the trips that started in it. A month without a
 // value is present with none — a series shows a gap, never a zero.
 type capacityMonthJSON struct {
-	Start       time.Time                   `json:"start" pattern:"Z$" doc:"The start of the month, in the requested time zone, written in UTC."`
-	End         time.Time                   `json:"end" pattern:"Z$" doc:"The end of the month, excluded."`
-	Capacity    null[capacityQuartilesJSON] `json:"capacity" doc:"The estimates that ended in the month; null without one."`
-	RangeAtFull null[rangeAtFullJSON]       `json:"range_at_full" doc:"The displayed range at a full charge of the trips that started in the month; null without one."`
+	Start           time.Time                   `json:"start" pattern:"Z$" doc:"The start of the month, in the requested time zone, written in UTC."`
+	End             time.Time                   `json:"end" pattern:"Z$" doc:"The end of the month, excluded."`
+	Capacity        null[capacityQuartilesJSON] `json:"capacity" doc:"The estimates that ended in the month; null without one."`
+	RangeAtFull     null[rangeAtFullJSON]       `json:"range_at_full" doc:"The displayed range at a full charge of the trips that started in the month; null without one."`
+	VendorHealthPct *float64                    `json:"vendor_health_pct" doc:"The state of health the vendor reports, in %: the latest value read in the month, that of the last response read in it. null when the vehicle reported none in the month."`
 }
 
 // batteryJSON is what the battery page shows of a vehicle, computed from its whole
@@ -109,6 +110,7 @@ type batteryJSON struct {
 	Cycles          *float64                    `json:"cycles" doc:"The energy the charges put through the battery over the reference capacity: an estimate too. null without a reference."`
 	Estimates       []capacityEstimateJSON      `json:"estimates" nullable:"false" doc:"The retained estimates, oldest first: one per source and charge, whatever the basis."`
 	Excluded        capacityExcludedJSON        `json:"excluded" doc:"The candidates the filters set aside, by reason, in the order of the fields: the reader sees why there are few points."`
+	VendorHealth    null[reading[float64]]      `json:"vendor_health" doc:"The battery's state of health as the vendor reports it, in % of its capacity when new (value), for a vehicle that tells it (a Volvo's, when it supports it); null for the others. The vendor's own figure, whose method Runsten does not know: kept apart from the estimates, never mixed with them. reported_at is the date the vendor gives it."`
 	Months          []capacityMonthJSON         `json:"months" nullable:"false" doc:"The calendar months of the history, empty ones included; [] without an estimate nor a trip."`
 }
 
@@ -164,10 +166,11 @@ func rangeOf(r core.RangeMedian) rangeAtFullJSON {
 	return rangeAtFullJSON{MedianKm: r.MedianKm, Readings: r.Readings}
 }
 
-func monthOf(m core.CapacityMonth) capacityMonthJSON {
+func monthOf(m core.CapacityMonth, health core.Value[float64]) capacityMonthJSON {
 	return capacityMonthJSON{
 		Start: m.Start, End: m.End,
 		Capacity: nullOf(m.Capacity, quartilesOf), RangeAtFull: nullOf(m.Range, rangeOf),
+		VendorHealthPct: opt(health, same),
 	}
 }
 
@@ -222,10 +225,11 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	if err != nil {
 		return nil, s.internal("events not read", err)
 	}
-	n, err := s.detailsOf(ctx, v)
+	c, err := s.States.Current(ctx, sessionFrom(ctx).AccountID, v.ID, s.Clock.Now())
 	if err != nil {
-		return nil, err
+		return nil, s.internal("vehicle model not read", err)
 	}
+	n := c.Snapshot
 	// The efficiencies are the costs': a grid-side power estimate and a charge's cost
 	// never rest on two different ones.
 	cp := s.CapacityParams
@@ -243,14 +247,24 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	}
 	out := batteryJSON{
 		TimeZone: loc.String(), Basis: basis, RatedEfficiency: nullOf(t.Efficiency, efficiencyOf), Reference: nullOf(t.Reference, referenceOf), Current: nullOf(t.Current, quartilesOf),
+		VendorHealth: readingOf(c, core.FieldStateOfHealth, n.StateOfHealthPct, same),
 		DeviationPct: opt(t.DeviationPct, same), Change: nullOf(t.Change, changeOf), Cycles: opt(t.Cycles, same),
 		Estimates: []capacityEstimateJSON{}, Excluded: excludedOf(t.Excluded), Months: []capacityMonthJSON{},
 	}
 	for _, e := range t.Estimates {
 		out.Estimates = append(out.Estimates, estimateOf(e))
 	}
-	for _, m := range t.Months {
-		out.Months = append(out.Months, monthOf(m))
+	// The vendor's state of health of each month, from the responses read in it.
+	intervals := make([]core.Interval, len(t.Months))
+	for i, m := range t.Months {
+		intervals[i] = core.Interval{From: m.Start, To: m.End}
+	}
+	monthly, err := s.Readings.CurrentIn(ctx, sessionFrom(ctx).AccountID, v.ID, intervals)
+	if err != nil {
+		return nil, s.internal("vendor state of health not read", err)
+	}
+	for i, m := range t.Months {
+		out.Months = append(out.Months, monthOf(m, monthly[i].Snapshot.StateOfHealthPct))
 	}
 	return respond(out), nil
 }
@@ -273,7 +287,7 @@ func (s *Server) registerBattery(api huma.API) {
 			"waits for 12 months of history and twice 20 estimates: a ratio of two medians of the same method, in " +
 			"which a constant bias cancels, and the trend says more than the level. `cycles` is an estimate too, and " +
 			"`excluded` counts the candidates the filters set aside, by reason, so that the reader sees why there are " +
-			"few points. `range_at_full` is the vehicle's own forecast of its consumption, which follows the season " +
+			"few points. `vendor_health` is the state of health the vendor reports, and `vendor_health_pct` of each month the latest it reported in it: the vendor's own figure, shown beside the estimates and never mixed with them. `range_at_full` is the vehicle's own forecast of its consumption, which follows the season " +
 			"and the driving: shown apart, and never a measure of the battery. The months are split in the requested " +
 			"time zone, empty ones included; at most 400 of them.",
 	}, "The battery capacity trend.", map[int]string{

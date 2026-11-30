@@ -91,6 +91,7 @@
     "no_efficiency": 0,
     "low_soc": 0
   },
+  "vendor_health": null,
   "months": [
     {
       "start": "2026-08-01T00:00:00Z",
@@ -104,7 +105,8 @@
       "range_at_full": {
         "median_km": 402,
         "readings": 2
-      }
+      },
+      "vendor_health_pct": null
     },
     {
       "start": "2026-09-01T00:00:00Z",
@@ -115,7 +117,8 @@
         "q3_kwh": 75.5,
         "estimates": 3
       },
-      "range_at_full": null
+      "range_at_full": null,
+      "vendor_health_pct": null
     }
   ]
 }
