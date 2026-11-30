@@ -815,7 +815,10 @@
       "setAside": "{n} laddning inte använd | {n} laddningar inte använda",
       "why": "Varför?",
       "ratedBasis": "Enbart från den nominella räckvidden",
-      "efficiency": "Nominell förbrukning {value}, mätt på {n} laddning | Nominell förbrukning {value}, mätt på {n} laddningar"
+      "efficiency": "Nominell förbrukning {value}, mätt på {n} laddning | Nominell förbrukning {value}, mätt på {n} laddningar",
+      "health": "Batterihälsa",
+      "healthDate": "Enligt bilen, {date}",
+      "healthOwn": "Tillverkarens eget värde, inte Runstens uppskattning"
     },
     "why": {
       "title": "Varför vissa laddningar inte ger någon uppskattning",
@@ -857,6 +860,14 @@
         "none": "Ingen räckvidd vid 100 % ännu.",
         "hint": "Bilens egna uppskattning, baserad på din senaste körning: den sjunker på vintern, oavsett batteriet.",
         "hintRated": "Bilens nominella räckvidd, en fast omräkning av dess användbara laddning: den följer batteriet, inte årstiden."
+      },
+      "health": {
+        "title": "Batterihälsa (bilens eget värde)",
+        "series": "Batterihälsa",
+        "summary": "Batterihälsa från {first} i {firstAt} till {last} i {lastAt}.",
+        "one": "Batterihälsa på {value} i {at}.",
+        "none": "Bilen har ännu inte angett någon batterihälsa.",
+        "hint": "Tillverkarens eget värde, beräknat med dess egen metod: visas skilt från Runstens uppskattningar."
       },
       "header": {
         "month": "Månad",

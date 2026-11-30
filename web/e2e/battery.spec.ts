@@ -104,7 +104,7 @@ const full = {
 // The errand's charge gives no estimate in Compose, whose collector runs in real time (the
 // energy from the power is 60 times too small): the 5 the aggregate waits for are all still
 // needed. The page says so, without promising a measurement, and shows the charts all the
-// same.
+// same; the simulated Volvo reports its own state of health, its tile and chart with them.
 test('Battery: the errand so far, without promising a measurement', async ({ page }, testInfo) => {
   await signIn(page)
   const vehicle = await vehicleId(page)
@@ -115,7 +115,9 @@ test('Battery: the errand so far, without promising a measurement', async ({ pag
   await expect(
     page.getByRole('navigation', { name: 'Vehicle' }).getByRole('link', { name: 'Health' }),
   ).toHaveAttribute('aria-current', 'page')
-  await expect(page.locator('.chart-frame')).toHaveCount(2)
+  await expect(page.locator('.tile.health')).toBeVisible()
+  await expect(page.locator('.chart-frame')).toHaveCount(3)
+  await expect(page.locator('.chart-frame.health')).toBeVisible()
   await checkView(page, testInfo, 'battery')
 })
 

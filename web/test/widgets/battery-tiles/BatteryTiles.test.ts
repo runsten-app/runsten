@@ -7,6 +7,7 @@ import apiCapacity from '@fixtures/battery-api-capacity.json'
 import battery from '@fixtures/battery.json'
 import empty from '@fixtures/battery-empty.json'
 import rated from '@fixtures/battery-rated.json'
+import vendorHealth from '@fixtures/battery-vendor-health.json'
 import { mountWith } from '@test/utils'
 
 const { getBattery } = vi.hoisted(() => ({ getBattery: vi.fn() }))
@@ -80,6 +81,21 @@ describe('BatteryTiles', () => {
       value: '35',
       notes: ['7 charges not used'],
     })
+  })
+
+  it("tells the maker's state of health in a tile of its own, only when the car reports it", async () => {
+    const w = await tiles(vendorHealth)
+    // The vendor's own figure and the date it gives, apart from the estimates.
+    expect(tile(w, 'health')).toEqual({
+      label: 'State of health',
+      value: '96%',
+      notes: [
+        'As the car reports it, on 10 Aug 2026',
+        "The maker's own figure, not Runsten's estimate",
+      ],
+    })
+    const without = await tiles(battery)
+    expect(without.find('.tile.health').exists()).toBe(false)
   })
 
   it('opens the reasons of the filters in a dialog, each with its count', async () => {

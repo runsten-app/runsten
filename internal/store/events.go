@@ -85,6 +85,43 @@ func (s *Store) SnapshotsBetween(ctx context.Context, accountID, vehicleID strin
 	return out, err
 }
 
+// SnapshotsIn implements derive.Store: one lookup of each kind per interval, on the
+// primary key.
+func (s *Store) SnapshotsIn(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]derive.Snapshot, error) {
+	sources, endpoints := kindColumns(kinds)
+	from, to := make([]time.Time, len(intervals)), make([]time.Time, len(intervals))
+	for i, iv := range intervals {
+		from[i], to[i] = iv.From, iv.To
+	}
+	out := make([][]derive.Snapshot, len(intervals))
+	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT i.n, s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
+			FROM unnest($2::timestamptz[], $3::timestamptz[]) WITH ORDINALITY AS i(f, t, n)
+			CROSS JOIN unnest($4::text[], $5::text[]) AS k(source, endpoint)
+			CROSS JOIN LATERAL (
+				SELECT source, endpoint, fetched_at, checked_at, payload FROM snapshots
+				WHERE vehicle_id = $1 AND source = k.source AND endpoint = k.endpoint AND fetched_at < i.t
+				ORDER BY fetched_at DESC LIMIT 1) s
+			WHERE s.checked_at >= i.f
+			ORDER BY i.n, s.fetched_at, s.source, s.endpoint`, vehicleID, from, to, sources, endpoints)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}
+		var n int
+		var sn derive.Snapshot
+		_, err = pgx.ForEachRow(rows, []any{&n, &sn.Kind.Source, &sn.Kind.Endpoint, &sn.FetchedAt, &sn.CheckedAt, &sn.Payload}, func() error {
+			out[n-1] = append(out[n-1], derive.Snapshot{
+				Kind: sn.Kind, FetchedAt: sn.FetchedAt.UTC(), CheckedAt: sn.CheckedAt.UTC(),
+				Payload: append([]byte(nil), sn.Payload...),
+			})
+			return nil
+		})
+		return err //nolint:wrapcheck // wrapped by inAccount
+	})
+	return out, err
+}
+
 // kindColumns splits kinds into their sources and endpoints, for unnest.
 func kindColumns(kinds []core.Kind) (sources, endpoints []string) {
 	sources, endpoints = make([]string, len(kinds)), make([]string, len(kinds))

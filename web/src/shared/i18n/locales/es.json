@@ -815,7 +815,10 @@
       "setAside": "{n} carga no utilizada | {n} cargas no utilizadas",
       "why": "¿Por qué?",
       "ratedBasis": "Solo a partir de la autonomía nominal",
-      "efficiency": "Eficiencia nominal {value}, medida en {n} carga | Eficiencia nominal {value}, medida en {n} cargas"
+      "efficiency": "Eficiencia nominal {value}, medida en {n} carga | Eficiencia nominal {value}, medida en {n} cargas",
+      "health": "Estado de salud",
+      "healthDate": "Según el vehículo, el {date}",
+      "healthOwn": "La cifra del fabricante, no la estimación de Runsten"
     },
     "why": {
       "title": "Por qué algunas cargas no dan estimación",
@@ -857,6 +860,14 @@
         "none": "Aún no hay autonomía al 100 %.",
         "hint": "La estimación del propio vehículo, basada en su conducción reciente: baja en invierno, sea cual sea el estado de la batería.",
         "hintRated": "La autonomía nominal del vehículo, una conversión fija de su carga utilizable: sigue a la batería, no a la estación."
+      },
+      "health": {
+        "title": "Estado de salud (cifra del vehículo)",
+        "series": "Estado de salud",
+        "summary": "Estado de salud de {first} en {firstAt} a {last} en {lastAt}.",
+        "one": "Estado de salud de {value} en {at}.",
+        "none": "El vehículo aún no ha informado de su estado de salud.",
+        "hint": "La cifra del fabricante, calculada con su propio método: se muestra aparte de las estimaciones de Runsten."
       },
       "header": {
         "month": "Mes",

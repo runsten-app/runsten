@@ -10,6 +10,7 @@ The battery page estimates the remaining capacity of the battery, from its charg
 
 - **The gauge** compares the current estimate with the capacity of the model's data sheet, with its margin.
 - **The chart** shows each charge's estimate against the date or the mileage, with the monthly median and its middle half.
+- **The maker's own figure**, for a car that reports its state of health ([A Volvo](#a-volvo)): its latest value with its date, and its monthly value beside the estimates.
 - **The evolution** over the months appears once there are 12 months of history and enough estimates.
 - **The range at 100 %** is the car's own forecast; it follows the season and the driving, never the battery alone. A Tesla's is its rated range, which follows the battery ([A Tesla](#a-tesla)).
 
@@ -20,6 +21,10 @@ Each charge gives an estimate: the energy it took, over the rise of the state of
 ::: warning An estimate, not a measurement
 The car exposes no energy meter, and its state of charge is a whole number of percent. A single estimate is approximate; the trend over the months tells more than the level. Some charges are set aside, and the page says how many and why: a rise of less than 20 points, a slow charge (under 2 kW), readings too far apart, a charge above 95 %, an estimate far from the data sheet, or a reconstructed charge.
 :::
+
+## A Volvo
+
+A Volvo that supports it reports its battery's state of health, in percent of its capacity when new. The page shows it apart from Runsten's estimates: the latest value with the date Volvo gives it, and, for each month, the latest value read in it. It is Volvo's figure, computed by a method Runsten does not know, so it is never mixed with the estimates, which rest on your charges; a car that does not report it shows none.
 
 ## A Tesla
 

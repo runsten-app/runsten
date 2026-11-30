@@ -815,7 +815,10 @@
       "setAside": "{n} ricarica non utilizzata | {n} ricariche non utilizzate",
       "why": "Perché?",
       "ratedBasis": "Dalla sola autonomia nominale",
-      "efficiency": "Efficienza nominale {value}, misurata su {n} ricarica | Efficienza nominale {value}, misurata su {n} ricariche"
+      "efficiency": "Efficienza nominale {value}, misurata su {n} ricarica | Efficienza nominale {value}, misurata su {n} ricariche",
+      "health": "Stato di salute",
+      "healthDate": "Secondo l’auto, il {date}",
+      "healthOwn": "Il dato del costruttore, non la stima di Runsten"
     },
     "why": {
       "title": "Perché alcune ricariche non danno una stima",
@@ -857,6 +860,14 @@
         "none": "Ancora nessuna autonomia al 100 %.",
         "hint": "La stima dell’auto stessa, basata sulla Sua guida recente: cala in inverno, qualunque sia lo stato della batteria.",
         "hintRated": "L’autonomia nominale dell’auto, una conversione fissa della sua carica utile: segue la batteria, non la stagione."
+      },
+      "health": {
+        "title": "Stato di salute (dato dell’auto)",
+        "series": "Stato di salute",
+        "summary": "Stato di salute: {first} a {firstAt}, {last} a {lastAt}.",
+        "one": "Stato di salute di {value} a {at}.",
+        "none": "L’auto non ha ancora comunicato il suo stato di salute.",
+        "hint": "Il dato del costruttore, calcolato con il suo metodo: mostrato a parte rispetto alle stime di Runsten."
       },
       "header": {
         "month": "Mese",

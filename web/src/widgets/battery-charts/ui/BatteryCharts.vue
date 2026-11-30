@@ -17,7 +17,7 @@ import { ChartFrame, type Point, type Series } from '@/shared/ui/chart'
 // mileage, with the monthly median, its interquartile range and the reference capacity;
 // then the displayed range at a full charge, which the vehicle forecasts from its recent
 // consumption, or, for a vehicle that tells a rated range (a Tesla), converts from its
-// usable charge. Pressing a point of the capacity leads to its charge: the raw data behind
+// usable charge; and the maker's own state of health, for a vehicle that reports it. Pressing a point of the capacity leads to its charge: the raw data behind
 // the estimate.
 const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
@@ -41,6 +41,9 @@ const withCapacity = (m: CapacityMonth): m is CapacityMonth & { capacity: Capaci
   !!m.capacity
 const withRange = (m: CapacityMonth): m is CapacityMonth & { range_at_full: RangeAtFull } =>
   !!m.range_at_full
+
+const withHealth = (m: CapacityMonth): m is CapacityMonth & { vendor_health_pct: number } =>
+  m.vendor_health_pct !== null
 
 // yBounds follows what the chart draws, the reference included, with 5 % of margin,
 // rounded to the axis's step and outwards: a level near 75 on an axis from zero reads
@@ -273,6 +276,50 @@ function odometerSummary(
   return summary
 }
 
+// The vendor's own state of health, per month: its own figure, shown apart from the
+// estimates and never mixed with them. The y axis is the percentage it is told in, capped
+// at 100.
+const health = computed(() => {
+  const b = battery.value
+  if (!b) return null
+  const drawn = b.months.filter(withHealth)
+  if (!drawn.length) return null
+  const series: Series[] = [
+    {
+      label: t('battery.chart.health.series'),
+      data: b.months.map((m) => ({ x: monthX(m.start), y: m.vendor_health_pct })),
+      color: color('chart-1'),
+    },
+  ]
+  const tableSeries: Series[] = [
+    {
+      label: t('battery.chart.health.series'),
+      data: b.months.map((m) => m.vendor_health_pct),
+      color: color('chart-1'),
+    },
+  ]
+  const first = drawn[0]
+  const last = drawn.at(-1)
+  const at = (m: CapacityMonth) => f.bucket(m.start, 'month')
+  const pct = (v: number) => f.quantity(v, 'percent', 1)
+  let summary = t('battery.chart.health.none')
+  if (first && last && first !== last) {
+    summary = t('battery.chart.health.summary', {
+      first: pct(first.vendor_health_pct),
+      firstAt: at(first),
+      last: pct(last.vendor_health_pct),
+      lastAt: at(last),
+    })
+  } else if (first) {
+    summary = t('battery.chart.health.one', { value: pct(first.vendor_health_pct), at: at(first) })
+  }
+  const y = yBounds(
+    drawn.map((m) => m.vendor_health_pct),
+    1,
+  )
+  return { series, tableSeries, summary, y: y && { min: y.min, max: Math.min(y.max, 100) } }
+})
+
 // tellsRated is whether the vehicle tells a rated range: its range at a full charge is
 // then a conversion of its usable charge, which follows the battery, not the season.
 const tellsRated = computed(() => {
@@ -386,6 +433,30 @@ function openCharge(dataset: number, index: number) {
       :empty="capacity.drawn ? undefined : capacity.summary"
       nearest
       @select="(index: number, dataset: number) => openCharge(dataset, index)"
+    />
+    <!-- The maker's own state of health, for a vehicle that reports it: apart from the
+         estimates, which it neither confirms nor corrects. -->
+    <ChartFrame
+      v-if="health"
+      class="health"
+      kind="line"
+      :hint="t('battery.chart.health.hint')"
+      :title="t('battery.chart.health.title')"
+      :summary="health.summary"
+      :labels
+      :series="health.series"
+      :table-series="health.tableSeries"
+      unit="%"
+      :interval-header="t('battery.chart.header.month')"
+      :format="(v: number | null) => f.quantity(v, 'percent', 1)"
+      :format-x="monthAt"
+      :x-min="monthExtent?.min"
+      :x-max="monthExtent?.max"
+      :x-ticks="monthTicks"
+      :y-min="health.y?.min"
+      :y-max="health.y?.max"
+      :begin-at-zero="false"
+      :selectable="false"
     />
     <!-- The vehicle's own forecast, which follows the season and the driving: shown
          apart, never a measure of the battery. A rated range is a conversion of the

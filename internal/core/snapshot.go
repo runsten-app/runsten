@@ -140,6 +140,9 @@ const (
 	FieldWindows
 	// FieldSheet covers Sheet: what the vehicle is, told by the details' response.
 	FieldSheet
+	// FieldStateOfHealth covers StateOfHealth: the maker's own figure, which a source
+	// tells with its energy state or apart from it.
+	FieldStateOfHealth
 
 	fieldCount = iota
 )
@@ -171,6 +174,10 @@ type Snapshot struct {
 	// stored for comparison only.
 	ConsumptionKWhPer100km Value[float64]
 	CapacityKWh            Value[float64] // battery capacity
+	// StateOfHealthPct is the battery's state of health as the maker reports it, in % of
+	// its capacity when new (Volvo's batteryHealth): the maker's own figure, whose method
+	// Runsten does not know, kept apart from its capacity estimates.
+	StateOfHealthPct Value[float64]
 	// EnergyAddedKWh is the energy the vehicle counts into its battery since its charging
 	// session began (Tesla's charge_energy_added): it holds after the charge, and starts
 	// again from zero with the next session.
@@ -427,6 +434,9 @@ func (s *Snapshot) merge(o Snapshot) {
 	}
 	if set(FieldCapacity) {
 		s.CapacityKWh = o.CapacityKWh
+	}
+	if set(FieldStateOfHealth) {
+		s.StateOfHealthPct = o.StateOfHealthPct
 	}
 	if set(FieldModel) {
 		s.Brand, s.Family, s.ModelYear, s.Trim, s.Powertrain = o.Brand, o.Family, o.ModelYear, o.Trim, o.Powertrain

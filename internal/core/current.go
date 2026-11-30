@@ -8,6 +8,11 @@ type Current struct {
 	st       state
 }
 
+// Interval is the time from From, included, to To, excluded.
+type Interval struct {
+	From, To time.Time
+}
+
 // Latest returns the current state of a vehicle from its records, sorted or not: the
 // latest record of each kind is enough.
 func Latest(records []Record) Current {

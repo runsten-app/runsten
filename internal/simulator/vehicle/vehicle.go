@@ -44,19 +44,23 @@ func (a Availability) While(charging bool) Availability {
 type Capabilities struct {
 	ChargingPower        Availability
 	ChargingCurrentLimit Availability
+	// BatteryHealth is the state of health the vehicle reports (Volvo's batteryHealth):
+	// the maker's own figure, missing on the cloud side for a vehicle that does not
+	// report it (assumption: the plug-in hybrids and the EX90).
+	BatteryHealth Availability
 }
 
 // Profile returns the capabilities of a known profile, by name.
 func Profile(name string) (Capabilities, bool) {
 	switch name {
 	case "bev-generic":
-		return Capabilities{ChargingPower: Supported, ChargingCurrentLimit: Supported}, true
+		return Capabilities{ChargingPower: Supported, ChargingCurrentLimit: Supported, BatteryHealth: Supported}, true
 	case "ex30-like":
-		return Capabilities{ChargingPower: NotFoundIdle, ChargingCurrentLimit: Unsupported}, true
+		return Capabilities{ChargingPower: NotFoundIdle, ChargingCurrentLimit: Unsupported, BatteryHealth: Supported}, true
 	case "ex90-like":
-		return Capabilities{ChargingPower: NotFound, ChargingCurrentLimit: Supported}, true
+		return Capabilities{ChargingPower: NotFound, ChargingCurrentLimit: Supported, BatteryHealth: NotFound}, true
 	case "v60-phev-like": // as two real V60 plug-in hybrids, of 2021 and 2027
-		return Capabilities{ChargingPower: NotFound, ChargingCurrentLimit: Unsupported}, true
+		return Capabilities{ChargingPower: NotFound, ChargingCurrentLimit: Unsupported, BatteryHealth: NotFound}, true
 	}
 	return Capabilities{}, false
 }
@@ -129,6 +133,18 @@ func (s Spec) UsableKWhAt(at time.Time) float64 {
 		}
 	}
 	return kwh
+}
+
+// baseHealthPct is the state of health a vehicle without fade reports: the maker's own
+// figure sits below 100 % from the start (assumption).
+const baseHealthPct = 97.0
+
+// HealthPctAt returns the state of health the vehicle reports at the given instant, in
+// %: baseHealthPct, reduced like the capacity is (UsableKWhAt), so that the two agree.
+func (s Spec) HealthPctAt(at time.Time) float64 {
+	full := s
+	full.FadePerYear = 0
+	return baseHealthPct * s.UsableKWhAt(at) / full.UsableKWhAt(at)
 }
 
 // ChargingStatus is the vehicle's charging state.

@@ -1,0 +1,80 @@
+{
+  "time_zone": "UTC",
+  "basis": "all",
+  "rated_efficiency": null,
+  "reference": null,
+  "current": null,
+  "deviation_pct": null,
+  "change": null,
+  "cycles": null,
+  "estimates": [
+    {
+      "charge": "2026-06-05T11:59:00.000000Z",
+      "at": "2026-06-05T12:00:00Z",
+      "odometer_km": 23000,
+      "source": "power",
+      "type": "AC",
+      "span_soc": 50,
+      "capacity_kwh": 75
+    },
+    {
+      "charge": "2026-08-05T11:59:00.000000Z",
+      "at": "2026-08-05T12:00:00Z",
+      "odometer_km": 23300,
+      "source": "power",
+      "type": "AC",
+      "span_soc": 50,
+      "capacity_kwh": 75
+    }
+  ],
+  "excluded": {
+    "reconstructed": 0,
+    "no_power": 0,
+    "high_soc": 0,
+    "span_soc": 0,
+    "power_gap": 0,
+    "low_power": 0,
+    "implausible": 0,
+    "no_efficiency": 0,
+    "low_soc": 0
+  },
+  "vendor_health": {
+    "value": 96,
+    "reported_at": "2026-08-10T12:00:00Z",
+    "fetched_at": "2026-08-10T12:00:00Z",
+    "checked_at": "2026-08-10T12:00:00Z"
+  },
+  "months": [
+    {
+      "start": "2026-06-01T00:00:00Z",
+      "end": "2026-07-01T00:00:00Z",
+      "capacity": {
+        "capacity_kwh": 75,
+        "q1_kwh": 75,
+        "q3_kwh": 75,
+        "estimates": 1
+      },
+      "range_at_full": null,
+      "vendor_health_pct": 97
+    },
+    {
+      "start": "2026-07-01T00:00:00Z",
+      "end": "2026-08-01T00:00:00Z",
+      "capacity": null,
+      "range_at_full": null,
+      "vendor_health_pct": 96.5
+    },
+    {
+      "start": "2026-08-01T00:00:00Z",
+      "end": "2026-09-01T00:00:00Z",
+      "capacity": {
+        "capacity_kwh": 75,
+        "q1_kwh": 75,
+        "q3_kwh": 75,
+        "estimates": 1
+      },
+      "range_at_full": null,
+      "vendor_health_pct": 96
+    }
+  ]
+}

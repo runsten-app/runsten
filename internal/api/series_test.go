@@ -38,7 +38,26 @@ func (m *memReader) SleepReadings(_ context.Context, _, vehicle string, from, to
 	return out[:min(limit, len(out))], m.err
 }
 
+// CurrentIn reads the records read within each interval, as the store's endpoint does.
+func (m *memReader) CurrentIn(_ context.Context, _, vehicle string, intervals []core.Interval) ([]core.Current, error) {
+	out := make([]core.Current, len(intervals))
+	for i, iv := range intervals {
+		var in []core.Record
+		for _, r := range m.current[vehicle] {
+			if r.FetchedAt.Before(iv.To) && !r.CheckedAt.Before(iv.From) {
+				in = append(in, r)
+			}
+		}
+		out[i] = core.Latest(in)
+	}
+	return out, m.err
+}
+
 type failingReadings struct{}
+
+func (failingReadings) CurrentIn(context.Context, string, string, []core.Interval) ([]core.Current, error) {
+	return nil, errEvents
+}
 
 func (failingReadings) Readings(context.Context, string, string, time.Time, time.Time, int) ([]core.Record, error) {
 	return nil, errEvents

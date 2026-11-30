@@ -815,7 +815,10 @@
       "setAside": "{n} charge not used | {n} charges not used",
       "why": "Why?",
       "ratedBasis": "From the rated range alone",
-      "efficiency": "Rated efficiency {value}, measured on {n} charge | Rated efficiency {value}, measured on {n} charges"
+      "efficiency": "Rated efficiency {value}, measured on {n} charge | Rated efficiency {value}, measured on {n} charges",
+      "health": "State of health",
+      "healthDate": "As the car reports it, on {date}",
+      "healthOwn": "The maker's own figure, not Runsten's estimate"
     },
     "why": {
       "title": "Why some charges give no estimate",
@@ -857,6 +860,14 @@
         "none": "No range at 100 % yet.",
         "hint": "The car's own estimate, based on your recent driving: it drops in winter, whatever the battery.",
         "hintRated": "The car's rated range, a fixed conversion of its usable charge: it follows the battery, not the season."
+      },
+      "health": {
+        "title": "State of health (car's own figure)",
+        "series": "State of health",
+        "summary": "State of health from {first} in {firstAt} to {last} in {lastAt}.",
+        "one": "State of health of {value} in {at}.",
+        "none": "The car has not reported its state of health yet.",
+        "hint": "The maker's own figure, computed by its own method: shown apart from Runsten's estimates."
       },
       "header": {
         "month": "Month",

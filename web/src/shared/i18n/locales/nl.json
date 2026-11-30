@@ -815,7 +815,10 @@
       "setAside": "{n} laadsessie niet gebruikt | {n} laadsessies niet gebruikt",
       "why": "Waarom?",
       "ratedBasis": "Alleen op basis van de nominale actieradius",
-      "efficiency": "Nominaal rendement {value}, gemeten over {n} laadsessie | Nominaal rendement {value}, gemeten over {n} laadsessies"
+      "efficiency": "Nominaal rendement {value}, gemeten over {n} laadsessie | Nominaal rendement {value}, gemeten over {n} laadsessies",
+      "health": "Accuconditie",
+      "healthDate": "Volgens de auto, op {date}",
+      "healthOwn": "Het eigen cijfer van de fabrikant, niet de schatting van Runsten"
     },
     "why": {
       "title": "Waarom sommige laadsessies geen schatting geven",
@@ -857,6 +860,14 @@
         "none": "Nog geen actieradius bij 100%.",
         "hint": "De eigen schatting van de auto, op basis van uw recente rijgedrag: ze daalt in de winter, hoe de batterij ook is.",
         "hintRated": "De nominale actieradius van de auto, een vaste omrekening van zijn bruikbare lading: die volgt de batterij, niet het seizoen."
+      },
+      "health": {
+        "title": "Accuconditie (cijfer van de auto)",
+        "series": "Accuconditie",
+        "summary": "Accuconditie van {first} in {firstAt} tot {last} in {lastAt}.",
+        "one": "Accuconditie van {value} in {at}.",
+        "none": "De auto heeft zijn accuconditie nog niet gemeld.",
+        "hint": "Het cijfer van de fabrikant, berekend met zijn eigen methode: apart getoond van de schattingen van Runsten."
       },
       "header": {
         "month": "Maand",

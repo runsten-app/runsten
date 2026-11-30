@@ -30,7 +30,7 @@ describe('capacityTrend', () => {
   // A trip after the last estimate makes a month without a median: the line still ends
   // at the edge its last month is named at.
   it('spans the months from the first median to the last', () => {
-    const empty = { capacity: null, range_at_full: null }
+    const empty = { capacity: null, range_at_full: null, vendor_health_pct: null }
     const months = [
       { ...empty, start: '2025-07-01T00:00:00Z', end: '2025-08-01T00:00:00Z' },
       ...b.months,

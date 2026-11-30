@@ -815,7 +815,10 @@
       "setAside": "{n} lading ikke brukt | {n} ladinger ikke brukt",
       "why": "Hvorfor?",
       "ratedBasis": "Bare ut fra nominell rekkevidde",
-      "efficiency": "Nominell virkningsgrad {value}, målt på {n} lading | Nominell virkningsgrad {value}, målt på {n} ladinger"
+      "efficiency": "Nominell virkningsgrad {value}, målt på {n} lading | Nominell virkningsgrad {value}, målt på {n} ladinger",
+      "health": "Batterihelse",
+      "healthDate": "Ifølge bilen, {date}",
+      "healthOwn": "Produsentens eget tall, ikke Runstens anslag"
     },
     "why": {
       "title": "Hvorfor noen ladinger ikke gir noe anslag",
@@ -857,6 +860,14 @@
         "none": "Ingen rekkevidde ved 100 % ennå.",
         "hint": "Bilens eget anslag, basert på den siste kjøringen din: det synker om vinteren, uansett batteriets tilstand.",
         "hintRated": "Bilens nominelle rekkevidde, en fast omregning av det brukbare ladenivået: den følger batteriet, ikke årstiden."
+      },
+      "health": {
+        "title": "Batterihelse (bilens eget tall)",
+        "series": "Batterihelse",
+        "summary": "Batterihelse fra {first} i {firstAt} til {last} i {lastAt}.",
+        "one": "Batterihelse på {value} i {at}.",
+        "none": "Bilen har ikke oppgitt batterihelsen ennå.",
+        "hint": "Produsentens eget tall, beregnet med dens egen metode: vist adskilt fra Runstens anslag."
       },
       "header": {
         "month": "Måned",
