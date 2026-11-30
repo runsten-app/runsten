@@ -255,6 +255,7 @@ type env struct {
 	reader      *memReader
 	settings    *memSettings
 	brokers     *memBrokers
+	webhooks    *memWebhooks
 	jobs        *memImportJobs
 	exports     *memAccountExports
 	archives    *memArchives
@@ -279,7 +280,7 @@ func newEnv(t *testing.T, maxFlows int) *env {
 // the simulator accepts (nil: any).
 func newEnvKeys(t *testing.T, maxFlows int, instanceKey string, accepted []string) *env {
 	t.Helper()
-	e := &env{store: &enrollStore{}, polestar: &memPolestar{}, tesla: &memTesla{}, polestarID: &memPolestarID{}, polestarIDs: &fakePolestarID{vins: []string{polestarIDVIN}}, bmw: &memBMW{}, bmws: &fakeBMW{}, pleos: &memPleos{}, pleosVehicles: pleosVehicles{}, skoda: &memSkoda{}, renault: &memRenault{}, renaults: &fakeRenault{}, ford: &memFord{}, fords: &fakeFord{}, demo: &memDemo{}, demoVehicle: &fakeDemoVehicle{}, settings: newMemSettings(), brokers: newMemBrokers(), jobs: &memImportJobs{}, exports: &memAccountExports{}, archives: &memArchives{}, aximote: &fakeAximote{}, files: &fakeFileImports{}, pictures: &fakePictures{}, stored: &fakeStoredPictures{}, notifications: newMemNotifications()}
+	e := &env{store: &enrollStore{}, polestar: &memPolestar{}, tesla: &memTesla{}, polestarID: &memPolestarID{}, polestarIDs: &fakePolestarID{vins: []string{polestarIDVIN}}, bmw: &memBMW{}, bmws: &fakeBMW{}, pleos: &memPleos{}, pleosVehicles: pleosVehicles{}, skoda: &memSkoda{}, renault: &memRenault{}, renaults: &fakeRenault{}, ford: &memFord{}, fords: &fakeFord{}, demo: &memDemo{}, demoVehicle: &fakeDemoVehicle{}, settings: newMemSettings(), brokers: newMemBrokers(), webhooks: newMemWebhooks(), jobs: &memImportJobs{}, exports: &memAccountExports{}, archives: &memArchives{}, aximote: &fakeAximote{}, files: &fakeFileImports{}, pictures: &fakePictures{}, stored: &fakeStoredPictures{}, notifications: newMemNotifications()}
 	e.reader = newMemReader(e.settings)
 	e.demo.reader = e.reader
 	t.Cleanup(func() {
@@ -335,7 +336,7 @@ func newEnvKeys(t *testing.T, maxFlows int, instanceKey string, accepted []strin
 		Renault: e.renault, RenaultAccounts: e.renaults,
 		Ford: e.ford, FordAccounts: e.fords,
 		Demo: e.demo, DemoVehicle: e.demoVehicle,
-		InstanceKeyLast4: instanceKey[max(0, len(instanceKey)-4):], Brokers: e.brokers, ImportJobs: e.jobs, AccountExports: e.exports, ExportArchives: e.archives, Aximote: e.aximote, FileImports: e.files,
+		InstanceKeyLast4: instanceKey[max(0, len(instanceKey)-4):], Brokers: e.brokers, Webhooks: e.webhooks, ImportJobs: e.jobs, AccountExports: e.exports, ExportArchives: e.archives, Aximote: e.aximote, FileImports: e.files,
 		Pictures: e.pictures, StoredPictures: e.stored, Params: readerParams(), CostParams: core.DefaultCostParams(), CapacityParams: core.DefaultCapacityParams(),
 		Catalog: mustCatalog(t), Clock: e.clk, Log: quiet,
 	})
@@ -648,6 +649,11 @@ func TestCrossOrigin(t *testing.T) {
 		{http.MethodDelete, "/api/v1/connection/api-key", "", "", true},
 		{http.MethodPut, "/api/v1/mqtt", "application/json", brokerBody, true},
 		{http.MethodDelete, "/api/v1/mqtt", "", "", true},
+		{http.MethodPost, "/api/v1/webhooks", "application/json", webhookBody, true},
+		{http.MethodPut, "/api/v1/webhooks/" + webhookID, "application/json", updateBody(false), true},
+		{http.MethodDelete, "/api/v1/webhooks/" + webhookID, "", "", true},
+		{http.MethodPost, "/api/v1/webhooks/" + webhookID + "/secret", "", "", true},
+		{http.MethodPost, "/api/v1/webhooks/" + webhookID + "/test", "", "", true},
 	} {
 		for name, set := range map[string]func(h http.Header){
 			"Sec-Fetch-Site": func(h http.Header) { h.Set("Sec-Fetch-Site", "cross-site") },
@@ -673,6 +679,9 @@ func TestCrossOrigin(t *testing.T) {
 	}
 	if e.sessions.count() != 1 {
 		t.Errorf("a cross-origin request changed the sessions: %d", e.sessions.count())
+	}
+	if e.webhooks.writes != 0 {
+		t.Errorf("a cross-origin request changed the webhooks: %d writes", e.webhooks.writes)
 	}
 	if e.settings.writes != 0 || e.reader.writes != 0 || e.store.key.Value != "" || e.brokers.writes != 0 {
 		t.Errorf("a cross-origin request changed the settings, costs, key or broker: %d, %d and %d writes",

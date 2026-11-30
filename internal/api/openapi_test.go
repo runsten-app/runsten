@@ -296,6 +296,7 @@ var goldenRequests = map[string]string{
 	"vehicle-alias.json":                "PUT /api/v1/vehicles/" + car + "/alias",
 	"mqtt-none.json":                    "GET /api/v1/mqtt",
 	"mqtt.json":                         "GET /api/v1/mqtt",
+	"webhooks.json":                     "GET /api/v1/webhooks",
 	"instance.json":                     "GET /api/v1/instance",
 	"notification-preferences.json":     "GET /api/v1/notification-preferences",
 	"notification-preferences-set.json": "PUT /api/v1/notification-preferences",

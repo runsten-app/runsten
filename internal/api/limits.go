@@ -14,7 +14,7 @@ import (
 // rather than show lists cut short without a reason.
 type accountLimitsJSON struct {
 	HistoryFrom    *time.Time    `json:"history_from" pattern:"Z$" doc:"The trips and charges that ended before it are neither listed nor counted in the statistics: they are kept, and shown again once the limit is lifted. null: none is hidden."`
-	Unavailable    []featureJSON `json:"unavailable" nullable:"false" doc:"The functions the account does not have. costs: the charges' costs, null in the charges and the statistics, and their entry refused (feature_unavailable). stats: the statistics split into intervals, refused (feature_unavailable); a period's totals stay. csv: the trips, the charges and the readings as CSV files, refused (feature_unavailable); the account's full export stays. mqtt: an MQTT broker, whose setting is refused (feature_unavailable); one set before stays, and nothing is published to it."`
+	Unavailable    []featureJSON `json:"unavailable" nullable:"false" doc:"The functions the account does not have. costs: the charges' costs, null in the charges and the statistics, and their entry refused (feature_unavailable). stats: the statistics split into intervals, refused (feature_unavailable); a period's totals stay. csv: the trips, the charges and the readings as CSV files, refused (feature_unavailable); the account's full export stays. mqtt: an MQTT broker, whose setting is refused (feature_unavailable); one set before stays, and nothing is published to it. webhooks: the webhooks, whose creation, change, secret and test are refused (feature_unavailable); those set before stay, and nothing is queued for them."`
 	UnreadVehicles []string      `json:"unread_vehicles" nullable:"false" format:"uuid" doc:"The account's vehicles the collector does not read: what was read of them stays, and is shown, but nothing new is, until the limit is lifted."`
 }
 
@@ -22,15 +22,16 @@ type accountLimitsJSON struct {
 type featureJSON string
 
 const (
-	featureCosts featureJSON = "costs"
-	featureStats featureJSON = "stats"
-	featureCSV   featureJSON = "csv"
-	featureMQTT  featureJSON = "mqtt"
+	featureCosts    featureJSON = "costs"
+	featureStats    featureJSON = "stats"
+	featureCSV      featureJSON = "csv"
+	featureMQTT     featureJSON = "mqtt"
+	featureWebhooks featureJSON = "webhooks"
 )
 
 // Schema lists the functions.
 func (featureJSON) Schema(huma.Registry) *huma.Schema {
-	return enumSchema(featureCosts, featureStats, featureCSV, featureMQTT)
+	return enumSchema(featureCosts, featureStats, featureCSV, featureMQTT, featureWebhooks)
 }
 
 // limitsOf returns the account's limits as of now; none without an extension.
@@ -67,12 +68,15 @@ func limitsOfAccount(l AccountLimits) null[accountLimitsJSON] {
 	if l.NoMQTT {
 		j.Unavailable = append(j.Unavailable, featureMQTT)
 	}
+	if l.NoWebhooks {
+		j.Unavailable = append(j.Unavailable, featureWebhooks)
+	}
 	return known(j)
 }
 
 // none reports whether the limits limit nothing.
 func (l AccountLimits) none() bool {
-	return l.HistoryFrom.IsZero() && !l.NoCosts && !l.NoStats && !l.NoCSV && !l.NoMQTT && len(l.UnreadVehicles) == 0
+	return l.HistoryFrom.IsZero() && !l.NoCosts && !l.NoStats && !l.NoCSV && !l.NoMQTT && !l.NoWebhooks && len(l.UnreadVehicles) == 0
 }
 
 // errFeature is the refusal of a function the account's limits leave out.
@@ -91,6 +95,11 @@ func (s *Server) requireCSV(ctx huma.Context, next func(huma.Context)) {
 // requireMQTT refuses the setting of a broker to an account without MQTT.
 func (s *Server) requireMQTT(ctx huma.Context, next func(huma.Context)) {
 	s.requireFeature(ctx, next, func(l AccountLimits) bool { return l.NoMQTT }, "MQTT")
+}
+
+// requireWebhooks refuses the changes of the webhooks to an account without them.
+func (s *Server) requireWebhooks(ctx huma.Context, next func(huma.Context)) {
+	s.requireFeature(ctx, next, func(l AccountLimits) bool { return l.NoWebhooks }, "webhooks")
 }
 
 // requireFeature runs next unless the account's limits lack the function.

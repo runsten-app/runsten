@@ -440,14 +440,14 @@ func run(args []string) error {
 		ClientID:           cfg.app.ClientID,
 		Brokers:            st,
 		// The collector checks the addresses again when it connects.
-		PublicBrokersOnly: !cfg.privateBrokers,
-		Clock:             clock.Real{},
-		SecureCookies:     cfg.secureCookies,
-		AppURL:            cfg.appURL,
-		Version:           version,
-		Releases:          releases,
-		Map:               mapTilesOf(cfg.mapTiles),
-		Log:               log,
+		Webhooks: st, PublicDestinationsOnly: !cfg.privateBrokers,
+		Clock:         clock.Real{},
+		SecureCookies: cfg.secureCookies,
+		AppURL:        cfg.appURL,
+		Version:       version,
+		Releases:      releases,
+		Map:           mapTilesOf(cfg.mapTiles),
+		Log:           log,
 	})
 	if cfg.geocoder != nil {
 		go geocode.New(st, cfg.geocoder, clock.Real{}, cfg.geocode, log).Run(ctx)

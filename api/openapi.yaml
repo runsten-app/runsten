@@ -137,13 +137,14 @@ components:
             - string
             - "null"
         unavailable:
-          description: "The functions the account does not have. costs: the charges' costs, null in the charges and the statistics, and their entry refused (feature_unavailable). stats: the statistics split into intervals, refused (feature_unavailable); a period's totals stay. csv: the trips, the charges and the readings as CSV files, refused (feature_unavailable); the account's full export stays. mqtt: an MQTT broker, whose setting is refused (feature_unavailable); one set before stays, and nothing is published to it."
+          description: "The functions the account does not have. costs: the charges' costs, null in the charges and the statistics, and their entry refused (feature_unavailable). stats: the statistics split into intervals, refused (feature_unavailable); a period's totals stay. csv: the trips, the charges and the readings as CSV files, refused (feature_unavailable); the account's full export stays. mqtt: an MQTT broker, whose setting is refused (feature_unavailable); one set before stays, and nothing is published to it. webhooks: the webhooks, whose creation, change, secret and test are refused (feature_unavailable); those set before stay, and nothing is queued for them."
           items:
             enum:
               - costs
               - stats
               - csv
               - mqtt
+              - webhooks
             type: string
           type: array
         unread_vehicles:
@@ -1836,6 +1837,105 @@ components:
         - ac
         - dc
       type: object
+    Deliveries:
+      additionalProperties: false
+      properties:
+        items:
+          description: The latest deliveries, newest first, at most 50; each kept 30 days after it is over.
+          items:
+            $ref: "#/components/schemas/Delivery"
+          type: array
+      required:
+        - items
+      type: object
+    Delivery:
+      additionalProperties: false
+      properties:
+        abandoned_at:
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        attempts:
+          format: int64
+          minimum: 0
+          type: integer
+        created_at:
+          description: When it was queued.
+          format: date-time
+          pattern: Z$
+          type: string
+        delivered_at:
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        event_type:
+          enum:
+            - trip.completed
+            - charge.completed
+            - webhook.test
+          type: string
+        id:
+          description: The webhook-id of the delivery, the same at every attempt.
+          format: uuid
+          type: string
+        last_attempt_at:
+          description: "null: not attempted yet."
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        last_failure:
+          description: "The kind of failure of the latest attempt, never the response's body. unreachable: no connection to the host. refused_address: the instance does not send to the host's address. tls: the TLS handshake failed. timeout: no answer within 10 seconds. redirect: a redirection, which is not followed. http_status: a status other than 2xx (last_status). null: none."
+          oneOf:
+            - enum:
+                - unreachable
+                - refused_address
+                - tls
+                - timeout
+                - redirect
+                - http_status
+              type: string
+            - type: "null"
+        last_status:
+          description: "The HTTP status of the latest attempt; null: it got none."
+          format: int64
+          maximum: 599
+          minimum: 100
+          type:
+            - integer
+            - "null"
+        next_attempt_at:
+          description: null once delivered or abandoned.
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        state:
+          description: "pending: to be attempted at next_attempt_at. delivered: an attempt got a 2xx. abandoned: its last attempt failed."
+          enum:
+            - pending
+            - delivered
+            - abandoned
+          type: string
+      required:
+        - id
+        - event_type
+        - state
+        - created_at
+        - attempts
+        - next_attempt_at
+        - last_attempt_at
+        - last_status
+        - last_failure
+        - delivered_at
+        - abandoned_at
+      type: object
     Demo:
       additionalProperties: false
       properties:
@@ -2112,6 +2212,9 @@ components:
             - vin_not_covered
             - wrong_code
             - too_many_devices
+            - too_many_webhooks
+            - webhook_refused
+            - webhook_disabled
             - internal
           type: string
         message:
@@ -6729,6 +6832,158 @@ components:
       required:
         - trip_meter_km
         - consumption_kwh_per_100km
+      type: object
+    Webhook:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          pattern: Z$
+          type: string
+        description:
+          description: "The user's note; empty: none."
+          type: string
+        disabled_at:
+          description: "When it was disabled; null: enabled."
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        disabled_reason:
+          description: "user: by the user. failing: every delivery to it failed for five days. gone: it answered 410 Gone. null: enabled."
+          oneOf:
+            - enum:
+                - user
+                - failing
+                - gone
+              type: string
+            - type: "null"
+        enabled:
+          description: "Events are queued for it. false: nothing is, until it is enabled again; what happened meanwhile is never sent."
+          type: boolean
+        events:
+          description: "The events posted to it. trip.completed: a trip settled, which no later reading can change. charge.completed: a charge settled, as the trip."
+          items:
+            enum:
+              - trip.completed
+              - charge.completed
+            type: string
+          minItems: 1
+          type: array
+        id:
+          format: uuid
+          type: string
+        previous_secret_until:
+          description: "The secret a rotation replaced still signs the deliveries until then, beside the new one; null: none does."
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        updated_at:
+          format: date-time
+          pattern: Z$
+          type: string
+        url:
+          description: Where the events are posted.
+          type: string
+      required:
+        - id
+        - url
+        - description
+        - events
+        - enabled
+        - disabled_at
+        - disabled_reason
+        - previous_secret_until
+        - created_at
+        - updated_at
+      type: object
+    WebhookCreate:
+      additionalProperties: false
+      properties:
+        description:
+          description: "The user's note; empty: none."
+          maxLength: 200
+          type: string
+        events:
+          items:
+            enum:
+              - trip.completed
+              - charge.completed
+            type: string
+          minItems: 1
+          type: array
+        url:
+          description: http:// or https://, with a path and a query if needed; no credentials, no fragment.
+          examples:
+            - https://n8n.example.com/webhook/runsten
+          maxLength: 2048
+          minLength: 1
+          type: string
+      required:
+        - url
+        - description
+        - events
+      type: object
+    WebhookList:
+      additionalProperties: false
+      properties:
+        items:
+          description: Oldest first.
+          items:
+            $ref: "#/components/schemas/Webhook"
+          type: array
+        public_only:
+          description: "The instance sends to addresses on the Internet only, over HTTPS: an address on a local network must be exposed to it."
+          type: boolean
+      required:
+        - items
+        - public_only
+      type: object
+    WebhookSecret:
+      additionalProperties: false
+      properties:
+        secret:
+          description: "The signing secret, as Standard Webhooks writes it: shown this once, never again. The deliveries are signed with it (webhook-signature)."
+          examples:
+            - whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw
+          pattern: ^whsec_[A-Za-z0-9+/]+=*$
+          type: string
+        webhook:
+          $ref: "#/components/schemas/Webhook"
+      required:
+        - webhook
+        - secret
+      type: object
+    WebhookUpdate:
+      additionalProperties: false
+      properties:
+        description:
+          maxLength: 200
+          type: string
+        enabled:
+          description: true enables it again, whatever disabled it; false disables it, keeping why it was disabled already.
+          type: boolean
+        events:
+          items:
+            enum:
+              - trip.completed
+              - charge.completed
+            type: string
+          minItems: 1
+          type: array
+        url:
+          description: As at its creation. The secret stays.
+          maxLength: 2048
+          minLength: 1
+          type: string
+      required:
+        - url
+        - description
+        - events
+        - enabled
       type: object
     Windows:
       additionalProperties: false
@@ -12556,6 +12811,410 @@ paths:
       summary: The variants a vehicle may be
       tags:
         - vehicles
+  /webhooks:
+    get:
+      description: The addresses the settled trips and charges are posted to, without their secrets.
+      operationId: listWebhooks
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookList"
+          description: The webhooks.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`insufficient_scope`: this operation requires a session, never an access token."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: The account's webhooks
+      tags:
+        - webhooks
+    post:
+      description: The events it wants are posted to it from now on, signed with its secret, which this answer alone returns. Nothing that happened before is sent.
+      operationId: createWebhook
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookCreate"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecret"
+          description: The webhook and its secret.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value. The URL is checked beyond its schema. `webhook_refused`: the instance sends to addresses on the Internet only, over HTTPS (`public_only`), and the URL names another."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session)."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`too_many_webhooks`: the account has 10 webhooks already."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Add a webhook
+      tags:
+        - webhooks
+  /webhooks/{id}:
+    delete:
+      description: Nothing more is posted to it; its pending deliveries go with it.
+      operationId: deleteWebhook
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Remove a webhook
+      tags:
+        - webhooks
+    get:
+      operationId: getWebhook
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+          description: The webhook.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`insufficient_scope`: this operation requires a session, never an access token."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: A webhook
+      tags:
+        - webhooks
+    put:
+      description: Its address, description and events, and whether it is enabled. The secret stays.
+      operationId: putWebhook
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookUpdate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Webhook"
+          description: The webhook.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value. The URL is checked beyond its schema. `webhook_refused`: the instance sends to addresses on the Internet only, over HTTPS (`public_only`), and the URL names another."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Change a webhook
+      tags:
+        - webhooks
+  /webhooks/{id}/deliveries:
+    get:
+      description: Their events, attempts and outcomes, without their payloads.
+      operationId: listWebhookDeliveries
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Deliveries"
+          description: The deliveries.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`insufficient_scope`: this operation requires a session, never an access token."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: A webhook's latest deliveries
+      tags:
+        - webhooks
+  /webhooks/{id}/secret:
+    post:
+      description: "A new secret, which this answer alone returns. The previous one still signs the deliveries for 24 hours, beside the new one (webhook-signature carries both): the receiver has the time to take the new one."
+      operationId: rotateWebhookSecret
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSecret"
+          description: The webhook and its new secret.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Replace a webhook's secret
+      tags:
+        - webhooks
+  /webhooks/{id}/test:
+    post:
+      description: Queues a webhook.test, a pending delivery, which the collector posts signed as any event. Its state shows in the webhook's deliveries.
+      operationId: testWebhook
+      parameters:
+        - description: The webhook ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The webhook ID.
+            type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Delivery"
+          description: The delivery queued.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such webhook in the account."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`webhook_disabled`: the webhook is disabled; enable it first."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Send a test event to a webhook
+      tags:
+        - webhooks
 servers:
   - url: /api/v1
 tags:

@@ -60,6 +60,7 @@ var exportTables = []exportTable{
 	{name: "import_jobs", orderBy: "created_at, id", omit: []string{"token"}},
 	{name: "mqtt_brokers", orderBy: "account_id", omit: []string{"password"}},
 	{name: "mqtt_status", orderBy: "account_id"},
+	{name: "webhook_endpoints", orderBy: "created_at, id", omit: []string{"secret", "previous_secret"}},
 	// A device's token is the address its push service reaches it at, not a credential of
 	// the account: the user's data, as the rest of the row.
 	{name: "devices", orderBy: "created_at, id"},
@@ -76,12 +77,13 @@ var notExported = map[string]string{
 	"derivation_cursors": "where the derivation resumes: rebuilt from the snapshots",
 	"schema_migrations":  "the schema's bookkeeping, no account's",
 	"account_exports":    "the export's own bookkeeping: the export is the document",
+	"webhook_deliveries": "copies of the trips and charges sent, kept 30 days",
 }
 
 // ExportAccount implements api.Accounts: writes to w, as one JSON document, every row
 // the account holds, raw snapshots included, then those of an extension's tables
 // (more), as of one snapshot of the database. Secrets are left out: tokens, the
-// application key, the Polestar credential, the MQTT broker's password, the password
+// application key, the Polestar credential, the MQTT broker's password, the webhooks' secrets, the password
 // hash and the hashes of the session and access tokens. It reads and writes row by row: a failure midway leaves w
 // with a truncated document.
 func (s *Store) ExportAccount(ctx context.Context, accountID string, at time.Time, more []api.ExportTable, w io.Writer) error {

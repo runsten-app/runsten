@@ -117,7 +117,7 @@ type mqttBrokerInput struct {
 }
 
 func (s *Server) mqttSettings(ctx context.Context, account string) (mqttSettingsJSON, error) {
-	out := mqttSettingsJSON{PublicOnly: s.PublicBrokersOnly}
+	out := mqttSettingsJSON{PublicOnly: s.PublicDestinationsOnly}
 	b, ok, err := s.Brokers.MQTTBroker(ctx, account)
 	if err != nil {
 		return out, s.internal("MQTT broker not read", err)
@@ -151,7 +151,7 @@ func (s *Server) putMQTT(ctx context.Context, in *mqttBrokerInput) (*body[mqttSe
 	if err != nil {
 		return nil, apiError(http.StatusBadRequest, codeInvalidBody, "body.url: "+err.Error())
 	}
-	if s.PublicBrokersOnly {
+	if s.PublicDestinationsOnly {
 		if why := publicOnly(in.Body.URL, host); why != "" {
 			return nil, apiError(http.StatusBadRequest, codeBrokerRefused, why)
 		}
@@ -227,18 +227,22 @@ func publicOnly(raw, host string) string {
 	if strings.HasPrefix(raw, "mqtt://") {
 		return "this instance publishes over TLS only (mqtts://)"
 	}
-	const local = "this instance does not publish to a local or reserved address"
-	if a, err := netip.ParseAddr(host); err == nil {
-		if !netguard.Public(a) {
-			return local
-		}
-		return ""
-	}
-	// A single label resolves through the host's search domains: a local name.
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") || !strings.Contains(host, ".") {
-		return local
+	if localHost(host) {
+		return "this instance does not publish to a local or reserved address"
 	}
 	return ""
+}
+
+// localHost reports whether a host is an address that is not public, or a local name,
+// as far as it tells without resolving it.
+func localHost(host string) bool {
+	// An absolute name (localhost.) is the same name.
+	host = strings.TrimSuffix(host, ".")
+	if a, err := netip.ParseAddr(host); err == nil {
+		return !netguard.Public(a)
+	}
+	// A single label resolves through the host's search domains: a local name.
+	return host == "localhost" || strings.HasSuffix(host, ".localhost") || !strings.Contains(host, ".")
 }
 
 func (s *Server) registerMQTT(api huma.API) {
