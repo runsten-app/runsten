@@ -12,12 +12,12 @@ import (
 // NormalizeHealth converts a raw response of domain d into a health reading; a domain
 // that tells nothing of it gives an empty one.
 //
-// Assumption: the tyres' fields are named after the community's reading of the Data
-// Portal's documentation, never seen in a response (the Polestar 2 recorded reports
-// none): the pressures <wheel>TyrePressureKpa, the recommended ones
-// recommended<Front|Rear>TyrePressureKpa, the warnings tyrePressure<Wheel>Warning
-// (TYRE_PRESSURE_WARNING_*). Corrected here, a rebuild needs nothing: the history is
-// read from the stored responses.
+// The tyres' fields are named as the Data Portal's OpenAPI description names them
+// (HealthState): the pressures <wheel>TyrePressureKpa, the reference ones
+// <front|rear>TyresReferencePressureKpa, the warnings <wheel>TyrePressureWarning
+// (TYRE_PRESSURE_WARNING_*); all optional, the Polestar 2 recorded reports none.
+// Corrected here, a rebuild needs nothing: the history is read from the stored
+// responses.
 func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 	if d != Health {
 		return core.Health{}, nil
@@ -30,12 +30,12 @@ func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 			FrontRightKPa     *float64 `json:"frontRightTyrePressureKpa"`
 			RearLeftKPa       *float64 `json:"rearLeftTyrePressureKpa"`
 			RearRightKPa      *float64 `json:"rearRightTyrePressureKpa"`
-			RecommendedFront  *float64 `json:"recommendedFrontTyrePressureKpa"`
-			RecommendedRear   *float64 `json:"recommendedRearTyrePressureKpa"`
-			FrontLeftWarning  string   `json:"tyrePressureFrontLeftWarning"`
-			FrontRightWarning string   `json:"tyrePressureFrontRightWarning"`
-			RearLeftWarning   string   `json:"tyrePressureRearLeftWarning"`
-			RearRightWarning  string   `json:"tyrePressureRearRightWarning"`
+			RecommendedFront  *float64 `json:"frontTyresReferencePressureKpa"`
+			RecommendedRear   *float64 `json:"rearTyresReferencePressureKpa"`
+			FrontLeftWarning  string   `json:"frontLeftTyrePressureWarning"`
+			FrontRightWarning string   `json:"frontRightTyrePressureWarning"`
+			RearLeftWarning   string   `json:"rearLeftTyrePressureWarning"`
+			RearRightWarning  string   `json:"rearRightTyrePressureWarning"`
 
 			DaysToService       *float64 `json:"daysToService"`
 			DistanceToServiceKm *float64 `json:"distanceToServiceKm"`
@@ -102,27 +102,50 @@ func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 	return h, nil
 }
 
-// lights maps the keys of lightWarnings.
+// lights maps the keys of lightWarnings, the Data Portal's 40. A model sends one key per
+// lamp (brakeLightLeft…) or one per group of them (brakeLightAny, turnIndicatorLeft…), a
+// check of its own: a group's warning does not tell which lamp failed.
 var lights = map[string]core.Check{
+	"brakeLightAny":            core.CheckLightBrake,
 	"brakeLightCenter":         core.CheckLightBrakeCenter,
 	"brakeLightLeft":           core.CheckLightBrakeLeft,
 	"brakeLightRight":          core.CheckLightBrakeRight,
+	"corneringLightLeft":       core.CheckLightCorneringLeft,
+	"corneringLightRight":      core.CheckLightCorneringRight,
+	"daytimeRunningLightAny":   core.CheckLightDaytime,
 	"daytimeRunningLightLeft":  core.CheckLightDaytimeLeft,
 	"daytimeRunningLightRight": core.CheckLightDaytimeRight,
 	"fogLightFront":            core.CheckLightFogFront,
 	"fogLightRear":             core.CheckLightFogRear,
+	"fogLightRearLeft":         core.CheckLightFogRearLeft,
+	"fogLightRearRight":        core.CheckLightFogRearRight,
+	"highBeamAny":              core.CheckLightHighBeam,
 	"highBeamLeft":             core.CheckLightHighBeamLeft,
 	"highBeamRight":            core.CheckLightHighBeamRight,
+	"lowBeamAny":               core.CheckLightLowBeam,
 	"lowBeamLeft":              core.CheckLightLowBeamLeft,
 	"lowBeamRight":             core.CheckLightLowBeamRight,
+	"positionLightFront":       core.CheckLightPositionFront,
 	"positionLightFrontLeft":   core.CheckLightPositionFrontLeft,
 	"positionLightFrontRight":  core.CheckLightPositionFrontRight,
 	"positionLightRear":        core.CheckLightPositionRear,
+	"positionLightRearLeft":    core.CheckLightPositionRearLeft,
+	"positionLightRearRight":   core.CheckLightPositionRearRight,
 	"registrationPlateLight":   core.CheckLightRegistrationPlate,
+	"reverseLightAny":          core.CheckLightReverse,
+	"reverseLightLeft":         core.CheckLightReverseLeft,
+	"reverseLightRight":        core.CheckLightReverseRight,
+	"sideMarkerLightAny":       core.CheckLightSideMark,
+	"sideMarkerLightLeft":      core.CheckLightSideMarkLeft,
+	"sideMarkerLightRight":     core.CheckLightSideMarkRight,
 	"turnIndicatorFrontLeft":   core.CheckLightTurnFrontLeft,
 	"turnIndicatorFrontRight":  core.CheckLightTurnFrontRight,
+	"turnIndicatorLeft":        core.CheckLightTurnLeft,
 	"turnIndicatorRearLeft":    core.CheckLightTurnRearLeft,
 	"turnIndicatorRearRight":   core.CheckLightTurnRearRight,
+	"turnIndicatorRight":       core.CheckLightTurnRight,
+	"turnIndicatorSideLeft":    core.CheckLightTurnSideLeft,
+	"turnIndicatorSideRight":   core.CheckLightTurnSideRight,
 }
 
 // warning reads a warning enum: NO_WARNING is none, the zero (UNSPECIFIED, left out)

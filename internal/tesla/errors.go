@@ -15,7 +15,7 @@ import (
 // Kind classifies an API error by the reaction expected from the collector.
 type Kind int
 
-// Error kinds. A 5xx, a 404 and anything else are KindOther: tried again at the next
+// Error kinds. A 5xx, a 404 (but vehicle_data_cached's) and anything else are KindOther: tried again at the next
 // pass.
 const (
 	KindOther Kind = iota
@@ -33,6 +33,10 @@ const (
 	KindUnavailable
 	// KindRateLimited: 429, wait RetryIn.
 	KindRateLimited
+	// KindNotCached: a 404 on vehicle_data_cached, Tesla holds nothing of the car yet.
+	KindNotCached
+	// KindCacheUnsupported: a 412 on vehicle_data_cached, the car does not support it.
+	KindCacheUnsupported
 )
 
 // OAuth errors of the token endpoint that mean the refresh token is lost.
@@ -53,12 +57,13 @@ const (
 	tokenCall call = iota
 	listCall
 	vehicleCall
+	cachedCall // vehicle_data_cached: a 404 and a 412 tell what Tesla holds of the car
 )
 
 // APIError is a non-200 response from the API or its authentication. It holds neither a
 // token nor a VIN: the logs carry it.
 type APIError struct {
-	Endpoint string // token, products, vehicle or vehicle_data
+	Endpoint string // token, products, vehicle, vehicle_data or vehicle_data_cached
 	Status   int
 	Code     string // the OAuth error of the token endpoint; empty elsewhere
 	Message  string
@@ -129,6 +134,10 @@ func newAPIError(endpoint string, k call, resp *http.Response, body []byte) *API
 		e.Kind = KindOwnerAPIClosed
 	case resp.StatusCode == http.StatusRequestTimeout && k == vehicleCall:
 		e.Kind = KindUnavailable
+	case k == cachedCall && resp.StatusCode == http.StatusNotFound:
+		e.Kind = KindNotCached
+	case k == cachedCall && resp.StatusCode == http.StatusPreconditionFailed:
+		e.Kind = KindCacheUnsupported
 	}
 	return e
 }
