@@ -244,12 +244,14 @@ func normalizeEnergy(raw []byte, s *core.Snapshot) error {
 		TargetBatteryChargeLevel *energyValue `json:"targetBatteryChargeLevel"`
 		TimeToTarget             *energyValue `json:"estimatedChargingTimeToTargetBatteryChargeLevel"`
 		ChargingCurrentLimit     *energyValue `json:"chargingCurrentLimit"`
+		BatteryHealth            *energyValue `json:"batteryHealth"`
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return err //nolint:wrapcheck // wrapped by Normalize
 	}
 	s.Covers = core.FieldSoC | core.FieldRange | core.FieldCharging | core.FieldConnection |
-		core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldChargeDetails
+		core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldChargeDetails |
+		core.FieldStateOfHealth
 	s.SoC = v.BatteryChargeLevel.number(percent)
 	s.RangeKm = v.ElectricRange.number(km)
 	s.Connection = energyEnum(v.ChargerConnectionStatus, map[string]core.Connection{
@@ -265,6 +267,11 @@ func normalizeEnergy(raw []byte, s *core.Snapshot) error {
 	s.PowerW = v.ChargingPower.number(watts)
 	s.TargetSoC = v.TargetBatteryChargeLevel.number(percent)
 	s.CurrentLimitA = v.ChargingCurrentLimit.number(amperes)
+	// A vehicle that does not report it answers ERROR (PROPERTY_NOT_FOUND): unknown. A
+	// state of health is a share of the capacity when new, above 0 and not above 100.
+	if h := v.BatteryHealth.number(percent); h.OK && h.V > 0 && h.V <= 100 {
+		s.StateOfHealthPct = h
+	}
 	// Zero out of a charge: no time left to tell.
 	if m := v.TimeToTarget.number(minutes); m.OK && m.V > 0 {
 		s.TimeLeft = core.Some(core.TimeLeft{Duration: time.Duration(m.V * float64(time.Minute)), To: core.ToTarget}, m.At)

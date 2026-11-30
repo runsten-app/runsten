@@ -183,10 +183,22 @@ func TestShapeMatchesRealAPI(t *testing.T) {
 		{"/energy/v1/vehicles/" + vin + "/recharge-status", "energy-v1-recharge-status.json"},
 		{"/location/v1/vehicles/" + vin + "/location", "location.json"},
 	}
+	// Properties the API returns since its capture was taken: each must have the shape
+	// of a sibling the capture holds.
+	since := map[string]map[string]string{
+		"energy-v2-state.json": {"batteryHealth": "batteryChargeLevel"},
+	}
 	for _, c := range cases {
 		t.Run(c.fixture, func(t *testing.T) {
 			_, got := get(t, srv, c.path, true)
-			if diffs := sameShape("$", fixture(t, c.fixture), got); len(diffs) > 0 {
+			want := fixture(t, c.fixture)
+			for key, sibling := range since[c.fixture] {
+				if diffs := sameShape("$."+key, want[sibling], got[key]); got[key] == nil || len(diffs) > 0 {
+					t.Errorf("%s: %v, shape differs from %s: %v", key, got[key], sibling, diffs)
+				}
+				delete(got, key)
+			}
+			if diffs := sameShape("$", want, got); len(diffs) > 0 {
 				t.Errorf("shape differs from the real response:\n%s", strings.Join(diffs, "\n"))
 			}
 		})
@@ -317,6 +329,32 @@ func TestProfilesProduceFieldErrors(t *testing.T) {
 			c := capsBody["getEnergyState"].(map[string]any)[tt.field].(map[string]any)
 			if c["isSupported"] != false {
 				t.Errorf("capabilities.%s = %v, want isSupported false", tt.field, c)
+			}
+		})
+	}
+}
+
+// The state of health is the maker's figure: reported by the profiles that have it,
+// PROPERTY_NOT_FOUND on the others.
+func TestBatteryHealth(t *testing.T) {
+	tests := []struct {
+		profile string
+		want    any
+	}{{"bev-generic", 97.0}, {"ex90-like", nil}}
+	for _, tt := range tests {
+		t.Run(tt.profile, func(t *testing.T) {
+			caps, _ := vehicle.Profile(tt.profile)
+			srv, _ := newServer(t, caps, Limits{})
+			_, state := get(t, srv, "/energy/v2/vehicles/"+vin+"/state", true)
+			h := state["batteryHealth"].(map[string]any)
+			if tt.want == nil {
+				if h["status"] != "ERROR" || h["code"] != "PROPERTY_NOT_FOUND" || h["value"] != nil {
+					t.Errorf("batteryHealth = %v", h)
+				}
+				return
+			}
+			if h["status"] != "OK" || h["value"] != tt.want || h["unit"] != "percentage" {
+				t.Errorf("batteryHealth = %v", h)
 			}
 		})
 	}

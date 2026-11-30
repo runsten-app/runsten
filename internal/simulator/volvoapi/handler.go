@@ -326,6 +326,7 @@ func (h *Handler) energyState(w http.ResponseWriter, r *http.Request) {
 		"targetBatteryChargeLevel":                        energyOK(at, "percentage", int(e.TargetSoC)),
 		"chargingCurrentLimit":                            optional(caps.ChargingCurrentLimit, energyOK(at, "ampere", int(rep.Spec.ChargingCurrentLimitA))),
 		"chargingPower":                                   optional(caps.ChargingPower.While(e.Charging == vehicle.Charging), energyOK(at, "watts", int(e.ChargingPowerW))),
+		"batteryHealth":                                   optional(caps.BatteryHealth, energyOK(at, "percentage", round1(rep.Spec.HealthPctAt(at)))),
 	}
 	writeJSON(w, http.StatusOK, state)
 }

@@ -85,6 +85,28 @@ func TestNewReportsEverythingAtStart(t *testing.T) {
 	}
 }
 
+func TestHealthPctAt(t *testing.T) {
+	year := 365.25 * 24 * time.Hour
+	faded := fadedSpec(0.02, t0)
+	tests := []struct {
+		name string
+		spec Spec
+		at   time.Time
+		want float64
+	}{
+		{"no fade: constant", usableSpec(64), t0.Add(year), 97},
+		{"at the fade start", faded, t0, 97},
+		{"one simulated year follows the capacity", faded, t0.Add(year), 97 * (1 - 0.02)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.spec.HealthPctAt(tt.at); math.Abs(got-tt.want) > 1e-9 {
+				t.Errorf("HealthPctAt(%v) = %v, want %v", tt.at, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestUsableKWhAt(t *testing.T) {
 	faded := fadedSpec(0.02, t0) // 64 kWh usable, 2 % lost a year from t0
 	year := 365.25 * 24 * time.Hour
@@ -310,18 +332,19 @@ func TestSoCIsClamped(t *testing.T) {
 
 func TestProfiles(t *testing.T) {
 	tests := []struct {
-		name  string
-		power Availability
-		limit Availability
+		name   string
+		power  Availability
+		limit  Availability
+		health Availability
 	}{
-		{"bev-generic", Supported, Supported},
-		{"ex30-like", NotFoundIdle, Unsupported},
-		{"ex90-like", NotFound, Supported},
-		{"v60-phev-like", NotFound, Unsupported},
+		{"bev-generic", Supported, Supported, Supported},
+		{"ex30-like", NotFoundIdle, Unsupported, Supported},
+		{"ex90-like", NotFound, Supported, NotFound},
+		{"v60-phev-like", NotFound, Unsupported, NotFound},
 	}
 	for _, tt := range tests {
 		c, ok := Profile(tt.name)
-		if !ok || c.ChargingPower != tt.power || c.ChargingCurrentLimit != tt.limit {
+		if !ok || c.ChargingPower != tt.power || c.ChargingCurrentLimit != tt.limit || c.BatteryHealth != tt.health {
 			t.Errorf("Profile(%q) = %+v, %v", tt.name, c, ok)
 		}
 	}
