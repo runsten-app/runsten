@@ -104,6 +104,9 @@ type AccountLimits struct {
 	// NoMQTT: no MQTT broker is set; one set before stays, and is published to again
 	// once it is lifted.
 	NoMQTT bool
+	// NoWebhooks: no webhook is added, changed or tested; those set before stay, and are
+	// sent to again once it is lifted.
+	NoWebhooks bool
 	// UnreadVehicles are the account's vehicles the collector does not read, by ID:
 	// what was read of them stays, and is shown.
 	UnreadVehicles []string
@@ -346,10 +349,12 @@ type Config struct {
 	// clients; nil: the instance has no maps.
 	Map *MapTiles
 
-	// Brokers keeps the account's MQTT broker. PublicBrokersOnly: the instance
-	// publishes to brokers on the Internet only, over TLS (the hosted offer's rule).
-	Brokers           Brokers
-	PublicBrokersOnly bool
+	// Brokers keeps the account's MQTT broker, Webhooks its webhooks.
+	// PublicDestinationsOnly: the instance publishes and sends to the Internet only,
+	// over TLS (mqtts://, https://), never to a local or reserved address.
+	Brokers                Brokers
+	Webhooks               Webhooks
+	PublicDestinationsOnly bool
 
 	Clock clock.Clock
 	// SecureCookies marks the cookies Secure (and names the session cookie with the
@@ -441,6 +446,7 @@ func New(cfg Config) *Server {
 	s.registerAccountExport(s.api)
 	s.registerTokens(s.api)
 	s.registerMQTT(s.api)
+	s.registerWebhooks(s.api)
 	s.registerInstance(s.api)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		if allowed := allowedMethods(mux, r); allowed != "" {

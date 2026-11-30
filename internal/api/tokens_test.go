@@ -266,7 +266,10 @@ func TestAccessTokensJSON(t *testing.T) {
 func TestAccessTokenOnEveryOperation(t *testing.T) {
 	e := newEnv(t, 10)
 	path := strings.NewReplacer("{vehicle}", car, "{id}", "2026-09-28T07:01:00Z", "{place}", placeID(1), "{token}", tokenID(1), "{device}", phoneID)
-	sessionOnly := []string{"GET /session", "DELETE /session", "GET /tokens", "POST /tokens", "DELETE /tokens/{token}", "GET /mqtt"}
+	sessionOnly := []string{
+		"GET /session", "DELETE /session", "GET /tokens", "POST /tokens", "DELETE /tokens/{token}", "GET /mqtt",
+		"GET /webhooks", "GET /webhooks/{id}", "GET /webhooks/{id}/deliveries",
+	}
 	scoped := map[string]auth.Scope{
 		"PUT /vehicles/{vehicle}/trip-marks": auth.ScopeMarkTrips,
 		"PUT /devices/{device}":              auth.ScopeNotifications, "DELETE /devices/{device}": auth.ScopeNotifications,

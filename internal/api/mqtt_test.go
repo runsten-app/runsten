@@ -179,7 +179,7 @@ func TestMQTTJSON(t *testing.T) {
 // over plain MQTT, or on an address or a name of a local network.
 func TestMQTTPublicOnly(t *testing.T) {
 	e, c := readerEnv(t)
-	e.server.PublicBrokersOnly = true
+	e.server.PublicDestinationsOnly = true
 	u := e.api.URL + "/api/v1/mqtt"
 	if _, body := get(t, noFollow(), u, c); !strings.Contains(body, `"public_only":true`) {
 		t.Errorf("the rule is not told: %s", body)

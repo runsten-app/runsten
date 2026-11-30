@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "url": "https://n8n.example.com/webhook/runsten?token=abc",
+      "description": "n8n",
+      "events": [
+        "charge.completed",
+        "trip.completed"
+      ],
+      "enabled": true,
+      "disabled_at": null,
+      "disabled_reason": null,
+      "previous_secret_until": null,
+      "created_at": "2026-09-28T05:00:00Z",
+      "updated_at": "2026-09-28T05:00:00Z"
+    }
+  ],
+  "public_only": false
+}
