@@ -1917,6 +1917,11 @@ components:
     Doors:
       additionalProperties: false
       properties:
+        alarm_triggered:
+          description: The vehicle's alarm is going off (true) or is not (false), whether armed or not; null for a vehicle that does not tell it.
+          type:
+            - boolean
+            - "null"
         front_left:
           description: "The front left door: closed, ajar (not fully shut) or open; null when the vehicle does not tell it."
           oneOf:
@@ -2000,6 +2005,7 @@ components:
         - tailgate
         - tank_lid
         - sentry
+        - alarm_triggered
       type: object
     EnteredCost:
       additionalProperties: false

@@ -198,6 +198,7 @@
       "open": "Open: {list}",
       "ajar": "Op een kier: {list}",
       "sentry": "Schildwachtmodus aan",
+      "alarm": "Alarm afgegaan",
       "names": {
         "frontLeftDoor": "portier linksvoor",
         "frontRightDoor": "portier rechtsvoor",

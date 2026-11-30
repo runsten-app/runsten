@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiCctv } from '@mdi/js'
+import { mdiAlarmLight, mdiCctv } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Health } from '@/entities/health'
@@ -16,7 +16,7 @@ import TyresPart from './TyresPart.vue'
 
 // OpeningsTile is the car seen from above, beside the charge: its doors and windows, then
 // its tyres, as far as it tells them; Sentry Mode watching, in a pill in its title, as
-// each tile says what of it runs.
+// each tile says what of it runs; the alarm going off, in a red one beside it.
 const props = defineProps<{
   doors: Reading<Doors> | null
   windows: Reading<Windows> | null
@@ -42,9 +42,22 @@ const title = computed(() =>
   <v-card class="tile" data-test="openings">
     <v-card-title tag="h2" class="d-flex align-center justify-space-between ga-2">
       {{ title }}
-      <StatusPill v-if="doors?.value.sentry" tone="success" :icon="mdiCctv" class="sentry">
-        {{ t('state.openings.sentry') }}
-      </StatusPill>
+      <span
+        v-if="doors?.value.sentry || doors?.value.alarm_triggered"
+        class="d-flex flex-wrap ga-2"
+      >
+        <StatusPill
+          v-if="doors.value.alarm_triggered"
+          tone="error"
+          :icon="mdiAlarmLight"
+          class="alarm"
+        >
+          {{ t('state.openings.alarm') }}
+        </StatusPill>
+        <StatusPill v-if="doors.value.sentry" tone="success" :icon="mdiCctv" class="sentry">
+          {{ t('state.openings.sentry') }}
+        </StatusPill>
+      </span>
     </v-card-title>
     <v-card-text>
       <OpeningsSummary v-if="openings" :doors :windows :now :connection :headline sentry-apart />

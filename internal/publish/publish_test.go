@@ -53,7 +53,7 @@ func TestState(t *testing.T) {
 		// Locked, the tailgate open and a window ajar, the others untold.
 		Doors: core.Some(core.Doors{
 			Locked: core.Some(true, t0), FrontLeft: core.Some(core.Closed, t0), Tailgate: core.Some(core.Open, t0),
-			Sentry: core.Some(true, t0),
+			Sentry: core.Some(true, t0), AlarmTriggered: core.Some(true, t0),
 		}, t0),
 		Windows: core.Some(core.Windows{FrontLeft: core.Some(core.Ajar, t0)}, t0),
 	}
@@ -73,12 +73,12 @@ func TestState(t *testing.T) {
 	untold := map[string]string{
 		"locked": "", "door_front_left": "", "door_front_right": "", "door_rear_left": "", "door_rear_right": "",
 		"hood": "", "tailgate": "", "tank_lid": "", "window_front_left": "", "window_front_right": "",
-		"window_rear_left": "", "window_rear_right": "", "sunroof": "", "sentry": "", "openings_read_at": "",
+		"window_rear_left": "", "window_rear_right": "", "sunroof": "", "sentry": "", "alarm_triggered": "", "openings_read_at": "",
 	}
 	openings := func(readAt string) map[string]string {
 		return with(with(map[string]string{}, untold), map[string]string{
 			"locked": "locked", "door_front_left": "closed", "tailgate": "open", "window_front_left": "ajar",
-			"sentry": "on", "openings_read_at": readAt,
+			"sentry": "on", "alarm_triggered": "on", "openings_read_at": readAt,
 		})
 	}
 	tests := []struct {
@@ -161,7 +161,7 @@ func TestStateOrder(t *testing.T) {
 		base + "battery_heater", base + "climate_setpoint_c", base + "locked", base + "door_front_left", base + "door_front_right",
 		base + "door_rear_left", base + "door_rear_right", base + "hood", base + "tailgate", base + "tank_lid",
 		base + "window_front_left", base + "window_front_right", base + "window_rear_left", base + "window_rear_right",
-		base + "sunroof", base + "sentry", base + "openings_read_at",
+		base + "sunroof", base + "sentry", base + "alarm_triggered", base + "openings_read_at",
 	}
 	if !slices.Equal(topics, want) {
 		t.Errorf("topics = %v", topics)

@@ -293,6 +293,10 @@ type Doors struct {
 	// Sentry is the vehicle watching its surroundings with its cameras while parked
 	// (Tesla's Sentry Mode).
 	Sentry Value[bool]
+	// AlarmTriggered is the vehicle's alarm going off (the Polestar's). Not going off
+	// (idle) says nothing of whether the alarm is armed or disarmed: the source does not
+	// tell it.
+	AlarmTriggered Value[bool]
 }
 
 // Windows is what a source tells of the windows. Each is absent when it does not tell it.

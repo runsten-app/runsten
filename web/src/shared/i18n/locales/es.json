@@ -198,6 +198,7 @@
       "open": "Abiertos: {list}",
       "ajar": "Entreabiertos: {list}",
       "sentry": "Modo Centinela activado",
+      "alarm": "Alarma activada",
       "names": {
         "frontLeftDoor": "puerta delantera izquierda",
         "frontRightDoor": "puerta delantera derecha",

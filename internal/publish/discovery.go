@@ -32,7 +32,7 @@ type Model struct {
 	// Climate: the vehicle tells its temperatures and climate (a Tesla); their entities
 	// are configured only then.
 	Climate bool
-	// Openings are the topics of the lock, the doors, the windows and Sentry Mode the
+	// Openings are the topics of the lock, the doors, the windows, Sentry Mode and the alarm the
 	// vehicle tells (Openings): each one's entity is configured only then, and the
 	// warning of a vehicle left open with any of them.
 	Openings OpeningSet
@@ -98,7 +98,7 @@ type entity struct {
 	// climate: an entity of the climate, configured only for a vehicle that tells it
 	// (Model.Climate).
 	climate bool
-	// opening: the topic of the lock, the door, the window or Sentry Mode the entity
+	// opening: the topic of the lock, the door, the window, Sentry Mode or the alarm the entity
 	// reads, configured only for a vehicle that tells it (Model.Openings); openings: an
 	// entity of all of them, configured for a vehicle that tells any.
 	opening  string
@@ -212,7 +212,7 @@ func entities() []entity {
 			SourceType: "gps", JSONAttributesTemplate: `{{ value if value != '' else '{"latitude": null, "longitude": null}' }}`,
 		}},
 	}
-	// The lock, the doors, the windows and Sentry Mode, each where the vehicle tells it.
+	// The lock, the doors, the windows, Sentry Mode and the alarm, each where the vehicle tells it.
 	for _, p := range parts() {
 		e := binary(p.topic, p.name, p.topic, p.deviceClass, p.template)
 		e.opening = p.topic

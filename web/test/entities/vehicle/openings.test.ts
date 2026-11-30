@@ -11,6 +11,7 @@ const doors: Doors = {
   tailgate: 'closed',
   tank_lid: null,
   sentry: null,
+  alarm_triggered: null,
 }
 const windows: Windows = {
   front_left: 'closed',

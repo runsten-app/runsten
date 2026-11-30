@@ -198,6 +198,7 @@
       "open": "Open: {list}",
       "ajar": "Ajar: {list}",
       "sentry": "Sentry Mode on",
+      "alarm": "Alarm triggered",
       "names": {
         "frontLeftDoor": "front left door",
         "frontRightDoor": "front right door",

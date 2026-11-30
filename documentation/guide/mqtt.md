@@ -67,6 +67,7 @@ Under `<prefix>/vehicles/<vehicle id>/`, where the prefix is `runsten` by defaul
 | `door_front_left`, `door_front_right`, `door_rear_left`, `door_rear_right`, `hood`, `tailgate`, `tank_lid` | `closed`, `ajar` (not fully shut) or `open` |
 | `window_front_left`, `window_front_right`, `window_rear_left`, `window_rear_right`, `sunroof` | `closed`, `ajar` (open a crack) or `open` |
 | `sentry` | a Tesla's only: `on` or `off`, whether Sentry Mode watches the car |
+| `alarm_triggered` | a Polestar's only: `on` while the alarm goes off, `off` otherwise, whether it is armed or not (the car does not tell) |
 | `openings_read_at` | when the car last told its doors and windows, in RFC 3339, UTC: a Volvo and a Polestar tell them once an hour |
 | `left_open` | `on` once the car has stood parked and open (unlocked, or a door, the hood, the tailgate, a window or the sunroof open or ajar) for 15 minutes, by its readings; `off` otherwise |
 | `battery_low` | `on` while the car is parked (its engine read stopped, no charge in progress) with its state of charge strictly under its threshold: 20 % unless set for the car in its notification preferences (from 5 to 50); `off` otherwise, the car driving or charging included; empty while the state of charge, the engine or the charge is not read |
@@ -119,6 +120,7 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 | Hood, Tailgate, Tank lid | binary sensor, opening | `hood`, `tailgate`, `tank_lid` |
 | Window front left, front right, rear left, rear right, Sunroof | binary sensor, window | `window_…`, `sunroof` |
 | Sentry Mode | binary sensor (a Tesla's only) | `sentry` |
+| Alarm triggered | binary sensor, safety (a Polestar's only) | `alarm_triggered` |
 | Left open | binary sensor, problem | `left_open` |
 | Battery low | binary sensor, battery: on is low | `battery_low` |
 | Not charged | binary sensor, problem | `not_charged` |

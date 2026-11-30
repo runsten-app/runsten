@@ -290,20 +290,37 @@ var usageModes = map[string]core.EngineState{
 	"ACTIVE": core.EngineStopped, "ENGINE_OFF": core.EngineStopped,
 }
 
+// normalizeAvailability reads the usage mode, and whether the car installs an update: the
+// only sign of its software the API gives, which has no version. Of the reasons the car
+// is unavailable (no internet, power saving, in use, stolen-vehicle tracking, service
+// mode) none has a counterpart in the model: they are left unread.
 func normalizeAvailability(raw []byte, s *core.Snapshot) error {
 	var v struct {
 		Data struct {
-			Timestamp *stamp `json:"timestamp"`
-			UsageMode string `json:"usageMode"`
+			Timestamp          *stamp `json:"timestamp"`
+			UsageMode          string `json:"usageMode"`
+			AvailabilityStatus string `json:"availabilityStatus"`
+			UnavailableReason  string `json:"unavailableReason"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return err //nolint:wrapcheck // wrapped by Normalize
 	}
+	// A known status says the reason is told too (the car available tells none): the
+	// reading covers the software, so that an update installed ends once the car is back.
+	// The version stays unknown, the API giving none. UNSPECIFIED, left out, or unknown
+	// leaves the update as it was.
+	if st := v.Data.AvailabilityStatus; st == "AVAILABILITY_STATUS_AVAILABLE" || st == "AVAILABILITY_STATUS_UNAVAILABLE" {
+		s.Covers |= core.FieldSoftware
+		if v.Data.UnavailableReason == "UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS" {
+			s.SoftwareUpdate = core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, v.Data.Timestamp.instant())
+		}
+	}
 	// UNSPECIFIED, left out, or unknown: the reading does not cover the engine, which
 	// keeps its previous state.
 	if e := enum(v.Data.UsageMode, "USAGE_MODE_", v.Data.Timestamp.instant(), usageModes); e.OK {
-		s.Covers, s.Engine = core.FieldEngine, e
+		s.Covers |= core.FieldEngine
+		s.Engine = e
 	}
 	return nil
 }
@@ -331,9 +348,9 @@ func normalizeTargetSoC(raw []byte, s *core.Snapshot) error {
 // Assumption: OPEN and AJAR, as the Volvo Cars API's; only CLOSED was seen.
 var openings = map[string]core.Opening{"OPEN": core.Open, "AJAR": core.Ajar, "CLOSED": core.Closed}
 
-// normalizeExterior reads the doors, the windows and the central lock, told in one
-// response: it covers both. Its alarm (only ALARM_STATUS_IDLE seen, its other words
-// unknown) and tailgateLock (the central lock tells it) are left out.
+// normalizeExterior reads the doors, the windows, the sunroof, the central lock and the
+// alarm, told in one response: it covers both. Its tailgateLock is left out: the central
+// lock tells it.
 func normalizeExterior(raw []byte, s *core.Snapshot) error {
 	var v struct {
 		Data struct {
@@ -350,6 +367,8 @@ func normalizeExterior(raw []byte, s *core.Snapshot) error {
 			FrontRightWindow string `json:"frontRightWindow"`
 			RearLeftWindow   string `json:"rearLeftWindow"`
 			RearRightWindow  string `json:"rearRightWindow"`
+			Sunroof          string `json:"sunroof"`
+			Alarm            string `json:"alarm"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
@@ -367,12 +386,19 @@ func normalizeExterior(raw []byte, s *core.Snapshot) error {
 	if d.CentralLock == "LOCK_STATUS_LOCKED" || d.CentralLock == "LOCK_STATUS_UNLOCKED" {
 		doors.Locked = core.Some(d.CentralLock == "LOCK_STATUS_LOCKED", at)
 	}
+	// IDLE is the alarm not going off, armed or not: the API does not tell which.
+	// Assumption: TRIGGERED, the only other word its description lists, is the alarm
+	// going off; none was seen.
+	if d.Alarm == "ALARM_STATUS_TRIGGERED" || d.Alarm == "ALARM_STATUS_IDLE" {
+		doors.AlarmTriggered = core.Some(d.Alarm == "ALARM_STATUS_TRIGGERED", at)
+	}
 	if doors != (core.Doors{}) {
 		s.Doors = core.Some(doors, at)
 	}
 	windows := core.Windows{
 		FrontLeft: open(d.FrontLeftWindow), FrontRight: open(d.FrontRightWindow),
 		RearLeft: open(d.RearLeftWindow), RearRight: open(d.RearRightWindow),
+		Sunroof: open(d.Sunroof),
 	}
 	if windows != (core.Windows{}) {
 		s.Windows = core.Some(windows, at)

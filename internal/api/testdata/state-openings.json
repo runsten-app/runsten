@@ -52,7 +52,8 @@
       "hood": "closed",
       "tailgate": "closed",
       "tank_lid": null,
-      "sentry": true
+      "sentry": true,
+      "alarm_triggered": false
     },
     "reported_at": "2026-09-28T03:00:00Z",
     "fetched_at": "2026-09-28T04:00:00Z",

@@ -17,6 +17,7 @@ func TestStateOpenings(t *testing.T) {
 		Locked:    core.Some(false, h(3, 0)),
 		FrontLeft: core.Some(core.Ajar, h(3, 0)), FrontRight: closed, RearLeft: closed, RearRight: closed,
 		Hood: closed, Tailgate: closed, Sentry: core.Some(true, h(3, 0)),
+		AlarmTriggered: core.Some(false, h(3, 0)),
 	}, h(3, 0))}
 	windows := core.Snapshot{Covers: core.FieldWindows, Windows: core.Some(core.Windows{
 		FrontLeft: closed, FrontRight: closed, RearLeft: core.Some(core.Open, h(3, 0)), RearRight: closed,
@@ -35,7 +36,7 @@ func TestStateOpenings(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := `{"value":{"locked":false,"front_left":"ajar","front_right":"closed","rear_left":"closed","rear_right":"closed",` +
-		`"hood":"closed","tailgate":"closed","tank_lid":null,"sentry":true},` +
+		`"hood":"closed","tailgate":"closed","tank_lid":null,"sentry":true,"alarm_triggered":false},` +
 		`"reported_at":"2026-09-28T03:00:00Z","fetched_at":"2026-09-28T04:00:00Z","checked_at":"2026-09-28T05:00:00Z"}`; string(st.Doors) != want {
 		t.Errorf("doors = %s\nwant    %s", st.Doors, want)
 	}

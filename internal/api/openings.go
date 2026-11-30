@@ -15,15 +15,16 @@ func (openingJSON) Schema(huma.Registry) *huma.Schema {
 }
 
 type doorsJSON struct {
-	Locked     *bool             `json:"locked" doc:"The central lock; null when the vehicle does not tell it."`
-	FrontLeft  null[openingJSON] `json:"front_left" doc:"The front left door: closed, ajar (not fully shut) or open; null when the vehicle does not tell it."`
-	FrontRight null[openingJSON] `json:"front_right" doc:"The front right door, as front_left."`
-	RearLeft   null[openingJSON] `json:"rear_left" doc:"The rear left door, as front_left."`
-	RearRight  null[openingJSON] `json:"rear_right" doc:"The rear right door, as front_left."`
-	Hood       null[openingJSON] `json:"hood" doc:"The front lid, a front trunk's on an electric car, as front_left."`
-	Tailgate   null[openingJSON] `json:"tailgate" doc:"The tailgate or rear trunk, as front_left."`
-	TankLid    null[openingJSON] `json:"tank_lid" doc:"The fuel filler's lid, as front_left."`
-	Sentry     *bool             `json:"sentry" doc:"The vehicle watches its surroundings with its cameras while parked (Tesla's Sentry Mode); null for a vehicle that does not tell it."`
+	Locked         *bool             `json:"locked" doc:"The central lock; null when the vehicle does not tell it."`
+	FrontLeft      null[openingJSON] `json:"front_left" doc:"The front left door: closed, ajar (not fully shut) or open; null when the vehicle does not tell it."`
+	FrontRight     null[openingJSON] `json:"front_right" doc:"The front right door, as front_left."`
+	RearLeft       null[openingJSON] `json:"rear_left" doc:"The rear left door, as front_left."`
+	RearRight      null[openingJSON] `json:"rear_right" doc:"The rear right door, as front_left."`
+	Hood           null[openingJSON] `json:"hood" doc:"The front lid, a front trunk's on an electric car, as front_left."`
+	Tailgate       null[openingJSON] `json:"tailgate" doc:"The tailgate or rear trunk, as front_left."`
+	TankLid        null[openingJSON] `json:"tank_lid" doc:"The fuel filler's lid, as front_left."`
+	Sentry         *bool             `json:"sentry" doc:"The vehicle watches its surroundings with its cameras while parked (Tesla's Sentry Mode); null for a vehicle that does not tell it."`
+	AlarmTriggered *bool             `json:"alarm_triggered" doc:"The vehicle's alarm is going off (true) or is not (false), whether armed or not; null for a vehicle that does not tell it."`
 }
 
 type windowsJSON struct {
@@ -44,7 +45,7 @@ func doorsOf(d core.Doors) doorsJSON {
 		FrontLeft: opening(d.FrontLeft), FrontRight: opening(d.FrontRight),
 		RearLeft: opening(d.RearLeft), RearRight: opening(d.RearRight),
 		Hood: opening(d.Hood), Tailgate: opening(d.Tailgate), TankLid: opening(d.TankLid),
-		Sentry: opt(d.Sentry, same),
+		Sentry: opt(d.Sentry, same), AlarmTriggered: opt(d.AlarmTriggered, same),
 	}
 }
 

@@ -579,6 +579,7 @@ describe('VehicleState', () => {
       tailgate: 'closed',
       tank_lid: null,
       sentry: null,
+      alarm_triggered: null,
     } as const
     const windows = { ...closed, sunroof: null } as const
     // Each part of the line: the pill and the facts.
@@ -613,6 +614,22 @@ describe('VehicleState', () => {
     // Sentry Mode watching, in the tile's title, as each tile says what of it runs.
     expect(plain(w.find('[data-test="openings"] h2 .sentry').text())).toBe('Sentry Mode on')
     expect(w.find('[data-test="openings"] .measured').text()).toBe('The car last measured 15:00')
+    w.unmount()
+    // The alarm going off, in a red pill of the title; idle, nothing said.
+    w = await mounted({
+      ...state,
+      doors: { ...at, value: { ...doors, alarm_triggered: true } },
+      windows: { ...at, value: windows },
+    })
+    expect(plain(w.find('[data-test="openings"] h2 .alarm').text())).toBe('Alarm triggered')
+    expect(w.find('[data-test="openings"] h2 .status-pill--error').exists()).toBe(true)
+    w.unmount()
+    w = await mounted({
+      ...state,
+      doors: { ...at, value: { ...doors, alarm_triggered: false } },
+      windows: { ...at, value: windows },
+    })
+    expect(w.find('[data-test="openings"] h2 .alarm').exists()).toBe(false)
     w.unmount()
     // The windows alone, the lock untold: no pill, and closed said of the windows only.
     w = await mounted({ ...state, windows: { ...at, value: windows } })
@@ -780,6 +797,7 @@ describe('VehicleState', () => {
       tailgate: 'closed',
       tank_lid: null,
       sentry: null,
+      alarm_triggered: null,
     }
     const wheels = (w: Awaited<ReturnType<typeof mounted>>) =>
       w.findAll('[data-test="state-tyres"] .wheel').map((e) =>
