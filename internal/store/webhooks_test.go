@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -34,12 +35,13 @@ func TestWebhookLifecycle(t *testing.T) {
 	}
 
 	in := api.Webhook{URL: "https://n8n.example.com/webhook/x?token=1", Description: "n8n", Events: []string{api.EventChargeCompleted}}
-	id, err := s.CreateWebhook(ctx, a, in, "whsec_first", t0)
+	created, err := s.CreateWebhook(ctx, a, in, "whsec_first", t0)
 	if err != nil {
 		t.Fatal(err)
 	}
+	id := created.ID
 	w, err := s.Webhook(ctx, a, id)
-	if err != nil || w.ID != id || w.URL != in.URL || w.Description != "n8n" || !slices.Equal(w.Events, in.Events) ||
+	if err != nil || w.ID != id || !reflect.DeepEqual(w, created) || w.URL != in.URL || w.Description != "n8n" || !slices.Equal(w.Events, in.Events) ||
 		!w.DisabledAt.IsZero() || w.DisabledReason != "" || !w.PreviousSecretUntil.IsZero() ||
 		!w.CreatedAt.Equal(us) || !w.UpdatedAt.Equal(us) {
 		t.Fatalf("webhook = %+v, %v", w, err)
@@ -58,10 +60,10 @@ func TestWebhookLifecycle(t *testing.T) {
 		return current, previous
 	}
 	first, _ := secrets()
-	if got, err := s.webhookSecret(a, first); err != nil || got != "whsec_first" || string(first) == "whsec_first" {
+	if got, err := s.webhookSecret(a, "secret", first); err != nil || got != "whsec_first" || string(first) == "whsec_first" {
 		t.Errorf("sealed secret opens to %q, %v", got, err)
 	}
-	if _, err := s.webhookSecret(other, first); err == nil {
+	if _, err := s.webhookSecret(other, "secret", first); err == nil {
 		t.Error("the secret opens for another account")
 	}
 
@@ -75,12 +77,14 @@ func TestWebhookLifecycle(t *testing.T) {
 	enabled, disabled := true, false
 	for name, err := range map[string]error{
 		"update": s.UpdateWebhook(ctx, other, id, api.WebhookChange{Enabled: &disabled}, t0),
-		"rotate": s.RotateWebhookSecret(ctx, other, id, "whsec_x", t0, t0),
 		"delete": s.DeleteWebhook(ctx, other, id),
 	} {
 		if !errors.Is(err, api.ErrNotFound) {
 			t.Errorf("another account's %s: %v", name, err)
 		}
+	}
+	if _, err := s.RotateWebhookSecret(ctx, other, id, "whsec_x", t0, t0); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("another account's rotation: %v", err)
 	}
 	if _, err := s.QueueWebhookTest(ctx, other, id, []byte(`{}`), t0); !errors.Is(err, api.ErrNotFound) {
 		t.Errorf("another account's test: %v", err)
@@ -131,17 +135,30 @@ func TestWebhookLifecycle(t *testing.T) {
 		t.Errorf("disabled by the user: %+v", w)
 	}
 
-	// Rotated: the previous secret is the first one, unopened.
+	// Rotated: the first secret moves to previous_secret, sealed for that column only.
 	until := t1.Add(api.SecretOverlap)
-	if err := s.RotateWebhookSecret(ctx, a, id, "whsec_second", t1, until); err != nil {
+	rotated, err := s.RotateWebhookSecret(ctx, a, id, "whsec_second", t1, until)
+	if err != nil {
 		t.Fatal(err)
 	}
-	current, previous := secrets()
-	if got, err := s.webhookSecret(a, current); err != nil || got != "whsec_second" || string(previous) != string(first) {
-		t.Errorf("rotated: %q, %v; previous kept: %v", got, err, string(previous) == string(first))
+	if !rotated.PreviousSecretUntil.Equal(until.Truncate(time.Microsecond)) || !rotated.UpdatedAt.Equal(t1.Truncate(time.Microsecond)) {
+		t.Errorf("rotated: %+v", rotated)
 	}
-	if w, _ = s.Webhook(ctx, a, id); !w.PreviousSecretUntil.Equal(until.Truncate(time.Microsecond)) {
-		t.Errorf("previous secret until %v", w.PreviousSecretUntil)
+	if w, _ = s.Webhook(ctx, a, id); !reflect.DeepEqual(w, rotated) {
+		t.Errorf("read after the rotation: %+v, returned %+v", w, rotated)
+	}
+	current, previous := secrets()
+	if got, err := s.webhookSecret(a, "secret", current); err != nil || got != "whsec_second" {
+		t.Errorf("current secret: %q, %v", got, err)
+	}
+	if got, err := s.webhookSecret(a, "previous_secret", previous); err != nil || got != "whsec_first" {
+		t.Errorf("previous secret: %q, %v", got, err)
+	}
+	if _, err := s.webhookSecret(a, "secret", previous); err == nil {
+		t.Error("the previous secret opens as the current one")
+	}
+	if _, err := s.webhookSecret(a, "previous_secret", current); err == nil {
+		t.Error("the current secret opens as the previous one")
 	}
 
 	// A test, due at once, listed newest first.
@@ -161,13 +178,41 @@ func TestWebhookLifecycle(t *testing.T) {
 	if err != nil || len(ds) != 2 || ds[0].ID != queued[2] || ds[1].ID != queued[1] {
 		t.Errorf("deliveries = %+v, %v", ds, err)
 	}
+	// A delivery is the account's alone: another account does not see it, even by its ID.
+	seen := func(account string) bool {
+		t.Helper()
+		var n int
+		if err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM webhook_deliveries WHERE id = $1", queued[0]).Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n == 1
+	}
+	if !seen(a) || seen(other) {
+		t.Errorf("delivery seen by its account: %v, by another: %v", seen(a), seen(other))
+	}
+	if _, err := s.WebhookDeliveries(ctx, other, id, 10); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("another account's deliveries, once queued: %v", err)
+	}
+	// Nor can it queue one for this account's webhook under its own.
+	if err := s.inAccount(ctx, other, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO webhook_deliveries (account_id, endpoint_id, event_type, payload, created_at, next_attempt_at)
+			VALUES ($1, $2, 'webhook.test', '{}', $3, $3)`, other, id, t0)
+		return err
+	}); err == nil {
+		t.Error("another account queued a delivery to this account's webhook")
+	}
 
 	// What the collector writes of an attempt reads back.
 	if _, err := db.Exec(ctx, `UPDATE webhook_deliveries SET attempts = 1, last_attempt_at = $2, last_status = 500,
 		last_failure = 'http_status', next_attempt_at = NULL, abandoned_at = $2 WHERE id = $1`, queued[2], t1); err != nil {
 		t.Fatal(err)
 	}
-	if ds, _ = s.WebhookDeliveries(ctx, a, id, 1); ds[0].LastStatus != 500 || ds[0].LastFailure != "http_status" ||
+	if ds, err = s.WebhookDeliveries(ctx, a, id, 1); err != nil || len(ds) != 1 {
+		t.Fatalf("deliveries after an attempt: %+v, %v", ds, err)
+	}
+	if ds[0].LastStatus != 500 || ds[0].LastFailure != "http_status" ||
 		!ds[0].AbandonedAt.Equal(t1.Truncate(time.Microsecond)) || !ds[0].NextAttemptAt.IsZero() || ds[0].Attempts != 1 {
 		t.Errorf("attempted: %+v", ds[0])
 	}

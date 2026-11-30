@@ -59,13 +59,14 @@ type Webhooks interface {
 	Webhooks(ctx context.Context, accountID string) ([]Webhook, error)
 	Webhook(ctx context.Context, accountID, id string) (Webhook, error)
 	// CreateWebhook stores w (its URL, description and events) with its secret, as of
-	// at, and returns its ID; ErrTooManyWebhooks at MaxWebhooks.
-	CreateWebhook(ctx context.Context, accountID string, w Webhook, secret string, at time.Time) (string, error)
+	// at, and returns it as stored, from the same transaction; ErrTooManyWebhooks at
+	// MaxWebhooks.
+	CreateWebhook(ctx context.Context, accountID string, w Webhook, secret string, at time.Time) (Webhook, error)
 	// UpdateWebhook changes what c sets, as of at.
 	UpdateWebhook(ctx context.Context, accountID, id string, c WebhookChange, at time.Time) error
 	// RotateWebhookSecret replaces the secret, the previous one signing until
-	// previousUntil.
-	RotateWebhookSecret(ctx context.Context, accountID, id, secret string, at, previousUntil time.Time) error
+	// previousUntil, and returns the webhook as stored, from the same transaction.
+	RotateWebhookSecret(ctx context.Context, accountID, id, secret string, at, previousUntil time.Time) (Webhook, error)
 	// DeleteWebhook removes the address and its deliveries.
 	DeleteWebhook(ctx context.Context, accountID, id string) error
 	// QueueWebhookTest queues a webhook.test of payload to the address, due at at.
@@ -297,17 +298,20 @@ func (s *Server) webhookError(msg string, err error) error {
 
 // checkWebhookURL checks an address as far as its URL tells; the collector checks every
 // address again when it connects.
-func (s *Server) checkWebhookURL(raw string) error {
+// It returns the URL to store: its scheme lowercase, the rest as given.
+func (s *Server) checkWebhookURL(raw string) (string, error) {
 	host, err := webhookHost(raw)
 	if err != nil {
-		return apiError(http.StatusBadRequest, codeInvalidBody, "body.url: "+err.Error())
+		return "", apiError(http.StatusBadRequest, codeInvalidBody, "body.url: "+err.Error())
 	}
+	scheme, rest, _ := strings.Cut(raw, ":")
+	raw = strings.ToLower(scheme) + ":" + rest
 	if s.PublicDestinationsOnly {
 		if why := publicWebhook(raw, host); why != "" {
-			return apiError(http.StatusBadRequest, codeWebhookRefused, why)
+			return "", apiError(http.StatusBadRequest, codeWebhookRefused, why)
 		}
 	}
-	return nil
+	return raw, nil
 }
 
 func (s *Server) listWebhooks(ctx context.Context, _ *struct{}) (*body[webhookListJSON], error) {
@@ -324,19 +328,18 @@ func (s *Server) listWebhooks(ctx context.Context, _ *struct{}) (*body[webhookLi
 
 func (s *Server) createWebhook(ctx context.Context, in *webhookCreateInput) (*body[webhookSecretJSON], error) {
 	account := sessionFrom(ctx).AccountID
-	if err := s.checkWebhookURL(in.Body.URL); err != nil {
+	u, err := s.checkWebhookURL(in.Body.URL)
+	if err != nil {
 		return nil, err
 	}
 	secret := newWebhookSecret()
-	w := Webhook{URL: in.Body.URL, Description: in.Body.Description, Events: eventsOf(in.Body.Events)}
-	id, err := s.Webhooks.CreateWebhook(ctx, account, w, secret, s.Clock.Now())
-	if err != nil {
+	w := Webhook{URL: u, Description: in.Body.Description, Events: eventsOf(in.Body.Events)}
+	// The webhook as stored comes back with the write: a secret stored is never left
+	// unanswered by a read failing after it.
+	if w, err = s.Webhooks.CreateWebhook(ctx, account, w, secret, s.Clock.Now()); err != nil {
 		return nil, s.webhookError("webhook not stored", err)
 	}
-	s.Log.Info("webhook created", "account", account, "webhook", id)
-	if w, err = s.Webhooks.Webhook(ctx, account, id); err != nil {
-		return nil, s.webhookError("webhook not read", err)
-	}
+	s.Log.Info("webhook created", "account", account, "webhook", w.ID)
 	return respond(webhookSecretJSON{Webhook: webhookOf(w), Secret: secret}), nil
 }
 
@@ -356,11 +359,12 @@ func (s *Server) putWebhook(ctx context.Context, in *webhookUpdateInput) (*body[
 	if !uuidPattern.MatchString(in.ID) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such webhook")
 	}
-	if err := s.checkWebhookURL(in.Body.URL); err != nil {
+	u, err := s.checkWebhookURL(in.Body.URL)
+	if err != nil {
 		return nil, err
 	}
 	c := WebhookChange{
-		URL: &in.Body.URL, Description: &in.Body.Description, Events: eventsOf(in.Body.Events), Enabled: &in.Body.Enabled,
+		URL: &u, Description: &in.Body.Description, Events: eventsOf(in.Body.Events), Enabled: &in.Body.Enabled,
 	}
 	if err := s.Webhooks.UpdateWebhook(ctx, account, in.ID, c, s.Clock.Now()); err != nil {
 		return nil, s.webhookError("webhook not stored", err)
@@ -387,14 +391,11 @@ func (s *Server) rotateWebhookSecret(ctx context.Context, in *webhookInput) (*bo
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such webhook")
 	}
 	secret, now := newWebhookSecret(), s.Clock.Now()
-	if err := s.Webhooks.RotateWebhookSecret(ctx, account, in.ID, secret, now, now.Add(SecretOverlap)); err != nil {
+	w, err := s.Webhooks.RotateWebhookSecret(ctx, account, in.ID, secret, now, now.Add(SecretOverlap))
+	if err != nil {
 		return nil, s.webhookError("webhook secret not stored", err)
 	}
 	s.Log.Info("webhook secret rotated", "account", account, "webhook", in.ID)
-	w, err := s.Webhooks.Webhook(ctx, account, in.ID)
-	if err != nil {
-		return nil, s.webhookError("webhook not read", err)
-	}
 	return respond(webhookSecretJSON{Webhook: webhookOf(w), Secret: secret}), nil
 }
 
@@ -551,8 +552,8 @@ func (s *Server) registerWebhooks(api huma.API) {
 	huma.Register(api, s.sessionOperation(huma.Operation{
 		OperationID: "testWebhook", Method: http.MethodPost, Path: "/webhooks/{id}/test", Tags: []string{"webhooks"},
 		Summary: "Send a test event to a webhook",
-		Description: "Queues a webhook.test, which the collector posts within seconds, signed as any event. Its outcome " +
-			"shows in the webhook's deliveries.",
+		Description: "Queues a webhook.test, a pending delivery, which the collector posts signed as any event. Its " +
+			"state shows in the webhook's deliveries.",
 		DefaultStatus: http.StatusAccepted,
 		Middlewares:   huma.Middlewares{s.requireWebhooks},
 	}, "The delivery queued.", map[int]string{

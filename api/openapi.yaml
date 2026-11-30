@@ -13162,7 +13162,7 @@ paths:
         - webhooks
   /webhooks/{id}/test:
     post:
-      description: Queues a webhook.test, which the collector posts within seconds, signed as any event. Its outcome shows in the webhook's deliveries.
+      description: Queues a webhook.test, a pending delivery, which the collector posts signed as any event. Its state shows in the webhook's deliveries.
       operationId: testWebhook
       parameters:
         - description: The webhook ID.

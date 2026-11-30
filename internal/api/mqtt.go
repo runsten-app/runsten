@@ -236,6 +236,8 @@ func publicOnly(raw, host string) string {
 // localHost reports whether a host is an address that is not public, or a local name,
 // as far as it tells without resolving it.
 func localHost(host string) bool {
+	// An absolute name (localhost.) is the same name.
+	host = strings.TrimSuffix(host, ".")
 	if a, err := netip.ParseAddr(host); err == nil {
 		return !netguard.Public(a)
 	}

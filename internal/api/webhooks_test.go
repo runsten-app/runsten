@@ -62,20 +62,20 @@ func (m *memWebhooks) Webhook(_ context.Context, accountID, id string) (Webhook,
 	return m.hooks[accountID][i], nil
 }
 
-func (m *memWebhooks) CreateWebhook(_ context.Context, accountID string, w Webhook, secret string, at time.Time) (string, error) {
+func (m *memWebhooks) CreateWebhook(_ context.Context, accountID string, w Webhook, secret string, at time.Time) (Webhook, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.err != nil {
-		return "", m.err
+		return Webhook{}, m.err
 	}
 	if len(m.hooks[accountID]) >= MaxWebhooks {
-		return "", ErrTooManyWebhooks
+		return Webhook{}, ErrTooManyWebhooks
 	}
 	m.writes++
 	w.ID, w.CreatedAt, w.UpdatedAt = m.id(), at.UTC(), at.UTC()
 	m.hooks[accountID] = append(m.hooks[accountID], w)
 	m.secrets[w.ID] = secret
-	return w.ID, nil
+	return w, nil
 }
 
 func (m *memWebhooks) change(accountID, id string, f func(*Webhook)) error {
@@ -115,11 +115,14 @@ func (m *memWebhooks) UpdateWebhook(_ context.Context, accountID, id string, c W
 	})
 }
 
-func (m *memWebhooks) RotateWebhookSecret(_ context.Context, accountID, id, secret string, at, previousUntil time.Time) error {
-	return m.change(accountID, id, func(w *Webhook) {
+func (m *memWebhooks) RotateWebhookSecret(_ context.Context, accountID, id, secret string, at, previousUntil time.Time) (Webhook, error) {
+	var out Webhook
+	err := m.change(accountID, id, func(w *Webhook) {
 		m.secrets[id] = secret
 		w.PreviousSecretUntil, w.UpdatedAt = previousUntil.UTC(), at.UTC()
+		out = *w
 	})
+	return out, err
 }
 
 func (m *memWebhooks) DeleteWebhook(_ context.Context, accountID, id string) error {
@@ -360,6 +363,12 @@ func TestWebhooksChecked(t *testing.T) {
 		t.Fatalf("local: %d %s", resp.status, body)
 	}
 	one := u + "/" + readCreated(t, body).Webhook.ID
+	// The scheme is stored lowercase, the rest as given.
+	resp, body = do(t, noFollow(), http.MethodPut, one, jsonType,
+		strings.Replace(updateBody(true), "https://hooks.example.org/x", "HTTPS://Hooks.example.org/X?Mode=Test", 1), c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"url":"https://Hooks.example.org/X?Mode=Test"`) {
+		t.Errorf("uppercase scheme: %d %s", resp.status, body)
+	}
 	for _, bad := range []string{
 		strings.Replace(updateBody(true), "https://hooks.example.org/x", "ftp://example.com", 1),
 		strings.Replace(updateBody(true), `["trip.completed"]`, `[]`, 1),
@@ -443,6 +452,8 @@ func TestWebhooksPublicOnly(t *testing.T) {
 		"https://169.254.169.254/latest":     false,
 		"https://[::1]:8443/x":               false,
 		"https://localhost/x":                false,
+		"https://localhost./x":               false,
+		"https://homeassistant.:8123/x":      false,
 		"https://homeassistant:8123/api/x":   false,
 		"https://n8n.localhost/webhook/x":    false,
 		"https://[fd00::1]/x":                false,

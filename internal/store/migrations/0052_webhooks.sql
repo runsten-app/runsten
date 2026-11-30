@@ -3,8 +3,8 @@
 -- secret and the events it wants.
 --
 -- The secret is encrypted by the application, bound to the account and to its column, as
--- the MQTT broker's password; previous_secret is the one a rotation replaced, which still
--- signs until previous_secret_until.
+-- the MQTT broker's password; previous_secret is the one a rotation replaced, sealed again
+-- for its own column, which still signs until previous_secret_until.
 CREATE TABLE webhook_endpoints (
   id                    uuid        NOT NULL DEFAULT gen_random_uuid(),
   account_id            uuid        NOT NULL REFERENCES accounts ON DELETE CASCADE,
@@ -22,6 +22,7 @@ CREATE TABLE webhook_endpoints (
   created_at            timestamptz NOT NULL,
   updated_at            timestamptz NOT NULL,
   PRIMARY KEY (id),
+  UNIQUE (account_id, id),
   CHECK ((previous_secret IS NULL) = (previous_secret_until IS NULL)),
   CHECK ((disabled_at IS NULL) = (disabled_reason IS NULL))
 );
@@ -40,7 +41,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON webhook_endpoints TO runsten_app;
 CREATE TABLE webhook_deliveries (
   id              uuid        NOT NULL DEFAULT gen_random_uuid(),
   account_id      uuid        NOT NULL REFERENCES accounts ON DELETE CASCADE,
-  endpoint_id     uuid        NOT NULL REFERENCES webhook_endpoints ON DELETE CASCADE,
+  endpoint_id     uuid        NOT NULL,
   vehicle_id      uuid,
   event_type      text        NOT NULL CHECK (event_type IN ('trip.completed', 'charge.completed', 'webhook.test')),
   payload         jsonb       NOT NULL,
@@ -56,12 +57,14 @@ CREATE TABLE webhook_deliveries (
   delivered_at    timestamptz,
   abandoned_at    timestamptz,
   PRIMARY KEY (id),
+  FOREIGN KEY (account_id, endpoint_id) REFERENCES webhook_endpoints (account_id, id) ON DELETE CASCADE,
   FOREIGN KEY (account_id, vehicle_id) REFERENCES vehicles (account_id, id) ON DELETE CASCADE,
   CHECK (delivered_at IS NULL OR abandoned_at IS NULL),
   CHECK ((next_attempt_at IS NULL) = (delivered_at IS NOT NULL OR abandoned_at IS NOT NULL)),
   CHECK ((event_type = 'webhook.test') = (vehicle_id IS NULL))
 );
 CREATE INDEX webhook_deliveries_by_endpoint ON webhook_deliveries (endpoint_id, created_at);
+CREATE INDEX webhook_deliveries_by_vehicle ON webhook_deliveries (account_id, vehicle_id) WHERE vehicle_id IS NOT NULL;
 CREATE INDEX webhook_deliveries_due ON webhook_deliveries (next_attempt_at) WHERE next_attempt_at IS NOT NULL;
 
 ALTER TABLE webhook_deliveries ENABLE ROW LEVEL SECURITY;

@@ -15,11 +15,11 @@ import (
 // A secret is sealed as the MQTT broker's password, bound to the account and to its
 // column: copied into another account's row, or into another column, it does not open.
 
-// webhookSecretData is what a webhook's secret is sealed with, beside the account. The
-// previous secret is sealed as the current one: a rotation moves it from one column to
-// the other unopened.
-func webhookSecretData(accountID string) []byte {
-	return []byte(accountID + "/webhook_endpoints.secret")
+// webhookSecretData is what a webhook's secret is sealed with, beside the account: the
+// column it is stored in, secret or previous_secret. A rotation opens the current one and
+// seals it again for previous_secret: neither column's value opens as the other's.
+func webhookSecretData(accountID, column string) []byte {
+	return []byte(accountID + "/webhook_endpoints." + column)
 }
 
 const webhookColumns = `id, url, description, events, previous_secret_until, disabled_at, coalesce(disabled_reason, ''),
@@ -66,9 +66,9 @@ func (s *Store) Webhook(ctx context.Context, accountID, id string) (api.Webhook,
 }
 
 // CreateWebhook implements api.Webhooks.
-func (s *Store) CreateWebhook(ctx context.Context, accountID string, w api.Webhook, secret string, at time.Time) (string, error) {
-	sealed := s.box.Seal([]byte(secret), webhookSecretData(accountID))
-	var id string
+func (s *Store) CreateWebhook(ctx context.Context, accountID string, w api.Webhook, secret string, at time.Time) (api.Webhook, error) {
+	sealed := s.box.Seal([]byte(secret), webhookSecretData(accountID, "secret"))
+	var out api.Webhook
 	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
 		// Counted under the lock: two creations at once cannot both pass at MaxWebhooks - 1.
 		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtext('runsten_webhooks:' || $1))", accountID); err != nil {
@@ -81,15 +81,14 @@ func (s *Store) CreateWebhook(ctx context.Context, accountID string, w api.Webho
 		if n >= api.MaxWebhooks {
 			return api.ErrTooManyWebhooks
 		}
-		return tx.QueryRow(ctx, `
+		var err error
+		out, err = scanWebhook(tx.QueryRow(ctx, `
 			INSERT INTO webhook_endpoints (account_id, url, description, events, secret, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING id`,
-			accountID, w.URL, w.Description, w.Events, sealed, at.Truncate(time.Microsecond)).Scan(&id)
+			VALUES ($1, $2, $3, $4, $5, $6, $6) RETURNING `+webhookColumns,
+			accountID, w.URL, w.Description, w.Events, sealed, at.Truncate(time.Microsecond)))
+		return err
 	})
-	if err != nil {
-		return "", err
-	}
-	return id, nil
+	return out, err
 }
 
 // UpdateWebhook implements api.Webhooks.
@@ -112,13 +111,31 @@ func (s *Store) UpdateWebhook(ctx context.Context, accountID, id string, c api.W
 		id, c.URL, c.Description, events, enable, disable, at.Truncate(time.Microsecond))
 }
 
-// RotateWebhookSecret implements api.Webhooks.
-func (s *Store) RotateWebhookSecret(ctx context.Context, accountID, id, secret string, at, previousUntil time.Time) error {
-	return s.updateWebhook(ctx, accountID, `
-		UPDATE webhook_endpoints SET previous_secret = secret, previous_secret_until = $3, secret = $2, updated_at = $4
-		WHERE id = $1`,
-		id, s.box.Seal([]byte(secret), webhookSecretData(accountID)), previousUntil.Truncate(time.Microsecond),
-		at.Truncate(time.Microsecond))
+// RotateWebhookSecret implements api.Webhooks: the current secret, opened under the row's
+// lock, is sealed again for previous_secret.
+func (s *Store) RotateWebhookSecret(ctx context.Context, accountID, id, secret string, at, previousUntil time.Time) (api.Webhook, error) {
+	var out api.Webhook
+	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var current []byte
+		err := tx.QueryRow(ctx, "SELECT secret FROM webhook_endpoints WHERE id = $1 FOR UPDATE", id).Scan(&current)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return api.ErrNotFound
+		}
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}
+		previous, err := s.box.Open(current, webhookSecretData(accountID, "secret"))
+		if err != nil {
+			return fmt.Errorf("webhook secret for account %s: %w", accountID, err)
+		}
+		out, err = scanWebhook(tx.QueryRow(ctx, `
+			UPDATE webhook_endpoints SET previous_secret = $2, previous_secret_until = $3, secret = $4, updated_at = $5
+			WHERE id = $1 RETURNING `+webhookColumns,
+			id, s.box.Seal(previous, webhookSecretData(accountID, "previous_secret")), previousUntil.Truncate(time.Microsecond),
+			s.box.Seal([]byte(secret), webhookSecretData(accountID, "secret")), at.Truncate(time.Microsecond)))
+		return err
+	})
+	return out, err
 }
 
 // DeleteWebhook implements api.Webhooks: its deliveries go with it.
@@ -197,9 +214,9 @@ func (s *Store) WebhookDeliveries(ctx context.Context, accountID, id string, lim
 	return out, err
 }
 
-// webhookSecret opens a webhook's sealed secret.
-func (s *Store) webhookSecret(accountID string, sealed []byte) (string, error) {
-	plain, err := s.box.Open(sealed, webhookSecretData(accountID))
+// webhookSecret opens a webhook's sealed secret, of the column it was read from.
+func (s *Store) webhookSecret(accountID, column string, sealed []byte) (string, error) {
+	plain, err := s.box.Open(sealed, webhookSecretData(accountID, column))
 	if err != nil {
 		return "", fmt.Errorf("webhook secret for account %s: %w", accountID, err)
 	}
