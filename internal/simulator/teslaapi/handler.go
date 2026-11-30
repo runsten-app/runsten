@@ -4,7 +4,8 @@
 // responses of a Model Y (vehicle_data.json, anonymised).
 //
 // A car falls asleep when nothing keeps it awake, and no read wakes it up: asleep, it
-// answers vehicle_data with a 408, as the real one. Faults are set on demand under
+// answers vehicle_data with a 408, as the real one, and vehicle_data_cached with what it
+// last reported (a 404 before any), as the Fleet API's. Faults are set on demand under
 // ControlPrefix: a 429, the Owner API closed to the account, the refresh tokens revoked.
 package teslaapi
 
@@ -69,6 +70,9 @@ type car struct {
 	id        uint64 // Tesla's identifier, which the Owner API reads it by
 	vehicleID uint64
 	lastRead  time.Time // the last vehicle_data answered, which keeps the car awake
+	// cached is the last data the car reported, a vehicle_data as rendered then: what
+	// vehicle_data_cached answers once the car sleeps. Nil before any. h.mu guards it.
+	cached map[string]any
 }
 
 // Handler serves the simulated API.
@@ -84,6 +88,7 @@ type Handler struct {
 	generation  int             // of the refresh tokens accepted, raised by a revocation
 	rateLimited time.Time       // 429 until then
 	closed      bool            // the Owner API closed to the account
+	noCache     bool            // the cars do not support vehicle_data_cached (412)
 }
 
 // NewHandler creates the simulated API for the vehicles srcs, the vehicles of one
@@ -105,12 +110,14 @@ func NewHandler(srcs []Source, clk clock.Clock, behavior Behavior) *Handler {
 	api.HandleFunc("GET "+APIPrefix+"products", h.products)
 	api.HandleFunc("GET "+APIPrefix+"vehicles/{id}", h.vehicle)
 	api.HandleFunc("GET "+APIPrefix+"vehicles/{id}/vehicle_data", h.vehicleData)
+	api.HandleFunc("GET "+APIPrefix+"vehicles/{id}/vehicle_data_cached", h.vehicleDataCached)
 	api.HandleFunc(APIPrefix, notFound)
 
 	h.mux.HandleFunc("POST "+AuthPrefix+"token", h.token)
 	h.mux.Handle(APIPrefix, h.middleware(api))
 	h.mux.HandleFunc("POST "+ControlPrefix+"rate-limit", h.setRateLimit)
 	h.mux.HandleFunc("POST "+ControlPrefix+"owner-api", h.setClosed)
+	h.mux.HandleFunc("POST "+ControlPrefix+"cached-data", h.setCached)
 	h.mux.HandleFunc("POST "+ControlPrefix+"revoke", h.revoke)
 	h.mux.HandleFunc("POST "+ControlPrefix+"refresh-token", h.issueRefreshToken)
 	return h
@@ -234,7 +241,77 @@ func (h *Handler) vehicleData(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	h.mu.Lock()
+	c.cached = data
+	h.mu.Unlock()
 	writeJSON(w, http.StatusOK, map[string]any{"response": data})
+}
+
+// cachedBlocks are the blocks vehicle_data_cached holds: never the position
+// (drive_state), the configuration nor what plays.
+var cachedBlocks = []string{"charge_state", "climate_state", "gui_settings", "vehicle_state"}
+
+// vehicleDataCached answers /vehicles/{id}/vehicle_data_cached: the last data the car
+// reported, whatever its age and without waking it, its blocks timestamped by the car. An
+// awake car reports now. A 404 when it reported nothing yet, a 412 when cars do not
+// support it (setCached).
+func (h *Handler) vehicleDataCached(w http.ResponseWriter, r *http.Request) {
+	c, ok := h.byID[r.PathValue("id")]
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found")
+		return
+	}
+	h.mu.Lock()
+	noCache := h.noCache
+	h.mu.Unlock()
+	if noCache {
+		writeError(w, http.StatusPreconditionFailed, "vehicle does not support cached data")
+		return
+	}
+	now := h.clk.Now()
+	rep, st, awake := h.look(c, now, false)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if awake {
+		data, err := renderVehicleData(c, rep, st, now)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		c.cached = data
+	}
+	if c.cached == nil {
+		writeError(w, http.StatusNotFound, "no cached data for the vehicle")
+		return
+	}
+	out := map[string]any{}
+	for k, v := range c.cached {
+		if _, block := v.(map[string]any); !block {
+			out[k] = v
+		}
+	}
+	out["state"] = asleepState
+	if awake {
+		out["state"] = "online"
+	}
+	for _, b := range cachedBlocks {
+		out[b] = c.cached[b]
+	}
+	delete(out, "vehicle_data")
+	writeJSON(w, http.StatusOK, map[string]any{"response": out})
+}
+
+// setCached tells whether the cars support vehicle_data_cached (?supported=false: a 412).
+func (h *Handler) setCached(w http.ResponseWriter, r *http.Request) {
+	supported, err := strconv.ParseBool(r.URL.Query().Get("supported"))
+	if err != nil {
+		http.Error(w, "supported: true or false expected", http.StatusBadRequest)
+		return
+	}
+	h.mu.Lock()
+	h.noCache = !supported
+	h.mu.Unlock()
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // summary is a vehicle as /vehicles/{id} and /products describe it.

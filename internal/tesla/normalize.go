@@ -29,17 +29,20 @@ const kmPerMile = 1.609344
 // derivation. Each Endpoint is an endpoint of the source.
 type Normalizer struct{}
 
-// Kinds returns the kinds of response Normalize reads: vehicle_data holds every value,
-// the vehicle's state whether it sleeps.
+// Kinds returns the kinds of response the derivation reads: vehicle_data holds every
+// value, the vehicle's state whether it sleeps. vehicle_data_cached is not one: it is what
+// a car asleep last reported, hours old, read by the current state alone (StateKinds); it
+// must not move a trip's or a charge's detection, nor a capacity estimate.
 func (Normalizer) Kinds() []core.Kind { return kinds(VehicleState, VehicleData) }
 
 // EnergyKinds returns the kinds holding the energy state: the state of charge, the range
 // and the charging power.
 func (Normalizer) EnergyKinds() []core.Kind { return kinds(VehicleData) }
 
-// StateKinds returns nothing: vehicle_data, which Kinds holds, tells the doors and the
-// windows too.
-func (Normalizer) StateKinds() []core.Kind { return nil }
+// StateKinds returns vehicle_data_cached, which refreshes the current state of a car
+// asleep, its readings dated by the car's own timestamps. The doors and the windows ride
+// in vehicle_data, which Kinds holds.
+func (Normalizer) StateKinds() []core.Kind { return kinds(VehicleDataCached) }
 
 // HealthKinds returns the kinds of response NormalizeHealth reads.
 func (Normalizer) HealthKinds() []core.Kind { return kinds(VehicleData) }
@@ -224,7 +227,7 @@ var sleepStates = map[State]core.SleepState{
 // latest change, so the vehicle's state alone gives it.
 func Normalize(e Endpoint, raw []byte) (core.Snapshot, error) {
 	var s core.Snapshot
-	if e != VehicleData && e != VehicleState {
+	if e != VehicleData && e != VehicleState && e != VehicleDataCached {
 		return s, nil
 	}
 	// Both responses have the vehicle's fields under response; the state's has no block.
@@ -263,7 +266,9 @@ func Normalize(e Endpoint, raw []byte) (core.Snapshot, error) {
 		normalizeSoftware(vs, &s)
 		normalizeOpenings(vs, r.VehicleConfig, &s)
 	}
-	if r.VehicleConfig != nil {
+	// vehicle_data_cached has no configuration but the drive side the source adds (WithRHD):
+	// the model and the sheet are not a cached response's to tell, and would be emptied.
+	if r.VehicleConfig != nil && e == VehicleData {
 		model(r.VIN, r.VehicleConfig, &s)
 		sheet(r.VehicleConfig, r.VehicleState, &s)
 	}

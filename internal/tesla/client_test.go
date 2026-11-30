@@ -400,3 +400,32 @@ func TestInvalidResponses(t *testing.T) {
 		t.Error("closed server: no error")
 	}
 }
+
+// TestVehicleDataCachedErrors: a 404 tells Tesla holds nothing, a 412 that the car does not
+// support it; on any other call they mean nothing of the kind.
+func TestVehicleDataCachedErrors(t *testing.T) {
+	ctx := context.Background()
+	for status, kind := range map[int]Kind{404: KindNotCached, 412: KindCacheUnsupported, 502: KindOther, 429: KindRateLimited} {
+		var path string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			path = r.URL.Path
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"response": null, "error": "x"}`))
+		}))
+		c := NewClient(Hosts{API: srv.URL}, srv.Client())
+		_, err := c.VehicleDataCached(ctx, token, "123")
+		var ae *APIError
+		if !errors.As(err, &ae) || ae.Kind != kind || ae.Endpoint != "vehicle_data_cached" {
+			t.Errorf("%d: %v", status, err)
+		}
+		if path != "/api/1/vehicles/123/vehicle_data_cached" {
+			t.Errorf("path %q", path)
+		}
+		if status == 404 {
+			if _, err := c.Vehicle(ctx, token, "123"); !errors.As(err, &ae) || ae.Kind != KindOther {
+				t.Errorf("404 of vehicle: %v", err)
+			}
+		}
+		srv.Close()
+	}
+}
