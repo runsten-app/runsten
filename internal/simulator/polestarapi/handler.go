@@ -275,7 +275,7 @@ func renderHealth(_ string, r vehicle.Report, _ time.Time) (any, time.Time) {
 	rearLeft := recommendedKPa - leaked
 	tyre := "TYRE_PRESSURE_WARNING_NO_WARNING"
 	if rearLeft < recommendedKPa*0.9 {
-		tyre = "TYRE_PRESSURE_WARNING_LOW"
+		tyre = "TYRE_PRESSURE_WARNING_LOW_PRESSURE"
 	}
 	const serviceKm = 30_000
 	lights := map[string]any{}
