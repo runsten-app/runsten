@@ -1322,18 +1322,27 @@ components:
             - oil
             - washer_fluid
             - low_voltage_battery
+            - light_brake
             - light_brake_center
             - light_brake_left
             - light_brake_right
+            - light_cornering_left
+            - light_cornering_right
+            - light_daytime
             - light_daytime_left
             - light_daytime_right
             - light_fog_front
             - light_fog_rear
+            - light_fog_rear_left
+            - light_fog_rear_right
             - light_hazard
+            - light_high_beam
             - light_high_beam_left
             - light_high_beam_right
+            - light_low_beam
             - light_low_beam_left
             - light_low_beam_right
+            - light_position_front
             - light_position_front_left
             - light_position_front_right
             - light_position_rear
@@ -1341,11 +1350,19 @@ components:
             - light_position_rear_right
             - light_registration_plate
             - light_reverse
+            - light_reverse_left
+            - light_reverse_right
             - light_side_mark
+            - light_side_mark_left
+            - light_side_mark_right
             - light_turn_front_left
             - light_turn_front_right
+            - light_turn_left
             - light_turn_rear_left
             - light_turn_rear_right
+            - light_turn_right
+            - light_turn_side_left
+            - light_turn_side_right
           type: string
         reported_at:
           description: When the vehicle told it; null when unknown.

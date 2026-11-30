@@ -22,8 +22,8 @@ func TestNormalizeHealth(t *testing.T) {
 		h.Service != core.Some(core.ServiceOK, at) || h.MonthsToService.OK {
 		t.Errorf("service %+v %+v %+v %+v", h.Service, h.DaysToService, h.DistanceToServiceKm, h.MonthsToService)
 	}
-	// Five fluids and the battery, nineteen lights, none warning.
-	if len(h.Checks) != 5+len(lights) {
+	// Five fluids and the battery, nineteen lights (one key per lamp), none warning.
+	if len(h.Checks) != 5+19 {
 		t.Errorf("%d checks: %v", len(h.Checks), h.Checks)
 	}
 	for c, v := range h.Checks {
@@ -43,7 +43,8 @@ func TestNormalizeHealth(t *testing.T) {
 		"serviceWarning": "SERVICE_WARNING_DISTANCE_DRIVEN_OVERDUE_FOR_SERVICE",
 		"washerFluidLevelWarning": "WASHER_FLUID_LEVEL_WARNING_TOO_LOW",
 		"oilLevelWarning": "OIL_LEVEL_WARNING_UNSPECIFIED",
-		"lightWarnings": {"brakeLightLeft": "EXTERIOR_LIGHT_WARNING_BULB_FAILURE", "unknownLight": "EXTERIOR_LIGHT_WARNING_FAILURE"}
+		"lightWarnings": {"brakeLightLeft": "EXTERIOR_LIGHT_WARNING_BULB_FAILURE", "unknownLight": "EXTERIOR_LIGHT_WARNING_FAILURE",
+			"brakeLightAny": "EXTERIOR_LIGHT_WARNING_FAILURE", "turnIndicatorLeft": "EXTERIOR_LIGHT_WARNING_NO_WARNING"}
 	}}`)
 	at = time.Unix(1789729423, 0).UTC()
 	h, err = NormalizeHealth(Health, raw)
@@ -64,6 +65,9 @@ func TestNormalizeHealth(t *testing.T) {
 		Checks: map[core.Check]core.Value[bool]{
 			core.CheckWasherFluid:    core.Some(true, at),
 			core.CheckLightBrakeLeft: core.Some(true, at),
+			// A group of lamps, a check of its own.
+			core.CheckLightBrake:    core.Some(true, at),
+			core.CheckLightTurnLeft: core.Some(false, at),
 			// Reported, its state unknown.
 			core.CheckOil: {},
 		},

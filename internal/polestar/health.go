@@ -102,27 +102,50 @@ func NormalizeHealth(d Domain, raw []byte) (core.Health, error) {
 	return h, nil
 }
 
-// lights maps the keys of lightWarnings.
+// lights maps the keys of lightWarnings, the Data Portal's 40. A model sends one key per
+// lamp (brakeLightLeft…) or one per group of them (brakeLightAny, turnIndicatorLeft…), a
+// check of its own: a group's warning does not tell which lamp failed.
 var lights = map[string]core.Check{
+	"brakeLightAny":            core.CheckLightBrake,
 	"brakeLightCenter":         core.CheckLightBrakeCenter,
 	"brakeLightLeft":           core.CheckLightBrakeLeft,
 	"brakeLightRight":          core.CheckLightBrakeRight,
+	"corneringLightLeft":       core.CheckLightCorneringLeft,
+	"corneringLightRight":      core.CheckLightCorneringRight,
+	"daytimeRunningLightAny":   core.CheckLightDaytime,
 	"daytimeRunningLightLeft":  core.CheckLightDaytimeLeft,
 	"daytimeRunningLightRight": core.CheckLightDaytimeRight,
 	"fogLightFront":            core.CheckLightFogFront,
 	"fogLightRear":             core.CheckLightFogRear,
+	"fogLightRearLeft":         core.CheckLightFogRearLeft,
+	"fogLightRearRight":        core.CheckLightFogRearRight,
+	"highBeamAny":              core.CheckLightHighBeam,
 	"highBeamLeft":             core.CheckLightHighBeamLeft,
 	"highBeamRight":            core.CheckLightHighBeamRight,
+	"lowBeamAny":               core.CheckLightLowBeam,
 	"lowBeamLeft":              core.CheckLightLowBeamLeft,
 	"lowBeamRight":             core.CheckLightLowBeamRight,
+	"positionLightFront":       core.CheckLightPositionFront,
 	"positionLightFrontLeft":   core.CheckLightPositionFrontLeft,
 	"positionLightFrontRight":  core.CheckLightPositionFrontRight,
 	"positionLightRear":        core.CheckLightPositionRear,
+	"positionLightRearLeft":    core.CheckLightPositionRearLeft,
+	"positionLightRearRight":   core.CheckLightPositionRearRight,
 	"registrationPlateLight":   core.CheckLightRegistrationPlate,
+	"reverseLightAny":          core.CheckLightReverse,
+	"reverseLightLeft":         core.CheckLightReverseLeft,
+	"reverseLightRight":        core.CheckLightReverseRight,
+	"sideMarkerLightAny":       core.CheckLightSideMark,
+	"sideMarkerLightLeft":      core.CheckLightSideMarkLeft,
+	"sideMarkerLightRight":     core.CheckLightSideMarkRight,
 	"turnIndicatorFrontLeft":   core.CheckLightTurnFrontLeft,
 	"turnIndicatorFrontRight":  core.CheckLightTurnFrontRight,
+	"turnIndicatorLeft":        core.CheckLightTurnLeft,
 	"turnIndicatorRearLeft":    core.CheckLightTurnRearLeft,
 	"turnIndicatorRearRight":   core.CheckLightTurnRearRight,
+	"turnIndicatorRight":       core.CheckLightTurnRight,
+	"turnIndicatorSideLeft":    core.CheckLightTurnSideLeft,
+	"turnIndicatorSideRight":   core.CheckLightTurnSideRight,
 }
 
 // warning reads a warning enum: NO_WARNING is none, the zero (UNSPECIFIED, left out)

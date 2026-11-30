@@ -65,18 +65,27 @@ const (
 	CheckWasherFluid       Check = "washer_fluid"
 	CheckLowVoltageBattery Check = "low_voltage_battery"
 
+	CheckLightBrake              Check = "light_brake"
 	CheckLightBrakeCenter        Check = "light_brake_center"
 	CheckLightBrakeLeft          Check = "light_brake_left"
 	CheckLightBrakeRight         Check = "light_brake_right"
+	CheckLightCorneringLeft      Check = "light_cornering_left"
+	CheckLightCorneringRight     Check = "light_cornering_right"
+	CheckLightDaytime            Check = "light_daytime"
 	CheckLightDaytimeLeft        Check = "light_daytime_left"
 	CheckLightDaytimeRight       Check = "light_daytime_right"
 	CheckLightFogFront           Check = "light_fog_front"
 	CheckLightFogRear            Check = "light_fog_rear"
+	CheckLightFogRearLeft        Check = "light_fog_rear_left"
+	CheckLightFogRearRight       Check = "light_fog_rear_right"
 	CheckLightHazard             Check = "light_hazard"
+	CheckLightHighBeam           Check = "light_high_beam"
 	CheckLightHighBeamLeft       Check = "light_high_beam_left"
 	CheckLightHighBeamRight      Check = "light_high_beam_right"
+	CheckLightLowBeam            Check = "light_low_beam"
 	CheckLightLowBeamLeft        Check = "light_low_beam_left"
 	CheckLightLowBeamRight       Check = "light_low_beam_right"
+	CheckLightPositionFront      Check = "light_position_front"
 	CheckLightPositionFrontLeft  Check = "light_position_front_left"
 	CheckLightPositionFrontRight Check = "light_position_front_right"
 	CheckLightPositionRear       Check = "light_position_rear"
@@ -84,25 +93,38 @@ const (
 	CheckLightPositionRearRight  Check = "light_position_rear_right"
 	CheckLightRegistrationPlate  Check = "light_registration_plate"
 	CheckLightReverse            Check = "light_reverse"
+	CheckLightReverseLeft        Check = "light_reverse_left"
+	CheckLightReverseRight       Check = "light_reverse_right"
 	CheckLightSideMark           Check = "light_side_mark"
+	CheckLightSideMarkLeft       Check = "light_side_mark_left"
+	CheckLightSideMarkRight      Check = "light_side_mark_right"
 	CheckLightTurnFrontLeft      Check = "light_turn_front_left"
 	CheckLightTurnFrontRight     Check = "light_turn_front_right"
+	CheckLightTurnLeft           Check = "light_turn_left"
 	CheckLightTurnRearLeft       Check = "light_turn_rear_left"
 	CheckLightTurnRearRight      Check = "light_turn_rear_right"
+	CheckLightTurnRight          Check = "light_turn_right"
+	CheckLightTurnSideLeft       Check = "light_turn_side_left"
+	CheckLightTurnSideRight      Check = "light_turn_side_right"
 )
 
 // Checks returns every check, the fluids and the battery first, then the lights.
 func Checks() []Check {
 	return []Check{
 		CheckBrakeFluid, CheckCoolant, CheckOil, CheckWasherFluid, CheckLowVoltageBattery,
-		CheckLightBrakeCenter, CheckLightBrakeLeft, CheckLightBrakeRight,
-		CheckLightDaytimeLeft, CheckLightDaytimeRight, CheckLightFogFront, CheckLightFogRear,
-		CheckLightHazard, CheckLightHighBeamLeft, CheckLightHighBeamRight,
-		CheckLightLowBeamLeft, CheckLightLowBeamRight,
-		CheckLightPositionFrontLeft, CheckLightPositionFrontRight, CheckLightPositionRear,
-		CheckLightPositionRearLeft, CheckLightPositionRearRight,
-		CheckLightRegistrationPlate, CheckLightReverse, CheckLightSideMark,
-		CheckLightTurnFrontLeft, CheckLightTurnFrontRight, CheckLightTurnRearLeft, CheckLightTurnRearRight,
+		CheckLightBrake, CheckLightBrakeCenter, CheckLightBrakeLeft, CheckLightBrakeRight,
+		CheckLightCorneringLeft, CheckLightCorneringRight,
+		CheckLightDaytime, CheckLightDaytimeLeft, CheckLightDaytimeRight,
+		CheckLightFogFront, CheckLightFogRear, CheckLightFogRearLeft, CheckLightFogRearRight,
+		CheckLightHazard,
+		CheckLightHighBeam, CheckLightHighBeamLeft, CheckLightHighBeamRight,
+		CheckLightLowBeam, CheckLightLowBeamLeft, CheckLightLowBeamRight,
+		CheckLightPositionFront, CheckLightPositionFrontLeft, CheckLightPositionFrontRight,
+		CheckLightPositionRear, CheckLightPositionRearLeft, CheckLightPositionRearRight,
+		CheckLightRegistrationPlate,
+		CheckLightReverse, CheckLightReverseLeft, CheckLightReverseRight,
+		CheckLightSideMark, CheckLightSideMarkLeft, CheckLightSideMarkRight,
+		CheckLightTurnFrontLeft, CheckLightTurnFrontRight, CheckLightTurnLeft, CheckLightTurnRearLeft, CheckLightTurnRearRight, CheckLightTurnRight, CheckLightTurnSideLeft, CheckLightTurnSideRight,
 	}
 }
 
