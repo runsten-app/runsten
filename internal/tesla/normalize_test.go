@@ -173,6 +173,11 @@ func TestNormalizerKinds(t *testing.T) {
 	if got, want := n.SleepKinds(), []core.Kind{{Source: Source, Endpoint: "vehicle"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("sleep: %v", got)
 	}
+	// The cache of a car asleep refreshes the current state, and is no reading the derivation
+	// or the capacities may read.
+	if got, want := n.StateKinds(), []core.Kind{{Source: Source, Endpoint: "vehicle_data_cached"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("state: %v", got)
+	}
 	want := []core.Kind{{Source: Source, Endpoint: "vehicle_data"}}
 	for name, got := range map[string][]core.Kind{"energy": n.EnergyKinds(), "health": n.HealthKinds()} {
 		if !reflect.DeepEqual(got, want) {
@@ -505,5 +510,42 @@ func TestNormalizeSoftware(t *testing.T) {
 				t.Errorf("covers %v, software %+v, update %+v", got.Covers&core.FieldSoftware != 0, got.Software, got.SoftwareUpdate)
 			}
 		})
+	}
+}
+
+// TestNormalizeCached: vehicle_data_cached tells the values of its blocks, each dated by
+// the car's own timestamp, and covers neither the position, the mode, the model nor the
+// sheet: a car asleep says nothing of them, and they would be emptied.
+func TestNormalizeCached(t *testing.T) {
+	raw := []byte(`{"response": {"vin": "LRWYGCEK9MC000000", "state": "offline",
+		"charge_state": {"timestamp": 1793032000000, "battery_level": 61, "battery_range": 200, "charging_state": "Disconnected"},
+		"climate_state": {"timestamp": 1793032100000, "outside_temp": 7.5},
+		"vehicle_state": {"timestamp": 1793032171549, "odometer": 1000, "locked": true, "df": 0, "car_version": "2025.32.3 abc"},
+		"vehicle_config": {"rhd": false}}}`)
+	s, err := Normalize(VehicleDataCached, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Covers&(core.FieldPosition|core.FieldEngine|core.FieldModel|core.FieldSheet|core.FieldSleep) != 0 {
+		t.Errorf("covers %v", s.Covers)
+	}
+	if !s.SoC.OK || !s.SoC.At.Equal(time.UnixMilli(1793032000000).UTC()) || !s.OutsideTempC.At.Equal(time.UnixMilli(1793032100000).UTC()) ||
+		!s.OdometerKm.At.Equal(time.UnixMilli(1793032171549).UTC()) {
+		t.Errorf("SoC %+v, outside %+v, odometer %+v", s.SoC, s.OutsideTempC, s.OdometerKm)
+	}
+	// The drive side the source adds tells the doors' sides.
+	if !s.Doors.OK || !s.Doors.V.FrontLeft.OK || !s.Doors.V.Locked.V {
+		t.Errorf("doors %+v", s.Doors)
+	}
+
+	out, err := WithRHD([]byte(`{"response": {"vehicle_state": {"locked": true}}}`), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rhd, ok := RHDOf(out); !ok || !rhd {
+		t.Errorf("WithRHD: %s", out)
+	}
+	if _, ok := RHDOf([]byte(`{"response": {"vehicle_state": {}}}`)); ok {
+		t.Error("a drive side told by a response without configuration")
 	}
 }

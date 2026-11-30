@@ -52,6 +52,11 @@ const (
 	// VehicleData is /vehicles/{id}/vehicle_data: everything, answered by an awake car
 	// only (408 otherwise).
 	VehicleData Endpoint = "vehicle_data"
+	// VehicleDataCached is /vehicles/{id}/vehicle_data_cached: the last data the car
+	// reported, answered whatever its state and without waking it. Its blocks may be hours
+	// old, each with its own timestamp; it holds no drive_state (no position) nor
+	// vehicle_config.
+	VehicleDataCached Endpoint = "vehicle_data_cached"
 )
 
 // Hosts are the addresses of the API and of its authentication, without a trailing
@@ -213,6 +218,50 @@ func (c *Client) VehicleData(ctx context.Context, token, id string) ([]byte, err
 		return nil, err
 	}
 	return withoutMedia(raw)
+}
+
+// VehicleDataCached returns the response of /vehicles/{id}/vehicle_data_cached: what the
+// car last reported, without waking it, whatever its age (its blocks' timestamps tell).
+// A 404 (KindNotCached) says Tesla holds nothing of the car yet, a 412
+// (KindCacheUnsupported) that the car does not support it.
+func (c *Client) VehicleDataCached(ctx context.Context, token, id string) ([]byte, error) {
+	return c.get(ctx, token, string(VehicleDataCached), "/api/1/vehicles/"+url.PathEscape(id)+"/vehicle_data_cached", cachedCall)
+}
+
+// RHDOf reads whether the car is right-hand drive from a response that carries its
+// configuration (vehicle_data); ok is false when it does not tell.
+func RHDOf(raw []byte) (rhd, ok bool) {
+	v, err := parseVehicleData(raw)
+	if err != nil || v.Response == nil || v.Response.VehicleConfig == nil || v.Response.VehicleConfig.RHD == nil {
+		return false, false
+	}
+	return *v.Response.VehicleConfig.RHD, true
+}
+
+// WithRHD adds the car's drive side to a response of vehicle_data_cached, which holds no
+// configuration: without it the doors and the windows cannot be told left from right.
+// The drive side is a fact of the car, read from an earlier vehicle_data.
+func WithRHD(raw []byte, rhd bool) ([]byte, error) {
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &top); err != nil {
+		return nil, fmt.Errorf("vehicle_data_cached: %w", err)
+	}
+	resp := object(top["response"])
+	if resp == nil {
+		return raw, nil
+	}
+	var err error
+	if resp["vehicle_config"], err = json.Marshal(map[string]bool{"rhd": rhd}); err != nil {
+		return nil, fmt.Errorf("vehicle_data_cached: %w", err)
+	}
+	if top["response"], err = json.Marshal(resp); err != nil {
+		return nil, fmt.Errorf("vehicle_data_cached: %w", err)
+	}
+	out, err := json.Marshal(top)
+	if err != nil {
+		return nil, fmt.Errorf("vehicle_data_cached: %w", err)
+	}
+	return out, nil
 }
 
 // withoutMedia removes vehicle_state.media_info: the title, artist and album playing are

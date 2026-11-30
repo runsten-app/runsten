@@ -410,3 +410,59 @@ func TestTokenInJSON(t *testing.T) {
 		t.Errorf("JSON refresh: %d %v, want 200", status, body)
 	}
 }
+
+func TestVehicleDataCached(t *testing.T) {
+	src := parked()
+	s := newServer(t, src)
+	tok := s.accessToken(t)
+	path := APIPrefix + "vehicles/" + s.id + "/vehicle_data_cached"
+
+	// Asleep before it ever reported: nothing cached.
+	s.clk.Advance(time.Hour)
+	if st := s.state(t, tok); st != "offline" {
+		t.Fatalf("an hour after the last activity: %v, want offline", st)
+	}
+	if status, _, _ := s.get(t, tok, path); status != http.StatusNotFound {
+		t.Fatalf("nothing cached: %d, want 404", status)
+	}
+
+	// Awake, read, it falls asleep: the cache keeps what it reported, dated by the car, and
+	// the read wakes nothing.
+	src.rep.StatusAt = s.clk.Now()
+	reported := s.clk.Now()
+	if status, _ := s.vehicleData(t, tok); status != http.StatusOK {
+		t.Fatalf("vehicle_data: %d", status)
+	}
+	s.clk.Advance(time.Hour)
+	src.st.SoC = 40 // what the car would say now, which it does not tell asleep
+	status, body, _ := s.get(t, tok, path)
+	if status != http.StatusOK {
+		t.Fatalf("cached: %d", status)
+	}
+	r := body["response"].(map[string]any)
+	if r["state"] != "offline" || r["vin"] != vin {
+		t.Errorf("state %v, vin %v", r["state"], r["vin"])
+	}
+	for _, b := range []string{"drive_state", "vehicle_config"} {
+		if _, ok := r[b]; ok {
+			t.Errorf("%s in the cached data", b)
+		}
+	}
+	ms := json.Number(strconv.FormatInt(reported.UnixMilli(), 10))
+	for _, b := range cachedBlocks {
+		if ts := r[b].(map[string]any)["timestamp"]; ts != ms {
+			t.Errorf("%s.timestamp = %v, want %v", b, ts, ms)
+		}
+	}
+	if st := s.state(t, tok); st != "offline" {
+		t.Errorf("after the cached read: %v, want offline", st)
+	}
+
+	// Cars that do not support it answer 412.
+	if status, _ := s.post(t, ControlPrefix+"cached-data?supported=false"); status != http.StatusNoContent {
+		t.Fatalf("control: %d", status)
+	}
+	if status, _, _ := s.get(t, tok, path); status != http.StatusPreconditionFailed {
+		t.Errorf("unsupported: %d, want 412", status)
+	}
+}

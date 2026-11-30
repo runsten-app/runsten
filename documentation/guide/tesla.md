@@ -40,6 +40,7 @@ A Tesla stays awake while it is read, and an awake car loses a few kWh a day. Ru
 - While the car is awake, Runsten reads its data every minute, every 15 seconds while it drives.
 - Once the car has been parked, not charging, for 3 minutes, Runsten stops reading its data for 15 minutes. If it falls asleep, it is left alone until it wakes up; if not, the reading resumes, and stops again 3 minutes later.
 - An asleep car is never woken: what it measured while asleep is read when it wakes up.
+- While it sleeps, Runsten also asks Tesla, about once an hour, for the last data the car reported (Tesla's cache), which does not wake it either. If the car reported something new, its state (charge, range, temperatures, locks, doors) is refreshed with the car's own times, which can be hours old. This never creates nor changes a trip or a charge, and there is no position in it. A car that Tesla does not serve this for is not asked again.
 
 The vehicle's page says when the car is asleep, or out of reach (asleep or without a network: Tesla does not always tell which), and since when: its values are then those it had before. The [statistics](./statistics.md#the-loss-while-parked) give the share of the parked time it slept, beside the charge it lost.
 

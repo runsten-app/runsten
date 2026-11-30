@@ -14,6 +14,8 @@ import (
 const (
 	carState Endpoint = "vehicle"
 	carData  Endpoint = "vehicle_data"
+	// carCache is what is held of the car asleep, read only then (EndpointSpec.Asleep).
+	carCache Endpoint = "vehicle_data_cached"
 )
 
 // sleepyCar is a Source whose car falls asleep sleepAfter its last read of carData, when
@@ -40,6 +42,7 @@ func (*sleepyCar) Spec() SourceSpec {
 	return SourceSpec{
 		Name: "sleepy",
 		Endpoints: []EndpointSpec{
+			{Endpoint: carCache, API: "sleepy", Parked: PaceRare, Driving: PaceRare, Charging: PaceRare, Asleep: true},
 			{Endpoint: carState, API: "sleepy", Parked: PaceParked, Driving: PaceRare, Charging: PaceParked},
 			{Endpoint: carData, API: "sleepy", Parked: PaceParked, Driving: PaceActive, Charging: PaceParked, Awake: true},
 		},
@@ -66,6 +69,8 @@ func (c *sleepyCar) Fetch(_ context.Context, _ string, ep Endpoint) ([]byte, err
 	c.calls[ep] = append(c.calls[ep], now)
 	awake := c.awake(now)
 	switch {
+	case ep == carCache:
+		return []byte("cached"), nil
 	case ep == carState && awake:
 		return []byte("online"), nil
 	case ep == carState:
@@ -271,5 +276,31 @@ func TestGate(t *testing.T) {
 	run(t, c, clk, time.Minute)
 	if len(car.calls[carState]) == 0 {
 		t.Error("not read once the gate opened")
+	}
+}
+
+// TestAsleepEndpoint: an Asleep endpoint is read once the car is seen asleep, at its own
+// pace (an hour), and not while it is awake, driving or not; it tells nothing of the
+// mode, and the car is read again once it wakes.
+func TestAsleepEndpoint(t *testing.T) {
+	c, car, _, clk := newSleepy(t)
+	t0 := clk.Now()
+	car.wakes = func(at time.Time) bool {
+		return !at.Before(t0.Add(3*time.Hour)) && at.Before(t0.Add(3*time.Hour+2*time.Minute))
+	}
+	run(t, c, clk, 3*time.Hour)
+	if n := countIn(car.calls[carCache], t0, t0.Add(20*time.Minute)); n != 1 {
+		t.Errorf("cache read %d times as the car falls asleep, want once", n)
+	}
+	if n := countIn(car.calls[carCache], t0, t0.Add(3*time.Hour)); n < 2 || n > 4 {
+		t.Errorf("cache read %d times in 3 h asleep, want one an hour", n)
+	}
+	before := len(car.calls[carCache])
+	run(t, c, clk, 30*time.Minute)
+	if n := countIn(car.calls[carData], t0.Add(3*time.Hour), clk.Now()); n == 0 {
+		t.Error("the car woke and its data is not read")
+	}
+	if n := countIn(car.calls[carCache], t0.Add(3*time.Hour+2*time.Minute), t0.Add(3*time.Hour+10*time.Minute)); n != 0 || len(car.calls[carCache]) < before {
+		t.Errorf("cache read %d times while the car is awake", n)
 	}
 }

@@ -1034,6 +1034,9 @@ func (c *Collector) status(t Target, vs *vehicleState) Status {
 		if spec.Awake && vs.activity.Asleep {
 			continue // due once the vehicle is seen awake
 		}
+		if spec.Asleep && !vs.activity.Asleep {
+			continue // due once the vehicle is seen asleep
+		}
 		due := vs.next[spec.Endpoint]
 		blocks := []time.Time{vs.missing[spec.Endpoint], c.pausedUntil(t)}
 		if !spec.Local {

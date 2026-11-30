@@ -243,6 +243,124 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+func TestCached(t *testing.T) {
+	cached := collector.Endpoint(tesla.VehicleDataCached)
+	data := collector.Endpoint(tesla.VehicleData)
+
+	t.Run("nothing cached", func(t *testing.T) {
+		ctx := context.Background()
+		s := newSim(t)
+		sess, _, err := s.src.Login(ctx, "a", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.clk.Advance(time.Hour) // asleep, never read
+		if _, err := sess.Fetch(ctx, vin, cached); kindOf(err) != collector.KindNotAvailable {
+			t.Errorf("404: %v, want KindNotAvailable", err)
+		}
+	})
+
+	t.Run("newer than what is stored", func(t *testing.T) {
+		ctx := context.Background()
+		s := newSim(t)
+		sess, _, err := s.src.Login(ctx, "a", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sess.Fetch(ctx, vin, data); err != nil {
+			t.Fatal(err)
+		}
+		s.clk.Advance(time.Hour)
+		// The cache holds what vehicle_data read: nothing to store.
+		if _, err := sess.Fetch(ctx, vin, cached); kindOf(err) != collector.KindNotAvailable {
+			t.Errorf("not newer: %v, want KindNotAvailable", err)
+		}
+		// Another process, which stored nothing of the car yet: the cache is the news, with
+		// the drive side the doors and windows need, its blocks dated by the car.
+		other := New(s.src.client, s.tokens)
+		sess2, _, err := other.Login(ctx, "a", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := sess2.Fetch(ctx, vin, cached)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sess2.Fetch(ctx, vin, cached); kindOf(err) != collector.KindNotAvailable {
+			t.Errorf("read twice: %v, want KindNotAvailable", err)
+		}
+		if _, ok := tesla.RHDOf(raw); ok {
+			t.Error("a drive side in a response read before any vehicle_data: none is known")
+		}
+		snap, err := tesla.Normalize(tesla.VehicleDataCached, raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !snap.SoC.OK || !snap.SoC.At.Equal(s.clk.Now().Add(-time.Hour)) || snap.Covers&(core.FieldPosition|core.FieldEngine|core.FieldSheet|core.FieldModel) != 0 {
+			t.Errorf("cached snapshot: SoC %+v, covers %v", snap.SoC, snap.Covers)
+		}
+		if st, _ := tesla.StateOf(raw); st != tesla.Offline {
+			t.Errorf("state %q, want offline", st)
+		}
+	})
+
+	t.Run("the drive side of the car", func(t *testing.T) {
+		ctx := context.Background()
+		s := newSim(t)
+		sess, _, err := s.src.Login(ctx, "a", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// A car that reported since the stored data: the source stored nothing newer.
+		s.src.cars.mu.Lock()
+		s.src.cars.of(vin).rhd, s.src.cars.of(vin).rhdKnown = true, true
+		s.src.cars.mu.Unlock()
+		if _, err := sess.Fetch(ctx, vin, data); err != nil {
+			t.Fatal(err)
+		}
+		s.src.cars.mu.Lock()
+		s.src.cars.of(vin).dataAt = time.Time{}
+		s.src.cars.mu.Unlock()
+		s.clk.Advance(time.Hour)
+		raw, err := sess.Fetch(ctx, vin, cached)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap, err := tesla.Normalize(tesla.VehicleDataCached, raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The simulator's car is left-hand drive, as vehicle_data told.
+		if !snap.Doors.OK || !snap.Doors.V.FrontLeft.OK || !snap.Windows.OK {
+			t.Errorf("doors %+v, windows %+v", snap.Doors, snap.Windows)
+		}
+	})
+
+	t.Run("unsupported", func(t *testing.T) {
+		ctx := context.Background()
+		s := newSim(t)
+		sess, _, err := s.src.Login(ctx, "a", "c")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.clk.Advance(time.Hour)
+		s.control(t, "cached-data?supported=false")
+		_, err = sess.Fetch(ctx, vin, cached)
+		var se *collector.SourceError
+		if !errors.As(err, &se) || se.Kind != collector.KindNotAvailable || se.Status != 412 {
+			t.Fatalf("412: %v", err)
+		}
+		// Remembered: not asked for again, even should Tesla support it since.
+		s.control(t, "cached-data?supported=true")
+		if _, err := sess.Fetch(ctx, vin, cached); kindOf(err) != collector.KindNotAvailable {
+			t.Errorf("after a 412: %v, want KindNotAvailable without a call", err)
+		}
+		if !s.src.cars.of(vin).noCache {
+			t.Error("the 412 is not remembered")
+		}
+	})
+}
+
 // store is the collector's Store and SourceStore, in memory: the snapshots stored, the
 // statuses saved.
 type store struct {
@@ -295,6 +413,8 @@ type calls struct {
 func (c *calls) wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case strings.HasSuffix(r.URL.Path, "/vehicle_data_cached"):
+			c.at[tesla.VehicleDataCached] = append(c.at[tesla.VehicleDataCached], c.clk.Now())
 		case strings.HasSuffix(r.URL.Path, "/vehicle_data"):
 			c.at[tesla.VehicleData] = append(c.at[tesla.VehicleData], c.clk.Now())
 		case strings.HasPrefix(r.URL.Path, teslaapi.APIPrefix+"vehicles/"):
@@ -341,6 +461,20 @@ func TestCollectorDay(t *testing.T) {
 	data := cc.at[tesla.VehicleData]
 	if n := count(data, t0.Add(30*time.Minute), t0.Add(2*time.Hour)); n != 0 {
 		t.Errorf("vehicle_data read %d times while the car sleeps before its first trip", n)
+	}
+	// The car asleep is asked what Tesla holds of it, once an hour at most, and never awake;
+	// the cache holds what vehicle_data read just before the car fell asleep, nothing new
+	// to store.
+	if n := count(cc.at[tesla.VehicleDataCached], t0, t0.Add(2*time.Hour)); n < 1 || n > 3 {
+		t.Errorf("vehicle_data_cached read %d times in the 2 h the car sleeps in, want 1 to 3", n)
+	}
+	if n := count(cc.at[tesla.VehicleDataCached], t0, t0.Add(15*time.Hour)); n > 15 {
+		t.Errorf("vehicle_data_cached read %d times in 15 h, want one an hour at most", n)
+	}
+	for _, sn := range st.snapshots {
+		if sn.Endpoint == collector.Endpoint(tesla.VehicleDataCached) {
+			t.Errorf("a cached response stored at %v, which holds nothing newer than vehicle_data", sn.FetchedAt)
+		}
 	}
 	if n := count(cc.at[tesla.VehicleState], t0, t0.Add(2*time.Hour)); n < 115 {
 		t.Errorf("state read %d times in 2 h, want one a minute", n)

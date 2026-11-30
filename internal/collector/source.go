@@ -36,6 +36,10 @@ type EndpointSpec struct {
 	// Awake: reading it keeps the vehicle awake. It is read only while the vehicle is seen
 	// awake, and out of its sleep window (SourceSpec.Sleep).
 	Awake bool
+	// Asleep: the opposite of Awake, it is read only while the vehicle is seen asleep: what
+	// the provider holds of a vehicle it cannot read without waking it. Its Parked pace
+	// then spaces the reads.
+	Asleep bool
 	// Local: it reads what the source already holds (what a stream pushed), without a
 	// call to the provider. It is not counted in the budget, nor held back by it. A
 	// response the same, byte for byte, as the previous one read of it is not saved:

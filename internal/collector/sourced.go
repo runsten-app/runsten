@@ -60,6 +60,9 @@ func (c *Collector) pollSource(ctx context.Context, t Target, vs *vehicleState, 
 			return saved
 		}
 		c.bringForward(t, vs, src, spec, now)
+		if spec.Asleep && !vs.activity.Asleep {
+			continue
+		}
 		if c.resting(t, vs, src, spec, now) || !c.due(t, vs, spec, now) {
 			continue
 		}
