@@ -9,7 +9,8 @@
 // A car read by vehicle_data does not fall asleep: vehicle_data is read only while the
 // car is awake, and is left alone for a while once the car is parked, so that it may
 // fall asleep (collector.Sleep). The car's state, read without waking it, is read
-// throughout.
+// throughout. A car asleep is not read by vehicle_data, but its state is still refreshed
+// from what Tesla holds of it, vehicle_data_cached, which never wakes it.
 package teslasource
 
 import (
@@ -57,6 +58,7 @@ const (
 type Source struct {
 	client *tesla.Client
 	store  Store
+	cars   *memory
 
 	mu sync.Mutex
 	// rotated are the refresh tokens a refresh gave that could not be kept yet, by
@@ -73,7 +75,7 @@ type rotation struct {
 // New returns the Source reading through client, with the refresh token of each
 // connection kept in st.
 func New(client *tesla.Client, st Store) *Source {
-	return &Source{client: client, store: st, rotated: map[string]rotation{}}
+	return &Source{client: client, store: st, cars: &memory{byVIN: map[string]*car{}}, rotated: map[string]rotation{}}
 }
 
 // Spec implements collector.Source.
@@ -81,6 +83,18 @@ func (*Source) Spec() collector.SourceSpec {
 	return collector.SourceSpec{
 		Name: tesla.Source,
 		Endpoints: []collector.EndpointSpec{
+			// What Tesla holds of a car asleep, read while the collector sees it asleep, once
+			// per Rare interval (an hour): the car does not wake, and nothing new is likely
+			// sooner, the call being kept for what the car reported since (see
+			// session.cached). Before the vehicle's state, so that the state, which tells
+			// the car asleep, is read after it: a response of other fields fetched after
+			// the last one telling it asleep would make the current state forget the sleep.
+			// Optional: a car that cannot give it is no failure told to the user.
+			{
+				Endpoint: collector.Endpoint(tesla.VehicleDataCached), API: tesla.Source,
+				Parked: collector.PaceRare, Driving: collector.PaceRare, Charging: collector.PaceRare,
+				Optional: true, Asleep: true,
+			},
 			// It tells whether the car is awake. Driving, vehicle_data tells it.
 			{
 				Endpoint: collector.Endpoint(tesla.VehicleState), API: tesla.Source,
@@ -118,7 +132,7 @@ func (s *Source) Login(ctx context.Context, accountID, connectionID string) (col
 		}
 		s.keep(connectionID, rotation{})
 	}
-	sess := &session{client: s.client, token: tok.Access}
+	sess := &session{client: s.client, token: tok.Access, cars: s.cars}
 	if err := sess.list(ctx); err != nil {
 		return nil, 0, err
 	}
@@ -159,6 +173,8 @@ func (*Source) Observe(ep collector.Endpoint, raw []byte, a *collector.Activity)
 			return err //nolint:wrapcheck // tesla's, which says what failed
 		}
 		a.Asleep = st == tesla.Asleep || st == tesla.Offline
+	case tesla.VehicleDataCached:
+		// What a car asleep last reported tells nothing of its mode now.
 	case tesla.VehicleData:
 		s, err := tesla.Normalize(tesla.VehicleData, raw)
 		if err != nil {
@@ -194,6 +210,50 @@ type session struct {
 	client *tesla.Client
 	token  string
 	ids    map[string]string // Tesla's identifier of each vehicle, by VIN
+	cars   *memory
+}
+
+// memory is what the Source keeps of its cars between accesses, in memory: it is
+// relearned after a restart.
+type memory struct {
+	mu    sync.Mutex
+	byVIN map[string]*car
+}
+
+// car is what is known of a vehicle from its responses.
+type car struct {
+	// dataAt is the latest timestamp of a vehicle_data or a vehicle_data_cached stored
+	// response: a cached response not newer brings nothing.
+	dataAt time.Time
+	// rhd is the car's drive side, when a vehicle_data told it.
+	rhd, rhdKnown bool
+	// noCache: Tesla answered 412, the car does not support vehicle_data_cached, which is
+	// not asked for again.
+	noCache bool
+}
+
+// of returns the car vin, created if not known. The caller holds m.mu.
+func (m *memory) of(vin string) *car {
+	c, ok := m.byVIN[vin]
+	if !ok {
+		c = &car{}
+		m.byVIN[vin] = c
+	}
+	return c
+}
+
+// sawData keeps what a vehicle_data response tells of the car.
+func (m *memory) sawData(vin string, raw []byte) {
+	u, err := tesla.UploadOf(raw)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c := m.of(vin)
+	if err == nil && u.At.After(c.dataAt) {
+		c.dataAt = u.At
+	}
+	if rhd, ok := tesla.RHDOf(raw); ok {
+		c.rhd, c.rhdKnown = rhd, true
+	}
 }
 
 // list reads the account's vehicles.
@@ -231,6 +291,11 @@ func (s *session) Fetch(ctx context.Context, vin string, ep collector.Endpoint) 
 		raw, err = s.client.Vehicle(ctx, s.token, id)
 	case tesla.VehicleData:
 		raw, err = s.client.VehicleData(ctx, s.token, id)
+		if err == nil {
+			s.cars.sawData(vin, raw)
+		}
+	case tesla.VehicleDataCached:
+		return s.cached(ctx, vin, id)
 	default:
 		return nil, fmt.Errorf("tesla: unknown endpoint %q", ep)
 	}
@@ -239,6 +304,66 @@ func (s *session) Fetch(ctx context.Context, vin string, ep collector.Endpoint) 
 	}
 	return raw, nil
 }
+
+// errNothingNew: the cache holds nothing the stored responses do not.
+var errNothingNew = errors.New("tesla: vehicle_data_cached holds nothing newer than what is stored")
+
+// cached reads vehicle_data_cached, the car asleep. It is a response worth storing when
+// the car reported since the latest data stored, by the response's own timestamps: Tesla
+// answers whatever its age, and a response not newer would only be read again, dated now.
+// What is not worth it is told as KindNotAvailable, as a 404 (Tesla holds nothing) and a
+// 412 (the car does not support it, which is remembered and not asked for again): the
+// collector leaves the endpoint out for its rare interval, and tells no one.
+func (s *session) cached(ctx context.Context, vin, id string) ([]byte, error) {
+	notAvailable := func(status int, err error) error {
+		return &collector.SourceError{Kind: collector.KindNotAvailable, Status: status, Err: err}
+	}
+	s.cars.mu.Lock()
+	skip := s.cars.of(vin).noCache
+	s.cars.mu.Unlock()
+	if skip {
+		return nil, notAvailable(statusPreconditionFailed, errNoCache)
+	}
+	raw, err := s.client.VehicleDataCached(ctx, s.token, id)
+	if err != nil {
+		var e *tesla.APIError
+		if errors.As(err, &e) {
+			switch e.Kind {
+			case tesla.KindCacheUnsupported:
+				s.cars.mu.Lock()
+				s.cars.of(vin).noCache = true
+				s.cars.mu.Unlock()
+				return nil, notAvailable(e.Status, err)
+			case tesla.KindNotCached:
+				return nil, notAvailable(e.Status, err)
+			}
+		}
+		return nil, sourceError(err)
+	}
+	u, err := tesla.UploadOf(raw)
+	if err != nil {
+		return nil, fmt.Errorf("tesla: %w", err)
+	}
+	s.cars.mu.Lock()
+	defer s.cars.mu.Unlock()
+	c := s.cars.of(vin)
+	if !u.At.After(c.dataAt) {
+		return nil, notAvailable(0, errNothingNew)
+	}
+	c.dataAt = u.At
+	if c.rhdKnown {
+		// The cache holds no configuration: the doors and windows need the drive side.
+		return tesla.WithRHD(raw, c.rhd) //nolint:wrapcheck // tesla's, which says what failed
+	}
+	return raw, nil
+}
+
+// statusPreconditionFailed is the 412 a car without vehicle_data_cached answered, which is
+// reported as it was when not asked for again.
+const statusPreconditionFailed = 412
+
+// errNoCache: the car does not support vehicle_data_cached.
+var errNoCache = errors.New("tesla: the vehicle does not support vehicle_data_cached")
 
 // sourceError tells the collector what a refusal of the Owner API means.
 func sourceError(err error) error {
