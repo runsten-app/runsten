@@ -6,6 +6,7 @@ import { ChartFrame } from '@/shared/ui/chart'
 import { BatteryCharts } from '@/widgets/battery-charts'
 import battery from '@fixtures/battery.json'
 import rated from '@fixtures/battery-rated.json'
+import vendorHealth from '@fixtures/battery-vendor-health.json'
 import { mountWith, testRouter } from '@test/utils'
 
 vi.mock('vue-chartjs', () => import('@test/chart-stub'))
@@ -94,6 +95,34 @@ describe('BatteryCharts', () => {
       { x: x('2025-11-01T00:00:00Z'), y: null },
       { x: x('2025-12-01T00:00:00Z'), y: 75 },
     ])
+  })
+
+  it("draws the maker's state of health apart, month by month, with a hole where it told none", async () => {
+    const { wrapper: w } = await charts(vendorHealth)
+    expect(w.findAll('h2').map((h) => h.text())).toEqual([
+      'Estimated capacity',
+      "State of health (car's own figure)",
+      "Range at 100 % (car's estimate)",
+    ])
+    const d = datasets(w, 'health')
+    expect(d.map((s) => s.label)).toEqual(['State of health'])
+    expect(d[0]?.data).toEqual([
+      { x: x('2026-06-01T00:00:00Z'), y: 97 },
+      { x: x('2026-07-01T00:00:00Z'), y: 96.5 },
+      { x: x('2026-08-01T00:00:00Z'), y: 96 },
+    ])
+    expect(plain(w.find('.health canvas').attributes('aria-label'))).toBe(
+      'State of health from 97% in Jun 2026 to 96% in Aug 2026.',
+    )
+    // The axis hugs the values, and never goes past 100 %.
+    const frame = w.findAllComponents(ChartFrame)[1]
+    expect(frame?.props('yMin')).toBe(95)
+    expect(frame?.props('yMax')).toBe(98)
+  })
+
+  it('draws no state of health for a car that tells none', async () => {
+    const { wrapper: w } = await charts()
+    expect(w.find('.health').exists()).toBe(false)
   })
 
   it('sums the capacity up in one sentence, for a screen reader, and its months in a table', async () => {

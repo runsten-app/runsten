@@ -815,7 +815,10 @@
       "setAside": "{n} Ladevorgang nicht verwendet | {n} Ladevorgänge nicht verwendet",
       "why": "Warum?",
       "ratedBasis": "Allein aus der Nennreichweite",
-      "efficiency": "Nennverbrauch {value}, gemessen an {n} Ladevorgang | Nennverbrauch {value}, gemessen an {n} Ladevorgängen"
+      "efficiency": "Nennverbrauch {value}, gemessen an {n} Ladevorgang | Nennverbrauch {value}, gemessen an {n} Ladevorgängen",
+      "health": "Batteriezustand",
+      "healthDate": "Laut Fahrzeug, am {date}",
+      "healthOwn": "Die Angabe des Herstellers, nicht die Schätzung von Runsten"
     },
     "why": {
       "title": "Warum manche Ladevorgänge keine Schätzung ergeben",
@@ -857,6 +860,14 @@
         "none": "Noch keine Reichweite bei 100 %.",
         "hint": "Die eigene Schätzung des Autos, anhand Ihrer letzten Fahrten: Sie sinkt im Winter, unabhängig von der Batterie.",
         "hintRated": "Die Nennreichweite des Autos, eine feste Umrechnung seiner nutzbaren Ladung: Sie folgt der Batterie, nicht der Jahreszeit."
+      },
+      "health": {
+        "title": "Batteriezustand (Angabe des Fahrzeugs)",
+        "series": "Batteriezustand",
+        "summary": "Batteriezustand von {first} im {firstAt} bis {last} im {lastAt}.",
+        "one": "Batteriezustand von {value} im {at}.",
+        "none": "Das Fahrzeug hat seinen Batteriezustand noch nicht gemeldet.",
+        "hint": "Die Angabe des Herstellers nach dessen eigener Methode: getrennt von den Schätzungen von Runsten dargestellt."
       },
       "header": {
         "month": "Monat",

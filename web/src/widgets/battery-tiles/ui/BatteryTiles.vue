@@ -14,7 +14,8 @@ import CapacityGauge from './CapacityGauge.vue'
 // thresholds of the aggregates). The first is a gauge of the remaining capacity, the
 // estimate over the reference; the deviation from the reference is that same figure, so
 // it has no tile of its own. The counts of the estimates kept and set aside open the
-// reasons of the filters in a dialog.
+// reasons of the filters in a dialog. A vehicle that reports its own state of health has
+// one more, apart: the maker's figure, never mixed with the estimates.
 const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -103,6 +104,24 @@ const tiles = computed<Tile[]>(() => {
       value: f.number(new Set(b.estimates.map((e) => e.charge)).size),
       notes: [t('battery.tile.setAside', excludedTotal(b.excluded))],
     },
+    ...(b.vendor_health
+      ? [
+          {
+            key: 'health',
+            label: t('battery.tile.health'),
+            // One decimal: the vendors tell it to the tenth.
+            value: f.quantity(b.vendor_health.value, 'percent', 1),
+            notes: [
+              t('battery.tile.healthDate', {
+                date: f.calendarDay(
+                  (b.vendor_health.reported_at ?? b.vendor_health.fetched_at).slice(0, 10),
+                ),
+              }),
+              t('battery.tile.healthOwn'),
+            ],
+          },
+        ]
+      : []),
   ]
 })
 
@@ -247,6 +266,10 @@ const errorMessage = computed(() => {
 .tile.capacity {
   grid-column: span 2;
   grid-row: span 2;
+}
+/* The vendor's figure comes under the others, across the page: it fills the row. */
+.tile.health {
+  grid-column: 1 / -1;
 }
 @media (max-width: 959.98px) {
   .battery-tiles {
