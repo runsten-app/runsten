@@ -19,7 +19,7 @@ The Data Portal only serves the cars of the EU and the EEA. For a Polestar elsew
    - **availability** (whether the car is driving),
    - **target state of charge** (the charge limit).
 
-   And, if you want them, two optional: **health** (the tyres, the service, the warnings: the car's [health](./health.md)) and **exterior** (the doors, the windows and the central lock, on the vehicle's page). A credential without them reads the rest as well. The others (climate, timers) are not needed: Runsten does not read them.
+   And, if you want them, two optional: **health** (the tyres, the service, the warnings: the car's [health](./health.md)) and **exterior** (the doors, the windows, the sunroof, the central lock and the alarm going off, on the vehicle's page). A credential without them reads the rest as well. With **availability**, Runsten also tells when the car installs a software update, on the vehicle's page: it is the only sign of its software the API gives, which has no version. The others (climate, timers) are not needed: Runsten does not read them.
 4. If the portal asks which cars the credential reads, choose yours.
 5. On the credential's page, copy the three values Runsten needs, as the portal labels them:
    - **App client ID**,
