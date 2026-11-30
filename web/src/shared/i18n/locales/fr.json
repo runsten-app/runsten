@@ -198,6 +198,7 @@
       "open": "Ouvert : {list}",
       "ajar": "Entrouvert : {list}",
       "sentry": "Mode Sentinelle activé",
+      "alarm": "Alarme déclenchée",
       "names": {
         "frontLeftDoor": "porte avant gauche",
         "frontRightDoor": "porte avant droite",

@@ -198,6 +198,7 @@
       "open": "Öppet: {list}",
       "ajar": "På glänt: {list}",
       "sentry": "Vaktläge på",
+      "alarm": "Larmet har gått",
       "names": {
         "frontLeftDoor": "vänster framdörr",
         "frontRightDoor": "höger framdörr",

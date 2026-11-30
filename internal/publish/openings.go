@@ -17,7 +17,7 @@ const (
 // shopping in.
 const LeftOpenAfter = 15 * time.Minute
 
-// part is the lock, a door, a lid, a window or Sentry Mode, as published: its topic, its
+// part is the lock, a door, a lid, a window, Sentry Mode or the alarm, as published: its topic, its
 // Home Assistant entity, and its value in a snapshot, unknown when it does not tell it.
 type part struct {
 	topic, name, deviceClass, template string
@@ -57,6 +57,9 @@ func parts() []part {
 		{"sentry", "Sentry Mode", "", onOff(On, Off), func(s core.Snapshot) core.Value[string] {
 			return word(s.Doors, func(d core.Doors) core.Value[bool] { return d.Sentry }, On, Off)
 		}},
+		{"alarm_triggered", "Alarm triggered", "safety", onOff(On, Off), func(s core.Snapshot) core.Value[string] {
+			return word(s.Doors, func(d core.Doors) core.Value[bool] { return d.AlarmTriggered }, On, Off)
+		}},
 	}
 }
 
@@ -79,7 +82,7 @@ func word(d core.Value[core.Doors], get func(core.Doors) core.Value[bool], on, o
 	return core.Value[string]{V: off, OK: b.OK}
 }
 
-// OpeningSet is a set of the lock, the doors, the windows and Sentry Mode, by their
+// OpeningSet is a set of the lock, the doors, the windows, Sentry Mode and the alarm, by their
 // topic; a bit each, so that a Model stays comparable.
 type OpeningSet uint16
 
@@ -93,7 +96,7 @@ func (o OpeningSet) Has(topic string) bool {
 	return false
 }
 
-// Openings is the set of the lock, the doors, the windows and Sentry Mode the vehicle
+// Openings is the set of the lock, the doors, the windows, Sentry Mode and the alarm the vehicle
 // tells, for Model.Openings.
 func Openings(s core.Snapshot) OpeningSet {
 	var told OpeningSet

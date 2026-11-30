@@ -64,7 +64,8 @@ func TestNormalizeFixtures(t *testing.T) {
 			Position: core.Some(core.Position{Lat: 47.6062, Lon: -122.3321}, time.Unix(1789729422, 0)),
 		}},
 		{Availability, "telemetry/availability.json", core.Snapshot{
-			Covers: core.FieldEngine,
+			// AVAILABLE is a known status: the software is covered, no update installing.
+			Covers: core.FieldEngine | core.FieldSoftware,
 			Engine: core.Some(core.EngineStopped, time.Unix(1789729843, 66550399)),
 		}},
 		{TargetSoC, "charging/target-soc.json", core.Snapshot{
@@ -80,6 +81,7 @@ func TestNormalizeFixtures(t *testing.T) {
 					Locked:    core.Some(true, at),
 					FrontLeft: closed, FrontRight: closed, RearLeft: closed, RearRight: closed,
 					Hood: closed, Tailgate: closed, TankLid: closed,
+					AlarmTriggered: core.Some(false, at),
 				}, at),
 				Windows: core.Some(core.Windows{FrontLeft: closed, FrontRight: closed, RearLeft: closed, RearRight: closed}, at),
 			}
@@ -179,6 +181,25 @@ func TestNormalizeAbsences(t *testing.T) {
 		{"usage unspecified", Availability, ts + `,"usageMode":"USAGE_MODE_UNSPECIFIED"`, core.Snapshot{}},
 		{"usage left out", Availability, ts, core.Snapshot{}},
 		{"usage unknown", Availability, ts + `,"usageMode":"USAGE_MODE_FLYING"`, core.Snapshot{}},
+		// The software covered by a known status only; an update installing only while
+		// the car says so, whatever the other reasons.
+		{
+			"installing an update", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNAVAILABLE","unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`,
+			core.Snapshot{
+				Covers:         core.FieldSoftware,
+				SoftwareUpdate: core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, at),
+			},
+		},
+		{
+			"unavailable for another reason", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNAVAILABLE","unavailableReason":"UNAVAILABLE_REASON_POWER_SAVING_MODE"`,
+			core.Snapshot{Covers: core.FieldSoftware},
+		},
+		{
+			"available, usage told", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_AVAILABLE","usageMode":"USAGE_MODE_DRIVING"`,
+			core.Snapshot{Covers: core.FieldEngine | core.FieldSoftware, Engine: core.Some(core.EngineRunning, at)},
+		},
+		{"availability unspecified", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNSPECIFIED","unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`, core.Snapshot{}},
+		{"reason without a status", Availability, ts + `,"unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`, core.Snapshot{}},
 		{"no target", TargetSoC, ts, core.Snapshot{Covers: core.FieldTargetSoC}},
 		{"target left out", TargetSoC, ts + `,"targetSoc":{"chargeTargetLevelSettingType":"DAILY"}`, core.Snapshot{Covers: core.FieldTargetSoC}},
 	}
@@ -260,14 +281,29 @@ func TestNormalizeExterior(t *testing.T) {
 	at := time.Unix(1789729816, 0).UTC()
 	s, err := Normalize(Exterior, []byte(`{"data": {"timestamp": {"seconds": "1789729816"},
 		"centralLock": "LOCK_STATUS_UNLOCKED", "frontLeftDoor": "OPEN_STATUS_AJAR",
-		"rearRightWindow": "OPEN_STATUS_OPEN", "tailgate": "OPEN_STATUS_SOMETHING", "alarm": "ALARM_STATUS_IDLE"}}`))
+		"rearRightWindow": "OPEN_STATUS_OPEN", "sunroof": "OPEN_STATUS_AJAR", "tailgate": "OPEN_STATUS_SOMETHING",
+		"alarm": "ALARM_STATUS_IDLE"}}`))
 	want := core.Snapshot{
-		Covers:  core.FieldDoors | core.FieldWindows,
-		Doors:   core.Some(core.Doors{Locked: core.Some(false, at), FrontLeft: core.Some(core.Ajar, at)}, at),
-		Windows: core.Some(core.Windows{RearRight: core.Some(core.Open, at)}, at),
+		Covers: core.FieldDoors | core.FieldWindows,
+		Doors: core.Some(core.Doors{
+			Locked: core.Some(false, at), FrontLeft: core.Some(core.Ajar, at), AlarmTriggered: core.Some(false, at),
+		}, at),
+		Windows: core.Some(core.Windows{RearRight: core.Some(core.Open, at), Sunroof: core.Some(core.Ajar, at)}, at),
 	}
 	if err != nil || !reflect.DeepEqual(s, want) {
 		t.Errorf("got  %+v, %v\nwant %+v", s, err, want)
+	}
+	// The alarm going off; UNSPECIFIED and an unknown word tell nothing.
+	for alarm, want := range map[string]core.Value[bool]{
+		"ALARM_STATUS_TRIGGERED":   core.Some(true, at),
+		"ALARM_STATUS_UNSPECIFIED": {},
+		"ALARM_STATUS_SOMETHING":   {},
+		"":                         {},
+	} {
+		s, err = Normalize(Exterior, []byte(`{"data": {"timestamp": {"seconds": "1789729816"}, "centralLock": "LOCK_STATUS_LOCKED", "alarm": "`+alarm+`"}}`))
+		if err != nil || s.Doors.V.AlarmTriggered != want {
+			t.Errorf("alarm %q: got %+v, %v; want %+v", alarm, s.Doors.V.AlarmTriggered, err, want)
+		}
 	}
 	s, err = Normalize(Exterior, []byte(`{"data": {"timestamp": {"seconds": "1789729816"}, "centralLock": "LOCK_STATUS_UNSPECIFIED"}}`))
 	if err != nil || !reflect.DeepEqual(s, core.Snapshot{Covers: core.FieldDoors | core.FieldWindows}) {

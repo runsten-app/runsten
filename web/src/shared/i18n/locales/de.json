@@ -198,6 +198,7 @@
       "open": "Offen: {list}",
       "ajar": "Angelehnt: {list}",
       "sentry": "Wächter-Modus an",
+      "alarm": "Alarm ausgelöst",
       "names": {
         "frontLeftDoor": "Tür vorne links",
         "frontRightDoor": "Tür vorne rechts",

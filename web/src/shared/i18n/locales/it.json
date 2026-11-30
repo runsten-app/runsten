@@ -198,6 +198,7 @@
       "open": "Aperti: {list}",
       "ajar": "Socchiusi: {list}",
       "sentry": "Modalità Sentinella attiva",
+      "alarm": "Allarme scattato",
       "names": {
         "frontLeftDoor": "portiera anteriore sinistra",
         "frontRightDoor": "portiera anteriore destra",

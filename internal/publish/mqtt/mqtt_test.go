@@ -336,10 +336,10 @@ func TestPublish(t *testing.T) {
 	if w := cl.Properties.Will; w.TopicName != "runsten/status" || string(w.Payload) != "offline" || !w.Retain || w.Qos != 1 {
 		t.Errorf("testament = %+v", w)
 	}
-	// online, and the 33 values of the state, the doors' included, the 3 states of the
+	// online, and the 34 values of the state, the doors' included, the 3 states of the
 	// alerts, and the 15 of the health, the unknown ones empty
-	if n := len(b.takeAtLeast(t, 51)); n != 51 {
-		t.Errorf("%d messages on connection, want 51", n)
+	if n := len(b.takeAtLeast(t, 52)); n != 52 {
+		t.Errorf("%d messages on connection, want 52", n)
 	}
 
 	// Only the value that changed.

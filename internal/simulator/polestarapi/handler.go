@@ -366,8 +366,8 @@ func latest(a, b time.Time) time.Time {
 
 func round1(x float64) float64 { return math.Round(x*10) / 10 }
 
-// renderExterior renders the doors, the windows and the locks. The alarm is always idle,
-// the only word seen of it.
+// renderExterior renders the doors, the windows and the locks, no sunroof: the real
+// response it follows has none. The alarm is always idle: no scenario sets it off.
 func renderExterior(_ string, r vehicle.Report, _ time.Time) (any, time.Time) {
 	s, at := r.Status, r.StatusAt
 	lock := "LOCK_STATUS_UNLOCKED"
