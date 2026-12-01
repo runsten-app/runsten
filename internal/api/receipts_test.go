@@ -361,3 +361,89 @@ func TestReceiptErrorsAndSecurity(t *testing.T) {
 		}
 	})
 }
+
+func TestReceiptIdenticalFlatFeeLines(t *testing.T) {
+	e, c := readerEnv(t)
+	previewURL := e.api.URL + "/api/v1" + receiptPreviewPath
+	applyURL := e.api.URL + "/api/v1" + receiptApplyPath
+
+	// Two identical date-only flat-fee sessions without kWh on one statement, on a day
+	// where the car recorded two charges (night and evening).
+	flatCSV := strings.Join([]string{
+		"billing_period_start,gross_amount,currency_code,seller_name",
+		"2026-09-28,5.00,EUR,FlatCharge",
+		"2026-09-28,5.00,EUR,FlatCharge",
+	}, "\n")
+
+	type previewResp struct {
+		Items []struct {
+			Row         int    `json:"row"`
+			Status      string `json:"status"`
+			Fingerprint string `json:"fingerprint"`
+			Candidates  []struct {
+				VehicleID string `json:"vehicle_id"`
+				ChargeID  string `json:"charge_id"`
+			} `json:"candidates"`
+		} `json:"items"`
+	}
+
+	// Upload two copies with the exact same filename: first file's two rows get distinct
+	// occurrence fingerprints (both ambiguous across the two charges), while the duplicate
+	// second file resets occurrence to 0 and is caught as already_imported.
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	for range 2 {
+		fw, err := mw.CreateFormFile("files", "flat.csv")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := fw.Write([]byte(flatCSV)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	resp, body := do(t, noFollow(), http.MethodPost, previewURL, mw.FormDataContentType(), buf.String(), c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("duplicate-file preview status = %d: %s", resp.status, body)
+	}
+	var dupPrev previewResp
+	if err := json.Unmarshal([]byte(body), &dupPrev); err != nil {
+		t.Fatal(err)
+	}
+	if len(dupPrev.Items) != 4 {
+		t.Fatalf("duplicate-file preview items = %d, want 4", len(dupPrev.Items))
+	}
+	if dupPrev.Items[0].Status != "ambiguous" || dupPrev.Items[1].Status != "ambiguous" ||
+		dupPrev.Items[2].Status != "already_imported" || dupPrev.Items[3].Status != "already_imported" {
+		t.Fatalf("duplicate-file statuses = [%s %s %s %s], want [ambiguous ambiguous already_imported already_imported]",
+			dupPrev.Items[0].Status, dupPrev.Items[1].Status, dupPrev.Items[2].Status, dupPrev.Items[3].Status)
+	}
+	if dupPrev.Items[0].Fingerprint == dupPrev.Items[1].Fingerprint {
+		t.Fatal("identical rows in one file must have distinct fingerprints")
+	}
+
+	// Apply both occurrences to the two charges of that day.
+	applyReq := `{"items":[
+		{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":"FlatCharge","fingerprint":"` + dupPrev.Items[0].Fingerprint + `","replace":false},
+		{"vehicle_id":"` + car + `","charge_id":"` + evening + `","amount_minor":500,"energy_kwh":null,"note":"FlatCharge","fingerprint":"` + dupPrev.Items[1].Fingerprint + `","replace":false}
+	]}`
+	resp, body = do(t, noFollow(), http.MethodPost, applyURL, "application/json", applyReq, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"applied":2`) {
+		t.Fatalf("apply both flat-fee lines = %d %s, want 200 applied:2", resp.status, body)
+	}
+
+	// Re-uploading the single statement now flags both occurrences as already_imported.
+	resp, body = postMultipart(t, previewURL, "files", map[string]string{"flat.csv": flatCSV}, nil, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("re-preview status = %d: %s", resp.status, body)
+	}
+	var rePrev previewResp
+	if err := json.Unmarshal([]byte(body), &rePrev); err != nil {
+		t.Fatal(err)
+	}
+	if len(rePrev.Items) != 2 || rePrev.Items[0].Status != "already_imported" || rePrev.Items[1].Status != "already_imported" {
+		t.Errorf("re-preview = %+v, want both already_imported", rePrev.Items)
+	}
+}

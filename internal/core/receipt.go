@@ -32,8 +32,9 @@ func (t ReceiptTime) String() string {
 // ReceiptLine is one billed charging session read from a receipt or statement (Runsten
 // CSV, or Factur-X/ZUGFeRD in a later syntax), aligned on EN 16931 business terms.
 type ReceiptLine struct {
-	File string // source filename, when known
-	Row  int    // 1-based row/line index in the source
+	File      string // source filename, when known
+	FileIndex int    // 0-based index of the source file within an upload batch
+	Row       int    // 1-based row/line index in the source
 
 	Start ReceiptTime
 	End   Value[ReceiptTime]
@@ -51,10 +52,23 @@ type ReceiptLine struct {
 	LineNote         string         // optional line note / item name (BT-127 / BT-153)
 }
 
-// ReceiptFingerprint returns a deterministic, cross-format deduplication key for a
-// receipt line: SHA-256 hex of the canonical normalized fields (period, gross amount,
-// currency, billed energy rounded to Wh, normalized seller name and delivery location).
+// ReceiptFingerprint returns a deterministic, cross-format deduplication key for the
+// first occurrence of a receipt line: SHA-256 hex of the canonical normalized fields
+// (period, gross amount, currency, billed energy rounded to Wh, normalized seller name
+// and delivery location).
 func ReceiptFingerprint(l ReceiptLine) string {
+	return ReceiptFingerprintAt(l, 0)
+}
+
+// ReceiptFingerprintAt returns the deduplication key for the occurrence-th (0-based)
+// copy of an otherwise identical line within one receipt or statement (for instance two
+// back-to-back flat-fee sessions billed on the same day without kWh). Occurrence 0
+// matches ReceiptFingerprint(l) so a single-session receipt deduplicates against the
+// first copy on a monthly statement.
+func ReceiptFingerprintAt(l ReceiptLine, occurrence int) string {
+	if occurrence < 0 {
+		occurrence = 0
+	}
 	var b strings.Builder
 	b.WriteString("v1|")
 	b.WriteString(l.Start.String())
@@ -78,6 +92,10 @@ func ReceiptFingerprint(l ReceiptLine) string {
 	writeLenPrefixed(&b, normalizeText(l.SellerName))
 	b.WriteByte('|')
 	writeLenPrefixed(&b, normalizeText(l.DeliveryLocation))
+	if occurrence > 0 {
+		b.WriteByte('|')
+		b.WriteString(strconv.Itoa(occurrence))
+	}
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
 }
@@ -307,6 +325,13 @@ func MatchReceipts(
 		hasEnergy   bool
 	}
 
+	type occKey struct {
+		fileIndex int
+		file      string
+		base      string
+	}
+	fileOcc := make(map[occKey]int, len(lines))
+
 	out := make([]ReceiptMatch, len(lines))
 	seenFP := make(map[string]bool, len(lines))
 	// tentative holds the candidate index claimed by a single-candidate match, or -1.
@@ -315,7 +340,17 @@ func MatchReceipts(
 
 	for i, l := range lines {
 		tentative[i] = -1
-		fp := ReceiptFingerprint(l)
+		// Index identical lines within the same file (0, 1, ...) so back-to-back flat-fee
+		// sessions on one statement get distinct fingerprints, while uploading a duplicate
+		// copy of the same file still starts at 0 and deduplicates via seenFP.
+		base := ReceiptFingerprint(l)
+		key := occKey{fileIndex: l.FileIndex, file: l.File, base: base}
+		occ := fileOcc[key]
+		fileOcc[key] = occ + 1
+		fp := base
+		if occ > 0 {
+			fp = ReceiptFingerprintAt(l, occ)
+		}
 		m := ReceiptMatch{Line: l, Fingerprint: fp}
 
 		if !pr.Currency.OK || l.Currency != pr.Currency.V.Code {

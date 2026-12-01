@@ -76,6 +76,28 @@ func TestReceiptFingerprint(t *testing.T) {
 	if fp := ReceiptFingerprint(unknownCur); len(fp) != 64 || fp == fp1 {
 		t.Errorf("unknown currency fingerprint = %q", fp)
 	}
+
+	// Occurrence index distinguishes identical lines within one statement while keeping
+	// occurrence 0 identical to ReceiptFingerprint.
+	if ReceiptFingerprintAt(base, 0) != fp1 {
+		t.Error("occurrence 0 must match ReceiptFingerprint")
+	}
+	if ReceiptFingerprintAt(base, -1) != fp1 {
+		t.Error("negative occurrence should clamp to 0")
+	}
+	occ1 := ReceiptFingerprintAt(base, 1)
+	occ2 := ReceiptFingerprintAt(base, 2)
+	if occ1 == fp1 || occ2 == fp1 || occ1 == occ2 {
+		t.Errorf("occurrence fingerprints collided: occ0=%s occ1=%s occ2=%s", fp1, occ1, occ2)
+	}
+	// A delivery_location ending with "|1" at occurrence 0 must not collide with occurrence 1.
+	locPipe := sameInUTC
+	locPipe.DeliveryLocation = "bruchsal|1"
+	locPlain := sameInUTC
+	locPlain.DeliveryLocation = "bruchsal"
+	if ReceiptFingerprintAt(locPipe, 0) == ReceiptFingerprintAt(locPlain, 1) {
+		t.Error("delivery_location suffix collided with occurrence index")
+	}
 }
 
 func TestReceiptNote(t *testing.T) {
@@ -403,10 +425,12 @@ func TestMatchReceipts(t *testing.T) {
 			Row: 3, Start: ReceiptTime{Time: ts(27, 20, 0)}, GrossMinor: 800, Currency: "EUR", BilledKWh: known(25.0),
 		}
 		lDupBatch1 := ReceiptLine{
-			Row: 4, Start: ReceiptTime{Time: ts(26, 10, 0)}, GrossMinor: 1100, Currency: "EUR", BilledKWh: known(20.0),
+			File: "a.csv", FileIndex: 0, Row: 4, Start: ReceiptTime{Time: ts(26, 10, 0)}, GrossMinor: 1100, Currency: "EUR", BilledKWh: known(20.0),
 		}
 		lDupBatch2 := lDupBatch1
-		lDupBatch2.Row = 5
+		lDupBatch2.File = "b.csv"
+		lDupBatch2.FileIndex = 1
+		lDupBatch2.Row = 2
 		lWrongCur := ReceiptLine{
 			Row: 6, Start: ReceiptTime{Time: ts(28, 16, 30)}, GrossMinor: 2000, GrossMajor: 20.0, Currency: "CHF",
 		}
@@ -434,6 +458,82 @@ func TestMatchReceipts(t *testing.T) {
 		gotNoCur := MatchReceipts(noCur, []ReceiptLine{lConflict}, []ReceiptCandidate{dcCharge}, nil, params)
 		if gotNoCur[0].Status != ReceiptCurrencyMismatch {
 			t.Errorf("without account currency = %s, want currency_mismatch", gotNoCur[0].Status)
+		}
+	})
+
+	t.Run("identical flat-fee lines in one file get distinct occurrence fingerprints", func(t *testing.T) {
+		// Unplugging and replugging back-to-back can produce two identical date-only
+		// flat-fee lines without kWh on the same statement.
+		flat1 := ReceiptLine{
+			File:       "sept.csv",
+			FileIndex:  0,
+			Row:        2,
+			Start:      ReceiptTime{Time: time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC), DateOnly: true},
+			GrossMinor: 500,
+			GrossMajor: 5.0,
+			Currency:   "EUR",
+			SellerName: "FlatCharge",
+		}
+		flat2 := flat1
+		flat2.Row = 3
+
+		// Two charges recorded that day: both lines get distinct fingerprints and show as
+		// ambiguous (not already_imported), so each can be assigned to one charge.
+		secondCharge := dcCharge
+		secondCharge.Charge.DetectedAt = ts(28, 18, 0)
+		secondCharge.Charge.Start = Bounds{After: ts(28, 17, 50), Before: ts(28, 17, 55)}
+		secondCharge.Charge.End = Bounds{After: ts(28, 18, 30), Before: ts(28, 18, 35)}
+
+		gotTwo := MatchReceipts(pricing, []ReceiptLine{flat1, flat2}, []ReceiptCandidate{dcCharge, secondCharge}, nil, params)
+		if gotTwo[0].Status != ReceiptAmbiguous || gotTwo[1].Status != ReceiptAmbiguous {
+			t.Fatalf("two charges statuses = %s, %s; want both ambiguous", gotTwo[0].Status, gotTwo[1].Status)
+		}
+		if gotTwo[0].Fingerprint != ReceiptFingerprintAt(flat1, 0) || gotTwo[1].Fingerprint != ReceiptFingerprintAt(flat1, 1) {
+			t.Errorf("unexpected occurrence fingerprints:\n  [0]=%s\n  [1]=%s", gotTwo[0].Fingerprint, gotTwo[1].Fingerprint)
+		}
+		if gotTwo[0].Fingerprint == gotTwo[1].Fingerprint {
+			t.Fatal("identical lines in one statement must get distinct fingerprints")
+		}
+
+		// Only one charge recorded that day: both lines still get distinct fingerprints and
+		// both claim that charge -> both ambiguous (not already_imported).
+		gotOne := MatchReceipts(pricing, []ReceiptLine{flat1, flat2}, []ReceiptCandidate{dcCharge}, nil, params)
+		if gotOne[0].Status != ReceiptAmbiguous || gotOne[1].Status != ReceiptAmbiguous {
+			t.Errorf("single charge statuses = %s, %s; want both ambiguous", gotOne[0].Status, gotOne[1].Status)
+		}
+		if len(gotOne[0].Candidates) != 1 || len(gotOne[1].Candidates) != 1 {
+			t.Errorf("single charge candidates = %d, %d; want 1, 1", len(gotOne[0].Candidates), len(gotOne[1].Candidates))
+		}
+
+		// Re-importing the same statement once both are stored marks both already_imported.
+		bothStored := map[string]bool{
+			gotTwo[0].Fingerprint: true,
+			gotTwo[1].Fingerprint: true,
+		}
+		gotReimport := MatchReceipts(pricing, []ReceiptLine{flat1, flat2}, []ReceiptCandidate{dcCharge, secondCharge}, bothStored, params)
+		if gotReimport[0].Status != ReceiptAlreadyImported || gotReimport[1].Status != ReceiptAlreadyImported {
+			t.Errorf("re-import statuses = %s, %s; want both already_imported", gotReimport[0].Status, gotReimport[1].Status)
+		}
+
+		// When only occurrence 0 was imported earlier (e.g. a single receipt), occurrence 1
+		// on the monthly statement still matches cleanly.
+		firstOnly := map[string]bool{gotTwo[0].Fingerprint: true}
+		gotPartial := MatchReceipts(pricing, []ReceiptLine{flat1, flat2}, []ReceiptCandidate{secondCharge}, firstOnly, params)
+		if gotPartial[0].Status != ReceiptAlreadyImported || gotPartial[1].Status != ReceiptMatched {
+			t.Errorf("partial re-import statuses = %s, %s; want already_imported, matched", gotPartial[0].Status, gotPartial[1].Status)
+		}
+
+		// Uploading the same file twice in one batch (even with identical filenames) resets
+		// occurrence per FileIndex, so the duplicate copy is caught as already_imported.
+		copy1 := flat1
+		copy1.FileIndex = 1
+		copy2 := flat2
+		copy2.FileIndex = 1
+		gotDupFile := MatchReceipts(pricing, []ReceiptLine{flat1, flat2, copy1, copy2}, []ReceiptCandidate{dcCharge, secondCharge}, nil, params)
+		if gotDupFile[0].Status != ReceiptAmbiguous || gotDupFile[1].Status != ReceiptAmbiguous ||
+			gotDupFile[2].Status != ReceiptAlreadyImported || gotDupFile[3].Status != ReceiptAlreadyImported {
+			t.Errorf("duplicate file upload statuses = [%s %s %s %s], want [ambiguous ambiguous already_imported already_imported]",
+				gotDupFile[0].Status, gotDupFile[1].Status, gotDupFile[2].Status, gotDupFile[3].Status)
 		}
 	})
 }

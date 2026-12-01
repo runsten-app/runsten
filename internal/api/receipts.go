@@ -158,7 +158,7 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 
 	var lines []core.ReceiptLine
 	invalid := []receiptInvalidRowJSON{}
-	for _, f := range files {
+	for fi, f := range files {
 		res, err := receipt.ReadCSV(f.Filename, f)
 		if err != nil {
 			var fe *receipt.FormatError
@@ -166,6 +166,9 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 				return nil, apiError(http.StatusBadRequest, codeInvalidFile, fe.Error())
 			}
 			return nil, s.internal("receipt file not read", err)
+		}
+		for j := range res.Lines {
+			res.Lines[j].FileIndex = fi
 		}
 		lines = append(lines, res.Lines...)
 		for _, re := range res.Errors {
