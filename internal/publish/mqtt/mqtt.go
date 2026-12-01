@@ -130,7 +130,7 @@ type Publisher struct {
 }
 
 // New creates a publisher. publicOnly refuses the brokers of a private network and
-// those without TLS (RUNSTEN_MQTT_PRIVATE_BROKERS false).
+// those without TLS (RUNSTEN_PRIVATE_DESTINATIONS false).
 func New(st Store, states States, models Models, clk clock.Clock, publicOnly bool, log *slog.Logger) *Publisher {
 	return &Publisher{
 		st: st, states: states, models: models, clk: clk, publicOnly: publicOnly, log: log,

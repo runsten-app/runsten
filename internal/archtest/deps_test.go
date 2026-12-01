@@ -35,7 +35,7 @@ var allowed = map[string][]string{
 		"encoding/json", "net/http", "internal/api", "internal/bmw", "internal/catalog", "internal/collector", "internal/core", "internal/debugui", "internal/demo", "internal/derive",
 		"internal/flags", "internal/ford", "internal/notify", "internal/oauth", "internal/platform", "internal/pleos", "internal/polestar", "internal/polestarid",
 		"internal/publish", "internal/renault", "internal/skoda",
-		"internal/store", "internal/tesla", "internal/volvo",
+		"internal/store", "internal/tesla", "internal/volvo", "internal/webhook",
 	},
 	"cmd/runsten-simulator": {"net/http", "internal/platform", "internal/simulator"},
 	"cmd/runsten-web":       {"net/http", "internal/platform", "internal/web"},
@@ -95,6 +95,10 @@ var allowed = map[string][]string{
 	// What is published to an MQTT broker, built from the domain: neither network nor
 	// database; Home Assistant's discovery configurations are JSON.
 	"internal/publish": {"encoding/json", "internal/core"},
+	// What a webhook's delivery is made of: the signature, the calendar of its attempts.
+	"internal/webhook": nil,
+	// The webhooks' sender: the only one of them to do network, the queue its Store.
+	"internal/webhook/sender": {"net/http", "internal/platform/clock", "internal/platform/netguard", "internal/webhook"},
 	// The notifications: events, preferences and their delivery, without the network or
 	// the database; an extension's PushSender reaches the devices.
 	"internal/notify": {"internal/core", "internal/platform/clock", "internal/publish"},
@@ -135,7 +139,7 @@ var allowed = map[string][]string{
 	"internal/store": {
 		"encoding/json", "github.com/jackc/pgx/v5", "internal/api", "internal/auth", "internal/collector", "internal/core", "internal/derive",
 		"internal/exporter", "internal/geocode", "internal/importer", "internal/notify", "internal/oauth", "internal/platform/secretbox",
-		"internal/publish", "internal/volvo",
+		"internal/publish", "internal/volvo", "internal/webhook",
 	},
 	"internal/debugui": {"net/http", "encoding/json", "internal/collector", "internal/platform/clock", "internal/volvo"},
 	// The front end's server knows runsten-api only by URL: it relays requests.

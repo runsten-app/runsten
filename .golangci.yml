@@ -677,6 +677,32 @@ linters:
               desc: outward dependency forbidden
             - pkg: runsten/internal/collector
               desc: outward dependency forbidden
+        # What a webhook's delivery is made of is pure: the sender posts it, the store
+        # queues it.
+        webhook-is-pure:
+          files: ["**/internal/webhook/*.go"]
+          deny:
+            - pkg: net
+              desc: the network belongs to webhook/sender
+            - pkg: net/http
+              desc: the network belongs to webhook/sender
+            - pkg: github.com/jackc/pgx
+              desc: storage belongs to store
+            - pkg: runsten/internal/store
+              desc: outward dependency forbidden
+        # The sender declares its Store, which the store implements; it knows neither the
+        # API nor the collector.
+        webhook-sender-declares-its-store:
+          files: ["**/internal/webhook/sender/*.go"]
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: storage belongs to store
+            - pkg: runsten/internal/store
+              desc: the sender declares its own Store, which the store implements
+            - pkg: runsten/internal/api
+              desc: outward dependency forbidden
+            - pkg: runsten/internal/collector
+              desc: the collector's binary wires the sender
         # The notifications know neither the network nor the database: the store keeps
         # their devices and preferences, an extension's PushSender reaches the devices.
         notify-is-pure:

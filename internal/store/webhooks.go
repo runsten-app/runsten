@@ -91,7 +91,8 @@ func (s *Store) CreateWebhook(ctx context.Context, accountID string, w api.Webho
 	return out, err
 }
 
-// UpdateWebhook implements api.Webhooks.
+// UpdateWebhook implements api.Webhooks. An address enabled, or given another URL, starts
+// its failures afresh.
 func (s *Store) UpdateWebhook(ctx context.Context, accountID, id string, c api.WebhookChange, at time.Time) error {
 	var enable, disable bool
 	if c.Enabled != nil {
@@ -106,6 +107,7 @@ func (s *Store) UpdateWebhook(ctx context.Context, accountID, id string, c api.W
 			url = coalesce($2, url), description = coalesce($3, description), events = coalesce($4, events),
 			disabled_at = CASE WHEN $5 THEN NULL WHEN $6 THEN coalesce(disabled_at, $7) ELSE disabled_at END,
 			disabled_reason = CASE WHEN $5 THEN NULL WHEN $6 THEN coalesce(disabled_reason, 'user') ELSE disabled_reason END,
+			failing_since = CASE WHEN $5 OR $2 <> url THEN NULL ELSE failing_since END,
 			updated_at = $7
 		WHERE id = $1`,
 		id, c.URL, c.Description, events, enable, disable, at.Truncate(time.Microsecond))

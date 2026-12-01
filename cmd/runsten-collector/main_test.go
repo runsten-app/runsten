@@ -57,7 +57,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.tick != 10*time.Second ||
 		cfg.intervals != collector.DefaultIntervals() || cfg.quota != collector.DefaultQuota() || cfg.logLevel != slog.LevelInfo ||
 		cfg.tokens != oauth.DefaultParams() || cfg.clientID != "id" || cfg.clientSecret != "secret" || cfg.clockSpeed != 1 ||
-		!cfg.privateBrokers || len(cfg.flags) != 0 ||
+		!cfg.privateDestinations || len(cfg.flags) != 0 ||
 		cfg.bmw != (bmw.Hosts{Auth: bmw.DefaultAuthURL, API: bmw.DefaultAPIURL}) || cfg.bmwStream != bmw.DefaultStreamURL {
 		t.Errorf("config = %+v", cfg)
 	}
@@ -73,7 +73,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 		"RUNSTEN_TOKEN_MARGIN": "30s", "RUNSTEN_TOKEN_KEEPALIVE": "6h",
 		"RUNSTEN_HEALTH_ADDR": "127.0.0.1:8091", "RUNSTEN_ACCESS_RESTRICTED": "1",
 		"RUNSTEN_DEV_CLOCK_SPEED": "60", "RUNSTEN_VOLVO_DAILY_QUOTA": "50000",
-		"RUNSTEN_VOLVO_QUOTA_PER_USER": "true", "RUNSTEN_MQTT_PRIVATE_BROKERS": "false",
+		"RUNSTEN_VOLVO_QUOTA_PER_USER": "true", "RUNSTEN_PRIVATE_DESTINATIONS": "false",
 		"RUNSTEN_POLESTAR_BASE_URL":         "http://localhost:8080/eu-north-1/data-portal/m2m",
 		"RUNSTEN_FLAGS":                     "source.tesla=false",
 		"RUNSTEN_POLESTAR_ID_AUTH_URL":      "http://localhost:8080/polestar-id",
@@ -95,7 +95,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 		cfg.accessToken != "t" || cfg.logLevel != slog.LevelDebug || cfg.debugAddr != "127.0.0.1:8090" ||
 		cfg.authURL != "http://localhost:8080" || cfg.tokens.Margin != 30*time.Second || cfg.tokens.KeepAlive != 6*time.Hour ||
 		cfg.healthAddr != "127.0.0.1:8091" || !cfg.restricted || cfg.clockSpeed != 60 || cfg.quota != (collector.Quota{Daily: 50000, PerUser: true}) ||
-		cfg.privateBrokers || cfg.polestarURL != "http://localhost:8080/eu-north-1/data-portal/m2m" ||
+		cfg.privateDestinations || cfg.polestarURL != "http://localhost:8080/eu-north-1/data-portal/m2m" ||
 		!maps.Equal(cfg.flags, map[flags.Name]bool{flags.SourceTesla: false}) ||
 		cfg.polestarID != (polestarid.Hosts{
 			Auth: "http://localhost:8080/polestar-id", API: "http://localhost:8080/polestar-id/eu-north-1/mystar-v2",
@@ -113,7 +113,7 @@ func TestLoadConfigErrors(t *testing.T) {
 		"RUNSTEN_DEBUG_ADDR": "8090", "RUNSTEN_VOLVO_AUTH_URL": "volvoid", "RUNSTEN_TOKEN_KEEPALIVE": "168h",
 		"RUNSTEN_HEALTH_ADDR": "8091", "RUNSTEN_ACCESS_RESTRICTED": "yes please",
 		"RUNSTEN_DEV_CLOCK_SPEED": "0", "RUNSTEN_VOLVO_DAILY_QUOTA": "10k",
-		"RUNSTEN_VOLVO_QUOTA_PER_USER": "maybe", "RUNSTEN_MQTT_PRIVATE_BROKERS": "sometimes",
+		"RUNSTEN_VOLVO_QUOTA_PER_USER": "maybe", "RUNSTEN_PRIVATE_DESTINATIONS": "sometimes",
 		"RUNSTEN_POLESTAR_BASE_URL": "polestar", "RUNSTEN_FLAGS": "source.tesla=sometimes",
 		"RUNSTEN_POLESTAR_ID_API_URL": "mystar", "RUNSTEN_POLESTAR_ID_PCCS_URL": "pccs",
 		"RUNSTEN_BMW_API_URL": "cardata", "RUNSTEN_BMW_STREAM_URL": "https://streaming.example:9000",
@@ -126,7 +126,7 @@ func TestLoadConfigErrors(t *testing.T) {
 		"RUNSTEN_POLL_TICK", "RUNSTEN_POLL_ACTIVE", "RUNSTEN_LOG_LEVEL", "RUNSTEN_DEBUG_ADDR",
 		"RUNSTEN_VOLVO_AUTH_URL", "RUNSTEN_TOKEN_KEEPALIVE", "RUNSTEN_HEALTH_ADDR", "RUNSTEN_ACCESS_RESTRICTED",
 		"RUNSTEN_DEV_CLOCK_SPEED", "RUNSTEN_VOLVO_DAILY_QUOTA", "RUNSTEN_VOLVO_QUOTA_PER_USER",
-		"RUNSTEN_MQTT_PRIVATE_BROKERS", "RUNSTEN_POLESTAR_BASE_URL", "RUNSTEN_FLAGS", "RUNSTEN_POLESTAR_ID_API_URL",
+		"RUNSTEN_PRIVATE_DESTINATIONS", "RUNSTEN_POLESTAR_BASE_URL", "RUNSTEN_FLAGS", "RUNSTEN_POLESTAR_ID_API_URL",
 		"RUNSTEN_POLESTAR_ID_PCCS_URL", "RUNSTEN_BMW_API_URL", "RUNSTEN_BMW_STREAM_URL",
 	} {
 		if !strings.Contains(err.Error(), want) {
@@ -248,5 +248,25 @@ func TestDevClock(t *testing.T) {
 				t.Errorf("Now() = %s, want %s", got, tt.want)
 			}
 		})
+	}
+}
+
+// RUNSTEN_MQTT_PRIVATE_BROKERS, the former name, is read when the new one is absent, and
+// told deprecated.
+func TestPrivateDestinations(t *testing.T) {
+	for _, tc := range []struct {
+		env                   map[string]string
+		want, deprecated, bad bool
+	}{
+		{map[string]string{}, true, false, false},
+		{map[string]string{"RUNSTEN_PRIVATE_DESTINATIONS": "false"}, false, false, false},
+		{map[string]string{"RUNSTEN_MQTT_PRIVATE_BROKERS": "false"}, false, true, false},
+		{map[string]string{"RUNSTEN_PRIVATE_DESTINATIONS": "true", "RUNSTEN_MQTT_PRIVATE_BROKERS": "false"}, true, false, false},
+		{map[string]string{"RUNSTEN_MQTT_PRIVATE_BROKERS": "often"}, true, true, true},
+	} {
+		got, deprecated, err := privateDestinations(env(tc.env), true)
+		if got != tc.want || deprecated != tc.deprecated || (err != nil) != tc.bad {
+			t.Errorf("%v: %v, %v, %v", tc.env, got, deprecated, err)
+		}
 	}
 }

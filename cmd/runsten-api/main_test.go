@@ -64,7 +64,7 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.aximoteURL != "https://api.aximote.com" || cfg.polestarURL != polestar.DefaultBaseURL ||
 		cfg.polestarID != (polestarid.Hosts{Auth: polestarid.DefaultAuthURL, API: polestarid.DefaultAPIURL}) ||
 		!slices.Equal(cfg.app.Scopes, volvo.DefaultScopes()) || cfg.app.ClientID != "id" || cfg.app.ClientSecret != "secret" ||
-		cfg.logLevel != slog.LevelInfo || cfg.geocoder != nil || cfg.geocode.Interval != time.Second || !cfg.privateBrokers ||
+		cfg.logLevel != slog.LevelInfo || cfg.geocoder != nil || cfg.geocode.Interval != time.Second || !cfg.privateDestinations ||
 		cfg.appURL != "" || !cfg.secureCookies || cfg.updateCheck || len(cfg.flags) != 0 || cfg.unknownFlags != nil ||
 		cfg.mapTiles != nil || mapTilesOf(cfg.mapTiles) != nil {
 		t.Errorf("config = %+v", cfg)
@@ -108,7 +108,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 		"RUNSTEN_VOLVO_REDIRECT_URI": "http://127.0.0.1:8081/auth/volvo/callback", "RUNSTEN_ACCESS_RESTRICTED": "true",
 		"RUNSTEN_APP_URL": "http://127.0.0.1:5173", "RUNSTEN_GEOCODER_URL": "https://nominatim.example",
 		"RUNSTEN_GEOCODER_INTERVAL": "2s", "RUNSTEN_HEALTH_TOKEN": strings.Repeat("h", minHealthToken),
-		"RUNSTEN_MQTT_PRIVATE_BROKERS": "false", "RUNSTEN_AXIMOTE_BASE_URL": "http://localhost:8080",
+		"RUNSTEN_PRIVATE_DESTINATIONS": "false", "RUNSTEN_AXIMOTE_BASE_URL": "http://localhost:8080",
 		"RUNSTEN_POLESTAR_BASE_URL": "http://localhost:8080/eu-north-1/data-portal/m2m", "RUNSTEN_UPDATE_CHECK": "true",
 		"RUNSTEN_FLAGS": "source.tesla=false, removed.flag=true", "RUNSTEN_POLESTAR_ID_AUTH_URL": "http://localhost:8080/polestar-id",
 		"RUNSTEN_POLESTAR_ID_API_URL": "http://localhost:8080/polestar-id/eu-north-1/mystar-v2",
@@ -124,7 +124,7 @@ func TestLoadConfigOverrides(t *testing.T) {
 	if cfg.baseURL != "http://localhost:8080" || cfg.app.BaseURL != "http://localhost:8080" || cfg.addr != ":9000" || !cfg.restricted ||
 		!slices.Equal(cfg.app.Scopes, []string{"openid", "conve:odometer_status"}) || cfg.logLevel != slog.LevelDebug ||
 		cfg.appURL != "http://127.0.0.1:5173/" || cfg.geocoder == nil || cfg.geocode.Interval != 2*time.Second ||
-		cfg.healthToken != strings.Repeat("h", minHealthToken) || cfg.privateBrokers || cfg.aximoteURL != "http://localhost:8080" ||
+		cfg.healthToken != strings.Repeat("h", minHealthToken) || cfg.privateDestinations || cfg.aximoteURL != "http://localhost:8080" ||
 		cfg.polestarURL != "http://localhost:8080/eu-north-1/data-portal/m2m" || cfg.secureCookies ||
 		cfg.app.RedirectURI != "http://127.0.0.1:8081/auth/volvo/callback" || !cfg.updateCheck || cfg.teslaMateImports != 1 ||
 		!maps.Equal(cfg.flags, map[flags.Name]bool{flags.SourceTesla: false}) || !slices.Equal(cfg.unknownFlags, []string{"removed.flag"}) ||
@@ -220,7 +220,7 @@ func TestLoadConfigErrors(t *testing.T) {
 		"RUNSTEN_VOLVO_AUTH_URL": "volvoid", "RUNSTEN_VOLVO_SCOPES": "openid conve:unlock", "RUNSTEN_LOG_LEVEL": "loud",
 		"RUNSTEN_ACCESS_RESTRICTED": "maybe", "RUNSTEN_APP_URL": "/connection",
 		"RUNSTEN_GEOCODER_URL": "nominatim", "RUNSTEN_GEOCODER_INTERVAL": "10ms", "RUNSTEN_HEALTH_TOKEN": "short",
-		"RUNSTEN_MQTT_PRIVATE_BROKERS": "sometimes", "RUNSTEN_AXIMOTE_BASE_URL": "aximote", "RUNSTEN_POLESTAR_BASE_URL": "polestar",
+		"RUNSTEN_PRIVATE_DESTINATIONS": "sometimes", "RUNSTEN_AXIMOTE_BASE_URL": "aximote", "RUNSTEN_POLESTAR_BASE_URL": "polestar",
 		"RUNSTEN_UPDATE_CHECK": "daily", "RUNSTEN_FLAGS": "source.tesla", "RUNSTEN_TESLAMATE_IMPORTS": "0",
 		"RUNSTEN_WEB_MAP_TILES": "https://tiles.example/{x}/{y}.png",
 	}))
@@ -230,7 +230,7 @@ func TestLoadConfigErrors(t *testing.T) {
 	for _, want := range []string{
 		"RUNSTEN_DATABASE_URL", "RUNSTEN_TOKEN_KEY", "RUNSTEN_VOLVO_AUTH_URL", "conve:unlock", "RUNSTEN_LOG_LEVEL",
 		"RUNSTEN_ACCESS_RESTRICTED", "RUNSTEN_APP_URL", "RUNSTEN_GEOCODER_URL", "RUNSTEN_GEOCODER_INTERVAL",
-		"RUNSTEN_HEALTH_TOKEN", "RUNSTEN_MQTT_PRIVATE_BROKERS", "RUNSTEN_AXIMOTE_BASE_URL", "RUNSTEN_POLESTAR_BASE_URL",
+		"RUNSTEN_HEALTH_TOKEN", "RUNSTEN_PRIVATE_DESTINATIONS", "RUNSTEN_AXIMOTE_BASE_URL", "RUNSTEN_POLESTAR_BASE_URL",
 		"RUNSTEN_UPDATE_CHECK", "RUNSTEN_FLAGS", "RUNSTEN_TESLAMATE_IMPORTS", "RUNSTEN_WEB_MAP_TILES",
 	} {
 		if !strings.Contains(err.Error(), want) {
@@ -350,6 +350,26 @@ func TestHealthcheck(t *testing.T) {
 		t.Setenv("RUNSTEN_API_ADDR", tt.addr)
 		if err := run(tt.args); (err == nil) != tt.ok {
 			t.Errorf("%s: run(%q) = %v", tt.name, tt.args, err)
+		}
+	}
+}
+
+// RUNSTEN_MQTT_PRIVATE_BROKERS, the former name, is read when the new one is absent, and
+// told deprecated.
+func TestPrivateDestinations(t *testing.T) {
+	for _, tc := range []struct {
+		env                   map[string]string
+		want, deprecated, bad bool
+	}{
+		{map[string]string{}, true, false, false},
+		{map[string]string{"RUNSTEN_PRIVATE_DESTINATIONS": "false"}, false, false, false},
+		{map[string]string{"RUNSTEN_MQTT_PRIVATE_BROKERS": "false"}, false, true, false},
+		{map[string]string{"RUNSTEN_PRIVATE_DESTINATIONS": "true", "RUNSTEN_MQTT_PRIVATE_BROKERS": "false"}, true, false, false},
+		{map[string]string{"RUNSTEN_MQTT_PRIVATE_BROKERS": "often"}, true, true, true},
+	} {
+		got, deprecated, err := privateDestinations(env(tc.env), true)
+		if got != tc.want || deprecated != tc.deprecated || (err != nil) != tc.bad {
+			t.Errorf("%v: %v, %v, %v", tc.env, got, deprecated, err)
 		}
 	}
 }

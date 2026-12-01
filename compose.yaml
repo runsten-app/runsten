@@ -77,7 +77,9 @@ x-runsten-env: &runsten-env
   RUNSTEN_RENAULT_KAMEREON_URL: ${RUNSTEN_RENAULT_KAMEREON_URL:-}
   RUNSTEN_RENAULT_KAMEREON_KEY: ${RUNSTEN_RENAULT_KAMEREON_KEY:-}
   RUNSTEN_LOG_LEVEL: ${RUNSTEN_LOG_LEVEL:-}
-  # false: the MQTT brokers set in the settings must be on the Internet, over TLS.
+  # false: the MQTT brokers and the webhooks set in the settings must be on the
+  # Internet, over TLS. RUNSTEN_MQTT_PRIVATE_BROKERS is its former name, still read.
+  RUNSTEN_PRIVATE_DESTINATIONS: ${RUNSTEN_PRIVATE_DESTINATIONS:-}
   RUNSTEN_MQTT_PRIVATE_BROKERS: ${RUNSTEN_MQTT_PRIVATE_BROKERS:-}
   # Feature flags, name=true|false separated by commas; empty: each its default.
   RUNSTEN_FLAGS: ${RUNSTEN_FLAGS:-}
