@@ -310,6 +310,13 @@ func TestReceiptErrorsAndSecurity(t *testing.T) {
 			t.Errorf("dup fp = %d %s", resp.status, body)
 		}
 		wantError(t, body, codeInvalidBody)
+		// NUL character in note -> 400
+		nulNote := `{"items":[{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":"bad\u0000note","fingerprint":null,"replace":false}]}`
+		resp, body = do(t, noFollow(), http.MethodPost, applyURL, "application/json", nulNote, c)
+		if resp.status != http.StatusBadRequest {
+			t.Errorf("nul note = %d %s", resp.status, body)
+		}
+		wantError(t, body, codeInvalidBody)
 		// Unknown vehicle -> 404
 		badVeh := `{"items":[{"vehicle_id":"not-a-uuid","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":null,"fingerprint":null,"replace":false}]}`
 		resp, body = do(t, noFollow(), http.MethodPost, applyURL, "application/json", badVeh, c)

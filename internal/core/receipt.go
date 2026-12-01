@@ -75,11 +75,17 @@ func ReceiptFingerprint(l ReceiptLine) string {
 		b.WriteString(strconv.FormatInt(int64(math.Round(l.BilledKWh.V*1000)), 10))
 	}
 	b.WriteByte('|')
-	b.WriteString(normalizeText(l.SellerName))
+	writeLenPrefixed(&b, normalizeText(l.SellerName))
 	b.WriteByte('|')
-	b.WriteString(normalizeText(l.DeliveryLocation))
+	writeLenPrefixed(&b, normalizeText(l.DeliveryLocation))
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
+}
+
+func writeLenPrefixed(b *strings.Builder, s string) {
+	b.WriteString(strconv.Itoa(len(s)))
+	b.WriteByte(':')
+	b.WriteString(s)
 }
 
 func normalizeText(s string) string {

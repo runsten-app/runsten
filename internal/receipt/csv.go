@@ -86,6 +86,9 @@ func ReadCSV(file string, r io.Reader) (Result, error) {
 		if !utf8.ValidString(h) {
 			return Result{}, &FormatError{Reason: prefix(file, "header is not valid UTF-8")}
 		}
+		if strings.ContainsRune(h, 0) {
+			return Result{}, &FormatError{Reason: prefix(file, "header contains NUL character")}
+		}
 		name := strings.ToLower(strings.TrimSpace(h))
 		if name == "" {
 			continue
@@ -127,8 +130,8 @@ func ReadCSV(file string, r io.Reader) (Result, error) {
 		if dataRows > MaxRows {
 			return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("more than %d rows", MaxRows))}
 		}
-		if !validRowUTF8(rec) {
-			out.Errors = append(out.Errors, RowError{File: file, Row: rowNum, Message: "row is not valid UTF-8"})
+		if msg := checkRowText(rec); msg != "" {
+			out.Errors = append(out.Errors, RowError{File: file, Row: rowNum, Message: msg})
 			continue
 		}
 		if len(rec) != len(header) {
@@ -168,13 +171,16 @@ func isBlankRow(rec []string) bool {
 	return true
 }
 
-func validRowUTF8(rec []string) bool {
+func checkRowText(rec []string) string {
 	for _, cell := range rec {
 		if !utf8.ValidString(cell) {
-			return false
+			return "row is not valid UTF-8"
+		}
+		if strings.ContainsRune(cell, 0) {
+			return "row contains NUL character"
 		}
 	}
-	return true
+	return ""
 }
 
 func parseRow(file string, rowNum int, cols map[string]int, rec []string) (core.ReceiptLine, string) {

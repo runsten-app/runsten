@@ -66,6 +66,7 @@ func TestReadCSVFormatErrors(t *testing.T) {
 		{"duplicate header", "billing_period_start,gross_amount,currency_code,gross_amount\n2026-09-28,10.00,EUR,10\n", "duplicate column"},
 		{"no data rows", "billing_period_start,gross_amount,currency_code\n\n   \n", "no data rows"},
 		{"invalid utf8 header", "billing_period_start,\xff,currency_code\n", "not valid UTF-8"},
+		{"nul in header", "billing_period_start,gross_amount\x00,currency_code\n", "NUL"},
 		{"broken quote", "billing_period_start,gross_amount,currency_code\n\"unterminated,10.00,EUR\n", "row 2"},
 	}
 	for _, tc := range tests {
@@ -97,28 +98,32 @@ func TestReadCSVFormatErrors(t *testing.T) {
 
 func TestReadCSVRowErrors(t *testing.T) {
 	body := strings.Join([]string{
-		"billing_period_start,billing_period_end,gross_amount,currency_code,billed_quantity_kwh",
-		"2026-09-28 18:30:00,,10.00,EUR,20",                 // naive timestamp (missing tz)
-		"2026-09-28T18:30:00Z,2026-09-28T18:00:00Z,10,EUR,", // end before start
-		"2026-09-28,,\"10,50\",EUR,20",                      // comma decimal
-		"2026-09-28,,-5.00,EUR,20",                          // negative amount
-		"2026-09-28,,10.00,EURO,20",                         // bad currency
-		"2026-09-28,,10.00,EUR,0",                           // kWh <= 0
-		"2026-09-28,,10.00,EUR,501",                         // kWh > 500
-		"2026-09-28,,10.00,EUR,\"20,5\"",                    // kWh comma decimal
-		"2026-09-28,,99999999999,EUR,20",                    // exceeds max amount
-		"2026-09-28,,10.00,EUR",                             // wrong column count
-		"2026-09-28,,15.00,EUR,25",                          // valid row!
+		"billing_period_start,billing_period_end,gross_amount,currency_code,billed_quantity_kwh,line_note",
+		"2026-09-28 18:30:00,,10.00,EUR,20,",                 // naive timestamp (missing tz)
+		"2026-09-28T18:30:00Z,2026-09-28T18:00:00Z,10,EUR,,", // end before start
+		"2026-09-28,,\"10,50\",EUR,20,",                      // comma decimal
+		"2026-09-28,,-5.00,EUR,20,",                          // negative amount
+		"2026-09-28,,10.00,EURO,20,",                         // bad currency
+		"2026-09-28,,10.00,EUR,0,",                           // kWh <= 0
+		"2026-09-28,,10.00,EUR,501,",                         // kWh > 500
+		"2026-09-28,,10.00,EUR,\"20,5\",",                    // kWh comma decimal
+		"2026-09-28,,99999999999,EUR,20,",                    // exceeds max amount
+		"2026-09-28,,10.00,EUR",                              // wrong column count
+		"2026-09-28,,10.00,EUR,20,bad\x00note",               // NUL character rejected
+		"2026-09-28,,15.00,EUR,25,ok",                        // valid row!
 	}, "\n")
 
 	res, err := ReadCSV("mixed.csv", strings.NewReader(body))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(res.Lines) != 1 || res.Lines[0].Row != 12 {
-		t.Errorf("valid lines = %+v, want 1 line at row 12", res.Lines)
+	if len(res.Lines) != 1 || res.Lines[0].Row != 13 {
+		t.Errorf("valid lines = %+v, want 1 line at row 13", res.Lines)
 	}
-	if len(res.Errors) != 10 {
-		t.Errorf("len(Errors) = %d, want 10: %+v", len(res.Errors), res.Errors)
+	if len(res.Errors) != 11 {
+		t.Errorf("len(Errors) = %d, want 11: %+v", len(res.Errors), res.Errors)
+	}
+	if last := res.Errors[len(res.Errors)-1]; last.Row != 12 || !strings.Contains(last.Message, "NUL") {
+		t.Errorf("NUL row error = %+v, want row 12 mentioning NUL", last)
 	}
 }

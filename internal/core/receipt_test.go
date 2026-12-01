@@ -55,6 +55,15 @@ func TestReceiptFingerprint(t *testing.T) {
 		t.Error("delivery_location change did not change fingerprint")
 	}
 
+	// Delimiter characters inside text fields must not cause cross-field collisions.
+	splitA := sameInUTC
+	splitA.SellerName, splitA.DeliveryLocation = "ACME|North", "South"
+	splitB := sameInUTC
+	splitB.SellerName, splitB.DeliveryLocation = "ACME", "North|South"
+	if ReceiptFingerprint(splitA) == ReceiptFingerprint(splitB) {
+		t.Error("delimiter boundary collision between seller_name and delivery_location")
+	}
+
 	dateOnly := sameInUTC
 	dateOnly.Start = ReceiptTime{Time: time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC), DateOnly: true}
 	if ReceiptFingerprint(dateOnly) == fp1 {

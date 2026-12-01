@@ -341,9 +341,15 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 			cost.EnergyKWh = core.Value[float64]{V: *it.EnergyKWh, OK: true}
 		}
 		if it.Note != nil {
+			if strings.ContainsRune(*it.Note, 0) {
+				return nil, apiError(http.StatusBadRequest, codeInvalidBody, "items: note must not contain NUL characters")
+			}
 			cost.Note = *it.Note
 		}
 		if it.Fingerprint != nil && *it.Fingerprint != "" {
+			if strings.ContainsRune(*it.Fingerprint, 0) {
+				return nil, apiError(http.StatusBadRequest, codeInvalidBody, "items: fingerprint must not contain NUL characters")
+			}
 			if seenFPs[*it.Fingerprint] {
 				return nil, apiError(http.StatusBadRequest, codeInvalidBody, "items: duplicate fingerprint in the same request")
 			}
