@@ -644,6 +644,8 @@ func TestCrossOrigin(t *testing.T) {
 		{http.MethodDelete, "/api/v1/vehicles/" + car + "/charges/2026-09-28T18:30:00Z/cost", "", "", true},
 		{http.MethodPut, "/api/v1/charge-costs/orphans/" + costID(1) + "/charge", "application/json", `{"vehicle":"` + car + `","charge":"2026-09-28T18:30:00Z"}`, true},
 		{http.MethodDelete, "/api/v1/charge-costs/orphans/" + costID(1), "", "", true},
+		{http.MethodPost, "/api/v1" + receiptPreviewPath, "multipart/form-data; boundary=x", "--x--\r\n", true},
+		{http.MethodPost, "/api/v1" + receiptApplyPath, "application/json", `{"items":[]}`, true},
 		{http.MethodPut, "/api/v1/vehicles/" + car + "/model", "application/json", `{"variant_id":null,"ac_max_kw":null}`, true},
 		{http.MethodPut, "/api/v1/connection/api-key", "application/json", `{"key":"0123456789abcdef0123456789abcdef"}`, true},
 		{http.MethodDelete, "/api/v1/connection/api-key", "", "", true},

@@ -291,6 +291,8 @@ var goldenRequests = map[string]string{
 	"place-unpriced.json":               "GET /api/v1/places/" + placeID(1) + "/unpriced",
 	"charge-cost.json":                  "PUT /api/v1/vehicles/" + car + "/charges/2026-09-28T04:00:00.000000Z/cost",
 	"orphans.json":                      "GET /api/v1/charge-costs/orphans",
+	"receipt-preview.json":              "POST /api/v1" + receiptPreviewPath,
+	"receipt-apply.json":                "POST /api/v1" + receiptApplyPath,
 	"variants.json":                     "GET /api/v1/vehicles/" + chosen + "/variants",
 	"vehicle-model.json":                "PUT /api/v1/vehicles/" + chosen + "/model",
 	"vehicle-alias.json":                "PUT /api/v1/vehicles/" + car + "/alias",

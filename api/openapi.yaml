@@ -2184,6 +2184,7 @@ components:
             - without_position_taken
             - too_many_places
             - charge_has_cost
+            - duplicate_receipt
             - imported_charge
             - api_key_refused
             - credential_refused
@@ -4982,6 +4983,338 @@ components:
         - fetched_at
         - checked_at
       type: object
+    ReceiptApplyBody:
+      additionalProperties: false
+      properties:
+        items:
+          description: Confirmed receipt-to-charge cost assignments to write atomically.
+          items:
+            $ref: "#/components/schemas/ReceiptApplyItem"
+          maxItems: 2000
+          minItems: 1
+          type: array
+      required:
+        - items
+      type: object
+    ReceiptApplyItem:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          description: Gross amount paid (taxes included), in minor units of the account's currency.
+          format: int64
+          maximum: 1000000000
+          minimum: 0
+          type: integer
+        charge_id:
+          description: The ID of the derived charge to attach the cost to.
+          examples:
+            - "2026-09-28T18:30:00.000000Z"
+          type: string
+        energy_kwh:
+          description: Billed grid energy from the receipt; null when unknown.
+          exclusiveMinimum: 0
+          format: double
+          maximum: 500
+          type:
+            - number
+            - "null"
+        fingerprint:
+          description: Deduplication fingerprint returned by preview; null to store without one.
+          maxLength: 128
+          minLength: 1
+          type:
+            - string
+            - "null"
+        note:
+          description: Note to store with the entered cost; null or empty for none.
+          maxLength: 500
+          type:
+            - string
+            - "null"
+        replace:
+          description: When true, replaces an existing entered cost on the charge; when false, an existing entered cost fails with 409 charge_has_cost.
+          type: boolean
+        vehicle_id:
+          description: The ID of the vehicle of the charge.
+          type: string
+      required:
+        - vehicle_id
+        - charge_id
+        - amount_minor
+        - energy_kwh
+        - note
+        - fingerprint
+        - replace
+      type: object
+    ReceiptApplyResult:
+      additionalProperties: false
+      properties:
+        applied:
+          description: Total entered costs written (new and replaced).
+          format: int64
+          minimum: 0
+          type: integer
+        replaced:
+          description: How many of applied replaced an existing entered cost.
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - applied
+        - replaced
+      type: object
+    ReceiptCandidate:
+      additionalProperties: false
+      properties:
+        address:
+          type:
+            - string
+            - "null"
+        charge_id:
+          description: The derived charge's ID (its detection time), to pass back to POST /charge-costs/receipts/apply.
+          examples:
+            - "2026-09-28T18:30:00.000000Z"
+          type: string
+        end:
+          $ref: "#/components/schemas/Bounds"
+        energy_grid_estimated:
+          description: True when energy_grid_kwh was estimated via efficiency; false when recorded by the maker or unknown.
+          type: boolean
+        energy_grid_kwh:
+          description: "The charge's grid-side energy used for matching: the maker's energy_grid_kwh when recorded, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
+          format: double
+          type:
+            - number
+            - "null"
+        existing_cost:
+          description: The entered cost already attached to this charge, if any; null otherwise.
+          oneOf:
+            - $ref: "#/components/schemas/ReceiptExistingCost"
+            - type: "null"
+        place:
+          oneOf:
+            - $ref: "#/components/schemas/PlaceRef"
+            - type: "null"
+        reconstructed:
+          type: boolean
+        start:
+          $ref: "#/components/schemas/Bounds"
+        type:
+          oneOf:
+            - enum:
+                - AC
+                - DC
+              type: string
+            - type: "null"
+        vehicle_id:
+          description: The ID of the vehicle the charge belongs to.
+          format: uuid
+          type: string
+      required:
+        - vehicle_id
+        - charge_id
+        - reconstructed
+        - start
+        - end
+        - type
+        - energy_grid_kwh
+        - energy_grid_estimated
+        - place
+        - address
+        - existing_cost
+      type: object
+    ReceiptExistingCost:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          description: Existing entered amount, in minor units of the account's currency.
+          format: int64
+          minimum: 0
+          type: integer
+        energy_kwh:
+          description: Existing entered billed energy; null when none was entered.
+          format: double
+          type:
+            - number
+            - "null"
+        note:
+          description: Existing entered note; null when empty.
+          type:
+            - string
+            - "null"
+      required:
+        - amount_minor
+        - energy_kwh
+        - note
+      type: object
+    ReceiptInvalidRow:
+      additionalProperties: false
+      properties:
+        file:
+          type: string
+        message:
+          minLength: 1
+          type: string
+        row:
+          format: int64
+          minimum: 2
+          type: integer
+      required:
+        - file
+        - row
+        - message
+      type: object
+    ReceiptLine:
+      additionalProperties: false
+      properties:
+        billed_quantity_kwh:
+          description: Billed grid energy in kWh from the receipt; null when omitted.
+          format: double
+          type:
+            - number
+            - "null"
+        billing_period_end:
+          description: End of the billed charging session, in the same format; null when omitted.
+          type:
+            - string
+            - "null"
+        billing_period_end_date_only:
+          description: True when billing_period_end carried a calendar date only (YYYY-MM-DD).
+          type: boolean
+        billing_period_start:
+          description: "Start of the billed charging session: RFC 3339 in UTC when timestamped, or YYYY-MM-DD when date-only."
+          examples:
+            - "2026-09-28T16:30:00Z"
+          type: string
+        billing_period_start_date_only:
+          description: True when billing_period_start carried a calendar date only (YYYY-MM-DD).
+          type: boolean
+        currency_code:
+          description: ISO 4217 currency code from the receipt.
+          examples:
+            - EUR
+          maxLength: 3
+          minLength: 3
+          type: string
+        delivery_location:
+          description: Station or address text from the receipt; null when omitted.
+          type:
+            - string
+            - "null"
+        gross_amount:
+          description: Gross amount paid (taxes included), in major units of currency_code.
+          format: double
+          minimum: 0
+          type: number
+        gross_amount_minor:
+          description: Gross amount paid in minor units of currency_code, rounded to the currency's ISO 4217 minor digits (2 when the currency is not among Runsten's accepted ones).
+          format: int64
+          minimum: 0
+          type: integer
+        line_note:
+          description: Line note from the receipt; null when omitted.
+          type:
+            - string
+            - "null"
+        note:
+          description: Combined note ready to store on charge_costs (seller_name and line_note, capped at 500 characters); null when both are empty.
+          type:
+            - string
+            - "null"
+        seller_name:
+          description: Seller or charging provider name from the receipt; null when omitted.
+          type:
+            - string
+            - "null"
+      required:
+        - billing_period_start
+        - billing_period_start_date_only
+        - billing_period_end
+        - billing_period_end_date_only
+        - gross_amount
+        - gross_amount_minor
+        - currency_code
+        - billed_quantity_kwh
+        - seller_name
+        - delivery_location
+        - line_note
+        - note
+      type: object
+    ReceiptPreview:
+      additionalProperties: false
+      properties:
+        currency:
+          description: The account's currency; null until set.
+          oneOf:
+            - enum:
+                - CHF
+                - CZK
+                - DKK
+                - EUR
+                - GBP
+                - ISK
+                - NOK
+                - PLN
+                - RON
+                - SEK
+                - USD
+              type: string
+            - type: "null"
+        invalid_rows:
+          description: Rows of an otherwise valid CSV whose values could not be parsed.
+          items:
+            $ref: "#/components/schemas/ReceiptInvalidRow"
+          type: array
+        items:
+          items:
+            $ref: "#/components/schemas/ReceiptPreviewItem"
+          type: array
+      required:
+        - currency
+        - items
+        - invalid_rows
+      type: object
+    ReceiptPreviewItem:
+      additionalProperties: false
+      properties:
+        candidates:
+          description: Matched charge (for matched and conflict), or competing candidates ordered best-fit first (for ambiguous); empty otherwise.
+          items:
+            $ref: "#/components/schemas/ReceiptCandidate"
+          type: array
+        file:
+          description: Name of the uploaded file the row came from.
+          type: string
+        fingerprint:
+          description: Deterministic deduplication fingerprint for this line, to send back on apply.
+          maxLength: 64
+          minLength: 64
+          type: string
+        line:
+          $ref: "#/components/schemas/ReceiptLine"
+        row:
+          description: 1-based row number in the CSV file (the header is row 1).
+          format: int64
+          minimum: 2
+          type: integer
+        status:
+          description: "matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."
+          enum:
+            - matched
+            - ambiguous
+            - unmatched
+            - already_imported
+            - conflict
+            - currency_mismatch
+          type: string
+      required:
+        - file
+        - row
+        - status
+        - fingerprint
+        - line
+        - candidates
+      type: object
     Release:
       additionalProperties: false
       properties:
@@ -7479,6 +7812,148 @@ paths:
         - session: []
         - sessionSecure: []
       summary: Attach an entered cost to a charge
+      tags:
+        - costs
+  /charge-costs/receipts/apply:
+    post:
+      description: "Writes the confirmed receipt-to-charge entered costs atomically in one transaction: either every item is written or none is. Each item stores its `fingerprint` on `charge_costs` so re-uploading the same statement detects already imported lines; deleting the entered cost frees its fingerprint."
+      operationId: applyReceiptImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptApplyBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptApplyResult"
+          description: How many entered costs were written.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: a target vehicle or derived charge does not exist in the account."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`charge_has_cost`: a target charge already takes an entered cost and `replace` is false. `duplicate_receipt`: a fingerprint was already imported for the account. `imported_charge`: a target charge was imported and takes no entered cost."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Apply reviewed receipt costs to derived charges
+      tags:
+        - costs
+  /charge-costs/receipts/preview:
+    post:
+      description: Parses one or more Runsten receipt CSV files and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 4 MiB together, and 2,000 rows.
+      operationId: previewReceiptImport
+      parameters:
+        - description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.
+          explode: false
+          in: query
+          name: tz
+          schema:
+            description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.
+            examples:
+              - Europe/Berlin
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            encoding:
+              files:
+                contentType: application/octet-stream
+            schema:
+              additionalProperties: false
+              properties:
+                files:
+                  items:
+                    contentEncoding: binary
+                    contentMediaType: application/octet-stream
+                    description: "One or more Runsten receipt CSV files (RFC 4180, UTF-8, header named after the EN 16931 business terms: billing_period_start, billing_period_end, gross_amount, currency_code, billed_quantity_kwh, seller_name, delivery_location, line_note)."
+                    format: binary
+                    type: string
+                  type: array
+              required:
+                - files
+              type: object
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptPreview"
+          description: The preview of the uploaded receipt lines.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_parameter`: `tz` is not a valid IANA time zone. `invalid_body`: not a multipart form with `files`, unknown form field, more than 50 files or 4 MiB. `invalid_file`: a file is not a valid Runsten receipt CSV, is missing required columns, has no data rows, or exceeds 2,000 rows."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `multipart/form-data`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Preview matching of charging receipts or statements
       tags:
         - costs
   /connection:

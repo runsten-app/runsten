@@ -270,6 +270,100 @@ func (m *memReader) DeleteEnteredCost(_ context.Context, acc, id string) error {
 	return nil
 }
 
+func (m *memReader) ReceiptMatchData(_ context.Context, acc string, from, to time.Time) (ReceiptMatchData, error) {
+	if m.costErr != nil {
+		return ReceiptMatchData{}, m.costErr
+	}
+	out := ReceiptMatchData{Fingerprints: map[string]bool{}}
+	if m.settings != nil {
+		if c, ok := m.settings.currency[acc]; ok {
+			out.Currency = core.Value[core.Currency]{V: c, OK: true}
+		}
+		out.Places = slices.Clone(m.settings.places[acc])
+	}
+	for _, e := range m.entered {
+		if m.accountOf(e.VehicleID) == acc && e.ImportFingerprint != "" {
+			out.Fingerprints[e.ImportFingerprint] = true
+		}
+	}
+	if from.IsZero() || to.IsZero() {
+		return out, nil
+	}
+	for _, v := range m.vehicles[acc] {
+		var derived []core.Charge
+		for _, c := range m.charges[v.ID] {
+			if c.Import.OK {
+				continue
+			}
+			derived = append(derived, c)
+		}
+		attached, _ := core.AttachCosts(derived, m.enteredOf(v.ID))
+		for i, c := range derived {
+			if c.Start.After.After(to) || c.End.Before.Before(from) {
+				continue
+			}
+			out.Candidates = append(out.Candidates, ReceiptChargeCandidate{
+				VehicleID: v.ID,
+				Charge:    c,
+				Entered:   attached[i],
+			})
+		}
+	}
+	return out, nil
+}
+
+func (m *memReader) ApplyReceiptCosts(_ context.Context, acc string, items []ReceiptApplyItem) (ReceiptApplyResult, error) {
+	m.writes++
+	if m.costErr != nil {
+		return ReceiptApplyResult{}, m.costErr
+	}
+	// Validate everything first for all-or-nothing atomicity, matching PostgreSQL.
+	existingFPs := map[string]string{} // fingerprint -> entered cost ID
+	for _, e := range m.entered {
+		if m.accountOf(e.VehicleID) == acc && e.ImportFingerprint != "" {
+			existingFPs[e.ImportFingerprint] = e.ID
+		}
+	}
+	type plan struct {
+		item     ReceiptApplyItem
+		charge   core.Charge
+		attached int
+	}
+	plans := make([]plan, len(items))
+	for i, it := range items {
+		c, ok := m.chargeAt(it.VehicleID, it.Cost.ChargeDetectedAt)
+		if !ok || m.accountOf(it.VehicleID) != acc {
+			return ReceiptApplyResult{}, ErrNotFound
+		}
+		att := m.attachedTo(it.VehicleID, c)
+		if att >= 0 && !it.Replace {
+			return ReceiptApplyResult{}, ErrChargeHasCost
+		}
+		if fp := it.Cost.ImportFingerprint; fp != "" {
+			if ownerID, dup := existingFPs[fp]; dup && (att < 0 || m.entered[att].ID != ownerID) {
+				return ReceiptApplyResult{}, ErrDuplicateReceipt
+			}
+		}
+		plans[i] = plan{item: it, charge: c, attached: att}
+	}
+	var res ReceiptApplyResult
+	for _, p := range plans {
+		e := p.item.Cost
+		e.WindowAfter, e.WindowBefore = p.charge.Start.After, p.charge.End.Before
+		if p.attached >= 0 {
+			m.entered[p.attached].EnteredCost = e
+			res.Replaced++
+		} else {
+			m.next++
+			m.entered = append(m.entered, EnteredCost{
+				ID: costID(m.next), VehicleID: p.item.VehicleID, EnteredAt: t0, EnteredCost: e,
+			})
+		}
+		res.Applied++
+	}
+	return res, nil
+}
+
 func (m *memReader) Vehicles(_ context.Context, acc string) ([]Vehicle, error) {
 	return m.vehicles[acc], m.err
 }

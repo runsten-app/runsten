@@ -31,7 +31,39 @@ var (
 	ErrTooManyPlaces = errors.New("too many places")
 	// ErrChargeHasCost: the charge already has an entered cost.
 	ErrChargeHasCost = errors.New("the charge already has an entered cost")
+	// ErrDuplicateReceipt: a receipt line with this fingerprint was already imported.
+	ErrDuplicateReceipt = errors.New("the receipt was already imported")
 )
+
+// ReceiptMatchData is what matching a receipt upload against an account's derived
+// charges needs, read from one snapshot of the database.
+type ReceiptMatchData struct {
+	Currency     core.Value[core.Currency]
+	Places       []core.Place
+	Candidates   []ReceiptChargeCandidate
+	Fingerprints map[string]bool
+}
+
+// ReceiptChargeCandidate is a derived charge of one of the account's vehicles, with the
+// entered cost it currently takes, if any.
+type ReceiptChargeCandidate struct {
+	VehicleID string
+	Charge    core.Charge
+	Entered   core.Value[core.EnteredCost]
+}
+
+// ReceiptApplyItem is one confirmed receipt-to-charge cost assignment to write.
+type ReceiptApplyItem struct {
+	VehicleID string
+	Cost      core.EnteredCost
+	Replace   bool
+}
+
+// ReceiptApplyResult summarizes what ApplyReceiptCosts wrote.
+type ReceiptApplyResult struct {
+	Applied  int
+	Replaced int
+}
 
 // EnteredCost is an entered cost as stored, with what names it apart from its charge:
 // an orphaned one is attached or deleted by its ID.
@@ -85,6 +117,15 @@ type ChargeCosts interface {
 	AttachEnteredCost(ctx context.Context, accountID, costID, vehicleID string, detectedAt time.Time) error
 	// DeleteEnteredCost deletes an entered cost by its ID; ErrNotFound without it.
 	DeleteEnteredCost(ctx context.Context, accountID, costID string) error
+	// ReceiptMatchData returns the account's currency, places, existing import
+	// fingerprints, and the derived charges across all of the account's vehicles that
+	// overlap [from, to] (when non-zero), each with the entered cost it currently takes.
+	ReceiptMatchData(ctx context.Context, accountID string, from, to time.Time) (ReceiptMatchData, error)
+	// ApplyReceiptCosts writes items atomically in one transaction: ErrNotFound without a
+	// vehicle or derived charge, ErrChargeHasCost when a charge already takes an entered
+	// cost and Replace is false, or ErrDuplicateReceipt when an import fingerprint is
+	// already recorded for the account.
+	ApplyReceiptCosts(ctx context.Context, accountID string, items []ReceiptApplyItem) (ReceiptApplyResult, error)
 }
 
 // attach enters the costs of p.Charges over the vehicle's whole history, Deciding
@@ -307,6 +348,8 @@ func (s *Server) costError(msg, notFound string, err error) error {
 		return apiError(http.StatusNotFound, codeNotFound, notFound)
 	case errors.Is(err, ErrChargeHasCost):
 		return apiError(http.StatusConflict, codeChargeHasCost, "the charge already has an entered cost")
+	case errors.Is(err, ErrDuplicateReceipt):
+		return apiError(http.StatusConflict, codeDuplicateReceipt, "a receipt line with this fingerprint was already imported")
 	}
 	return s.internal(msg, err)
 }
@@ -501,4 +544,5 @@ func (s *Server) registerCosts(api huma.API) {
 		Summary: "Delete an entered cost", Description: "An orphaned one most often; one that a charge takes is deleted too.",
 		DefaultStatus: http.StatusNoContent, Middlewares: costs,
 	}, "Deleted.", deleted("`not_found`: no such entered cost in the account.")), s.deleteOrphan)
+	s.registerReceipts(api)
 }
