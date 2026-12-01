@@ -175,6 +175,8 @@ services:
       RUNSTEN_POLL_DETAILS: ${RUNSTEN_POLL_DETAILS:-}
       RUNSTEN_VOLVO_DAILY_QUOTA: ${RUNSTEN_VOLVO_DAILY_QUOTA:-}
       RUNSTEN_VOLVO_QUOTA_PER_USER: ${RUNSTEN_VOLVO_QUOTA_PER_USER:-}
+      # The webhooks' trips and charges carry the addresses api's geocoder resolved.
+      RUNSTEN_GEOCODER_URL: ${RUNSTEN_GEOCODER_URL:-}
     ports:
       - 127.0.0.1:${RUNSTEN_DEBUG_PORT:-8090}:8090
     healthcheck: *healthcheck

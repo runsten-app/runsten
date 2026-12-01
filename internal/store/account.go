@@ -78,6 +78,7 @@ var notExported = map[string]string{
 	"schema_migrations":  "the schema's bookkeeping, no account's",
 	"account_exports":    "the export's own bookkeeping: the export is the document",
 	"webhook_deliveries": "copies of the trips and charges sent, kept 30 days",
+	"publish_cursors":    "how far the settled trips and charges were sent on: the sender's bookkeeping",
 }
 
 // ExportAccount implements api.Accounts: writes to w, as one JSON document, every row
