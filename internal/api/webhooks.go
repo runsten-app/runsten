@@ -399,15 +399,24 @@ func (s *Server) rotateWebhookSecret(ctx context.Context, in *webhookInput) (*bo
 	return respond(webhookSecretJSON{Webhook: webhookOf(w), Secret: secret}), nil
 }
 
-// testPayload is the body of a webhook.test, in the envelope of every event.
-func testPayload(id string, at time.Time) ([]byte, error) {
-	b, err := json.Marshal(map[string]any{
-		"type": EventWebhookTest, "timestamp": at.UTC().Format(time.RFC3339), "data": map[string]string{"webhook_id": id},
-	})
+// EventPayload is the body of a webhook's event: Standard Webhooks' envelope, its type,
+// the time it was queued at, to the second, and its data. The collector builds its
+// events' with it, the test's here: every event has the same envelope.
+func EventPayload(eventType string, at time.Time, data any) ([]byte, error) {
+	b, err := json.Marshal(struct {
+		Type      string `json:"type"`
+		Timestamp string `json:"timestamp"`
+		Data      any    `json:"data"`
+	}{eventType, at.UTC().Format(time.RFC3339), data})
 	if err != nil {
-		return nil, fmt.Errorf("test payload: %w", err)
+		return nil, fmt.Errorf("%s payload: %w", eventType, err)
 	}
 	return b, nil
+}
+
+// testPayload is the body of a webhook.test.
+func testPayload(id string, at time.Time) ([]byte, error) {
+	return EventPayload(EventWebhookTest, at, map[string]string{"webhook_id": id})
 }
 
 func (s *Server) testWebhook(ctx context.Context, in *webhookInput) (*body[deliveryJSON], error) {
