@@ -5,7 +5,7 @@
       "file": "enbw.csv",
       "row": 2,
       "status": "matched",
-      "fingerprint": "5a48600416398094e56a3da3cf26f3b59cae2bedac31c129df8a69ccbec20df8",
+      "fingerprint": "ff5b9e141a976b24d936db0f32b60a392c064bc16c7bf765abb4d9820368a7d4",
       "line": {
         "billing_period_start": "2026-09-28T12:02:00Z",
         "billing_period_start_date_only": false,
@@ -46,7 +46,7 @@
       "file": "enbw.csv",
       "row": 3,
       "status": "matched",
-      "fingerprint": "b015aaa11d8162c44ce0940cde334263e6bbaa6b748cac66dbfd20a0a8997a9a",
+      "fingerprint": "3c75fa0c867c2aedbe61cb34c42c34b8f0b50de827808dc17e315a12c44e0ead",
       "line": {
         "billing_period_start": "2026-09-28T18:30:00Z",
         "billing_period_start_date_only": false,
@@ -90,7 +90,7 @@
       "file": "enbw.csv",
       "row": 4,
       "status": "unmatched",
-      "fingerprint": "85312ba5e01cc07713d64a6b1f163b3b7249829ecc0c2bd30f184f965ea62295",
+      "fingerprint": "463facf0a9ee2f1719dac76f902e8dc17f74be36bae1826fdd20c78bc10af5b8",
       "line": {
         "billing_period_start": "2026-09-20T10:00:00Z",
         "billing_period_start_date_only": false,
@@ -111,7 +111,7 @@
       "file": "enbw.csv",
       "row": 5,
       "status": "currency_mismatch",
-      "fingerprint": "51ff63542996cbc01d05bbdec61307e1dd29fb07d85ca7c287a01cf75a40305a",
+      "fingerprint": "c29174622a21fd3d4abb66cf436ae0afa29aa82d1b0414a28196626cfe4bfd4c",
       "line": {
         "billing_period_start": "2026-09-28T12:02:00Z",
         "billing_period_start_date_only": false,

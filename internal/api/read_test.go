@@ -320,55 +320,61 @@ func (m *memReader) ApplyReceiptCosts(_ context.Context, acc string, items []Rec
 	if m.costErr != nil {
 		return ReceiptApplyResult{}, m.costErr
 	}
-	// Validate in item order to match PostgreSQL's sequential statement execution inside a
-	// transaction: replacing an attached cost frees its old fingerprint for later items.
-	existingFPs := map[string]bool{}
-	for _, e := range m.entered {
-		if m.accountOf(e.VehicleID) == acc && e.ImportFingerprint != "" {
-			existingFPs[e.ImportFingerprint] = true
+	// Apply each item sequentially on a private working copy so attachments (including
+	// orphans that re-attach once a sibling charge receives a cost) and fingerprint
+	// uniqueness match PostgreSQL's in-transaction execution, committing only if all pass.
+	work := slices.Clone(m.entered)
+	nextID := m.next
+	var res ReceiptApplyResult
+
+	attachedIn := func(vehicle string, c core.Charge) int {
+		var costs []core.EnteredCost
+		for _, e := range work {
+			if e.VehicleID == vehicle {
+				costs = append(costs, e.EnteredCost)
+			}
 		}
+		attached, _ := core.AttachCosts(m.charges[vehicle], costs)
+		k := slices.IndexFunc(m.charges[vehicle], func(x core.Charge) bool { return !x.Import.OK && x.DetectedAt.Equal(c.DetectedAt) })
+		if k < 0 || !attached[k].OK {
+			return -1
+		}
+		return slices.IndexFunc(work, func(e EnteredCost) bool {
+			return e.VehicleID == vehicle && e.ChargeDetectedAt.Equal(attached[k].V.ChargeDetectedAt)
+		})
 	}
-	type plan struct {
-		item     ReceiptApplyItem
-		charge   core.Charge
-		attached int
-	}
-	plans := make([]plan, len(items))
-	for i, it := range items {
+
+	for _, it := range items {
 		c, ok := m.chargeAt(it.VehicleID, it.Cost.ChargeDetectedAt)
 		if !ok || m.accountOf(it.VehicleID) != acc {
 			return ReceiptApplyResult{}, ErrNotFound
 		}
-		att := m.attachedTo(it.VehicleID, c)
+		att := attachedIn(it.VehicleID, c)
 		if att >= 0 && !it.Replace {
 			return ReceiptApplyResult{}, ErrChargeHasCost
 		}
-		if att >= 0 && m.entered[att].ImportFingerprint != "" {
-			delete(existingFPs, m.entered[att].ImportFingerprint)
-		}
 		if fp := it.Cost.ImportFingerprint; fp != "" {
-			if existingFPs[fp] {
+			dup := slices.IndexFunc(work, func(e EnteredCost) bool {
+				return m.accountOf(e.VehicleID) == acc && e.ImportFingerprint == fp
+			})
+			if dup >= 0 && dup != att {
 				return ReceiptApplyResult{}, ErrDuplicateReceipt
 			}
-			existingFPs[fp] = true
 		}
-		plans[i] = plan{item: it, charge: c, attached: att}
-	}
-	var res ReceiptApplyResult
-	for _, p := range plans {
-		e := p.item.Cost
-		e.WindowAfter, e.WindowBefore = p.charge.Start.After, p.charge.End.Before
-		if p.attached >= 0 {
-			m.entered[p.attached].EnteredCost = e
+		e := it.Cost
+		e.WindowAfter, e.WindowBefore = c.Start.After, c.End.Before
+		if att >= 0 {
+			work[att].EnteredCost = e
 			res.Replaced++
 		} else {
-			m.next++
-			m.entered = append(m.entered, EnteredCost{
-				ID: costID(m.next), VehicleID: p.item.VehicleID, EnteredAt: t0, EnteredCost: e,
+			nextID++
+			work = append(work, EnteredCost{
+				ID: costID(nextID), VehicleID: it.VehicleID, EnteredAt: t0, EnteredCost: e,
 			})
 		}
 		res.Applied++
 	}
+	m.entered, m.next = work, nextID
 	return res, nil
 }
 

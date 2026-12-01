@@ -290,10 +290,10 @@ func TestReceiptErrorsAndSecurity(t *testing.T) {
 	})
 
 	t.Run("400, 404, 409 validation errors on apply", func(t *testing.T) {
-		// Duplicate target charge in same apply request (including sub-microsecond spellings) -> 400
+		// Duplicate target charge in same apply request (sub-microsecond + mixed-case UUID) -> 400
 		dupTarget := `{"items":[
 			{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":null,"fingerprint":null,"replace":false},
-			{"vehicle_id":"` + car + `","charge_id":"2026-09-28T04:00:00.000000001Z","amount_minor":600,"energy_kwh":null,"note":null,"fingerprint":null,"replace":true}
+			{"vehicle_id":"` + strings.ToUpper(car) + `","charge_id":"2026-09-28T04:00:00.000000001Z","amount_minor":600,"energy_kwh":null,"note":null,"fingerprint":null,"replace":true}
 		]}`
 		resp, body := do(t, noFollow(), http.MethodPost, applyURL, "application/json", dupTarget, c)
 		if resp.status != http.StatusBadRequest {

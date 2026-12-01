@@ -53,7 +53,7 @@ type ReceiptLine struct {
 
 // ReceiptFingerprint returns a deterministic, cross-format deduplication key for a
 // receipt line: SHA-256 hex of the canonical normalized fields (period, gross amount,
-// currency, billed energy rounded to Wh, normalized seller name).
+// currency, billed energy rounded to Wh, normalized seller name and delivery location).
 func ReceiptFingerprint(l ReceiptLine) string {
 	var b strings.Builder
 	b.WriteString("v1|")
@@ -75,12 +75,14 @@ func ReceiptFingerprint(l ReceiptLine) string {
 		b.WriteString(strconv.FormatInt(int64(math.Round(l.BilledKWh.V*1000)), 10))
 	}
 	b.WriteByte('|')
-	b.WriteString(normalizeSeller(l.SellerName))
+	b.WriteString(normalizeText(l.SellerName))
+	b.WriteByte('|')
+	b.WriteString(normalizeText(l.DeliveryLocation))
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
 }
 
-func normalizeSeller(s string) string {
+func normalizeText(s string) string {
 	return strings.ToLower(strings.Join(strings.Fields(s), " "))
 }
 
@@ -397,7 +399,13 @@ func MatchReceipts(
 			if c := cmp.Compare(a.timeDiff, b.timeDiff); c != 0 {
 				return c
 			}
-			if a.hasEnergy && b.hasEnergy {
+			if a.hasEnergy != b.hasEnergy {
+				if a.hasEnergy {
+					return -1
+				}
+				return 1
+			}
+			if a.hasEnergy {
 				if c := cmp.Compare(a.energyDelta, b.energyDelta); c != 0 {
 					return c
 				}

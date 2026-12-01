@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -321,11 +322,12 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 		if !uuidPattern.MatchString(it.VehicleID) {
 			return nil, apiError(http.StatusNotFound, codeNotFound, "no such vehicle or charge")
 		}
+		vehicle := strings.ToLower(it.VehicleID)
 		at, err := enteredChargeTime(it.ChargeID)
 		if err != nil {
 			return nil, err
 		}
-		tk := targetKey{vehicle: it.VehicleID, at: at.UTC().Truncate(time.Microsecond)}
+		tk := targetKey{vehicle: vehicle, at: at.UTC().Truncate(time.Microsecond)}
 		if seenTargets[tk] {
 			return nil, apiError(http.StatusBadRequest, codeInvalidBody, "items: duplicate charge target in the same request")
 		}
@@ -349,7 +351,7 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 			cost.ImportFingerprint = *it.Fingerprint
 		}
 		if !l.HistoryFrom.IsZero() {
-			p, found, err := s.Reader.FindCharge(ctx, acc, it.VehicleID, EventRef{DetectedAt: at.UTC()})
+			p, found, err := s.Reader.FindCharge(ctx, acc, vehicle, EventRef{DetectedAt: at.UTC()})
 			switch {
 			case err != nil:
 				return nil, s.internal("charge not read", err)
@@ -358,7 +360,7 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 			}
 		}
 		items[i] = ReceiptApplyItem{
-			VehicleID: it.VehicleID,
+			VehicleID: vehicle,
 			Cost:      cost,
 			Replace:   it.Replace,
 		}

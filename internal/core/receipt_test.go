@@ -12,13 +12,14 @@ func TestReceiptFingerprint(t *testing.T) {
 		t.Fatal(err)
 	}
 	base := ReceiptLine{
-		Start:      ReceiptTime{Time: time.Date(2026, 9, 28, 18, 30, 0, 0, berlin)},
-		End:        known(ReceiptTime{Time: time.Date(2026, 9, 28, 19, 15, 0, 0, berlin)}),
-		GrossMinor: 1842,
-		GrossMajor: 18.42,
-		Currency:   "EUR",
-		BilledKWh:  known(31.45),
-		SellerName: "EnBW  mobility+",
+		Start:            ReceiptTime{Time: time.Date(2026, 9, 28, 18, 30, 0, 0, berlin)},
+		End:              known(ReceiptTime{Time: time.Date(2026, 9, 28, 19, 15, 0, 0, berlin)}),
+		GrossMinor:       1842,
+		GrossMajor:       18.42,
+		Currency:         "EUR",
+		BilledKWh:        known(31.45),
+		SellerName:       "EnBW  mobility+",
+		DeliveryLocation: "Am Mantel,  Bruchsal",
 	}
 	sameInUTC := ReceiptLine{
 		Start:            ReceiptTime{Time: time.Date(2026, 9, 28, 16, 30, 0, 0, time.UTC)},
@@ -28,8 +29,8 @@ func TestReceiptFingerprint(t *testing.T) {
 		Currency:         "EUR",
 		BilledKWh:        known(31.4501), // rounds to same Wh (31450)
 		SellerName:       "enbw mobility+",
-		DeliveryLocation: "Am Mantel, Bruchsal", // excluded from fingerprint
-		LineNote:         "DC fast charge",      // excluded from fingerprint
+		DeliveryLocation: "am mantel, bruchsal",
+		LineNote:         "DC fast charge", // excluded from fingerprint
 	}
 
 	fp1 := ReceiptFingerprint(base)
@@ -41,11 +42,17 @@ func TestReceiptFingerprint(t *testing.T) {
 		t.Fatalf("fingerprint length = %d, want 64 hex chars", len(fp1))
 	}
 
-	// Changing any canonical field changes the fingerprint.
+	// Changing any canonical field (including delivery_location) changes the fingerprint.
 	diffAmount := sameInUTC
 	diffAmount.GrossMinor = 1843
 	if ReceiptFingerprint(diffAmount) == fp1 {
 		t.Error("amount change did not change fingerprint")
+	}
+
+	diffLoc := sameInUTC
+	diffLoc.DeliveryLocation = "Karlsruhe"
+	if ReceiptFingerprint(diffLoc) == fp1 {
+		t.Error("delivery_location change did not change fingerprint")
 	}
 
 	dateOnly := sameInUTC
@@ -310,6 +317,55 @@ func TestMatchReceipts(t *testing.T) {
 		}, []ReceiptCandidate{dcCharge}, nil, params)
 		if lone[0].Status != ReceiptMatched {
 			t.Errorf("lone candidate with mismatched location = %s, want matched", lone[0].Status)
+		}
+
+		// Two same-day flat-rate lines (same date, amount, seller, no kWh) differing only
+		// in delivery_location get distinct fingerprints and each matches its own charge.
+		sameDayFlat := []ReceiptLine{
+			{Row: 2, Start: dayOnly, GrossMinor: 500, Currency: "EUR", SellerName: "City", DeliveryLocation: "Bruchsal"},
+			{Row: 3, Start: dayOnly, GrossMinor: 500, Currency: "EUR", SellerName: "City", DeliveryLocation: "Karlsruhe"},
+		}
+		flatGot := MatchReceipts(pricing, sameDayFlat, []ReceiptCandidate{dcCharge, karlsruheCharge}, nil, params)
+		if flatGot[0].Status != ReceiptMatched || !flatGot[0].Candidates[0].Candidate.Charge.DetectedAt.Equal(dcCharge.Charge.DetectedAt) ||
+			flatGot[1].Status != ReceiptMatched || !flatGot[1].Candidates[0].Candidate.Charge.DetectedAt.Equal(karlsruheCharge.Charge.DetectedAt) {
+			t.Errorf("same-day distinct locations = %+v, want both matched to their respective charges", flatGot)
+		}
+	})
+
+	t.Run("ambiguous candidate sort is strictly transitive with mixed known/unknown energy", func(t *testing.T) {
+		sameSpan := Charge{
+			DetectedAt: ts(28, 16, 30),
+			Start:      Bounds{After: ts(28, 16, 30), Before: ts(28, 16, 30)},
+			End:        Bounds{After: ts(28, 17, 0), Before: ts(28, 17, 0)},
+		}
+		noEnergy := ReceiptCandidate{VehicleID: "veh-b", Charge: sameSpan}
+		exactEnergy := ReceiptCandidate{VehicleID: "veh-c", Charge: sameSpan}
+		exactEnergy.Charge.EnergyGridKWh = known(10.0)
+		closeEnergy := ReceiptCandidate{VehicleID: "veh-a", Charge: sameSpan}
+		closeEnergy.Charge.EnergyGridKWh = known(11.0)
+
+		line := []ReceiptLine{{
+			Row: 2, Start: ReceiptTime{Time: ts(28, 16, 30)}, End: known(ReceiptTime{Time: ts(28, 17, 0)}),
+			GrossMinor: 500, Currency: "EUR", BilledKWh: known(10.0),
+		}}
+		// Check two opposite input orders yield the exact same deterministic output order:
+		// exactEnergy (veh-c, delta 0) -> closeEnergy (veh-a, delta 1) -> noEnergy (veh-b, unknown).
+		for _, perm := range [][]ReceiptCandidate{
+			{noEnergy, exactEnergy, closeEnergy},
+			{closeEnergy, noEnergy, exactEnergy},
+		} {
+			got := MatchReceipts(pricing, line, perm, nil, params)
+			if got[0].Status != ReceiptAmbiguous || len(got[0].Candidates) != 3 {
+				t.Fatalf("mixed energy = %+v, want ambiguous with 3 candidates", got[0])
+			}
+			gotOrder := []string{
+				got[0].Candidates[0].Candidate.VehicleID,
+				got[0].Candidates[1].Candidate.VehicleID,
+				got[0].Candidates[2].Candidate.VehicleID,
+			}
+			if gotOrder[0] != "veh-c" || gotOrder[1] != "veh-a" || gotOrder[2] != "veh-b" {
+				t.Errorf("candidate order = %v, want [veh-c veh-a veh-b]", gotOrder)
+			}
 		}
 	})
 
