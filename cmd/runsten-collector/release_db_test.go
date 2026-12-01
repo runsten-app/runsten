@@ -1,0 +1,214 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"log/slog"
+	"net/url"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"runsten/internal/api"
+	"runsten/internal/catalog"
+	"runsten/internal/core"
+	"runsten/internal/derive"
+	"runsten/internal/oauth"
+	"runsten/internal/platform/clock"
+	"runsten/internal/platform/secretbox"
+	"runsten/internal/store"
+)
+
+// testDatabase creates an empty database on the RUNSTEN_TEST_DATABASE_URL server, as the
+// store's tests do; skipped without it.
+func testDatabase(t *testing.T) string {
+	t.Helper()
+	admin := os.Getenv("RUNSTEN_TEST_DATABASE_URL")
+	if admin == "" {
+		t.Skip("RUNSTEN_TEST_DATABASE_URL missing (task db-up)")
+	}
+	ctx := context.Background()
+	b := make([]byte, 6)
+	_, _ = rand.Read(b)
+	name := "runsten_test_" + hex.EncodeToString(b)
+	conn, err := pgx.Connect(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = conn.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
+		_ = conn.Close(ctx)
+	})
+	u, err := url.Parse(admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.Path = "/" + name
+	return u.String()
+}
+
+// TestReleaseOnStore: on the store, with the collector's api.Server, a trip and a charge
+// settled after the first cursor are queued once for the webhook that wants them, their
+// data the API's objects.
+func TestReleaseOnStore(t *testing.T) {
+	dbURL := testDatabase(t)
+	ctx := context.Background()
+	if _, err := store.Migrate(ctx, dbURL); err != nil {
+		t.Fatal(err)
+	}
+	box, err := secretbox.New(bytes.Repeat([]byte{7}, secretbox.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(ctx, dbURL, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	account, err := st.CreateAccount(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := st.SaveConnection(ctx, account, oauth.Credentials{AccessToken: "token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vehicle, err := st.AddVehicle(ctx, account, conn, "YV1AAAAAAAAAAAAA1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Date(2026, 11, 30, 6, 0, 0, 0, time.UTC)
+	clk := clock.NewManual(t0.Add(24 * time.Hour))
+	log := slog.New(slog.DiscardHandler)
+	objects := eventServer(st, derive.New(st, normalizers(), core.DefaultParams(), nil, log), cat, true, clk, log)
+	r := releaser{st: st, objects: objects, clk: clk, log: log}
+
+	if err := st.SaveDerivation(ctx, account, vehicle, time.Time{}, core.Result{Cursor: core.Cursor{Settled: t0, From: t0}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Release(ctx, account, vehicle, false); err != nil { // the first cursor
+		t.Fatal(err)
+	}
+	w, err := st.CreateWebhook(ctx, account, api.Webhook{
+		URL:    "https://hooks.example.com",
+		Events: []string{api.EventTripCompleted, api.EventChargeCompleted},
+	}, "whsec_x", t0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A place with its tariff and a rule: the objects carry a cost and a purpose.
+	home := core.Position{Lat: 45.7797, Lon: 4.927}
+	if _, err := st.CreatePlace(ctx, account, core.Place{
+		Name: "Home", Position: home, RadiusM: 100,
+		Tariff: []core.TariffVersion{{ValidFrom: core.Date{Year: 2026, Month: time.January, Day: 1}, PricePerKWh: 0.25}},
+		Rule:   core.Value[core.PurposeRule]{V: core.PurposeRule{Purpose: core.PurposeCommute, Scope: core.ScopeEnd}, OK: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	eur, _ := core.CurrencyOf("EUR")
+	if err := st.SetCurrency(ctx, account, eur); err != nil {
+		t.Fatal(err)
+	}
+	trip, charge := t0.Add(time.Hour), t0.Add(2*time.Hour)
+	some := func(v float64) core.Value[float64] { return core.Value[float64]{V: v, OK: true} }
+	res := core.Result{
+		Trips: []core.Trip{{
+			DetectedAt: trip, Start: core.Bounds{After: trip.Add(-30 * time.Minute), Before: trip.Add(-29 * time.Minute)},
+			End:             core.Bounds{After: trip.Add(-time.Minute), Before: trip},
+			StartOdometerKm: some(1000), EndOdometerKm: some(1020), DistanceKm: some(20), StartSoC: some(80), EndSoC: some(76),
+			From:    core.Value[core.Position]{V: core.Position{Lat: 45.764, Lon: 4.8357}, OK: true},
+			To:      core.Value[core.Position]{V: home, OK: true},
+			Sources: []string{"volvo"},
+		}},
+		Charges: []core.Charge{{
+			DetectedAt: charge, Start: core.Bounds{After: charge.Add(-time.Hour), Before: charge.Add(-59 * time.Minute)},
+			End:      core.Bounds{After: charge.Add(-time.Minute), Before: charge},
+			Type:     core.Value[core.ChargeType]{V: core.AC, OK: true},
+			StartSoC: some(76), EndSoC: some(90), EnergySoCKWh: some(11.2), Sources: []string{"volvo"},
+			Position: core.Value[core.Position]{V: home, OK: true},
+		}},
+		Cursor: core.Cursor{Settled: t0.Add(3 * time.Hour), From: t0.Add(3 * time.Hour)},
+	}
+	if err := st.SaveDerivation(ctx, account, vehicle, t0, res); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second finds nothing new
+		if err := r.Release(ctx, account, vehicle, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	db, err := pgx.Connect(ctx, dbURL) // the owner, outside RLS
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close(ctx) }()
+	rows, err := db.Query(ctx, "SELECT endpoint_id::text, event_type, payload FROM webhook_deliveries ORDER BY event_type DESC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type delivery struct {
+		Endpoint, Type string
+		Payload        []byte
+	}
+	got, err := pgx.CollectRows(rows, pgx.RowToStructByPos[delivery])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("queued %d deliveries, want a trip and a charge", len(got))
+	}
+	for i, want := range []struct {
+		event string
+		at    time.Time
+		key   string
+		has   string
+		obj   func(context.Context, string, string, time.Time) (json.RawMessage, error)
+	}{
+		{api.EventTripCompleted, trip, "trip", `"purpose":"commute"`, objects.TripObject},
+		{api.EventChargeCompleted, charge, "charge", `"cost":{`, objects.ChargeObject},
+	} {
+		d := got[i]
+		var env struct {
+			Type      string                     `json:"type"`
+			Timestamp string                     `json:"timestamp"`
+			Data      map[string]json.RawMessage `json:"data"`
+		}
+		if err := json.Unmarshal(d.Payload, &env); err != nil {
+			t.Fatal(err)
+		}
+		o, err := want.obj(ctx, account, vehicle, want.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var obj, sent any
+		if err := json.Unmarshal(o, &obj); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(env.Data[want.key], &sent); err != nil {
+			t.Fatal(err)
+		}
+		if d.Endpoint != w.ID || d.Type != want.event || env.Type != want.event || env.Timestamp != "2026-12-01T06:00:00Z" ||
+			string(env.Data["vehicle_id"]) != `"`+vehicle+`"` || !jsonEqual(obj, sent) || !bytes.Contains(o, []byte(want.has)) {
+			t.Errorf("%s: %s\nobject: %s", want.event, d.Payload, o)
+		}
+	}
+}
+
+func jsonEqual(a, b any) bool {
+	x, _ := json.Marshal(a)
+	y, _ := json.Marshal(b)
+	return bytes.Equal(x, y)
+}

@@ -1035,6 +1035,55 @@ func TestPublisher(t *testing.T) {
 	}
 }
 
+// fakeReleaser records what it is asked, and fails as told.
+type fakeReleaser struct {
+	released []string
+	err      error
+}
+
+func (f *fakeReleaser) Release(_ context.Context, accountID, vehicleID string, withheld bool) error {
+	f.released = append(f.released, fmt.Sprintf("%s/%s withheld=%t", accountID, vehicleID, withheld))
+	return f.err
+}
+
+// TestReleaser: each vehicle whose pass saved a snapshot is released after its
+// derivation, even when it failed, withheld when its account's publication is; a
+// vehicle the policy leaves unread is not; a releaser that fails stops nothing.
+func TestReleaser(t *testing.T) {
+	clk := clock.NewManual(time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC))
+	other := Target{AccountID: "b", VehicleID: "x", VIN: simVIN, ConnectionID: "d"}
+	der := &fakeDeriver{err: errors.New("database unavailable")}
+	unread := target()
+	unread.VehicleID = "w"
+	c := New(&scriptedAPI{}, &memStore{targets: []Target{target(), unread, other}}, fixedToken{}, clk, DefaultIntervals(), DefaultQuota(), quiet, nil, der)
+	rel := &fakeReleaser{err: errors.New("database unavailable")}
+	c.SetReleaser(rel)
+	c.SetPolicy(&readsPolicy{reads: map[string]Reads{"a": {Only: []string{"v"}}, "b": {NoPublish: true}}})
+	for range 2 { // the second pass has nothing due
+		if err := c.PollOnce(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	slices.Sort(rel.released) // the order of the accounts is the budget's
+	if want := []string{"a/v withheld=false", "b/x withheld=true"}; !slices.Equal(rel.released, want) {
+		t.Errorf("released = %v, want %v", rel.released, want)
+	}
+	if len(der.updates) != 2 {
+		t.Errorf("updates = %v: the releaser's failure stopped the derivation", der.updates)
+	}
+
+	// Without a deriver, nothing is derived, nothing released.
+	c = New(&scriptedAPI{}, &memStore{targets: []Target{target()}}, fixedToken{}, clk, DefaultIntervals(), DefaultQuota(), quiet, nil, nil)
+	rel = &fakeReleaser{}
+	c.SetReleaser(rel)
+	if err := c.PollOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(rel.released) != 0 {
+		t.Errorf("released = %v without a deriver", rel.released)
+	}
+}
+
 // readsPolicy reads the accounts it lists as it says, or fails.
 type readsPolicy struct {
 	reads map[string]Reads

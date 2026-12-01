@@ -32,7 +32,7 @@ var allowed = map[string][]string{
 		"internal/tesla", "internal/teslamate", "internal/volvo", "internal/volvoportal", "internal/aaoslogging",
 	},
 	"cmd/runsten-collector": {
-		"net/http", "internal/bmw", "internal/catalog", "internal/collector", "internal/core", "internal/debugui", "internal/demo", "internal/derive",
+		"encoding/json", "net/http", "internal/api", "internal/bmw", "internal/catalog", "internal/collector", "internal/core", "internal/debugui", "internal/demo", "internal/derive",
 		"internal/flags", "internal/ford", "internal/notify", "internal/oauth", "internal/platform", "internal/pleos", "internal/polestar", "internal/polestarid",
 		"internal/publish", "internal/renault", "internal/skoda",
 		"internal/store", "internal/tesla", "internal/volvo",
