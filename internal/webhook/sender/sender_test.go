@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -210,6 +211,9 @@ func TestFailures(t *testing.T) {
 			want := time.Time{}
 			if tc.next > 0 {
 				want = t0.Add(tc.next)
+			}
+			if r.cause != nil && strings.Contains(r.cause.Error(), tc.url) {
+				t.Errorf("the cause names the URL: %v", r.cause)
 			}
 			if r.Fail != tc.fail || r.Status != tc.status || !r.Next.Equal(want) || r.Gone != tc.gone || r.Delivered() {
 				t.Errorf("result %+v, want %s %d next %v gone %v", r, tc.fail, tc.status, want, tc.gone)

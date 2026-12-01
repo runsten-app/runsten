@@ -91,6 +91,9 @@ type Result struct {
 	// FailingSince disables the address when it has failed every attempt since then
 	// or before.
 	FailingSince time.Time
+	// cause is the failure's error, for the log: never the URL, whose query may hold a
+	// token.
+	cause error
 }
 
 // Delivered reports whether the attempt delivered.
@@ -310,7 +313,7 @@ func (s *Sender) drain(ctx context.Context, due Due) {
 		}
 		if !r.Delivered() {
 			s.log.Info("webhooks: attempt failed", "account", d.AccountID, "webhook", d.EndpointID, "delivery", d.ID,
-				"attempt", d.Attempts+1, "failure", r.Fail, "status", r.Status, "abandoned", r.Next.IsZero())
+				"attempt", d.Attempts+1, "failure", r.Fail, "status", r.Status, "abandoned", r.Next.IsZero(), "err", r.cause)
 			return
 		}
 	}
@@ -325,7 +328,7 @@ func (s *Sender) attempt(ctx context.Context, d Delivery) Result {
 	case err == nil && status >= 200 && status < 300:
 		return r
 	case err != nil:
-		r.Fail = failure(err)
+		r.Fail, r.cause = failure(err), withoutURL(err)
 	case status >= 300 && status < 400:
 		r.Fail = webhook.FailRedirect
 	default:
@@ -369,6 +372,15 @@ func (s *Sender) post(ctx context.Context, d Delivery) (int, error) {
 	defer resp.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxDrained))
 	return resp.StatusCode, nil
+}
+
+// withoutURL is err without the URL a url.Error names.
+func withoutURL(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return ue.Err
+	}
+	return err
 }
 
 // failure is the kind of an attempt's error.
