@@ -193,6 +193,7 @@ type EnteredCost struct {
 	AmountMinor               int64          // what was paid, in minor units; 0 is free
 	EnergyKWh                 Value[float64] // billed energy, from the receipt
 	Note                      string
+	ImportFingerprint         string // non-empty for costs imported from a receipt/statement
 }
 
 // CostSource tells where a cost comes from.

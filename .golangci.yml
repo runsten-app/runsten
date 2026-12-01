@@ -740,6 +740,18 @@ linters:
               desc: the API does not drive the collector
             - pkg: runsten/internal/derive
               desc: the API does not derive events
+        # Receipt parsers are pure: no transport, database or API.
+        receipt-is-pure:
+          files: ["**/internal/receipt/**", "!$test"]
+          deny:
+            - pkg: net/http
+              desc: receipt parsers do not depend on transport
+            - pkg: github.com/jackc/pgx
+              desc: storage belongs to store
+            - pkg: runsten/internal/store
+              desc: receipt parsers do not depend on store
+            - pkg: runsten/internal/api
+              desc: outward dependency forbidden
 
     forbidigo:
       analyze-types: true
