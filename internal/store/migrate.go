@@ -13,6 +13,28 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// createAppRole creates the role the application runs as, and grants it to the migrations'
+// user, as 0001_init.sql does, outside the migrations' transaction. A role is the
+// cluster's, not the database's, and the migrations' lock is the database's: two
+// databases of one cluster migrated at once (the tests' packages, each its own) would
+// both create it, and the second would fail. Each step is skipped when done, and a
+// concurrent one is let through; on a cluster where the role exists, it does nothing.
+const createAppRole = `DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'runsten_app') THEN
+    BEGIN
+      CREATE ROLE runsten_app NOLOGIN;
+    EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL;
+    END;
+  END IF;
+  IF NOT pg_has_role(current_user, 'runsten_app', 'MEMBER') THEN
+    BEGIN
+      EXECUTE format('GRANT runsten_app TO %I', current_user);
+    EXCEPTION WHEN unique_violation THEN NULL;
+    END;
+  END IF;
+END $$`
+
 // Migrate applies pending migrations in file name order, within a single
 // transaction. It connects as the databaseURL user, who becomes the owner of the
 // tables.
@@ -22,6 +44,10 @@ func Migrate(ctx context.Context, databaseURL string) (applied []string, err err
 		return nil, fmt.Errorf("database connection: %w", err)
 	}
 	defer func() { _ = conn.Close(ctx) }()
+
+	if _, err := conn.Exec(ctx, createAppRole); err != nil {
+		return nil, fmt.Errorf("role runsten_app: %w", err)
+	}
 
 	names, err := fs.Glob(migrations, "migrations/*.sql")
 	if err != nil {
