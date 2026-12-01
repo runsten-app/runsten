@@ -190,6 +190,28 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 		t.Errorf("duplicate fingerprint = %d %s, want 409", resp.status, body)
 	}
 	wantError(t, body, codeDuplicateReceipt)
+
+	// Editing an imported cost's note via PUT /cost preserves its receipt fingerprint.
+	putCostURL := e.api.URL + "/api/v1/vehicles/" + car2 + "/charges/" + dcAt.UTC().Format(idFormat) + "/cost"
+	resp, body = do(t, noFollow(), http.MethodPut, putCostURL, "application/json", `{"amount_minor":1900,"energy_kwh":32.1,"note":"Edited note"}`, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("put cost status = %d: %s", resp.status, body)
+	}
+	resp, body = postMultipart(t, previewURL, "files", map[string]string{"new.csv": conflictCSV}, nil, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"already_imported"`) {
+		t.Errorf("preview after manual note edit = %d %s, want already_imported", resp.status, body)
+	}
+
+	// Transferring a fingerprint in one batch (item 1 replaces car2 with a new fp, item 2
+	// reuses car2's freed fp on night) succeeds in batch order.
+	transferReq := `{"items":[
+		{"vehicle_id":"` + car2 + `","charge_id":"` + dcAt.UTC().Format(idFormat) + `","amount_minor":1900,"energy_kwh":32.1,"note":"Reassigned","fingerprint":"fp-replacement","replace":true},
+		{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":null,"fingerprint":"` + preview.Items[0].Fingerprint + `","replace":false}
+	]}`
+	resp, body = do(t, noFollow(), http.MethodPost, applyURL, "application/json", transferReq, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"applied":2`) || !strings.Contains(body, `"replaced":1`) {
+		t.Errorf("batch fingerprint transfer = %d %s, want 200 applied:2 replaced:1", resp.status, body)
+	}
 }
 
 func TestReceiptErrorsAndSecurity(t *testing.T) {
@@ -257,13 +279,21 @@ func TestReceiptErrorsAndSecurity(t *testing.T) {
 			t.Errorf("invalid csv = %d %s", resp.status, body)
 		}
 		wantError(t, body, codeInvalidFile)
+
+		// Invalid rows count towards the aggregate 2,000-row upload cap across files.
+		manyInvalid := "billing_period_start,gross_amount,currency_code\n" + strings.Repeat("2026-09-28,bad,EUR\n", 1001)
+		resp, body = postMultipart(t, previewURL, "files", map[string]string{"a.csv": manyInvalid, "b.csv": manyInvalid}, nil, c)
+		if resp.status != http.StatusBadRequest {
+			t.Errorf("aggregate invalid rows cap = %d %s", resp.status, body)
+		}
+		wantError(t, body, codeInvalidFile)
 	})
 
 	t.Run("400, 404, 409 validation errors on apply", func(t *testing.T) {
-		// Duplicate target charge in same apply request -> 400
+		// Duplicate target charge in same apply request (including sub-microsecond spellings) -> 400
 		dupTarget := `{"items":[
 			{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":500,"energy_kwh":null,"note":null,"fingerprint":null,"replace":false},
-			{"vehicle_id":"` + car + `","charge_id":"` + night + `","amount_minor":600,"energy_kwh":null,"note":null,"fingerprint":null,"replace":false}
+			{"vehicle_id":"` + car + `","charge_id":"2026-09-28T04:00:00.000000001Z","amount_minor":600,"energy_kwh":null,"note":null,"fingerprint":null,"replace":true}
 		]}`
 		resp, body := do(t, noFollow(), http.MethodPost, applyURL, "application/json", dupTarget, c)
 		if resp.status != http.StatusBadRequest {

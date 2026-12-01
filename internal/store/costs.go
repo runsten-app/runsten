@@ -629,7 +629,7 @@ func (s *Store) SetChargeCost(ctx context.Context, accountID, vehicleID string, 
 		if attached {
 			_, err = tx.Exec(ctx, `
 				UPDATE charge_costs SET charge_detected_at = $2, window_after = $3, window_before = $4,
-					amount_minor = $5, energy_kwh = $6, note = $7, import_fingerprint = $8, entered_at = now()
+					amount_minor = $5, energy_kwh = $6, note = $7, import_fingerprint = COALESCE($8, import_fingerprint), entered_at = now()
 				WHERE id = $1`,
 				cur.ID, c.DetectedAt, c.Start.After, c.End.Before, e.AmountMinor, opt(e.EnergyKWh), e.Note, optText(e.ImportFingerprint))
 		} else {

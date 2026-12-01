@@ -191,6 +191,9 @@ func (m *memReader) SetChargeCost(_ context.Context, acc, vehicle string, e core
 	}
 	e.WindowAfter, e.WindowBefore = c.Start.After, c.End.Before
 	if i := m.attachedTo(vehicle, c); i >= 0 {
+		if e.ImportFingerprint == "" {
+			e.ImportFingerprint = m.entered[i].ImportFingerprint
+		}
 		m.entered[i].EnteredCost = e
 		return nil
 	}
@@ -317,11 +320,12 @@ func (m *memReader) ApplyReceiptCosts(_ context.Context, acc string, items []Rec
 	if m.costErr != nil {
 		return ReceiptApplyResult{}, m.costErr
 	}
-	// Validate everything first for all-or-nothing atomicity, matching PostgreSQL.
-	existingFPs := map[string]string{} // fingerprint -> entered cost ID
+	// Validate in item order to match PostgreSQL's sequential statement execution inside a
+	// transaction: replacing an attached cost frees its old fingerprint for later items.
+	existingFPs := map[string]bool{}
 	for _, e := range m.entered {
 		if m.accountOf(e.VehicleID) == acc && e.ImportFingerprint != "" {
-			existingFPs[e.ImportFingerprint] = e.ID
+			existingFPs[e.ImportFingerprint] = true
 		}
 	}
 	type plan struct {
@@ -339,10 +343,14 @@ func (m *memReader) ApplyReceiptCosts(_ context.Context, acc string, items []Rec
 		if att >= 0 && !it.Replace {
 			return ReceiptApplyResult{}, ErrChargeHasCost
 		}
+		if att >= 0 && m.entered[att].ImportFingerprint != "" {
+			delete(existingFPs, m.entered[att].ImportFingerprint)
+		}
 		if fp := it.Cost.ImportFingerprint; fp != "" {
-			if ownerID, dup := existingFPs[fp]; dup && (att < 0 || m.entered[att].ID != ownerID) {
+			if existingFPs[fp] {
 				return ReceiptApplyResult{}, ErrDuplicateReceipt
 			}
+			existingFPs[fp] = true
 		}
 		plans[i] = plan{item: it, charge: c, attached: att}
 	}

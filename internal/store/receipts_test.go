@@ -161,6 +161,22 @@ func TestReceiptsStore(t *testing.T) {
 		t.Fatalf("re-import after delete = %+v, %v", res, err)
 	}
 
+	// Editing an imported cost's note by hand preserves its stored import_fingerprint.
+	if err := s.SetChargeCost(ctx, a, v1, core.EnteredCost{
+		ChargeDetectedAt: c1[0].DetectedAt,
+		AmountMinor:      1900,
+		Note:             "Edited note by hand",
+	}); err != nil {
+		t.Fatalf("manual edit of imported cost: %v", err)
+	}
+	afterEdit, err := s.ReceiptMatchData(ctx, a, hours(0), hours(3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !afterEdit.Fingerprints["fp-updated"] {
+		t.Errorf("manual edit erased import_fingerprint: %v", afterEdit.Fingerprints)
+	}
+
 	// Account isolation (RLS): account B has its own fingerprint namespace and cannot touch A.
 	b, vb := newVehicle(t, s, "tok-b", "YV1BBBBBBBBBBBBB1")
 	cb := chargesAt(0)

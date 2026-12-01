@@ -171,7 +171,7 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 			invalid = append(invalid, receiptInvalidRowJSON{File: re.File, Row: re.Row, Message: re.Message})
 		}
 	}
-	if len(lines) > receipt.MaxRows {
+	if len(lines)+len(invalid) > receipt.MaxRows {
 		return nil, apiError(http.StatusBadRequest, codeInvalidFile, "more than "+strconv.Itoa(receipt.MaxRows)+" rows across the uploaded files")
 	}
 
@@ -325,7 +325,7 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 		if err != nil {
 			return nil, err
 		}
-		tk := targetKey{vehicle: it.VehicleID, at: at.UTC()}
+		tk := targetKey{vehicle: it.VehicleID, at: at.UTC().Truncate(time.Microsecond)}
 		if seenTargets[tk] {
 			return nil, apiError(http.StatusBadRequest, codeInvalidBody, "items: duplicate charge target in the same request")
 		}
