@@ -119,6 +119,9 @@
 //	                            publishes to its local broker). As runsten-api's.
 //	RUNSTEN_FLAGS               feature flags, name=true|false separated by commas
 //	                            (default: each its own). As runsten-api's.
+//	RUNSTEN_GEOCODER_URL        runsten-api's reverse geocoder: when set, the trips and
+//	                            charges sent to the webhooks carry the addresses it
+//	                            resolved, as the API's (default none)
 package main
 
 import (
@@ -136,6 +139,7 @@ import (
 	"syscall"
 	"time"
 
+	"runsten/internal/api"
 	"runsten/internal/bmw"
 	"runsten/internal/catalog"
 	"runsten/internal/collector"
@@ -202,6 +206,9 @@ type config struct {
 	// privateBrokers lets the accounts publish to a broker of a private network, or
 	// without TLS.
 	privateBrokers bool
+	// geocoder: the instance has a reverse geocoder (runsten-api's), whose addresses the
+	// webhooks' objects carry.
+	geocoder bool
 	// flags are those RUNSTEN_FLAGS sets, and unknownFlags the names it gives that this
 	// release does not declare.
 	flags        map[flags.Name]bool
@@ -386,7 +393,7 @@ func run(args []string) error {
 		"polestar_id_discovery_url", cfg.polestarID.Discovery, "polestar_id_pccs_url", cfg.polestarID.PCCS,
 		"bmw_auth_url", cfg.bmw.Auth, "bmw_api_url", cfg.bmw.API, "bmw_stream_url", cfg.bmwStream,
 		"daily_quota", cfg.quota.Daily, "quota_per_user", cfg.quota.PerUser, "instance_key", cfg.apiKey != "",
-		"mqtt_private_brokers", cfg.privateBrokers,
+		"mqtt_private_brokers", cfg.privateBrokers, "geocoder", cfg.geocoder,
 		"heap_mib", collector.HeapBytes()>>20, "total_mib", collector.TotalBytes()>>20, "memory_limit_mib", memoryLimitMiB())
 	// The notifications' kinds and their Notifier, which sends nothing until an extension
 	// gives it a PushSender: each derivation tells of its charges and trips, a check of
@@ -474,8 +481,10 @@ func run(args []string) error {
 	defer pub.Close()
 	pub.WithAlerts(&alertStates{notifier: notifier, records: deriver.Records, places: st.Places})
 	c.SetPublisher(pub)
+	objects := eventServer(st, deriver, cat, cfg.geocoder, clk, log)
+	c.SetReleaser(releaser{st: st, objects: objects, clk: clk, log: log})
 	if err := registerExtensions(ctx, extensions{
-		getenv: os.Getenv, databaseURL: cfg.databaseURL, collector: c, flags: features, notifier: notifier, log: log,
+		getenv: os.Getenv, databaseURL: cfg.databaseURL, collector: c, flags: features, notifier: notifier, objects: objects, log: log,
 	}); err != nil {
 		return fmt.Errorf("extensions: %w", err)
 	}
@@ -564,13 +573,16 @@ func (b bmwStore) SetBMWContainer(ctx context.Context, accountID, connectionID s
 // flags a provider of their own (eval.Evaluator.Use), in place of RUNSTEN_FLAGS's. They
 // give notifier its PushSender (notify.Notifier.SetSender), register their own kinds
 // of notification, and hide kinds from an account (notify.Notifier.SetHiddenKinds): a
-// kind hidden from it is never evaluated nor told for it.
+// kind hidden from it is never evaluated nor told for it. They give objects, which
+// renders the webhooks' trips and charges, the accounts' Limits runsten-api has
+// (objects.Limits): an object never differs from the API's.
 type extensions struct {
 	getenv      func(string) string
 	databaseURL string
 	collector   *collector.Collector
 	flags       *eval.Evaluator
 	notifier    *notify.Notifier
+	objects     *api.Server
 	log         *slog.Logger
 }
 
@@ -676,6 +688,7 @@ func loadConfig(getenv func(string) string, cmd command) (config, error) {
 			errs = append(errs, fmt.Errorf("%s is required", name))
 		}
 	}
+	cfg.geocoder = getenv("RUNSTEN_GEOCODER_URL") != ""
 	bools := map[string]*bool{
 		"RUNSTEN_ACCESS_RESTRICTED":    &cfg.restricted,
 		"RUNSTEN_VOLVO_QUOTA_PER_USER": &cfg.quota.PerUser,

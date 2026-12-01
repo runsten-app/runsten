@@ -159,6 +159,16 @@ type Publisher interface {
 	Publish(ctx context.Context, accountID, vehicleID string) error
 }
 
+// Releaser hands each vehicle's settled trips and charges on to its account's webhooks,
+// once each (ADR 0056 §5). Its errors are logged, never fatal: what it did not hand on
+// waits for the vehicle's next pass.
+type Releaser interface {
+	// Release is called after each derivation of the vehicle. withheld: the account's
+	// publication is withheld (Reads.NoPublish), and the events settled since the last
+	// release are passed over, never sent.
+	Release(ctx context.Context, accountID, vehicleID string, withheld bool) error
+}
+
 // Policy limits how the accounts' vehicles are read: an extension's, such as the hosted
 // offer's free plan. Without one, every vehicle of every account is read at the
 // Intervals.
@@ -177,7 +187,8 @@ type Reads struct {
 	// are not, and what was read of them stays.
 	Only []string
 	// NoPublish withholds the account's publication: the Publisher closes its
-	// connection, and is not asked to publish its vehicles.
+	// connection, and is not asked to publish its vehicles; the Releaser passes their
+	// settled events over.
 	NoPublish bool
 }
 
@@ -395,6 +406,7 @@ type Collector struct {
 	obs    Observer
 	der    Deriver
 	pub    Publisher
+	rel    Releaser
 	budget *budget
 	heap   func() uint64 // HeapBytes, or a test's
 	// passing is the vehicle whose pass runs now (Passing), read by another goroutine.
@@ -521,6 +533,10 @@ func (c *Collector) WithoutVolvo() { c.noVolvo = true }
 // the next pass on. Call it before Run.
 func (c *Collector) SetPublisher(p Publisher) { c.pub = p }
 
+// SetReleaser has each vehicle's settled events handed on after its derivation, from the
+// next pass on. Call it before Run.
+func (c *Collector) SetReleaser(r Releaser) { c.rel = r }
+
 // Run polls the vehicles every tick until ctx is canceled. passed, if not nil, is
 // called after each pass that could list the vehicles: it feeds a health check.
 func (c *Collector) Run(ctx context.Context, tick time.Duration, passed func()) error {
@@ -627,6 +643,13 @@ func (c *Collector) passVehicle(ctx context.Context, t Target) {
 	if c.der != nil {
 		if err := c.der.Update(ctx, t.AccountID, t.VehicleID); err != nil {
 			c.log.Error("derive events", "vehicle", t.VehicleID, "err", err)
+		}
+		// What the derivation saved is read again: released even after an error of
+		// what follows it.
+		if c.rel != nil {
+			if err := c.rel.Release(ctx, t.AccountID, t.VehicleID, c.reads[t.AccountID].NoPublish); err != nil && ctx.Err() == nil {
+				c.log.Warn("release settled events", "vehicle", t.VehicleID, "err", err)
+			}
 		}
 	}
 	if c.pub != nil && !c.reads[t.AccountID].NoPublish {
