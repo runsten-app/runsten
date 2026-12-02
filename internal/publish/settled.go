@@ -16,10 +16,15 @@ const (
 
 // locationFields are, by kind, the fields of the API's object that tell where: the
 // positions, their places and their addresses. A broker that does not publish the
-// location gets them null.
-var locationFields = map[string][]string{
-	KindTrip:   {"start_position", "end_position", "start_place", "end_place", "start_address", "end_address", "purpose_place"},
-	KindCharge: {"position", "place", "address"},
+// location gets them null. False: an unknown kind.
+func locationFields(kind string) ([]string, bool) {
+	switch kind {
+	case KindTrip:
+		return []string{"start_position", "end_position", "start_place", "end_place", "start_address", "end_address", "purpose_place"}, true
+	case KindCharge:
+		return []string{"position", "place", "address"}, true
+	}
+	return nil, false
 }
 
 // SettledTopic is where the last event of the kind is retained.
@@ -32,7 +37,7 @@ func SettledTopic(b Broker, vehicleID, kind string) string {
 // one of the stream, not retained. Without PublishLocation, the object's location
 // fields are null.
 func SettledEvent(b Broker, vehicleID, kind string, data []byte) (retained, event Message, err error) {
-	hidden, ok := locationFields[kind]
+	hidden, ok := locationFields(kind)
 	if !ok {
 		return retained, event, fmt.Errorf("unknown kind %q", kind)
 	}

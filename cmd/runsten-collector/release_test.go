@@ -20,19 +20,20 @@ type fakeReleaseStore struct {
 	readErr  error
 	released [][]store.Released
 	at       []time.Time
+	stale    bool // another collector moved the cursor first
 }
 
 func (f *fakeReleaseStore) SettledEvents(context.Context, string, string) (store.Settled, error) {
 	return f.settled, f.readErr
 }
 
-func (f *fakeReleaseStore) ReleaseEvents(_ context.Context, _, _ string, s store.Settled, events []store.Released, at time.Time) error {
+func (f *fakeReleaseStore) ReleaseEvents(_ context.Context, _, _ string, s store.Settled, events []store.Released, at time.Time) (bool, error) {
 	if !s.Due() {
-		return errors.New("released while not due")
+		return false, errors.New("released while not due")
 	}
 	f.released = append(f.released, events)
 	f.at = append(f.at, at)
-	return nil
+	return !s.First && !f.stale, nil
 }
 
 // fakeObjects renders an event as its kind and time, hides those in hidden, and fails
@@ -120,6 +121,13 @@ func TestReleaseToBroker(t *testing.T) {
 			len(b.got) != 0 || len(st.released) != 1 {
 			t.Errorf("%s: %q, %v, %v: want the cursor moved, nothing sent", name, b.got, st.released, err)
 		}
+	}
+	// Another collector moved the cursor first: the events are its own, none sent twice.
+	stale := &fakeReleaseStore{settled: window, stale: true}
+	sb := &fakeBroker{st: stale}
+	r := releaser{st: stale, objects: fakeObjects{}, mqtt: sb, clk: clock.NewManual(now), log: slog.New(slog.DiscardHandler)}
+	if err := r.Release(context.Background(), "a", "v", false); err != nil || len(sb.got) != 0 {
+		t.Errorf("stale cursor: broker got %q, %v", sb.got, err)
 	}
 	// A failure of the store hands nothing to the broker.
 	if _, b, err := run(window, fakeObjects{err: errors.New("database unavailable")}, false, nil); err == nil || len(b.got) != 0 {

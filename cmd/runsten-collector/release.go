@@ -19,7 +19,7 @@ import (
 // releaseStore keeps the publish cursors and queues the webhooks' deliveries (store.Store).
 type releaseStore interface {
 	SettledEvents(ctx context.Context, accountID, vehicleID string) (store.Settled, error)
-	ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled store.Settled, events []store.Released, at time.Time) error
+	ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled store.Settled, events []store.Released, at time.Time) (bool, error)
 }
 
 // eventObjects renders a trip or a charge as the API does (api.Server).
@@ -124,8 +124,12 @@ func (r releaser) Release(ctx context.Context, accountID, vehicleID string, with
 			}
 		}
 	}
-	if err := r.st.ReleaseEvents(ctx, accountID, vehicleID, settled, events, now); err != nil {
+	moved, err := r.st.ReleaseEvents(ctx, accountID, vehicleID, settled, events, now)
+	if err != nil {
 		return fmt.Errorf("release events: %w", err)
+	}
+	if !moved {
+		return nil // another collector moved the cursor: the events are its own to hand on
 	}
 	if len(events) > 0 {
 		r.log.Info("webhook events queued", "account", accountID, "vehicle", vehicleID, "events", len(events))

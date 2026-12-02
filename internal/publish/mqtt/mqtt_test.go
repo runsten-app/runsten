@@ -1050,7 +1050,7 @@ func TestPublishEvent(t *testing.T) {
 	if err := p.PublishEvent(ctx, account, vehicle, publish.KindCharge, []byte(chargeEvt)); err != nil {
 		t.Fatal(err)
 	}
-	got := b.takeAtLeast(t, 3)
+	got := b.takeAtLeast(t, 4)
 	for _, want := range []string{
 		state + "trip=" + nextTrip, state + "events/trip_completed=" + nextTrip,
 		state + "charge=" + chargeEvt, state + "events/charge_completed=" + chargeEvt,
@@ -1133,4 +1133,30 @@ func TestPublishEventLocation(t *testing.T) {
 	}
 	want := `{"trip":{"distance_km":20,"start_address":null,"start_position":null},"vehicle_id":"` + vehicle + `"}`
 	eventually(t, "published without the location", func() bool { return b.retained()[state+"trip"] == want })
+}
+
+// A trip retained with its position by a collector before (or while the broker was down
+// as the location was turned off) is emptied by a connection without the location.
+func TestPublishWithoutLocationEmptiesSettled(t *testing.T) {
+	ctx := context.Background()
+	b := startBroker(t, nil, nil)
+	cfg := brokerAt("mqtt://" + b.addr)
+	st := newStore(cfg)
+	before := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	connected(t, before, st)
+	if err := before.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "published with the location", func() bool { return b.retained()[state+"trip"] == tripEvent })
+	before.Close()
+
+	cfg.PublishLocation, cfg.UpdatedAt = false, t0.Add(time.Minute)
+	st.set(cfg)
+	p := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+	connected(t, p, st)
+	if err := p.Publish(ctx, account, vehicle); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "the retained trip emptied", func() bool { return b.retained()[state+"trip"] == "" })
 }

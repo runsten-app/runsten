@@ -110,16 +110,18 @@ func detectedIn(ctx context.Context, tx pgx.Tx, table, vehicleID string, from, t
 // ReleaseEvents queues events, due at at, for the account's enabled webhooks that want
 // each one's type, and moves the vehicle's publish cursor from settled.From to
 // settled.To, in one transaction: nothing is lost nor queued twice. A cursor that moved
-// since settled was read is left alone, and nothing is queued.
-func (s *Store) ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled Settled, events []Released, at time.Time) error {
+// since settled was read is left alone, and nothing is queued. moved tells whether this
+// call moved the cursor from settled.From: the events are this caller's to hand on, to
+// the broker as well, and another collector's otherwise.
+func (s *Store) ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled Settled, events []Released, at time.Time) (moved bool, err error) {
 	if !settled.Due() {
-		return nil
+		return false, nil
 	}
 	if settled.First && len(events) > 0 {
-		return errors.New("publish cursor: events released on a first cursor")
+		return false, errors.New("publish cursor: events released on a first cursor")
 	}
 	at = at.Truncate(time.Microsecond)
-	return s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+	err = s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
 		if settled.First {
 			// A cursor put meanwhile stays.
 			if _, err := tx.Exec(ctx, `INSERT INTO publish_cursors (account_id, vehicle_id, published_until) VALUES ($1, $2, $3)
@@ -136,6 +138,7 @@ func (s *Store) ReleaseEvents(ctx context.Context, accountID, vehicleID string, 
 		if tag.RowsAffected() == 0 {
 			return nil
 		}
+		moved = true
 		for _, e := range events {
 			_, err := tx.Exec(ctx, `
 				INSERT INTO webhook_deliveries (account_id, endpoint_id, vehicle_id, event_type, payload, created_at, next_attempt_at)
@@ -147,4 +150,5 @@ func (s *Store) ReleaseEvents(ctx context.Context, accountID, vehicleID string, 
 		}
 		return nil
 	})
+	return moved && err == nil, err
 }
