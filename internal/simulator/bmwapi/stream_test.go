@@ -11,6 +11,7 @@ import (
 	"time"
 
 	paho "github.com/eclipse/paho.mqtt.golang"
+	mochi "github.com/mochi-mqtt/server/v2"
 )
 
 // startStream serves the server's stream on the loopback, stepped by the test.
@@ -249,12 +250,20 @@ func TestStreamClosesWithoutClientsLock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	started := &startedHook{ch: make(chan struct{})}
+	if err := st.srv.AddHook(started, nil); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- st.Run(ctx, time.Hour) }()
+	select { // Serve reads the clients' count before it returns
+	case <-started.ch:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the broker did not start")
+	}
 
-	// A session opened and ended, so that the broker serves and is left with its inline
-	// client only.
+	// A session opened and ended, so that the broker is left with its inline client only.
 	sub, err := connect(t, "tcp://"+ln.Addr().String(), GCID, s.signIn(t, allScopes)["id_token"].(string))
 	if err != nil {
 		t.Fatal(err)
@@ -277,10 +286,23 @@ func TestStreamClosesWithoutClientsLock(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		st.srv.Clients.Unlock()
-		<-done
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+		}
 		t.Fatal("Run waited on the clients' lock to close the stream")
 	}
 }
+
+// startedHook tells when the broker's Serve is done.
+type startedHook struct {
+	mochi.HookBase
+	ch chan struct{}
+}
+
+func (*startedHook) ID() string           { return "started" }
+func (*startedHook) Provides(b byte) bool { return b == mochi.OnStarted }
+func (h *startedHook) OnStarted()         { close(h.ch) }
 
 // Run cuts the sessions still open, a subscriber's included, and returns.
 func TestStreamClosesItsSessions(t *testing.T) {
