@@ -233,6 +233,9 @@ func (p *Publisher) Sync(ctx context.Context, vehicles map[string][]string, with
 	for _, account := range sortedKeys(p.conns) {
 		c := p.conns[account]
 		c.forget(vehicles[account])
+		for _, vehicle := range vehicles[account] {
+			c.hideSettled(vehicle) // read or not: a refused credential stops the reads
+		}
 		p.credentials(ctx, c, vehicles[account], now)
 		c.connect(now)
 		if err := p.flush(c); err != nil {
@@ -296,17 +299,7 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 		values = append(values, prev[len(values):]...)
 	}
 	delete(c.removed, vehicleID) // back in the account
-	if !c.b.PublishLocation {
-		// The retained trip and charge a connection without the location has not
-		// replaced yet are emptied: one published with its position before (the location
-		// turned off while the broker was down, or by a collector since restarted) never
-		// stays.
-		for _, m := range publish.RemoveSettled(c.b, vehicleID) {
-			if !slices.ContainsFunc(c.settled[vehicleID], func(k publish.Message) bool { return k.Topic == m.Topic }) {
-				c.keep(vehicleID, m)
-			}
-		}
-	}
+	c.hideSettled(vehicleID)
 	c.models[vehicleID] = m
 	c.values[vehicleID] = values
 	c.describe()
@@ -527,6 +520,21 @@ func (c *conn) forget(current []string) {
 }
 
 // keep sets the vehicle's retained message of m's topic, replacing the previous one.
+// hideSettled empties, on a connection without the location, the vehicle's retained trip
+// and charge it has not replaced yet: one published with its position before (the
+// location turned off while the broker was down, or by a collector since restarted)
+// never stays. A newer one, without its position, is kept.
+func (c *conn) hideSettled(vehicle string) {
+	if c.b.PublishLocation {
+		return
+	}
+	for _, m := range publish.RemoveSettled(c.b, vehicle) {
+		if !slices.ContainsFunc(c.settled[vehicle], func(k publish.Message) bool { return k.Topic == m.Topic }) {
+			c.keep(vehicle, m)
+		}
+	}
+}
+
 func (c *conn) keep(vehicle string, m publish.Message) {
 	kept := slices.DeleteFunc(slices.Clone(c.settled[vehicle]), func(k publish.Message) bool { return k.Topic == m.Topic })
 	c.settled[vehicle] = append(kept, m)

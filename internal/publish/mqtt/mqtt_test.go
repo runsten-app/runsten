@@ -1154,9 +1154,9 @@ func TestPublishWithoutLocationEmptiesSettled(t *testing.T) {
 	st.set(cfg)
 	p := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
 	defer p.Close()
-	connected(t, p, st)
-	if err := p.Publish(ctx, account, vehicle); err != nil {
-		t.Fatal(err)
-	}
-	eventually(t, "the retained trip emptied", func() bool { return b.retained()[state+"trip"] == "" })
+	// Listed by Sync only, as a vehicle whose credential is refused, which no pass reads.
+	eventually(t, "the retained trip emptied", func() bool {
+		syncedWith(t, p, map[string][]string{account: {vehicle}}, nil)
+		return b.retained()[state+"trip"] == ""
+	})
 }
