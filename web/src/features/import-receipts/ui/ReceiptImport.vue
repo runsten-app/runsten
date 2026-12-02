@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiCheck, mdiClose, mdiFileUploadOutline } from '@mdi/js'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type {
   ReceiptApplyResult,
@@ -11,6 +11,7 @@ import type {
 } from '@/entities/charge'
 import { isApiError } from '@/shared/api'
 import { currencyUnit, parseAmount, useFormat } from '@/shared/lib'
+import { ErrorSummary } from '@/shared/ui'
 import { useApplyReceipts, usePreviewReceipts } from '../composables/useReceiptImport'
 import {
   buildApplyItems,
@@ -38,12 +39,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const f = useFormat()
-const {
-  previewReceipts,
-  isPending: previewPending,
-  error: previewError,
-  reset: resetPreviewError,
-} = usePreviewReceipts()
+const { previewReceipts, error: previewError, reset: resetPreviewError } = usePreviewReceipts()
 const {
   applyReceipts,
   isPending: applyPending,
@@ -51,13 +47,17 @@ const {
   reset: resetApplyError,
 } = useApplyReceipts()
 
+const uploadId = 'receipt-import-upload'
 const picker = ref<HTMLInputElement | null>(null)
 const heading = ref<HTMLElement | null>(null)
+const applySummaryRef = ref<InstanceType<typeof ErrorSummary> | null>(null)
 const statusText = ref('')
 const preview = ref<ReceiptPreview | null>(null)
+const previewLoading = ref(false)
 const rows = ref<ReviewRow[]>([])
 const rates = ref<Record<string, string>>({})
 const appliedReport = ref<ReceiptApplyResult | null>(null)
+let previewGeneration = 0
 
 const accountCurrency = computed(() => preview.value?.currency ?? props.currency)
 const accountUnit = computed(() =>
@@ -341,32 +341,53 @@ async function picked(event: Event) {
   appliedReport.value = null
   resetPreviewError()
   resetApplyError()
+  const generation = ++previewGeneration
+  previewLoading.value = true
   try {
     const res = await previewReceipts(files)
+    if (generation !== previewGeneration) return
     preview.value = res
     rows.value = initReviewRows(res.items)
     clearRates()
     statusText.value = t('receiptImport.previewLoaded', { n: res.items.length }, res.items.length)
   } catch {
+    if (generation !== previewGeneration) return
     preview.value = null
     rows.value = []
     clearRates()
+  } finally {
+    if (generation === previewGeneration) previewLoading.value = false
   }
 }
 
-function clearPreview() {
+async function clearPreview(restoreFocus = true) {
+  previewGeneration++
+  previewLoading.value = false
   preview.value = null
   rows.value = []
   clearRates()
   resetPreviewError()
   resetApplyError()
+  if (restoreFocus) {
+    await nextTick()
+    document.getElementById(uploadId)?.focus()
+  }
 }
 
+watch(
+  () => props.currency,
+  (next, prev) => {
+    if (next !== prev) void clearPreview(false)
+  },
+)
+
 async function submitApply() {
-  if (!built.value.canApply) return
+  if (!built.value.canApply || previewLoading.value) return
   resetApplyError()
   try {
     const res = await applyReceipts(built.value.items)
+    previewGeneration++
+    previewLoading.value = false
     appliedReport.value = res
     preview.value = null
     rows.value = []
@@ -375,7 +396,8 @@ async function submitApply() {
     heading.value?.focus()
     statusText.value = t('receiptImport.applied', { n: res.applied }, res.applied)
   } catch {
-    // Displayed in applyErrorText.
+    await nextTick()
+    applySummaryRef.value?.focus()
   }
 }
 </script>
@@ -427,9 +449,9 @@ async function submitApply() {
       @change="picked"
     />
     <v-btn
-      id="receipt-import-upload"
+      :id="uploadId"
       :prepend-icon="mdiFileUploadOutline"
-      :loading="previewPending"
+      :loading="previewLoading"
       :disabled="!props.currency || applyPending"
       variant="tonal"
       color="primary"
@@ -496,6 +518,7 @@ async function submitApply() {
           :prefix="t('receiptImport.exchangeRate.prefix', { from: code })"
           :suffix="accountCurrency ?? ''"
           :error-messages="rateError(code)"
+          :aria-invalid="rateError(code) ? 'true' : 'false'"
           inputmode="decimal"
           density="compact"
           hide-details="auto"
@@ -647,6 +670,7 @@ async function submitApply() {
                     "
                     :suffix="accountCurrency"
                     :error-messages="rowOverrideError(row)"
+                    :aria-invalid="rowOverrideError(row) ? 'true' : 'false'"
                     inputmode="decimal"
                     density="compact"
                     hide-details="auto"
@@ -693,21 +717,19 @@ async function submitApply() {
         </v-card>
       </div>
 
-      <v-alert
+      <ErrorSummary
         v-if="applyErrorText"
-        type="error"
-        variant="tonal"
+        ref="applySummaryRef"
         :title="t('receiptImport.error.applySummary')"
-        class="apply-error mb-4"
-      >
-        <p class="text-body-medium">{{ applyErrorText }}</p>
-      </v-alert>
+        :items="[{ text: applyErrorText }]"
+        class="apply-error"
+      />
 
       <div class="actions d-flex flex-wrap ga-2 mt-4">
         <v-btn
           :prepend-icon="mdiCheck"
           :loading="applyPending"
-          :disabled="!built.canApply"
+          :disabled="!built.canApply || previewLoading"
           color="primary"
           variant="flat"
           class="apply-btn"
@@ -720,7 +742,7 @@ async function submitApply() {
           :disabled="applyPending"
           variant="text"
           class="clear-btn"
-          @click="clearPreview"
+          @click="clearPreview()"
         >
           {{ t('receiptImport.clear') }}
         </v-btn>

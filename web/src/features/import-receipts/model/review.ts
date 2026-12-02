@@ -102,19 +102,64 @@ export function parseExchangeRate(raw: string): number | null {
   return n
 }
 
+interface ScaledDecimal {
+  digits: bigint
+  scale: number
+}
+
+// parsePositiveDecimal parses a non-negative decimal string (optionally in scientific
+// notation, as Number.prototype.toString may emit) into exact integer digits * 10^-scale.
+function parseScaledDecimal(raw: string): ScaledDecimal | null {
+  const s = raw.trim().replace(',', '.').replace(/^\+/, '')
+  const m =
+    /^(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s) ?? /^()\.(\d+)(?:[eE]([+-]?\d+))?$/.exec(s)
+  if (!m) return null
+  const intPart = m[1] || '0'
+  const fracPart = m[2] || ''
+  const exp = m[3] ? Number(m[3]) : 0
+  if (!Number.isSafeInteger(exp)) return null
+  const combined = `${intPart}${fracPart}`.replace(/^0+/, '') || '0'
+  const scale = fracPart.length - exp
+  if (scale < -30 || scale > 30) return null
+  if (scale < 0) {
+    return { digits: BigInt(combined) * 10n ** BigInt(-scale), scale: 0 }
+  }
+  return { digits: BigInt(combined), scale }
+}
+
 // convertAmountMinor converts a foreign major-unit amount into integer minor units of
-// the account's currency using rate, returning null if out of the API's allowed range.
+// the account's currency using exact decimal multiplication (rounded half-up once to
+// accountDigits), returning null if out of the API's allowed range.
 export function convertAmountMinor(
   grossMajor: number,
-  rate: number,
+  rate: number | string,
   accountDigits: number,
 ): number | null {
-  if (!Number.isFinite(grossMajor) || grossMajor < 0 || !Number.isFinite(rate) || rate <= 0) {
-    return null
+  if (!Number.isFinite(grossMajor) || grossMajor < 0) return null
+  let rateStr: string
+  if (typeof rate === 'number') {
+    if (!Number.isFinite(rate) || rate <= 0) return null
+    rateStr = String(rate)
+  } else {
+    if (parseExchangeRate(rate) === null) return null
+    rateStr = rate
   }
-  const minor = Math.round(grossMajor * rate * 10 ** accountDigits)
-  if (!Number.isFinite(minor) || minor < 0 || minor > MAX_AMOUNT_MINOR) return null
-  return minor
+  const a = parseScaledDecimal(String(grossMajor))
+  const b = parseScaledDecimal(rateStr)
+  if (!a || !b) return null
+  const prod = a.digits * b.digits
+  const totalScale = a.scale + b.scale
+  let minor: bigint
+  if (totalScale <= accountDigits) {
+    minor = prod * 10n ** BigInt(accountDigits - totalScale)
+  } else {
+    const divisor = 10n ** BigInt(totalScale - accountDigits)
+    const q = prod / divisor
+    const rem = prod % divisor
+    minor = rem * 2n >= divisor ? q + 1n : q
+  }
+  if (minor < 0n || minor > BigInt(MAX_AMOUNT_MINOR)) return null
+  return Number(minor)
 }
 
 // resolvedAmountMinor returns the minor-unit amount in the account's currency for row,
@@ -141,11 +186,10 @@ export function resolvedAmountMinor(
     return { minor: parsed, usedRate: null, invalidOverride: false }
   }
   const rawRate = (rates[row.item.line.currency_code] ?? '').trim()
-  const rate = parseExchangeRate(rawRate)
-  if (rate === null) {
+  if (parseExchangeRate(rawRate) === null) {
     return { minor: null, usedRate: null, invalidOverride: false }
   }
-  const minor = convertAmountMinor(row.item.line.gross_amount, rate, accountDigits)
+  const minor = convertAmountMinor(row.item.line.gross_amount, rawRate, accountDigits)
   return {
     minor,
     usedRate: minor !== null ? rawRate.replace(',', '.').replace(/^\+/, '') : null,

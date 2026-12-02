@@ -90,6 +90,8 @@ describe('receipt review model', () => {
 
   it('converts major foreign amounts to account minor units safely', () => {
     expect(convertAmountMinor(15, 1.07, 2)).toBe(1605)
+    expect(convertAmountMinor(1, '1.005', 2)).toBe(101)
+    expect(convertAmountMinor(1, 1.005, 2)).toBe(101)
     expect(convertAmountMinor(15, 150.4, 0)).toBe(2256)
     expect(convertAmountMinor(0, 1.07, 2)).toBe(0)
     expect(convertAmountMinor(1e9, 2, 2)).toBeNull()

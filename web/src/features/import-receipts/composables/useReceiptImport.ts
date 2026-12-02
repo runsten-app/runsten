@@ -7,6 +7,7 @@ import {
 } from '@/entities/charge'
 import { placeKeys } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
+import { tripKeys } from '@/entities/trip'
 import { browserTimeZone } from '@/shared/lib'
 
 export function usePreviewReceipts() {
@@ -33,6 +34,8 @@ export function useApplyReceipts() {
           chargeKeys.orphans(),
           placeKeys.unpricedAll(),
           statsKeys.every(),
+          tripKeys.all(),
+          tripKeys.details(),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       )
     },

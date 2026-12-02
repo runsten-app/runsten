@@ -1,8 +1,10 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { reactive } from 'vue'
 import { chargeKeys, type ReceiptApplyResult, type ReceiptPreview } from '@/entities/charge'
 import { placeKeys } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
+import { tripKeys } from '@/entities/trip'
 import { ReceiptImport } from '@/features/import-receipts'
 import { ApiError } from '@/shared/api'
 import { i18n } from '@/shared/i18n'
@@ -56,14 +58,15 @@ afterEach(() => {
 async function mounted(currency: string | null = 'EUR') {
   const queryClient = testQueryClient()
   const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+  const props = reactive({ currency, vehicleLabels })
   const m = mountWith(ReceiptImport, {
     queryClient,
-    props: { currency, vehicleLabels },
+    props,
     attachTo: document.body,
   })
   wrapper = m.wrapper
   await flushPromises()
-  return { w: m.wrapper, invalidate }
+  return { w: m.wrapper, invalidate, props }
 }
 
 async function upload(w: VueWrapper, ...files: File[]) {
@@ -117,12 +120,14 @@ describe('ReceiptImport', () => {
       chargeKeys.orphans(),
       placeKeys.unpricedAll(),
       statsKeys.every(),
+      tripKeys.all(),
+      tripKeys.details(),
     ]) {
       expect(invalidate).toHaveBeenCalledWith({ queryKey })
     }
   })
 
-  it('prompts for an exchange rate on foreign-currency receipts and converts amounts', async () => {
+  it('prompts for an exchange rate on foreign-currency receipts, exposes aria-invalid, and converts amounts', async () => {
     // Only the CHF foreign-currency row + car1 EUR row, no target overlap.
     const foreignPreview: ReceiptPreview = {
       ...preview,
@@ -140,10 +145,25 @@ describe('ReceiptImport', () => {
       'The currency of your import (CHF) differs from your account currency (EUR).',
     )
 
-    // Enter exchange rate 1,07 -> converts 15.00 CHF to €16.05 and auto-selects the CHF row.
+    // Invalid exchange rate sets aria-invalid="true"; valid rate clears it.
     const rateInput = box.find('input')
+    await rateInput.setValue('abc')
+    await flushPromises()
+    expect(rateInput.attributes('aria-invalid')).toBe('true')
+
+    // Invalid per-row override sets aria-invalid="true"; clearing it resets to "false".
+    const overrideInput = w.find('.override-input input')
+    await overrideInput.setValue('12.345')
+    await flushPromises()
+    expect(overrideInput.attributes('aria-invalid')).toBe('true')
+    await overrideInput.setValue('')
+    await flushPromises()
+    expect(overrideInput.attributes('aria-invalid')).toBe('false')
+
+    // Enter exchange rate 1,07 -> converts 15.00 CHF to €16.05 and auto-selects the CHF row.
     await rateInput.setValue('1,07')
     await flushPromises()
+    expect(rateInput.attributes('aria-invalid')).toBe('false')
 
     expect(w.find('.converted-amount').text()).toContain('€16.05')
     expect(w.find('.apply-btn').text()).toBe('Apply 2 costs')
@@ -202,7 +222,7 @@ describe('ReceiptImport', () => {
     expect(w.find('.apply-report').text()).toContain('1 existing cost replaced.')
   })
 
-  it('surfaces preview and apply API errors cleanly', async () => {
+  it('surfaces preview errors, focuses ErrorSummary on apply refusals, and restores focus on clear', async () => {
     api.previewReceiptImport.mockRejectedValueOnce(
       new ApiError(400, 'invalid_file', 'missing billing_period_start'),
     )
@@ -215,9 +235,50 @@ describe('ReceiptImport', () => {
     await upload(w, csvFile)
     await w.find('.apply-btn').trigger('click')
     await flushPromises()
-    expect(w.find('.apply-error').text()).toContain('already imported')
+
+    const summary = w.find('.error-summary.apply-error')
+    expect(summary.exists()).toBe(true)
+    expect(summary.text()).toContain('already imported')
+    expect(document.activeElement).toBe(summary.element)
 
     await w.find('.clear-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.preview-panel').exists()).toBe(false)
+    expect(document.activeElement).toBe(document.getElementById('receipt-import-upload'))
+  })
+
+  it('clears stale preview when account currency changes and ignores cancelled in-flight previews', async () => {
+    const { w, props } = await mounted('EUR')
+    await upload(w, csvFile)
+    expect(w.find('.preview-panel').exists()).toBe(true)
+
+    // Changing the account currency clears the stale preview without stealing focus.
+    props.currency = 'CHF'
+    await flushPromises()
+    expect(w.find('.preview-panel').exists()).toBe(false)
+
+    // Load a valid preview, then start a second preview that stays in flight:
+    // Apply must be disabled while the replacement loads, and clearing must ignore
+    // the in-flight response once it resolves.
+    await upload(w, csvFile)
+    expect(w.find('.apply-btn').attributes('disabled')).toBeUndefined()
+
+    let resolveSecond: (v: ReceiptPreview) => void = () => {}
+    api.previewReceiptImport.mockImplementationOnce(
+      () => new Promise<ReceiptPreview>((resolve) => (resolveSecond = resolve)),
+    )
+    const input = w.find('.receipt-import input.picker')
+    Object.defineProperty(input.element, 'files', { value: [csvFile], configurable: true })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(w.find('.apply-btn').attributes('disabled')).toBeDefined()
+
+    await w.find('.clear-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.preview-panel').exists()).toBe(false)
+
+    resolveSecond(preview)
     await flushPromises()
     expect(w.find('.preview-panel').exists()).toBe(false)
   })
