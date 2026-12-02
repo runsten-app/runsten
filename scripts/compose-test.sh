@@ -8,7 +8,9 @@
 # collector publishes there (the state, Home Assistant's discovery) until the broker is
 # removed, give the DC charge a cost (a tariff, then an entered one), then back up,
 # restore and rebuild as documentation/self-hosting/backup.md describes, the entered
-# cost kept. Everything but the first checks goes through runsten-web, as a browser
+# cost kept. Early on, a webhook is registered on the simulator's receiver (/_webhooks),
+# which verifies the signature of a test, before and after a rotation of the secret.
+# Everything but the first checks goes through runsten-web, as a browser
 # does: its relay to runsten-api is under test too. Everything is removed at the end,
 # volume included. Its own Compose project: a running sim stack is left alone, but its
 # ports (8080, 8081, 8082, 8090, 1883) must be free. Needs curl, jq, web/node_modules
@@ -41,6 +43,12 @@ cleanup() {
 	exit "$status"
 }
 trap cleanup EXIT
+
+# The simulator's test endpoints, on the host's port.
+simulator=http://127.0.0.1:8080
+
+# received: what the simulator's webhook receiver has verified and kept.
+received() { curl -fsS "$simulator/_webhooks"; }
 
 # eventually query: waits up to 60 s for query to return true.
 eventually() {
@@ -147,6 +155,62 @@ echo "→ nothing without a session"
 echo "→ sign in"
 curl -fsS -c "$jar" -H 'Content-Type: application/json' -d "{\"username\":\"$user\",\"password\":\"$password\"}" \
 	"$api/api/v1/session" | jq -e --arg u "$user" '.user.username == $u' >/dev/null || fail "login"
+
+echo "→ webhook: registered, a test delivered and verified by the simulator's receiver, then after a rotation"
+# The address is private (the simulator's container): the collector reaches it because
+# RUNSTEN_PRIVATE_DESTINATIONS is true by default. Not checked here: the delivery of the
+# scenario's trip and charge. An event is sent once it is settled, which the derivation
+# decides from a reading made 15 minutes (core.Params.SettleWindow, the collector's clock,
+# real time in Compose) after the trip ended, and a simulated vehicle that stays parked
+# sends none: it would take a scenario of a quarter of an hour. The queueing of the
+# events is tested against the store (internal/store, cmd/runsten-collector), their
+# payload against the API's objects (internal/api).
+webhook=$(send POST /api/v1/webhooks '{"url":"http://simulator:8080/_webhooks","description":"compose-test",
+	"events":["trip.completed","charge.completed"]}')
+echo "$webhook" | jq -e '(.secret | startswith("whsec_")) and .webhook.enabled' >/dev/null || fail "webhook not created: $webhook"
+webhook_id=$(echo "$webhook" | jq -r .webhook.id)
+secret=$(echo "$webhook" | jq -r .secret)
+
+# give_secret secret…: hands the receiver the secrets it verifies with, as a user gives
+# them to theirs; the secret is shown once, and the receiver forgets what it had received.
+give_secret() { printf '%s\n' "$@" | curl -fsS -X POST --data-binary @- "$simulator/_webhooks/secret"; }
+
+# test_delivered: queues a test and waits up to 30 s for the receiver to have verified it.
+test_delivered() {
+	send POST "/api/v1/webhooks/$webhook_id/test" '{}' |
+		jq -e '.event_type == "webhook.test"' >/dev/null || fail "webhook test not queued"
+	for _ in $(seq 30); do
+		received | jq -e '.received | length > 0' >/dev/null && break
+		sleep 1
+	done
+	received | jq -e --arg w "$webhook_id" '.rejected == 0 and (.received | length) == 1 and .received[0].type == "webhook.test"
+		and .received[0].event.data.webhook_id == $w and (.received[0].id | length > 0)
+		and (.received[0].event.timestamp | test("^[0-9-]{10}T[0-9:]{8}Z$"))' >/dev/null ||
+		fail "the webhook test was not delivered and verified: $(received)"
+}
+
+give_secret "$secret"
+test_delivered
+# A rotation: the previous secret still signs for 24 hours, beside the new one, in one
+# header. The receiver verifies with the new secret alone, then with the previous alone.
+rotated=$(send POST "/api/v1/webhooks/$webhook_id/secret" '{}')
+new_secret=$(echo "$rotated" | jq -er .secret)
+[ "$new_secret" != "$secret" ] || fail "the secret did not change"
+echo "$rotated" | jq -e '.webhook.previous_secret_until != null' >/dev/null || fail "no previous secret kept: $rotated"
+give_secret "$new_secret"
+test_delivered
+give_secret "$secret"
+test_delivered
+# A secret that is neither of them rejects what the sender signed, and the sender sees a
+# failure (the receiver answers 401): the signature is verified for real.
+give_secret "whsec_$(printf 'another secret!!!!!!!!!' | base64)"
+send POST "/api/v1/webhooks/$webhook_id/test" '{}' >/dev/null || fail "webhook test not queued"
+for _ in $(seq 30); do
+	received | jq -e '.rejected > 0' >/dev/null && break
+	sleep 1
+done
+received | jq -e '.rejected > 0 and .received == []' >/dev/null || fail "a delivery signed with another secret was accepted: $(received)"
+[ "$(status -b "$jar" -X DELETE "$api/api/v1/webhooks/$webhook_id")" = 204 ] || fail "webhook not removed"
 
 echo "→ OAuth connection through runsten-web, under the session (the callback is on it)"
 curl -fsS -L -b "$jar" -c "$jar" --connect-to simulator:8080:127.0.0.1:8080 -o /dev/null "$api/auth/volvo/start"
