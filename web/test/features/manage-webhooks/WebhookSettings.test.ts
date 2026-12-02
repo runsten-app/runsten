@@ -530,6 +530,37 @@ describe('WebhookSettings', () => {
     expect(w().find('.rotate').exists()).toBe(false)
   })
 
+  it('shows each secret of overlapping requests in turn', async () => {
+    await mounted([n8n])
+    let rotated2: (r: WebhookSecret) => void = () => {}
+    api.rotateWebhookSecret.mockReturnValue(new Promise<WebhookSecret>((r) => (rotated2 = r)))
+    await w().find('.rotate').trigger('click')
+    await flushPromises()
+    confirm()
+    await flushPromises()
+    cancelDialog()
+    await flushPromises()
+    // An address added while the rotation runs.
+    await w().find('.new').trigger('click')
+    await w().find('#webhook-url').setValue('https://hooks.example.com/runsten')
+    const other = 'whsec_' + 'b'.repeat(32)
+    api.createWebhook.mockResolvedValue({
+      webhook: { ...n8n, description: 'Other' },
+      secret: other,
+    })
+    await submit()
+    expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(other)
+    rotated2({ webhook: rotated, secret })
+    await flushPromises()
+    expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(other)
+    await w().find('.done').trigger('click')
+    await flushPromises()
+    expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(secret)
+    await w().find('.done').trigger('click')
+    await flushPromises()
+    expect(w().find('.created').exists()).toBe(false)
+  })
+
   it('moves the focus to the section when no button to add one is left', async () => {
     await mounted([n8n], true)
     api.deleteWebhook.mockResolvedValue(undefined)

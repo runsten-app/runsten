@@ -54,7 +54,21 @@ const form = ref<string | null>(null)
 const status = ref('')
 const problem = ref('')
 const revealed = ref<{ title: string; secret: string } | null>(null)
+// Secrets issued while another is shown (two requests overlapping): each waits its turn,
+// none is lost before its Done.
+const queued: { title: string; secret: string }[] = []
 const copied = ref(false)
+
+async function reveal(title: string, secret: string) {
+  if (revealed.value) {
+    queued.push({ title, secret })
+    return
+  }
+  copied.value = false
+  revealed.value = { title, secret }
+  await nextTick()
+  document.getElementById(secretId)?.focus()
+}
 const expanded = ref<Set<string>>(new Set())
 
 const label = (w: Webhook) => w.description || hostOf(w.url) || w.url
@@ -119,13 +133,7 @@ async function closeForm(focus: string) {
 async function saved(w: Webhook | null, secret: WebhookSecret | null) {
   if (secret) {
     form.value = null
-    copied.value = false
-    revealed.value = {
-      title: t('webhooks.created.title', { name: label(secret.webhook) }),
-      secret: secret.secret,
-    }
-    await nextTick()
-    document.getElementById(secretId)?.focus()
+    await reveal(t('webhooks.created.title', { name: label(secret.webhook) }), secret.secret)
     return
   }
   await closeForm(w ? `webhook-edit-${w.id}` : newId)
@@ -146,6 +154,8 @@ async function copy() {
 
 async function done() {
   revealed.value = null
+  const next = queued.shift()
+  if (next) return reveal(next.title, next.secret)
   await nextTick()
   focusSection()
 }
@@ -238,13 +248,7 @@ async function confirmAsked() {
     } else {
       const r = await rotateWebhookSecret(a.webhook.id)
       if (asked.value === a) asked.value = null
-      copied.value = false
-      revealed.value = {
-        title: t('webhooks.rotate.title', { name: label(r.webhook) }),
-        secret: r.secret,
-      }
-      await nextTick()
-      document.getElementById(secretId)?.focus()
+      await reveal(t('webhooks.rotate.title', { name: label(r.webhook) }), r.secret)
     }
   } catch {
     // Shown from the error, in the dialog.
