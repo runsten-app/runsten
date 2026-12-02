@@ -101,7 +101,9 @@ func (h *Handler) report(w http.ResponseWriter, _ *http.Request) {
 }
 
 // receive verifies the delivery as a receiver should, and answers 204 when it does; 401
-// otherwise, which the sender would count as a failed attempt.
+// otherwise (the timestamp is checked first), 503 for a timestamp within the tolerance
+// before any secret is given, 400 for a body unreadable or not an event: the sender
+// counts each as a failed attempt.
 func (h *Handler) receive(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {

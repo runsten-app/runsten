@@ -6,7 +6,7 @@ description: "Webhooks: Runsten posts each settled trip and charge to an address
 
 A webhook is an address Runsten posts to when something happens: here, when a trip or a charge is **settled**. n8n, Make, Zapier, a Node-RED flow, a small server of your own: whatever can receive an HTTP `POST` can log your trips in a spreadsheet, tell you a charge ended, or fill your own database.
 
-Unlike [MQTT](./mqtt.md), a webhook has a queue: an event your receiver misses is sent again, for three days. To keep every event, use a webhook; to follow the state of the car, use MQTT.
+Unlike [MQTT](./mqtt.md), a webhook has a queue: an event your receiver misses is sent again, for three days. To miss as few events as possible, use a webhook; to follow the state of the car, use MQTT.
 
 ## When an event is sent
 
@@ -31,7 +31,7 @@ Every delivery is a `POST` of a JSON object, with the same three fields:
 | `timestamp` | when the event was queued, in UTC |
 | `data` | the event's content |
 
-For a trip or a charge, `data` holds the vehicle's ID and **the object [the API](../reference/api.md) returns** for it, field for field (`GET /api/v1/vehicles/{id}/trips`, `…/charges`): the same units, the same time bounds, with its cost when you set tariffs (`null` when it is not available), and a trip's purpose. The API's description, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml), is the reference for the fields; these examples are shortened.
+For a trip or a charge, `data` holds the vehicle's ID and **the object [the API](../reference/api.md) returns** for it, field for field (`GET /api/v1/vehicles/{vehicle}/trips`, `…/charges`): the same units, the same time bounds, with its cost when you set tariffs (`null` when it is not available), and a trip's purpose. The API's description, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml), is the reference for the fields; these examples are shortened.
 
 A trip:
 
@@ -193,10 +193,11 @@ Reply with a **2xx** status as soon as you have verified and stored the event, a
 
 A failed delivery is sent again, after **1 minute, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, 14 hours, 20 hours and 24 hours**, each delay with a random spread of ±10 %: a little over three days in all. If the last attempt fails, the delivery is **abandoned**: it is not sent again, and the settings tell it did not arrive.
 
-So an event arrives **at least once**, and **not necessarily in order**:
+So an event may arrive **more than once**, and **not necessarily in order**; and one your receiver could not take for three days never arrives:
 
 - A delivery sent again has the **same `webhook-id`** and the same body: keep the IDs you handled, and ignore one you have seen. Your receiver may also have handled the first attempt and failed to answer it.
 - To order trips and charges, use their `end` times, not the order of arrival.
+- For a complete history, reconcile with the API: `GET /api/v1/vehicles/{vehicle}/trips` and `…/charges` over the period your receiver was down.
 
 ## When an address is disabled
 

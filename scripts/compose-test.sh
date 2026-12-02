@@ -167,7 +167,7 @@ echo "→ webhook: registered, a test delivered and verified by the simulator's 
 # payload against the API's objects (internal/api).
 webhook=$(send POST /api/v1/webhooks '{"url":"http://simulator:8080/_webhooks","description":"compose-test",
 	"events":["trip.completed","charge.completed"]}')
-echo "$webhook" | jq -e '(.secret | startswith("whsec_")) and .webhook.enabled' >/dev/null || fail "webhook not created: $webhook"
+echo "$webhook" | jq -e '(.secret | startswith("whsec_")) and .webhook.enabled' >/dev/null || fail "webhook not created: $(echo "$webhook" | jq -c '.secret = "(redacted)"')"
 webhook_id=$(echo "$webhook" | jq -r .webhook.id)
 secret=$(echo "$webhook" | jq -r .secret)
 
@@ -196,7 +196,7 @@ test_delivered
 rotated=$(send POST "/api/v1/webhooks/$webhook_id/secret" '{}')
 new_secret=$(echo "$rotated" | jq -er .secret)
 [ "$new_secret" != "$secret" ] || fail "the secret did not change"
-echo "$rotated" | jq -e '.webhook.previous_secret_until != null' >/dev/null || fail "no previous secret kept: $rotated"
+echo "$rotated" | jq -e '.webhook.previous_secret_until != null' >/dev/null || fail "no previous secret kept: $(echo "$rotated" | jq -c '.secret = "(redacted)"')"
 give_secret "$new_secret"
 test_delivered
 give_secret "$secret"
