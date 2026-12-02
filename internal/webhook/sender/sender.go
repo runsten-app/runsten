@@ -142,9 +142,10 @@ type Sender struct {
 	busy map[string]bool // the addresses an attempt is under way to
 	wg   sync.WaitGroup
 
-	held     map[string]bool
-	heldAt   time.Time
-	purgedAt time.Time
+	held      map[string]bool
+	heldKnown bool
+	heldAt    time.Time
+	purgedAt  time.Time
 }
 
 var (
@@ -257,15 +258,15 @@ func (s *Sender) Wait() { s.wg.Wait() }
 // previous answer holds while it cannot be had. Until a first answer, nothing is sent:
 // false.
 func (s *Sender) withheldAccounts(ctx context.Context, now time.Time) ([]string, bool) {
-	if s.withheld != nil && (s.held == nil || now.Sub(s.heldAt) >= withheldEvery) {
+	if s.withheld != nil && (!s.heldKnown || now.Sub(s.heldAt) >= withheldEvery) {
 		held, err := s.withheld(ctx)
 		if err != nil {
 			s.log.Warn("webhooks: withheld accounts not read, the previous ones hold", "err", err)
 		} else {
-			s.held, s.heldAt = held, now
+			s.held, s.heldKnown, s.heldAt = held, true, now
 		}
 	}
-	if s.withheld != nil && s.held == nil {
+	if s.withheld != nil && !s.heldKnown {
 		return nil, false
 	}
 	out := make([]string, 0, len(s.held))

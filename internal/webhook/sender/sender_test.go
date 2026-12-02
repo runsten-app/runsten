@@ -367,6 +367,15 @@ func TestWithheldUnknown(t *testing.T) {
 	if len(st.recorded) != 1 {
 		t.Errorf("%d sent once known, want 1", len(st.recorded))
 	}
+
+	// No policy: no account withheld, nil.
+	st = newMemStore(delivery("ep", srv.URL))
+	s = newSender(st, false)
+	s.withheld = func(context.Context) (map[string]bool, error) { return nil, nil }
+	send(t, s)
+	if len(st.recorded) != 1 {
+		t.Errorf("%d sent without a policy, want 1", len(st.recorded))
+	}
 }
 
 func TestPurge(t *testing.T) {
