@@ -88,6 +88,10 @@ async function submit() {
 }
 const dialog = () => document.body.querySelector('.v-overlay--active') as HTMLElement | null
 const confirm = () => document.body.querySelector<HTMLButtonElement>('.confirm')?.click()
+const cancelDialog = () =>
+  [...(dialog()?.querySelectorAll('button') ?? [])]
+    .find((b) => b.textContent?.trim() === 'Cancel')
+    ?.click()
 
 describe('WebhookSettings', () => {
   it('lists the addresses, the host first, with their events and state', async () => {
@@ -246,6 +250,20 @@ describe('WebhookSettings', () => {
     expect(w().find('form').exists()).toBe(true)
     expect(w().find('#webhook-url').attributes('aria-invalid')).toBe(atField ? 'true' : undefined)
     expect(document.activeElement).toBe(w().find('.error-summary').element)
+  })
+
+  it('tells a failed save even when the form is edited while it runs', async () => {
+    await mounted([])
+    await w().find('.new').trigger('click')
+    await w().find('#webhook-url').setValue('https://hooks.example.com/runsten')
+    let fail: (e: unknown) => void = () => {}
+    api.createWebhook.mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    await w().find('form').trigger('submit')
+    await flushPromises()
+    await w().find('#webhook-description').setValue('typed meanwhile')
+    fail(new ApiError(500, 'internal', 'boom'))
+    await flushPromises()
+    expect(summary()).toContain('The webhook could not be saved. Try again.')
   })
 
   it('cancels the form, the focus back on its button', async () => {
@@ -462,6 +480,51 @@ describe('WebhookSettings', () => {
     expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(secret)
     expect(document.activeElement?.id).toBe('webhook-secret')
     expect(w().find('.overlap').exists()).toBe(true)
+  })
+
+  it('keeps a secret shown until Done, a confirmation cancelled meanwhile', async () => {
+    await mounted([n8n])
+    api.rotateWebhookSecret.mockResolvedValue({ webhook: rotated, secret })
+    api.fetchWebhooks.mockResolvedValue(list([rotated]))
+    await w().find('.rotate').trigger('click')
+    await flushPromises()
+    confirm()
+    await flushPromises()
+    await w().find('.delete').trigger('click')
+    await flushPromises()
+    cancelDialog()
+    await flushPromises()
+    expect(api.deleteWebhook).not.toHaveBeenCalled()
+    expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(secret)
+  })
+
+  it('keeps a newer confirmation open when an earlier request ends', async () => {
+    await mounted([n8n])
+    let finish = () => {}
+    api.deleteWebhook.mockReturnValue(new Promise<void>((r) => (finish = r)))
+    await w().find('.delete').trigger('click')
+    await flushPromises()
+    confirm()
+    await flushPromises()
+    // Closed while it runs, then another confirmation opened.
+    cancelDialog()
+    await flushPromises()
+    await w().find('.rotate').trigger('click')
+    await flushPromises()
+    finish()
+    await flushPromises()
+    expect(dialog()?.textContent).toContain('Replace the secret of n8n?')
+  })
+
+  it('moves the focus to the section when no button to add one is left', async () => {
+    await mounted([n8n], true)
+    api.deleteWebhook.mockResolvedValue(undefined)
+    api.fetchWebhooks.mockResolvedValue(list([], false))
+    await w().find('.delete').trigger('click')
+    await flushPromises()
+    confirm()
+    await flushPromises()
+    expect(document.activeElement?.classList.contains('webhooks')).toBe(true)
   })
 
   it("locks what the account's offer leaves out: the addresses stay, and may be removed", async () => {

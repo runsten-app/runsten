@@ -44,6 +44,8 @@ const error = computed(() => createError.value ?? updateError.value)
 watch(
   draft,
   () => {
+    // Not while a save runs: its failure would no longer be told.
+    if (pending.value) return
     resetCreate()
     resetUpdate()
   },

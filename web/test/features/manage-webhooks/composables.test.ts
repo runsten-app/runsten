@@ -124,16 +124,23 @@ describe('useWebhookDeliveries', () => {
   it('reads them again every few seconds while one is pending, not otherwise', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'setTimeout', 'clearTimeout', 'clearInterval'] })
     try {
+      api.fetchWebhooks.mockResolvedValue(webhooks)
       api.fetchWebhookDeliveries.mockResolvedValue([delivery('pending')])
-      withSetup(() => useWebhookDeliveries(id))
+      withSetup(() => {
+        useWebhooks()
+        return useWebhookDeliveries(id)
+      })
       await vi.advanceTimersByTimeAsync(0)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(1)
+      expect(api.fetchWebhooks).toHaveBeenCalledTimes(1)
       await vi.advanceTimersByTimeAsync(5_000)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(2)
 
       api.fetchWebhookDeliveries.mockResolvedValue([delivery('delivered')])
       await vi.advanceTimersByTimeAsync(5_000)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(3)
+      // None pending any more: the addresses are read again (a 410 disables its address).
+      expect(api.fetchWebhooks).toHaveBeenCalledTimes(2)
       await vi.advanceTimersByTimeAsync(30_000)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(3)
     } finally {

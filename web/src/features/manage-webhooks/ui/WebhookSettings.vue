@@ -85,10 +85,21 @@ const overlap = (w: Webhook) =>
     ? t('webhooks.previousSecret', { at: f.dateTime(w.previous_secret_until, now.value) })
     : ''
 
+// clear forgets the last outcome told; a secret shown stays until Done.
 function clear() {
   status.value = ''
   problem.value = ''
-  revealed.value = null
+}
+
+// focusSection moves the focus after what had it is gone: the button that adds an
+// address, else an address's deliveries, else the section itself (at ten addresses, or
+// locked, there is no button to add one).
+function focusSection() {
+  const target =
+    document.getElementById(newId) ??
+    document.querySelector<HTMLElement>('.webhooks .toggle-deliveries') ??
+    document.querySelector<HTMLElement>('.webhooks')
+  target?.focus()
 }
 
 async function openNew() {
@@ -136,7 +147,7 @@ async function copy() {
 async function done() {
   revealed.value = null
   await nextTick()
-  document.getElementById(newId)?.focus()
+  focusSection()
 }
 
 function toggleDeliveries(id: string) {
@@ -220,13 +231,13 @@ async function confirmAsked() {
   try {
     if (a.kind === 'delete') {
       await deleteWebhook(a.webhook.id)
-      asked.value = null
+      if (asked.value === a) asked.value = null
       await nextTick()
-      document.getElementById(newId)?.focus()
+      focusSection()
       status.value = t('webhooks.delete.done', { name: label(a.webhook) })
     } else {
       const r = await rotateWebhookSecret(a.webhook.id)
-      asked.value = null
+      if (asked.value === a) asked.value = null
       copied.value = false
       revealed.value = {
         title: t('webhooks.rotate.title', { name: label(r.webhook) }),
@@ -242,7 +253,7 @@ async function confirmAsked() {
 </script>
 
 <template>
-  <div class="webhooks">
+  <div class="webhooks" tabindex="-1">
     <p class="text-body-medium mb-4">{{ t('webhooks.help') }}</p>
 
     <v-alert v-if="error" type="error" variant="tonal" class="mb-4">

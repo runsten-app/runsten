@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import {
   createWebhook,
   deleteWebhook,
@@ -86,12 +86,20 @@ export const waiting = (ds: WebhookDelivery[] | undefined) =>
   !!ds?.some((d) => d.state === 'pending')
 
 // useWebhookDeliveries are the latest deliveries of an address, read again every few
-// seconds while one is pending.
+// seconds while one is pending. Once none is, the addresses are read again: a delivery
+// answered 410 has disabled its address.
 export function useWebhookDeliveries(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
   const { data, isPending, error } = useQuery({
     queryKey: computed(() => webhookKeys.deliveries(toValue(id))),
     queryFn: () => fetchWebhookDeliveries(toValue(id)),
     refetchInterval: (query) => (waiting(query.state.data) ? pendingEvery : false),
   })
+  watch(
+    () => waiting(data.value),
+    (now, before) => {
+      if (before && !now) void queryClient.invalidateQueries({ queryKey: webhookKeys.list(), exact: true })
+    },
+  )
   return { deliveries: data, isPending, error }
 }

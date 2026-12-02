@@ -1819,7 +1819,7 @@
     "costs": "Su cuenta no incluye los costos de las cargas: lo que costó cada una y los totales.",
     "stats": "Su cuenta no incluye las estadísticas por día, semana y mes.",
     "mqtt": "Su cuenta no incluye MQTT: la publicación del estado de sus vehículos en Home Assistant o en otro sistema domótico.",
-    "webhooks": "Su cuenta no incluye los webhooks: enviar tus trayectos y tus cargas a otros programas en cuanto terminan.",
+    "webhooks": "Su cuenta no incluye los webhooks: enviar sus trayectos y sus cargas a otros programas en cuanto terminan.",
     "lift": "Quitar el límite"
   },
   "accessTokens": {
