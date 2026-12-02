@@ -496,6 +496,8 @@ describe('WebhookSettings', () => {
     await flushPromises()
     expect(api.deleteWebhook).not.toHaveBeenCalled()
     expect(w().find<HTMLInputElement>('#webhook-secret').element.value).toBe(secret)
+    // No other secret can replace it before Done.
+    expect(w().find('.rotate').exists()).toBe(false)
   })
 
   it('keeps a newer confirmation open when an earlier request ends', async () => {

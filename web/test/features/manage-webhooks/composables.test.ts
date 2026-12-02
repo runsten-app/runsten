@@ -38,7 +38,7 @@ const body = {
   description: '',
   events: ['trip.completed' as const],
 }
-const delivery = (state: 'pending' | 'delivered') => ({
+const delivery = (state: 'pending' | 'delivered' | 'abandoned') => ({
   id: 'd1',
   event_type: 'webhook.test' as const,
   state,
@@ -146,6 +146,28 @@ describe('useWebhookDeliveries', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('reads the addresses again when a test is read already ended', async () => {
+    api.fetchWebhooks.mockResolvedValue(webhooks)
+    api.fetchWebhookDeliveries.mockResolvedValue([])
+    api.testWebhook.mockResolvedValue(undefined)
+    const {
+      result: { testWebhook },
+    } = withSetup(() => {
+      useWebhooks()
+      useWebhookDeliveries(id)
+      return useTestWebhook()
+    })
+    await flushPromises()
+    expect(api.fetchWebhooks).toHaveBeenCalledTimes(1)
+    // The collector posted it, and got a 410, before it was first read.
+    api.fetchWebhookDeliveries.mockResolvedValue([
+      { ...delivery('abandoned'), id: 'msg_test', last_status: 410 },
+    ])
+    await testWebhook(id)
+    await flushPromises()
+    expect(api.fetchWebhooks).toHaveBeenCalledTimes(2)
   })
 
   it('waits while a delivery is pending', () => {

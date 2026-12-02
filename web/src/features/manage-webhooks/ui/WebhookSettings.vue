@@ -323,8 +323,9 @@ async function confirmAsked() {
                 >
                   {{ t('webhooks.test.button') }}
                 </v-btn>
+                <!-- Not while a secret is shown: a new one would hide it before Done. -->
                 <v-btn
-                  v-if="!locked"
+                  v-if="!locked && !revealed"
                   :prepend-icon="mdiKeyChange"
                   variant="text"
                   class="rotate"
