@@ -1819,6 +1819,7 @@
     "costs": "Il Suo account non include il costo delle ricariche: quanto è costata ogni ricarica, e i totali.",
     "stats": "Il Suo account non include le statistiche per giorno, settimana e mese.",
     "mqtt": "Il Suo account non include MQTT: la pubblicazione dello stato dei Suoi veicoli verso Home Assistant o un altro sistema domotico.",
+    "webhooks": "Il Suo account non include i webhook: inviare i Suoi viaggi e le Sue ricariche ad altri programmi non appena sono conclusi.",
     "lift": "Rimuovi il limite"
   },
   "accessTokens": {
@@ -1953,6 +1954,130 @@
       "featureUnavailable": "Il Suo account non include MQTT.",
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
       "internal": "Impossibile salvare il broker. Riprovi tra qualche istante."
+    }
+  },
+  "webhooks": {
+    "title": "Webhook",
+    "help": "Runsten invia ogni viaggio e ogni ricarica agli indirizzi elencati qui non appena sono conclusi, così che un altro programma (n8n, Home Assistant, uno script) possa agire. Non viene inviato nulla di ciò che è successo prima dell’aggiunta di un indirizzo.",
+    "loading": "Caricamento dei webhook",
+    "loadError": "Impossibile caricare i webhook.",
+    "none": "Nessun webhook per ora.",
+    "new": "Aggiungi un webhook",
+    "limit": "Ha raggiunto il limite di {max} webhook. Ne rimuova uno per aggiungerne un altro.",
+    "url": "Indirizzo",
+    "urlHelp": "Dove vengono inviati gli eventi: http:// o https://, con percorso e query se serve, senza credenziali.",
+    "urlHelpPublic": "Dove vengono inviati gli eventi: https://, su Internet, con percorso e query se serve, senza credenziali.",
+    "description": "Descrizione",
+    "descriptionHelp": "Facoltativa. Una nota per Lei, ad esempio il programma che riceve gli eventi.",
+    "enabled": "Invia gli eventi a questo indirizzo",
+    "enabledHelp": "Deselezioni per mettere in pausa questo indirizzo: ciò che accade nel frattempo non viene mai inviato.",
+    "create": "Aggiungi il webhook",
+    "save": "Salva il webhook",
+    "cancel": "Annulla",
+    "saved": "Webhook salvato.",
+    "previousSecret": "Il segreto precedente firma ancora gli invii fino al {at}.",
+    "events": {
+      "label": "Eventi",
+      "tripCompleted": "Viaggio concluso",
+      "tripCompletedHelp": "Un viaggio è definitivo: nessuna lettura successiva può più cambiarlo.",
+      "chargeCompleted": "Ricarica conclusa",
+      "chargeCompletedHelp": "Una ricarica è definitiva, come un viaggio."
+    },
+    "state": {
+      "active": "Attivo",
+      "user": "Messo in pausa da Lei il {at}: non viene inviato alcun evento.",
+      "gone": "Disattivato il {at}: l’indirizzo ha risposto 410 Gone. Lo riattivi quando accetta di nuovo gli eventi.",
+      "failing": "Disattivato il {at}: tutti gli invii verso questo indirizzo sono falliti per cinque giorni. Lo riattivi quando funziona."
+    },
+    "edit": {
+      "button": "Modifica",
+      "label": "Modifica il webhook {name}"
+    },
+    "test": {
+      "button": "Invia un test",
+      "label": "Invia un test a {name}",
+      "queued": "Evento di prova in coda per {name}: parte entro pochi secondi. L’esito compare negli ultimi invii.",
+      "disabled": "Questo indirizzo è in pausa: lo riattivi per inviare un test.",
+      "error": "Impossibile mettere in coda l’evento di prova. Riprovi."
+    },
+    "rotate": {
+      "button": "Sostituisci il segreto",
+      "label": "Sostituisci il segreto di {name}",
+      "confirmTitle": "Sostituire il segreto di {name}?",
+      "title": "Nuovo segreto per {name}",
+      "text": "Viene emesso un nuovo segreto. Quello attuale continua a firmare gli invii per 24 ore, accanto al nuovo, così ha il tempo di darlo al programma che li verifica. Dopo, vale solo il nuovo.",
+      "confirm": "Sostituisci",
+      "error": "Impossibile sostituire il segreto. Riprovi."
+    },
+    "delete": {
+      "button": "Rimuovi",
+      "label": "Rimuovi il webhook {name}",
+      "title": "Rimuovere {name}?",
+      "text": "Non viene più inviato nulla a questo indirizzo e gli invii ancora in attesa vengono scartati. L’operazione non si può annullare.",
+      "confirm": "Rimuovi",
+      "error": "Impossibile rimuovere il webhook. Riprovi.",
+      "done": "Webhook {name} rimosso."
+    },
+    "created": {
+      "title": "Webhook {name} aggiunto",
+      "once": "Copi subito il segreto: non verrà mostrato di nuovo. Chi lo possiede può firmare eventi a nome di Runsten.",
+      "label": "Segreto di firma",
+      "copy": "Copia",
+      "copied": "Segreto copiato.",
+      "copyFailed": "Impossibile copiare il segreto: lo selezioni e lo copi a mano.",
+      "verify": "Ogni invio porta le intestazioni webhook-id, webhook-timestamp e webhook-signature, come descrive la specifica Standard Webhooks: verifichi la firma con questo segreto.",
+      "guide": "Come verificare una firma",
+      "newTab": "(si apre in una nuova scheda)",
+      "done": "L’ho copiato"
+    },
+    "deliveries": {
+      "title": "Ultimi invii",
+      "label": "Ultimi invii a {name}",
+      "loading": "Caricamento degli invii",
+      "none": "Nessun invio per ora.",
+      "error": "Impossibile caricare gli invii.",
+      "attempts": "non ancora tentato | {n} tentativo | {n} tentativi",
+      "event": {
+        "tripCompleted": "Viaggio concluso",
+        "chargeCompleted": "Ricarica conclusa",
+        "test": "Test"
+      },
+      "failure": {
+        "unreachable": "nessuna connessione all’host",
+        "refusedAddress": "l’istanza non invia all’indirizzo di questo host",
+        "tls": "l’handshake TLS è fallito",
+        "timeout": "nessuna risposta entro 10 secondi",
+        "redirect": "ha risposto con un reindirizzamento, che non viene seguito",
+        "httpStatus": "ha risposto con HTTP {status}"
+      },
+      "status": "HTTP {status}",
+      "delivered": "Consegnato {at}",
+      "abandoned": "Abbandonato {at}: nessun altro tentativo",
+      "pending": "In attesa di invio",
+      "queued": "In attesa di invio, previsto {at}",
+      "retry": "Fallito, prossimo tentativo {at}",
+      "lastAttempt": "ultimo tentativo: {reason}"
+    },
+    "error": {
+      "summaryNew": "Impossibile aggiungere il webhook",
+      "summaryEdit": "Impossibile salvare il webhook",
+      "item": "{field}: {message}",
+      "required": "Compili il campo.",
+      "tooLong": "Al massimo {max} caratteri.",
+      "scheme": "L’indirizzo inizia con http:// o https://.",
+      "tls": "Questa istanza invia solo su HTTPS: inizi l’indirizzo con https://.",
+      "host": "L’indirizzo deve avere un host, come https://example.com/runsten.",
+      "credentials": "Niente nome utente né password nell’indirizzo: metta ciò che serve al destinatario nel percorso o nella query.",
+      "fragment": "Nessun frammento (#…) nell’indirizzo.",
+      "port": "La porta è un numero da 1 a 65535.",
+      "noEvent": "Scelga almeno un evento.",
+      "refused": "Questa istanza non invia a un indirizzo di una rete locale. Renda il destinatario raggiungibile da Internet, su HTTPS.",
+      "invalidBody": "Questo indirizzo non è accettato. Lo controlli.",
+      "tooMany": "Un account ha al massimo {max} webhook. Ne rimuova prima uno.",
+      "featureUnavailable": "Il Suo account non include i webhook.",
+      "unavailable": "Runsten non è raggiungibile. Riprovi più tardi.",
+      "internal": "Impossibile salvare il webhook. Riprovi.",
+      "gone": "Questo webhook non esiste più. Ricarichi la pagina."
     }
   },
   "account": {
