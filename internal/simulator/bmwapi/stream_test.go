@@ -233,3 +233,51 @@ func TestStreamDrop(t *testing.T) {
 		t.Errorf("reconnect after the drop: %v", err)
 	}
 }
+
+// mochi's own listener closes its clients through Clients.GetByListener, which takes
+// their read lock twice: a session ending between the two (Clients.Delete, a writer
+// queued on the lock) deadlocked the broker's Close for good (mochi-mqtt/server#488).
+// The stream's listener closes its connections without that lock: Run returns while
+// another goroutine holds it.
+func TestStreamClosesWithoutClientsLock(t *testing.T) {
+	s := newServer(t)
+	ln, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := NewStream(s.h, ln, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- st.Run(ctx, time.Hour) }()
+
+	// A session opened and ended, so that the broker serves and is left with its inline
+	// client only.
+	sub, err := connect(t, "tcp://"+ln.Addr().String(), GCID, s.signIn(t, allScopes)["id_token"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub.Disconnect(0)
+	for i := 0; st.srv.Clients.Len() > 1; i++ {
+		time.Sleep(10 * time.Millisecond)
+		if i == 500 {
+			t.Fatal("the session did not end")
+		}
+	}
+
+	st.srv.Clients.Lock()
+	cancel()
+	select {
+	case err := <-done:
+		st.srv.Clients.Unlock()
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		st.srv.Clients.Unlock()
+		<-done
+		t.Fatal("Run waited on the clients' lock to close the stream")
+	}
+}
