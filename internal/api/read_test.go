@@ -191,6 +191,9 @@ func (m *memReader) SetChargeCost(_ context.Context, acc, vehicle string, e core
 	}
 	e.WindowAfter, e.WindowBefore = c.Start.After, c.End.Before
 	if i := m.attachedTo(vehicle, c); i >= 0 {
+		if e.ImportFingerprint == "" {
+			e.ImportFingerprint = m.entered[i].ImportFingerprint
+		}
 		m.entered[i].EnteredCost = e
 		return nil
 	}
@@ -268,6 +271,111 @@ func (m *memReader) DeleteEnteredCost(_ context.Context, acc, id string) error {
 	}
 	m.entered = slices.Delete(m.entered, k, k+1)
 	return nil
+}
+
+func (m *memReader) ReceiptMatchData(_ context.Context, acc string, from, to time.Time) (ReceiptMatchData, error) {
+	if m.costErr != nil {
+		return ReceiptMatchData{}, m.costErr
+	}
+	out := ReceiptMatchData{Fingerprints: map[string]bool{}}
+	if m.settings != nil {
+		if c, ok := m.settings.currency[acc]; ok {
+			out.Currency = core.Value[core.Currency]{V: c, OK: true}
+		}
+		out.Places = slices.Clone(m.settings.places[acc])
+	}
+	for _, e := range m.entered {
+		if m.accountOf(e.VehicleID) == acc && e.ImportFingerprint != "" {
+			out.Fingerprints[e.ImportFingerprint] = true
+		}
+	}
+	if from.IsZero() || to.IsZero() {
+		return out, nil
+	}
+	for _, v := range m.vehicles[acc] {
+		var derived []core.Charge
+		for _, c := range m.charges[v.ID] {
+			if c.Import.OK {
+				continue
+			}
+			derived = append(derived, c)
+		}
+		attached, _ := core.AttachCosts(derived, m.enteredOf(v.ID))
+		for i, c := range derived {
+			if c.Start.After.After(to) || c.End.Before.Before(from) {
+				continue
+			}
+			out.Candidates = append(out.Candidates, ReceiptChargeCandidate{
+				VehicleID: v.ID,
+				Charge:    c,
+				Entered:   attached[i],
+			})
+		}
+	}
+	return out, nil
+}
+
+func (m *memReader) ApplyReceiptCosts(_ context.Context, acc string, items []ReceiptApplyItem) (ReceiptApplyResult, error) {
+	m.writes++
+	if m.costErr != nil {
+		return ReceiptApplyResult{}, m.costErr
+	}
+	// Apply each item sequentially on a private working copy so attachments (including
+	// orphans that re-attach once a sibling charge receives a cost) and fingerprint
+	// uniqueness match PostgreSQL's in-transaction execution, committing only if all pass.
+	work := slices.Clone(m.entered)
+	nextID := m.next
+	var res ReceiptApplyResult
+
+	attachedIn := func(vehicle string, c core.Charge) int {
+		var costs []core.EnteredCost
+		for _, e := range work {
+			if e.VehicleID == vehicle {
+				costs = append(costs, e.EnteredCost)
+			}
+		}
+		attached, _ := core.AttachCosts(m.charges[vehicle], costs)
+		k := slices.IndexFunc(m.charges[vehicle], func(x core.Charge) bool { return !x.Import.OK && x.DetectedAt.Equal(c.DetectedAt) })
+		if k < 0 || !attached[k].OK {
+			return -1
+		}
+		return slices.IndexFunc(work, func(e EnteredCost) bool {
+			return e.VehicleID == vehicle && e.ChargeDetectedAt.Equal(attached[k].V.ChargeDetectedAt)
+		})
+	}
+
+	for _, it := range items {
+		c, ok := m.chargeAt(it.VehicleID, it.Cost.ChargeDetectedAt)
+		if !ok || m.accountOf(it.VehicleID) != acc {
+			return ReceiptApplyResult{}, ErrNotFound
+		}
+		att := attachedIn(it.VehicleID, c)
+		if att >= 0 && !it.Replace {
+			return ReceiptApplyResult{}, ErrChargeHasCost
+		}
+		if fp := it.Cost.ImportFingerprint; fp != "" {
+			dup := slices.IndexFunc(work, func(e EnteredCost) bool {
+				return m.accountOf(e.VehicleID) == acc && e.ImportFingerprint == fp
+			})
+			if dup >= 0 && dup != att {
+				return ReceiptApplyResult{}, ErrDuplicateReceipt
+			}
+		}
+		e := it.Cost
+		e.WindowAfter, e.WindowBefore = c.Start.After, c.End.Before
+		if att >= 0 {
+			work[att].EnteredCost = e
+			res.Replaced++
+		} else {
+			nextID++
+			work = append(work, EnteredCost{
+				ID: costID(nextID), VehicleID: it.VehicleID, EnteredAt: t0, EnteredCost: e,
+			})
+		}
+		res.Applied++
+	}
+	m.entered, m.next = work, nextID
+	return res, nil
 }
 
 func (m *memReader) Vehicles(_ context.Context, acc string) ([]Vehicle, error) {

@@ -77,7 +77,7 @@ var allowed = map[string][]string{
 	"internal/api": {
 		"net/http", "encoding/json", "github.com/danielgtaylor/huma/v2", "internal/auth", "internal/catalog", "internal/core",
 		"internal/flags", "internal/notify", "internal/oauth", "internal/platform/clock", "internal/platform/httpserver",
-		"internal/platform/netguard",
+		"internal/platform/netguard", "internal/receipt",
 	},
 	"internal/auth": {"golang.org/x/crypto", "internal/platform/clock"}, // argon2id
 	// The addresses' worker declares its Store and its Geocoder.
@@ -126,6 +126,8 @@ var allowed = map[string][]string{
 	"internal/aaoslogging": {"encoding/json"},
 	"internal/volvoportal": nil,
 	"internal/teslamate":   nil,
+	// Receipt and statement parsers (Runsten CSV, Factur-X): pure parsing into core.ReceiptLine.
+	"internal/receipt": {"internal/core"},
 	// It knows paho, as bmw does for CarData's stream: no other package.
 	"internal/publish/mqtt": {
 		"github.com/eclipse/paho.mqtt.golang", "internal/core", "internal/platform/clock", "internal/platform/netguard",

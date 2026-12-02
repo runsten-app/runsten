@@ -366,7 +366,7 @@ func (s *Store) DeletePlace(ctx context.Context, accountID, placeID string) erro
 
 func scanEntered(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]api.EnteredCost, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT id, vehicle_id, charge_detected_at, window_after, window_before, amount_minor, energy_kwh, note, entered_at
+		SELECT id, vehicle_id, charge_detected_at, window_after, window_before, amount_minor, energy_kwh, note, entered_at, import_fingerprint
 		FROM charge_costs WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("entered costs: %w", err)
@@ -374,14 +374,19 @@ func scanEntered(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]a
 	var out []api.EnteredCost
 	var e api.EnteredCost
 	var kwh *float64
+	var fp *string
 	_, err = pgx.ForEachRow(rows, []any{
-		&e.ID, &e.VehicleID, &e.ChargeDetectedAt, &e.WindowAfter, &e.WindowBefore, &e.AmountMinor, &kwh, &e.Note, &e.EnteredAt,
+		&e.ID, &e.VehicleID, &e.ChargeDetectedAt, &e.WindowAfter, &e.WindowBefore, &e.AmountMinor, &kwh, &e.Note, &e.EnteredAt, &fp,
 	}, func() error {
+		var fingerprint string
+		if fp != nil {
+			fingerprint = *fp
+		}
 		out = append(out, api.EnteredCost{
 			ID: e.ID, VehicleID: e.VehicleID, EnteredAt: e.EnteredAt.UTC(),
 			EnteredCost: core.EnteredCost{
 				ChargeDetectedAt: e.ChargeDetectedAt.UTC(), WindowAfter: e.WindowAfter.UTC(), WindowBefore: e.WindowBefore.UTC(),
-				AmountMinor: e.AmountMinor, EnergyKWh: val(kwh), Note: e.Note,
+				AmountMinor: e.AmountMinor, EnergyKWh: val(kwh), Note: e.Note, ImportFingerprint: fingerprint,
 			},
 		})
 		return nil
@@ -624,18 +629,18 @@ func (s *Store) SetChargeCost(ctx context.Context, accountID, vehicleID string, 
 		if attached {
 			_, err = tx.Exec(ctx, `
 				UPDATE charge_costs SET charge_detected_at = $2, window_after = $3, window_before = $4,
-					amount_minor = $5, energy_kwh = $6, note = $7, entered_at = now()
+					amount_minor = $5, energy_kwh = $6, note = $7, import_fingerprint = COALESCE($8, import_fingerprint), entered_at = now()
 				WHERE id = $1`,
-				cur.ID, c.DetectedAt, c.Start.After, c.End.Before, e.AmountMinor, opt(e.EnergyKWh), e.Note)
+				cur.ID, c.DetectedAt, c.Start.After, c.End.Before, e.AmountMinor, opt(e.EnergyKWh), e.Note, optText(e.ImportFingerprint))
 		} else {
 			_, err = tx.Exec(ctx, `
 				INSERT INTO charge_costs (account_id, vehicle_id, charge_detected_at, window_after, window_before,
-					amount_minor, energy_kwh, note)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-				accountID, vehicleID, c.DetectedAt, c.Start.After, c.End.Before, e.AmountMinor, opt(e.EnergyKWh), e.Note)
+					amount_minor, energy_kwh, note, import_fingerprint)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+				accountID, vehicleID, c.DetectedAt, c.Start.After, c.End.Before, e.AmountMinor, opt(e.EnergyKWh), e.Note, optText(e.ImportFingerprint))
 		}
 		if err != nil {
-			return fmt.Errorf("save entered cost: %w", err)
+			return receiptCostError(err)
 		}
 		return nil
 	})

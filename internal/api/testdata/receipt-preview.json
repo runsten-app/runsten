@@ -1,0 +1,139 @@
+{
+  "currency": "EUR",
+  "items": [
+    {
+      "file": "enbw.csv",
+      "row": 2,
+      "status": "matched",
+      "fingerprint": "db9a5517196c2995d5ee405db3d5a80f49003bcb76d77468fb2d3a7f40efef98",
+      "line": {
+        "billing_period_start": "2026-09-28T12:02:00Z",
+        "billing_period_start_date_only": false,
+        "billing_period_end": "2026-09-28T12:42:00Z",
+        "billing_period_end_date_only": false,
+        "gross_amount": 18.42,
+        "gross_amount_minor": 1842,
+        "currency_code": "EUR",
+        "billed_quantity_kwh": 32.1,
+        "seller_name": "EnBW mobility+",
+        "delivery_location": "Bruchsal",
+        "line_note": "DC fast charge",
+        "note": "EnBW mobility+ — DC fast charge"
+      },
+      "candidates": [
+        {
+          "vehicle_id": "00000000-0000-0000-0000-000000000002",
+          "charge_id": "2026-09-28T12:05:00.000000Z",
+          "reconstructed": false,
+          "start": {
+            "after": "2026-09-28T12:00:00Z",
+            "before": "2026-09-28T12:05:00Z"
+          },
+          "end": {
+            "after": "2026-09-28T12:40:00Z",
+            "before": "2026-09-28T12:45:00Z"
+          },
+          "type": "DC",
+          "energy_grid_kwh": 31.578947368421055,
+          "energy_grid_estimated": true,
+          "place": null,
+          "address": null,
+          "existing_cost": null
+        }
+      ]
+    },
+    {
+      "file": "enbw.csv",
+      "row": 3,
+      "status": "matched",
+      "fingerprint": "48557214d6d934275b915b7e121689c80be9d8291b6f75c5b421a542ef4fdff8",
+      "line": {
+        "billing_period_start": "2026-09-28T18:30:00Z",
+        "billing_period_start_date_only": false,
+        "billing_period_end": "2026-09-28T22:00:00Z",
+        "billing_period_end_date_only": false,
+        "gross_amount": 6.5,
+        "gross_amount_minor": 650,
+        "currency_code": "EUR",
+        "billed_quantity_kwh": 30,
+        "seller_name": "Home tariff",
+        "delivery_location": null,
+        "line_note": "Evening top-up",
+        "note": "Home tariff — Evening top-up"
+      },
+      "candidates": [
+        {
+          "vehicle_id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a01",
+          "charge_id": "2026-09-28T18:30:00.000000Z",
+          "reconstructed": false,
+          "start": {
+            "after": "2026-09-28T18:20:00Z",
+            "before": "2026-09-28T18:30:00Z"
+          },
+          "end": {
+            "after": "2026-09-28T21:55:00Z",
+            "before": "2026-09-28T21:56:00Z"
+          },
+          "type": "AC",
+          "energy_grid_kwh": 30,
+          "energy_grid_estimated": true,
+          "place": {
+            "id": "5e1f0000-0000-4000-8000-000000000001",
+            "name": "Maison de Tante Agathe"
+          },
+          "address": null,
+          "existing_cost": null
+        }
+      ]
+    },
+    {
+      "file": "enbw.csv",
+      "row": 4,
+      "status": "unmatched",
+      "fingerprint": "a8aee9ef19cc1cb4aef513d356c43fd96a975a3dfdc2802c0b0e64a81ace9748",
+      "line": {
+        "billing_period_start": "2026-09-20T10:00:00Z",
+        "billing_period_start_date_only": false,
+        "billing_period_end": null,
+        "billing_period_end_date_only": false,
+        "gross_amount": 12,
+        "gross_amount_minor": 1200,
+        "currency_code": "EUR",
+        "billed_quantity_kwh": 20,
+        "seller_name": "IONITY",
+        "delivery_location": null,
+        "line_note": "Missing session",
+        "note": "IONITY — Missing session"
+      },
+      "candidates": []
+    },
+    {
+      "file": "enbw.csv",
+      "row": 5,
+      "status": "currency_mismatch",
+      "fingerprint": "168461569967ad537a1d148941526c54dde3e678e3e142e71537bb51affd2988",
+      "line": {
+        "billing_period_start": "2026-09-28T12:02:00Z",
+        "billing_period_start_date_only": false,
+        "billing_period_end": null,
+        "billing_period_end_date_only": false,
+        "gross_amount": 15,
+        "gross_amount_minor": 1500,
+        "currency_code": "CHF",
+        "billed_quantity_kwh": 30,
+        "seller_name": "SwissCharge",
+        "delivery_location": null,
+        "line_note": "Abroad",
+        "note": "SwissCharge — Abroad"
+      },
+      "candidates": []
+    }
+  ],
+  "invalid_rows": [
+    {
+      "file": "enbw.csv",
+      "row": 6,
+      "message": "gross_amount: must be a non-negative decimal number (e.g. 18.42)"
+    }
+  ]
+}
