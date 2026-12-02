@@ -23,6 +23,8 @@ type Settled struct {
 	Trips, Charges []time.Time
 	// Wanted are the events the account's enabled webhooks want, by type.
 	Wanted map[string]bool
+	// Broker: the account has an MQTT broker, which gets every event (ADR 0056 §8).
+	Broker bool
 }
 
 // Due reports whether the cursor moves: a first one to put, or events settled since it.
@@ -79,6 +81,9 @@ func (s *Store) SettledEvents(ctx context.Context, accountID, vehicleID string) 
 		out.Wanted = make(map[string]bool, len(events))
 		for _, e := range events {
 			out.Wanted[e] = true
+		}
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM mqtt_brokers)").Scan(&out.Broker); err != nil {
+			return fmt.Errorf("account's broker: %w", err)
 		}
 		return nil
 	})

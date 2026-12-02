@@ -155,6 +155,10 @@ type conn struct {
 	// ID, built at each Sync: its state changes with time, and while it is refused no
 	// pass reads the vehicle, which would publish it.
 	credentials map[string][]publish.Message
+	// settled are the retained messages of the latest trip and charge settled of each
+	// vehicle, by ID, kept in memory only (ADR 0056 §8): sent again at each connection,
+	// they are lost with the collector, which the broker's retained ones outlive.
+	settled map[string][]publish.Message
 	// sent is what the broker acknowledged on this connection, by vehicle and topic.
 	sent map[string]map[string]string
 	// removed are the messages that remove the vehicles gone from the account, until the
@@ -315,6 +319,41 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 	return nil
 }
 
+// PublishEvent hands on a trip or a charge settled (ADR 0056 §8; kind is publish.KindTrip
+// or publish.KindCharge, data the event's data): it becomes the vehicle's retained last
+// one, sent at once if the connection is up, else at the next connection; and, up, it is
+// published on the vehicle's events/ topic, not retained. Down, that one is lost: MQTT
+// has no queue, the webhooks have. Without a connection for the account, nothing.
+func (p *Publisher) PublishEvent(ctx context.Context, accountID, vehicleID, kind string, data []byte) error {
+	c, ok := p.conns[accountID]
+	if !ok {
+		return nil
+	}
+	retained, event, err := publish.SettledEvent(c.b, vehicleID, kind, data)
+	if err != nil {
+		return fmt.Errorf("account %s: %w", accountID, err)
+	}
+	c.keep(vehicleID, retained)
+	delete(c.removed, vehicleID) // back in the account
+	err = p.flush(c)
+	if err == nil && c.client.IsConnectionOpen() {
+		tok := c.client.Publish(event.Topic, qos, false, event.Payload)
+		switch {
+		case !tok.WaitTimeout(publishTimeout):
+			c.failed(p.clk.Now(), publish.FailUnreachable)
+			err = errors.New("publish: " + publish.FailUnreachable)
+		case tok.Error() != nil:
+			c.failed(p.clk.Now(), failure(tok.Error()))
+			err = errors.New("publish: " + failure(tok.Error()))
+		}
+	}
+	p.saveStatus(ctx, c)
+	if err != nil {
+		return fmt.Errorf("account %s: %w", accountID, err)
+	}
+	return nil
+}
+
 // batteryLow is the state of the vehicle parked under its threshold: unknown without Alerts.
 func (p *Publisher) batteryLow(ctx context.Context, accountID, vehicleID string, cur core.Current) (core.Value[bool], error) {
 	if p.alerts == nil {
@@ -368,7 +407,7 @@ func (p *Publisher) open(b publish.Broker) {
 	c := &conn{
 		b: b, models: map[string]publish.Model{}, values: map[string][]publish.Message{},
 		discovery: map[string][]publish.Message{}, credentials: map[string][]publish.Message{},
-		sent: map[string]map[string]string{}, removed: map[string][]publish.Message{},
+		settled: map[string][]publish.Message{}, sent: map[string]map[string]string{}, removed: map[string][]publish.Message{},
 	}
 	opts := paho.NewClientOptions().
 		AddBroker(b.URL).
@@ -394,6 +433,7 @@ func (p *Publisher) open(b publish.Broker) {
 type cleanup struct {
 	discovery bool // the entities' configurations: Home Assistant removes them
 	state     bool // the values and the availability
+	settled   bool // the last trip and charge, which carry positions (included in state)
 }
 
 // cleanupFor is what the connection to old removes when next replaces it (nil: the
@@ -407,6 +447,7 @@ func cleanupFor(old publish.Broker, next *publish.Broker) cleanup {
 	return cleanup{
 		discovery: old.Discovery && (!next.Discovery || next.DiscoveryPrefix != old.DiscoveryPrefix),
 		state:     next.TopicPrefix != old.TopicPrefix,
+		settled:   old.PublishLocation && !next.PublishLocation,
 	}
 }
 
@@ -426,6 +467,8 @@ func (p *Publisher) close(c *conn, cl cleanup) {
 			}
 			if cl.state {
 				msgs = append(msgs, publish.RemoveState(c.b, vehicle)...)
+			} else if cl.settled {
+				msgs = append(msgs, publish.RemoveSettled(c.b, vehicle)...)
 			}
 		}
 		status := publish.Availability(c.b.TopicPrefix, false)
@@ -463,6 +506,7 @@ func (c *conn) forget(current []string) {
 		delete(c.values, vehicle)
 		delete(c.discovery, vehicle)
 		delete(c.credentials, vehicle)
+		delete(c.settled, vehicle)
 		delete(c.sent, vehicle)
 		gone = true
 	}
@@ -471,12 +515,18 @@ func (c *conn) forget(current []string) {
 	}
 }
 
+// keep sets the vehicle's retained message of m's topic, replacing the previous one.
+func (c *conn) keep(vehicle string, m publish.Message) {
+	kept := slices.DeleteFunc(slices.Clone(c.settled[vehicle]), func(k publish.Message) bool { return k.Topic == m.Topic })
+	c.settled[vehicle] = append(kept, m)
+}
+
 // vehicles are the vehicles the connection publishes, by ID: those whose state it
-// knows, and those read with a credential.
+// knows, those read with a credential, and those with a trip or a charge settled.
 func (c *conn) vehicles() []string {
 	ids := sortedKeys(c.models)
-	for _, vehicle := range sortedKeys(c.credentials) {
-		if _, ok := c.models[vehicle]; !ok {
+	for _, vehicle := range slices.Concat(sortedKeys(c.credentials), sortedKeys(c.settled)) {
+		if _, ok := c.models[vehicle]; !ok && !slices.Contains(ids, vehicle) {
 			ids = append(ids, vehicle)
 		}
 	}
@@ -611,7 +661,7 @@ func (p *Publisher) flush(c *conn) error {
 	}
 	for _, vehicle := range c.vehicles() {
 		// The configurations first: an entity created then reads the retained value.
-		for _, m := range slices.Concat(c.discovery[vehicle], c.values[vehicle], c.credentials[vehicle]) {
+		for _, m := range slices.Concat(c.discovery[vehicle], c.values[vehicle], c.credentials[vehicle], c.settled[vehicle]) {
 			if sent, ok := c.sent[vehicle][m.Topic]; !ok || sent != m.Payload {
 				out = append(out, pending{vehicle: vehicle, msg: m})
 			}

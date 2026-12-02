@@ -319,8 +319,8 @@ func RemoveDiscovery(b Broker, vehicleID string) []Message {
 	return msgs
 }
 
-// RemoveState empties the vehicle's state topics, its health's and its credential's
-// included: the broker keeps none of its values.
+// RemoveState empties the vehicle's state topics, its health's, its last trip's and
+// charge's and its credential's included: the broker keeps none of its values.
 func RemoveState(b Broker, vehicleID string) []Message {
 	msgs := append(State(b, vehicleID, core.Current{}), LeftOpenState(b, vehicleID, core.Value[bool]{}),
 		BatteryLowState(b, vehicleID, core.Value[bool]{}), NotChargedState(b, vehicleID, core.Value[bool]{}))
@@ -328,5 +328,6 @@ func RemoveState(b Broker, vehicleID string) []Message {
 	for i := range msgs {
 		msgs[i].Payload = ""
 	}
+	msgs = append(msgs, RemoveSettled(b, vehicleID)...)
 	return append(msgs, CredentialState(b, vehicleID, nil, time.Time{})...)
 }

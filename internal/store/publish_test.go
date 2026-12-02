@@ -85,6 +85,17 @@ func TestReleaseEvents(t *testing.T) {
 		t.Fatalf("settled: trips %v, charges %v", settled.Trips, settled.Charges)
 	case len(settled.Wanted) != 1 || !settled.Wanted[api.EventTripCompleted]:
 		t.Fatalf("wanted: %v (the disabled webhook's count)", settled.Wanted)
+	case settled.Broker:
+		t.Fatal("a broker, the account has none")
+	}
+	if err := s.SetMQTTBroker(ctx, a, api.MQTTBroker{URL: "mqtt://broker.example.com", TopicPrefix: "runsten", DiscoveryPrefix: "homeassistant"}, at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.SettledEvents(ctx, a, v); err != nil || !got.Broker {
+		t.Fatalf("broker: %+v, %v", got, err)
+	}
+	if err := s.DeleteMQTTBroker(ctx, a); err != nil {
+		t.Fatal(err)
 	}
 	released := []Released{
 		{Type: api.EventTripCompleted, Payload: []byte(`{"type":"trip.completed"}`)},

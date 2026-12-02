@@ -60,6 +60,77 @@ func (f fakeObjects) ChargeObject(_ context.Context, _, _ string, at time.Time) 
 	return f.render("charge", at)
 }
 
+// fakeBroker records the events handed to the broker, in the order of the store's
+// release: it says whether the cursor had moved by then.
+type fakeBroker struct {
+	st    *fakeReleaseStore
+	got   []string
+	moved []bool
+	err   error
+}
+
+func (f *fakeBroker) PublishEvent(_ context.Context, account, vehicle, kind string, data []byte) error {
+	f.got = append(f.got, account+" "+vehicle+" "+kind+" "+string(data))
+	f.moved = append(f.moved, len(f.st.released) > 0)
+	return f.err
+}
+
+// TestReleaseToBroker: the account's broker gets the data of each trip and charge
+// settled, with or without webhooks, once the cursor has moved; nothing when withheld,
+// without a broker, on a first cursor, or when the cursor does not move; the API's hidden
+// events are passed over; a failure of the broker is reported, the cursor moved.
+func TestReleaseToBroker(t *testing.T) {
+	now := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	t1, t2, t3 := now.Add(-3*time.Hour), now.Add(-2*time.Hour), now.Add(-time.Hour)
+	window := store.Settled{
+		From: now.Add(-4 * time.Hour), To: now.Add(-30 * time.Minute),
+		Trips: []time.Time{t1, t3}, Charges: []time.Time{t2}, Broker: true, // no webhook wants anything
+	}
+	run := func(settled store.Settled, objects fakeObjects, withheld bool, brokerErr error) (*fakeReleaseStore, *fakeBroker, error) {
+		st := &fakeReleaseStore{settled: settled}
+		b := &fakeBroker{st: st, err: brokerErr}
+		r := releaser{st: st, objects: objects, mqtt: b, clk: clock.NewManual(now), log: slog.New(slog.DiscardHandler)}
+		return st, b, r.Release(context.Background(), "a", "v", withheld)
+	}
+
+	st, b, err := run(window, fakeObjects{hidden: map[time.Time]bool{t3: true}}, false, nil)
+	want := []string{
+		`a v trip {"vehicle_id":"v","trip":{"id":"2026-12-01T05:00:00Z","kind":"trip"}}`,
+		`a v charge {"vehicle_id":"v","charge":{"id":"2026-12-01T06:00:00Z","kind":"charge"}}`,
+	}
+	if err != nil || !slices.Equal(b.got, want) || !slices.Equal(b.moved, []bool{true, true}) ||
+		len(st.released) != 1 || len(st.released[0]) != 0 {
+		t.Errorf("broker got %q (cursor moved first: %v), queued %v, %v; want %q and nothing queued", b.got, b.moved, st.released, err, want)
+	}
+	// With webhooks wanting trips: both are served.
+	both := window
+	both.Wanted = map[string]bool{api.EventTripCompleted: true}
+	if st, b, err := run(both, fakeObjects{}, false, nil); err != nil || len(b.got) != 3 || len(st.released[0]) != 2 {
+		t.Errorf("webhooks and broker: %q, %v, %v", b.got, st.released, err)
+	}
+	for name, tc := range map[string]struct {
+		settled  store.Settled
+		withheld bool
+	}{
+		"withheld":  {window, true},
+		"no broker": {store.Settled{From: window.From, To: window.To, Trips: window.Trips}, false},
+		"first":     {store.Settled{First: true, To: window.To, Broker: true}, false},
+	} {
+		if st, b, err := run(tc.settled, fakeObjects{err: errors.New("not called")}, tc.withheld, nil); err != nil ||
+			len(b.got) != 0 || len(st.released) != 1 {
+			t.Errorf("%s: %q, %v, %v: want the cursor moved, nothing sent", name, b.got, st.released, err)
+		}
+	}
+	// A failure of the store hands nothing to the broker.
+	if _, b, err := run(window, fakeObjects{err: errors.New("database unavailable")}, false, nil); err == nil || len(b.got) != 0 {
+		t.Errorf("object failed: %q, %v", b.got, err)
+	}
+	// A failure of the broker: reported, the others still handed, the cursor moved.
+	if st, b, err := run(window, fakeObjects{}, false, errors.New("down")); err == nil || len(b.got) != 3 || len(st.released) != 1 {
+		t.Errorf("broker failed: %q, %v, %v", b.got, st.released, err)
+	}
+}
+
 // TestRelease: the settled trips and charges wanted are queued in Standard Webhooks'
 // envelope around the API's object, at the collector's time; those the API hides are
 // passed over; a withheld account, or one whose webhooks want nothing, moves its cursor
