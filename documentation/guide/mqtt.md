@@ -92,7 +92,7 @@ Under the same prefix, two more topics per vehicle, each a JSON object, the same
 - A trip or a charge is published once it is settled: a few hours after it ended, when Runsten knows nothing more will change it. The ones from before the broker was set are not published.
 - The addresses (`start_address`, `end_address`, `address`) may be `null`: they are looked up after the event, and not awaited. Read the trip or the charge from the API to have them.
 - With **Publish the position** off, the positions, the places (`purpose_place` included) and the addresses of the object are `null`.
-- `trip` and `charge` are sent again at each connection. The `events/` topics are not retained, and **an event published while Runsten is not connected to the broker is lost**: MQTT has no queue. To get every event, use a webhook.
+- `trip` and `charge` are sent again at each connection. The `events/` topics are not retained, and **an event published while Runsten is not connected to the broker is lost**: MQTT has no queue. To get every event, use a [webhook](./webhooks.md): it has a queue and sends again.
 
 These topics are a contract, like the API: a change to them is announced in the update notes.
 
