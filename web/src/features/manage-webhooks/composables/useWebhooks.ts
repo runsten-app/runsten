@@ -11,6 +11,7 @@ import {
   webhookKeys,
   type WebhookCreate,
   type WebhookDelivery,
+  type WebhookList,
   type WebhookUpdate,
 } from '@/entities/webhook'
 
@@ -86,8 +87,9 @@ export const waiting = (ds: WebhookDelivery[] | undefined) =>
   !!ds?.some((d) => d.state === 'pending')
 
 // useWebhookDeliveries are the latest deliveries of an address, read again every few
-// seconds while one is pending. When one has newly ended, the addresses are read again:
-// a delivery answered 410 has disabled its address.
+// seconds while one is pending. A delivery abandoned may have disabled its address (a
+// 410, five days of failures): when the addresses as read last still have it enabled,
+// they are read again, whenever the delivery ended, before the first read included.
 export function useWebhookDeliveries(id: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { data, isPending, error } = useQuery({
@@ -95,15 +97,12 @@ export function useWebhookDeliveries(id: MaybeRefOrGetter<string>) {
     queryFn: () => fetchWebhookDeliveries(toValue(id)),
     refetchInterval: (query) => (waiting(query.state.data) ? pendingEvery : false),
   })
-  // A delivery newly ended (one seen pending before, or one read already ended, as a test
-  // the collector posted before the first read) may have disabled its address.
-  let ended: Set<string> | undefined
   watch(data, (ds) => {
-    if (!ds) return
-    const now = new Set(ds.filter((d) => d.state !== 'pending').map((d) => d.id))
-    if (ended && [...now].some((id) => !ended?.has(id)))
+    if (!ds?.some((d) => d.state === 'abandoned')) return
+    const list = queryClient.getQueryData<WebhookList>(webhookKeys.list())
+    const w = list?.items.find((x) => x.id === toValue(id))
+    if (w && w.disabled_at === null)
       void queryClient.invalidateQueries({ queryKey: webhookKeys.list(), exact: true })
-    ended = now
   })
   return { deliveries: data, isPending, error }
 }

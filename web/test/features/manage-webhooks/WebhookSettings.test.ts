@@ -518,6 +518,18 @@ describe('WebhookSettings', () => {
     expect(dialog()?.textContent).toContain('Replace the secret of n8n?')
   })
 
+  it('issues no second secret while one is being issued', async () => {
+    await mounted([n8n, gone])
+    api.rotateWebhookSecret.mockReturnValue(new Promise(() => {}))
+    await w().findAll('.rotate')[0]?.trigger('click')
+    await flushPromises()
+    confirm()
+    await flushPromises()
+    cancelDialog()
+    await flushPromises()
+    expect(w().find('.rotate').exists()).toBe(false)
+  })
+
   it('moves the focus to the section when no button to add one is left', async () => {
     await mounted([n8n], true)
     api.deleteWebhook.mockResolvedValue(undefined)

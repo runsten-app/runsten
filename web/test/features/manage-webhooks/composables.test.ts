@@ -12,7 +12,7 @@ import {
   waiting,
 } from '@/features/manage-webhooks'
 import webhooks from '@fixtures/webhooks.json'
-import { withSetup } from '@test/utils'
+import { testQueryClient, withSetup } from '@test/utils'
 
 const api = vi.hoisted(() => ({
   fetchWebhooks: vi.fn(),
@@ -139,8 +139,8 @@ describe('useWebhookDeliveries', () => {
       api.fetchWebhookDeliveries.mockResolvedValue([delivery('delivered')])
       await vi.advanceTimersByTimeAsync(5_000)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(3)
-      // None pending any more: the addresses are read again (a 410 disables its address).
-      expect(api.fetchWebhooks).toHaveBeenCalledTimes(2)
+      // Delivered: the address is as it was, not read again.
+      expect(api.fetchWebhooks).toHaveBeenCalledTimes(1)
       await vi.advanceTimersByTimeAsync(30_000)
       expect(api.fetchWebhookDeliveries).toHaveBeenCalledTimes(3)
     } finally {
@@ -148,24 +148,16 @@ describe('useWebhookDeliveries', () => {
     }
   })
 
-  it('reads the addresses again when a test is read already ended', async () => {
+  it('reads the addresses again when a delivery read is abandoned, the address still enabled', async () => {
     api.fetchWebhooks.mockResolvedValue(webhooks)
-    api.fetchWebhookDeliveries.mockResolvedValue([])
-    api.testWebhook.mockResolvedValue(undefined)
-    const {
-      result: { testWebhook },
-    } = withSetup(() => {
-      useWebhooks()
-      useWebhookDeliveries(id)
-      return useTestWebhook()
-    })
+    const queryClient = testQueryClient()
+    withSetup(() => useWebhooks(), { queryClient })
     await flushPromises()
     expect(api.fetchWebhooks).toHaveBeenCalledTimes(1)
-    // The collector posted it, and got a 410, before it was first read.
-    api.fetchWebhookDeliveries.mockResolvedValue([
-      { ...delivery('abandoned'), id: 'msg_test', last_status: 410 },
-    ])
-    await testWebhook(id)
+    // The deliveries are opened after the test, which the collector posted and got a
+    // 410 for before their first read.
+    api.fetchWebhookDeliveries.mockResolvedValue([{ ...delivery('abandoned'), last_status: 410 }])
+    withSetup(() => useWebhookDeliveries(id), { queryClient })
     await flushPromises()
     expect(api.fetchWebhooks).toHaveBeenCalledTimes(2)
   })
