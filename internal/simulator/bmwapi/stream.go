@@ -156,7 +156,8 @@ func (s *Stream) release(cl *mochi.Client) {
 // clients' read lock twice: a session ending between the two (Clients.Delete, a writer
 // queued on the lock) blocks the second for good, and the broker's Close with it
 // (mochi-mqtt/server#488, still in v2.7.9). This one closes the connections it accepted
-// itself, without that lock, and waits for their sessions to end.
+// itself, without that lock, and waits for their sessions to end. Back to
+// listeners.NewNet once a release of mochi fixes it.
 type listener struct {
 	id  string
 	ln  net.Listener

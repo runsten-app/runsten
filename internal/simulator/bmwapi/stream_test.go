@@ -281,3 +281,41 @@ func TestStreamClosesWithoutClientsLock(t *testing.T) {
 		t.Fatal("Run waited on the clients' lock to close the stream")
 	}
 }
+
+// Run cuts the sessions still open, a subscriber's included, and returns.
+func TestStreamClosesItsSessions(t *testing.T) {
+	s := newServer(t)
+	ln, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := NewStream(s.h, ln, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- st.Run(ctx, time.Hour) }()
+	sub, err := connect(t, "tcp://"+ln.Addr().String(), GCID, s.signIn(t, allScopes)["id_token"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sub.subscribe(t, GCID+"/+"); err != nil {
+		t.Fatal(err)
+	}
+
+	cancel()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return with a session open")
+	}
+	select {
+	case <-sub.lost:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the subscriber is still connected")
+	}
+}
