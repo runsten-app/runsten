@@ -2798,8 +2798,8 @@
   },
   "receiptImport": {
     "title": "Ricevute di ricarica",
-    "help": "Importa un file CSV Runsten con ricevute di ricarica o estratti conto mensili. Ogni riga viene abbinata alle ricariche dei tuoi veicoli prima del salvataggio.",
-    "noCurrency": "Scegli prima una valuta sopra prima di importare ricevute.",
+    "help": "Importi un file CSV Runsten con ricevute di ricarica o estratti conto mensili. Ogni riga viene abbinata alle ricariche dei Suoi veicoli prima del salvataggio.",
+    "noCurrency": "Scelga prima una valuta sopra prima di importare ricevute.",
     "doneTitle": "Ricevute importate",
     "applied": "{n} costo applicato. | {n} costi applicati.",
     "replaced": "{n} costo esistente sostituito. | {n} costi esistenti sostituiti.",
@@ -2807,6 +2807,7 @@
     "hint": "Fino a 50 file CSV, 4 MiB in totale, 2.000 righe.",
     "previewLoaded": "{n} riga di ricevuta caricata. | {n} righe di ricevuta caricate.",
     "empty": "Nessuna riga valida nei file caricati.",
+    "rowGroup": "Riga di ricevuta {row} ({amount})",
     "selectRow": "Seleziona riga {row} ({amount})",
     "convertedAmount": "→ {amount}",
     "source": "{file}, riga {row}",
@@ -2842,31 +2843,31 @@
       "item": "{file}, riga {row}: {message}"
     },
     "exchangeRate": {
-      "prompt": "La valuta dell'importazione ({from}) è diversa dalla valuta del tuo account ({to}). Con quale tasso di cambio vuoi importare questi importi?",
+      "prompt": "La valuta dell'importazione ({from}) è diversa dalla valuta del Suo account ({to}). Con quale tasso di cambio desidera importare questi importi?",
       "label": "Tasso di cambio ({from} in {to})",
       "prefix": "1 {from} =",
-      "invalid": "Inserisci un numero positivo."
+      "invalid": "Inserire un numero positivo."
     },
     "overrideAmount": {
       "label": "Importo convertito ({currency}, facoltativo)",
       "placeholder": "Usa il tasso di cambio sopra",
-      "invalid": "Inserisci un importo valido."
+      "invalid": "Inserire un importo valido."
     },
     "error": {
       "summary": "Impossibile analizzare le ricevute.",
       "applySummary": "Impossibile applicare le ricevute.",
       "file": "Impossibile leggere il file: {message}",
       "tooLarge": "Il caricamento è troppo grande o non è un CSV valido.",
-      "network": "Impossibile raggiungere il server. Riprova.",
-      "internal": "Si è verificato un errore sul server. Riprova.",
-      "chargeHasCost": "Una ricarica selezionata ha già un costo inserito. Ricarica l'anteprima.",
+      "network": "Impossibile raggiungere il server. Riprovi.",
+      "internal": "Si è verificato un errore sul server. Riprovi.",
+      "chargeHasCost": "Una ricarica selezionata ha già un costo inserito. Ricarichi l'anteprima.",
       "duplicateReceipt": "Una delle righe selezionate è già stata importata.",
       "importedCharge": "Una ricarica selezionata è importata e non può ricevere un costo inserito.",
-      "notFound": "Una ricarica selezionata non esiste più. Ricarica l'anteprima.",
-      "invalidBody": "La selezione non è valida. Controlla le righe evidenziate.",
+      "notFound": "Una ricarica selezionata non esiste più. Ricarichi l'anteprima.",
+      "invalidBody": "La selezione non è valida. Controlli le righe evidenziate.",
       "duplicateTarget": "Un'altra riga selezionata punta già a questa ricarica.",
-      "needsReplace": "Conferma la sostituzione del costo esistente per includere questa riga.",
-      "needsConversion": "Inserisci un tasso di cambio sopra o un importo convertito per questa riga."
+      "needsReplace": "Confermi la sostituzione del costo esistente per includere questa riga.",
+      "needsConversion": "Inserire un tasso di cambio sopra o un importo convertito per questa riga."
     }
   }
 }

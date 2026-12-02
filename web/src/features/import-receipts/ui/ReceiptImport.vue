@@ -56,6 +56,8 @@ const preview = ref<ReceiptPreview | null>(null)
 const previewLoading = ref(false)
 const rows = ref<ReviewRow[]>([])
 const rates = ref<Record<string, string>>({})
+const rateTouched = ref<Record<string, boolean>>({})
+const overrideTouched = ref<Record<string, boolean>>({})
 const appliedReport = ref<ReceiptApplyResult | null>(null)
 let previewGeneration = 0
 
@@ -206,9 +208,16 @@ function candidateOptions(row: ReviewRow) {
 }
 
 function rateError(code: string): string | undefined {
+  if (!rateTouched.value[code]) return undefined
   const raw = (rates.value[code] ?? '').trim()
   if (!raw) return undefined
   return parseExchangeRate(raw) === null ? t('receiptImport.exchangeRate.invalid') : undefined
+}
+
+function onRateBlur(code: string) {
+  if ((rates.value[code] ?? '').trim() !== '') {
+    rateTouched.value = { ...rateTouched.value, [code]: true }
+  }
 }
 
 function rowConversion(row: ReviewRow) {
@@ -233,12 +242,19 @@ function rowExistingCostText(row: ReviewRow): string | null {
 }
 
 function rowOverrideError(row: ReviewRow): string | undefined {
+  if (!overrideTouched.value[row.key]) return undefined
   const raw = row.overrideAmount.trim()
   if (!raw) return undefined
   const parsed = parseAmount(raw, accountDigits.value)
   return parsed === null || parsed > MAX_AMOUNT_MINOR
     ? t('receiptImport.overrideAmount.invalid')
     : undefined
+}
+
+function onOverrideBlur(row: ReviewRow) {
+  if (row.overrideAmount.trim() !== '') {
+    overrideTouched.value = { ...overrideTouched.value, [row.key]: true }
+  }
 }
 
 function onRateInput(code: string, value: string) {
@@ -330,6 +346,8 @@ function choose() {
 
 function clearRates() {
   rates.value = {}
+  rateTouched.value = {}
+  overrideTouched.value = {}
 }
 
 async function picked(event: Event) {
@@ -524,6 +542,7 @@ async function submitApply() {
           hide-details="auto"
           class="exchange-rate-input"
           @update:model-value="(v) => onRateInput(code, String(v ?? ''))"
+          @blur="onRateBlur(code)"
         />
       </v-alert>
 
@@ -564,7 +583,15 @@ async function submitApply() {
         {{ t('receiptImport.empty') }}
       </p>
 
-      <div v-for="row in rows" :key="row.key" class="review-row mb-3">
+      <fieldset v-for="row in rows" :key="row.key" class="review-row row-fieldset mb-3">
+        <legend class="d-sr-only">
+          {{
+            t('receiptImport.rowGroup', {
+              row: row.item.row,
+              amount: formatReceiptAmount(row.item.line),
+            })
+          }}
+        </legend>
         <v-card>
           <v-card-text class="py-3">
             <div class="row-header d-flex align-start ga-2">
@@ -676,6 +703,7 @@ async function submitApply() {
                     hide-details="auto"
                     class="override-input"
                     @update:model-value="(v) => onOverrideInput(row, String(v ?? ''))"
+                    @blur="onOverrideBlur(row)"
                   />
                 </div>
 
@@ -715,7 +743,7 @@ async function submitApply() {
             </div>
           </v-card-text>
         </v-card>
-      </div>
+      </fieldset>
 
       <ErrorSummary
         v-if="applyErrorText"
@@ -757,6 +785,12 @@ async function submitApply() {
 .exchange-rate-input,
 .override-input {
   max-width: 18rem;
+}
+.row-fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
 }
 .row-body {
   min-width: 0;

@@ -2798,8 +2798,8 @@
   },
   "receiptImport": {
     "title": "Laadbonnen",
-    "help": "Importeer een Runsten-CSV met laadbonnen of maandoverzichten. Elke regel wordt gekoppeld aan de laadsessies van je voertuigen voordat er iets wordt opgeslagen.",
-    "noCurrency": "Kies hierboven eerst een accountvaluta voordat je bonnen importeert.",
+    "help": "Importeer een Runsten-CSV met laadbonnen of maandoverzichten. Elke regel wordt gekoppeld aan de laadsessies van uw voertuigen voordat er iets wordt opgeslagen.",
+    "noCurrency": "Kies hierboven eerst een accountvaluta voordat u bonnen importeert.",
     "doneTitle": "Bonnen geïmporteerd",
     "applied": "{n} kost opgeslagen. | {n} kosten opgeslagen.",
     "replaced": "{n} bestaande kost vervangen. | {n} bestaande kosten vervangen.",
@@ -2807,6 +2807,7 @@
     "hint": "Tot 50 CSV-bestanden, samen maximaal 4 MiB en 2.000 regels.",
     "previewLoaded": "{n} bonregel geladen. | {n} bonregels geladen.",
     "empty": "Geen geldige bonregels in de geüploade bestanden.",
+    "rowGroup": "Bonregel {row} ({amount})",
     "selectRow": "Selecteer regel {row} ({amount})",
     "convertedAmount": "→ {amount}",
     "source": "{file}, regel {row}",
@@ -2842,7 +2843,7 @@
       "item": "{file}, regel {row}: {message}"
     },
     "exchangeRate": {
-      "prompt": "De valuta van je import ({from}) wijkt af van je accountvaluta ({to}). Tegen welke wisselkoers wil je deze bedragen importeren?",
+      "prompt": "De valuta van uw import ({from}) wijkt af van uw accountvaluta ({to}). Tegen welke wisselkoers wilt u deze bedragen importeren?",
       "label": "Wisselkoers ({from} naar {to})",
       "prefix": "1 {from} =",
       "invalid": "Voer een positief getal in."

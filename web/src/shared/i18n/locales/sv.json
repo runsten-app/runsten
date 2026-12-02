@@ -2867,6 +2867,7 @@
       "duplicateTarget": "En annan vald rad pekar redan på den här laddningen.",
       "needsReplace": "Bekräfta att den befintliga kostnaden ska ersättas för att ta med den här raden.",
       "needsConversion": "Ange en växelkurs ovan eller ett omräknat belopp för den här raden."
-    }
+    },
+    "rowGroup": "Kvittorad {row} ({amount})"
   }
 }

@@ -2798,25 +2798,26 @@
   },
   "receiptImport": {
     "title": "Recibos de carga",
-    "help": "Importa un CSV de Runsten con recibos de carga o extractos mensuales. Cada línea se empareja con las cargas de tus vehículos antes de guardar nada.",
-    "noCurrency": "Elige primero una moneda arriba antes de importar recibos.",
+    "help": "Importe un CSV de Runsten con recibos de carga o extractos mensuales. Cada línea se empareja con las cargas de sus vehículos antes de guardar nada.",
+    "noCurrency": "Elija primero una moneda arriba antes de importar recibos.",
     "doneTitle": "Recibos importados",
-    "applied": "{n} coste aplicado. | {n} costes aplicados.",
-    "replaced": "{n} coste existente reemplazado. | {n} costes existentes reemplazados.",
+    "applied": "{n} costo aplicado. | {n} costos aplicados.",
+    "replaced": "{n} costo existente reemplazado. | {n} costos existentes reemplazados.",
     "upload": "Subir recibos (CSV)",
     "hint": "Hasta 50 archivos CSV, 4 MiB en total, 2.000 filas.",
     "previewLoaded": "{n} línea de recibo cargada. | {n} líneas de recibo cargadas.",
     "empty": "No hay líneas de recibo válidas en los archivos subidos.",
+    "rowGroup": "Fila de recibo {row} ({amount})",
     "selectRow": "Seleccionar la fila {row} ({amount})",
     "convertedAmount": "→ {amount}",
     "source": "{file}, fila {row}",
     "matchedCharge": "Carga: {charge}",
     "chooseCharge": "Elegir una carga",
     "currencyMismatchUnmatched": "No se encontró ninguna carga coincidente para esta línea.",
-    "existingCost": "Coste existente: {amount}",
-    "existingCostWithNote": "Coste existente: {amount} — {note}",
-    "replaceExisting": "Reemplazar el coste existente",
-    "apply": "Aplicar {n} coste | Aplicar {n} costes",
+    "existingCost": "Costo existente: {amount}",
+    "existingCostWithNote": "Costo existente: {amount} — {note}",
+    "replaceExisting": "Reemplazar el costo existente",
+    "apply": "Aplicar {n} costo | Aplicar {n} costos",
     "clear": "Cancelar",
     "status": {
       "matched": "Emparejado",
@@ -2835,38 +2836,38 @@
       "unmatched": "{n} sin coincidencia | {n} sin coincidencia"
     },
     "candidate": {
-      "hasCost": "coste: {amount}"
+      "hasCost": "costo: {amount}"
     },
     "invalidRows": {
       "title": "No se pudo leer {n} fila | No se pudieron leer {n} filas",
       "item": "{file}, fila {row}: {message}"
     },
     "exchangeRate": {
-      "prompt": "La moneda de tu importación ({from}) difiere de la moneda de tu cuenta ({to}). ¿Con qué tipo de cambio quieres importar estos importes?",
+      "prompt": "La moneda de su importación ({from}) difiere de la moneda de su cuenta ({to}). ¿Con qué tipo de cambio desea importar estos importes?",
       "label": "Tipo de cambio ({from} a {to})",
       "prefix": "1 {from} =",
-      "invalid": "Introduce un número positivo."
+      "invalid": "Introduzca un número positivo."
     },
     "overrideAmount": {
       "label": "Importe convertido ({currency}, opcional)",
       "placeholder": "Usar el tipo de cambio de arriba",
-      "invalid": "Introduce un importe válido."
+      "invalid": "Introduzca un importe válido."
     },
     "error": {
       "summary": "No se pudieron previsualizar los recibos.",
       "applySummary": "No se pudieron aplicar los recibos.",
       "file": "No se pudo leer el archivo: {message}",
       "tooLarge": "La subida es demasiado grande o no es un CSV válido.",
-      "network": "No se pudo contactar con el servidor. Inténtalo de nuevo.",
-      "internal": "Algo salió mal en el servidor. Inténtalo de nuevo.",
-      "chargeHasCost": "Una carga seleccionada ya tiene un coste introducido. Vuelve a previsualizar.",
+      "network": "No se pudo contactar con el servidor. Inténtelo de nuevo.",
+      "internal": "Algo salió mal en el servidor. Inténtelo de nuevo.",
+      "chargeHasCost": "Una carga seleccionada ya tiene un costo introducido. Vuelva a previsualizar.",
       "duplicateReceipt": "Una de las líneas seleccionadas ya fue importada.",
-      "importedCharge": "Una carga seleccionada fue importada y no admite un coste introducido.",
-      "notFound": "Una carga seleccionada ya no existe. Vuelve a previsualizar.",
-      "invalidBody": "La selección no es válida. Revisa las líneas marcadas.",
+      "importedCharge": "Una carga seleccionada fue importada y no admite un costo introducido.",
+      "notFound": "Una carga seleccionada ya no existe. Vuelva a previsualizar.",
+      "invalidBody": "La selección no es válida. Revise las líneas marcadas.",
       "duplicateTarget": "Otra línea seleccionada ya apunta a esta carga.",
-      "needsReplace": "Confirma el reemplazo del coste existente para incluir esta línea.",
-      "needsConversion": "Introduce un tipo de cambio arriba o un importe convertido para esta línea."
+      "needsReplace": "Confirme el reemplazo del costo existente para incluir esta línea.",
+      "needsConversion": "Introduzca un tipo de cambio arriba o un importe convertido para esta línea."
     }
   }
 }

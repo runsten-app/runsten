@@ -2867,6 +2867,7 @@
       "duplicateTarget": "En annen valgt linje peker allerede til denne ladingen.",
       "needsReplace": "Bekreft at du vil erstatte eksisterende kostnad for å ta med denne linjen.",
       "needsConversion": "Oppgi en valutakurs ovenfor eller et omregnet beløp for denne linjen."
-    }
+    },
+    "rowGroup": "Kvitteringsrad {row} ({amount})"
   }
 }

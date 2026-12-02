@@ -115,7 +115,7 @@ function parseScaledDecimal(raw: string): ScaledDecimal | null {
     /^(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(s) ?? /^()\.(\d+)(?:[eE]([+-]?\d+))?$/.exec(s)
   if (!m) return null
   const intPart = m[1] || '0'
-  const fracPart = m[2] || ''
+  const fracPart = (m[2] || '').replace(/0+$/, '')
   const exp = m[3] ? Number(m[3]) : 0
   if (!Number.isSafeInteger(exp)) return null
   const combined = `${intPart}${fracPart}`.replace(/^0+/, '') || '0'

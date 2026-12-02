@@ -2867,6 +2867,7 @@
       "duplicateTarget": "Another selected line already targets this charge.",
       "needsReplace": "Confirm replacing the existing cost to include this line.",
       "needsConversion": "Enter an exchange rate above or a converted amount for this line."
-    }
+    },
+    "rowGroup": "Receipt row {row} ({amount})"
   }
 }

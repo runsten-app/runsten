@@ -2867,6 +2867,7 @@
       "duplicateTarget": "Une autre ligne sélectionnée cible déjà cette recharge.",
       "needsReplace": "Confirmez le remplacement du coût existant pour inclure cette ligne.",
       "needsConversion": "Saisissez un taux de change ci-dessus ou un montant converti pour cette ligne."
-    }
+    },
+    "rowGroup": "Ligne de reçu {row} ({amount})"
   }
 }

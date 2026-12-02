@@ -89,7 +89,8 @@ describe('ReceiptImport', () => {
 
     expect(api.previewReceiptImport).toHaveBeenCalledTimes(1)
     expect(w.find('.invalid-rows').text()).toContain('enbw.csv, row 6')
-    expect(w.findAll('.review-row')).toHaveLength(4)
+    expect(w.findAll('fieldset.review-row')).toHaveLength(4)
+    expect(w.find('fieldset.review-row legend').text()).toBe('Receipt row 2 (€18.42)')
     expect(w.find('.preview-panel').text()).toContain('XC40')
     expect(w.find('.preview-panel').text()).toContain('EX30')
 
@@ -145,15 +146,22 @@ describe('ReceiptImport', () => {
       'The currency of your import (CHF) differs from your account currency (EUR).',
     )
 
-    // Invalid exchange rate sets aria-invalid="true"; valid rate clears it.
+    // Typing an intermediate decimal like "." does not prematurely flag aria-invalid;
+    // blurring with invalid input exposes aria-invalid="true", and fixing clears it.
     const rateInput = box.find('input')
-    await rateInput.setValue('abc')
+    await rateInput.setValue('.')
+    await flushPromises()
+    expect(rateInput.attributes('aria-invalid')).toBe('false')
+    await rateInput.trigger('blur')
     await flushPromises()
     expect(rateInput.attributes('aria-invalid')).toBe('true')
 
-    // Invalid per-row override sets aria-invalid="true"; clearing it resets to "false".
+    // Same blur-gated behavior on per-row override amount.
     const overrideInput = w.find('.override-input input')
     await overrideInput.setValue('12.345')
+    await flushPromises()
+    expect(overrideInput.attributes('aria-invalid')).toBe('false')
+    await overrideInput.trigger('blur')
     await flushPromises()
     expect(overrideInput.attributes('aria-invalid')).toBe('true')
     await overrideInput.setValue('')

@@ -2798,8 +2798,8 @@
   },
   "receiptImport": {
     "title": "Ladebelege",
-    "help": "Importiere eine Runsten-CSV-Datei mit Ladebelegen oder Monatsabrechnungen. Jede Zeile wird vor dem Speichern mit den Ladevorgängen deiner Fahrzeuge abgeglichen.",
-    "noCurrency": "Wähle oben zuerst eine Kontowährung, bevor du Belege importierst.",
+    "help": "Importieren Sie eine Runsten-CSV-Datei mit Ladebelegen oder Monatsabrechnungen. Jede Zeile wird vor dem Speichern mit den Ladevorgängen Ihrer Fahrzeuge abgeglichen.",
+    "noCurrency": "Wählen Sie oben zuerst eine Kontowährung, bevor Sie Belege importieren.",
     "doneTitle": "Belege importiert",
     "applied": "{n} Kosteneintrag übernommen. | {n} Kosteneinträge übernommen.",
     "replaced": "{n} bestehender Kosteneintrag ersetzt. | {n} bestehende Kosteneinträge ersetzt.",
@@ -2807,6 +2807,7 @@
     "hint": "Bis zu 50 CSV-Dateien, zusammen höchstens 4 MiB und 2.000 Zeilen.",
     "previewLoaded": "{n} Belegzeile geladen. | {n} Belegzeilen geladen.",
     "empty": "Keine gültigen Belegzeilen in den hochgeladenen Dateien.",
+    "rowGroup": "Belegzeile {row} ({amount})",
     "selectRow": "Belegzeile {row} ({amount}) auswählen",
     "convertedAmount": "→ {amount}",
     "source": "{file}, Zeile {row}",
@@ -2842,31 +2843,31 @@
       "item": "{file}, Zeile {row}: {message}"
     },
     "exchangeRate": {
-      "prompt": "Die Währung deines Imports ({from}) weicht von deiner Kontowährung ({to}) ab. Zu welchem Wechselkurs möchtest du diese Beträge importieren?",
+      "prompt": "Die Währung Ihres Imports ({from}) weicht von Ihrer Kontowährung ({to}) ab. Zu welchem Wechselkurs möchten Sie diese Beträge importieren?",
       "label": "Wechselkurs ({from} in {to})",
       "prefix": "1 {from} =",
-      "invalid": "Gib eine positive Zahl ein."
+      "invalid": "Geben Sie eine positive Zahl ein."
     },
     "overrideAmount": {
       "label": "Umgerechneter Betrag ({currency}, optional)",
       "placeholder": "Wechselkurs von oben verwenden",
-      "invalid": "Gib einen gültigen Betrag ein."
+      "invalid": "Geben Sie einen gültigen Betrag ein."
     },
     "error": {
       "summary": "Die Belege konnten nicht geprüft werden.",
       "applySummary": "Die Belege konnten nicht übernommen werden.",
       "file": "Die Datei konnte nicht gelesen werden: {message}",
       "tooLarge": "Der Upload ist zu groß oder keine gültige CSV-Datei.",
-      "network": "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
-      "internal": "Auf dem Server ist ein Fehler aufgetreten. Bitte erneut versuchen.",
-      "chargeHasCost": "Ein ausgewählter Ladevorgang hat bereits eingetragene Kosten. Lade die Vorschau neu.",
+      "network": "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
+      "internal": "Auf dem Server ist ein Fehler aufgetreten. Versuchen Sie es erneut.",
+      "chargeHasCost": "Ein ausgewählter Ladevorgang hat bereits eingetragene Kosten. Laden Sie die Vorschau neu.",
       "duplicateReceipt": "Eine der ausgewählten Zeilen wurde bereits importiert.",
       "importedCharge": "Ein ausgewählter Ladevorgang wurde importiert und kann keine manuellen Kosten erhalten.",
-      "notFound": "Ein ausgewählter Ladevorgang existiert nicht mehr. Lade die Vorschau neu.",
-      "invalidBody": "Die Auswahl ist ungültig. Prüfe die markierten Zeilen.",
+      "notFound": "Ein ausgewählter Ladevorgang existiert nicht mehr. Laden Sie die Vorschau neu.",
+      "invalidBody": "Die Auswahl ist ungültig. Prüfen Sie die markierten Zeilen.",
       "duplicateTarget": "Eine andere ausgewählte Zeile verweist bereits auf diesen Ladevorgang.",
-      "needsReplace": "Bestätige das Ersetzen der vorhandenen Kosten, um diese Zeile zu übernehmen.",
-      "needsConversion": "Gib oben einen Wechselkurs oder unten einen umgerechneten Betrag ein."
+      "needsReplace": "Bestätigen Sie das Ersetzen der vorhandenen Kosten, um diese Zeile zu übernehmen.",
+      "needsConversion": "Geben Sie oben einen Wechselkurs oder unten einen umgerechneten Betrag ein."
     }
   }
 }
