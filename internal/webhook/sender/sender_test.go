@@ -205,7 +205,9 @@ func TestFailures(t *testing.T) {
 			d.Attempts = tc.attempts
 			st := newMemStore(d)
 			s := newSender(st, false)
-			s.timeout = 100 * time.Millisecond
+			if tc.fail == webhook.FailTimeout {
+				s.timeout = 100 * time.Millisecond // the others keep the default: a slow runner's handshake is no timeout
+			}
 			s.client = s.newClient(nil)
 			send(t, s)
 			r := only(t, st)
