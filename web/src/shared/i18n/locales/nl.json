@@ -1819,6 +1819,7 @@
     "costs": "Uw account omvat de laadkosten niet: wat elke laadsessie heeft gekost, en de totalen.",
     "stats": "Uw account omvat de statistieken per dag, week en maand niet.",
     "mqtt": "Uw account omvat MQTT niet: de status van uw voertuigen publiceren naar Home Assistant of een ander domoticasysteem.",
+    "webhooks": "Uw account omvat geen webhooks: uw ritten en laadsessies naar andere programma's sturen zodra ze afgerond zijn.",
     "lift": "Limiet opheffen"
   },
   "accessTokens": {
@@ -1953,6 +1954,130 @@
       "featureUnavailable": "Uw account omvat MQTT niet.",
       "unavailable": "Runsten was niet bereikbaar. Probeer het zo meteen opnieuw.",
       "internal": "De broker kon niet worden opgeslagen. Probeer het zo meteen opnieuw."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "help": "Runsten stuurt elke rit en elke laadsessie naar de adressen die u hier opsomt zodra ze afgerond zijn, zodat een ander programma (n8n, Home Assistant, een script) erop kan reageren. Wat gebeurde voordat een adres werd toegevoegd, wordt niet verstuurd.",
+    "loading": "Webhooks laden",
+    "loadError": "De webhooks konden niet worden geladen.",
+    "none": "Nog geen webhook.",
+    "new": "Webhook toevoegen",
+    "limit": "U hebt de limiet van {max} webhooks bereikt. Verwijder er een om een andere toe te voegen.",
+    "url": "Adres",
+    "urlHelp": "Waarheen de gebeurtenissen worden gestuurd: http:// of https://, zo nodig met pad en query, zonder inloggegevens.",
+    "urlHelpPublic": "Waarheen de gebeurtenissen worden gestuurd: https://, op internet, zo nodig met pad en query, zonder inloggegevens.",
+    "description": "Beschrijving",
+    "descriptionHelp": "Optioneel. Een notitie voor uzelf, bijvoorbeeld het programma dat de gebeurtenissen ontvangt.",
+    "enabled": "Gebeurtenissen naar dit adres sturen",
+    "enabledHelp": "Vink uit om dit adres te pauzeren: wat intussen gebeurt, wordt nooit verstuurd.",
+    "create": "Webhook toevoegen",
+    "save": "Webhook opslaan",
+    "cancel": "Annuleren",
+    "saved": "Webhook opgeslagen.",
+    "previousSecret": "Het vorige geheim ondertekent de verzendingen nog tot {at}.",
+    "events": {
+      "label": "Gebeurtenissen",
+      "tripCompleted": "Rit afgerond",
+      "tripCompletedHelp": "Een rit staat vast: geen latere meting kan hem nog wijzigen.",
+      "chargeCompleted": "Laadsessie afgerond",
+      "chargeCompletedHelp": "Een laadsessie staat vast, zoals een rit."
+    },
+    "state": {
+      "active": "Actief",
+      "user": "Door u gepauzeerd op {at}: er worden geen gebeurtenissen verstuurd.",
+      "gone": "Uitgeschakeld op {at}: het adres antwoordde met 410 Gone. Schakel het weer in zodra het gebeurtenissen accepteert.",
+      "failing": "Uitgeschakeld op {at}: alle verzendingen ernaartoe mislukten vijf dagen lang. Schakel het weer in zodra het werkt."
+    },
+    "edit": {
+      "button": "Bewerken",
+      "label": "Webhook {name} bewerken"
+    },
+    "test": {
+      "button": "Test versturen",
+      "label": "Testgebeurtenis naar {name} sturen",
+      "queued": "Testgebeurtenis in de wachtrij voor {name}: hij wordt binnen enkele seconden verstuurd. De uitkomst verschijnt bij de laatste verzendingen.",
+      "disabled": "Dit adres is gepauzeerd: schakel het in om een test te versturen.",
+      "error": "De testgebeurtenis kon niet in de wachtrij worden gezet. Probeer het opnieuw."
+    },
+    "rotate": {
+      "button": "Geheim vervangen",
+      "label": "Geheim van {name} vervangen",
+      "confirmTitle": "Geheim van {name} vervangen?",
+      "title": "Nieuw geheim voor {name}",
+      "text": "Er wordt een nieuw geheim uitgegeven. Het huidige blijft de verzendingen nog 24 uur ondertekenen, naast het nieuwe, zodat u tijd hebt om het nieuwe aan het programma te geven dat ze controleert. Daarna geldt alleen het nieuwe.",
+      "confirm": "Vervangen",
+      "error": "Het geheim kon niet worden vervangen. Probeer het opnieuw."
+    },
+    "delete": {
+      "button": "Verwijderen",
+      "label": "Webhook {name} verwijderen",
+      "title": "{name} verwijderen?",
+      "text": "Er wordt niets meer naar dit adres gestuurd en verzendingen die nog wachten, vervallen. Dit kan niet ongedaan worden gemaakt.",
+      "confirm": "Verwijderen",
+      "error": "De webhook kon niet worden verwijderd. Probeer het opnieuw.",
+      "done": "Webhook {name} verwijderd."
+    },
+    "created": {
+      "title": "Webhook {name} toegevoegd",
+      "once": "Kopieer het geheim nu: het wordt niet opnieuw getoond. Wie het heeft, kan gebeurtenissen namens Runsten ondertekenen.",
+      "label": "Ondertekeningsgeheim",
+      "copy": "Kopiëren",
+      "copied": "Geheim gekopieerd.",
+      "copyFailed": "Het geheim kon niet worden gekopieerd: selecteer het en kopieer het met de hand.",
+      "verify": "Elke verzending bevat de headers webhook-id, webhook-timestamp en webhook-signature, zoals de specificatie Standard Webhooks beschrijft: controleer de handtekening met dit geheim.",
+      "guide": "Zo controleert u een handtekening",
+      "newTab": "(opent in een nieuw tabblad)",
+      "done": "Ik heb het gekopieerd"
+    },
+    "deliveries": {
+      "title": "Laatste verzendingen",
+      "label": "Laatste verzendingen naar {name}",
+      "loading": "Verzendingen laden",
+      "none": "Nog geen verzending.",
+      "error": "De verzendingen konden niet worden geladen.",
+      "attempts": "nog niet geprobeerd | {n} poging | {n} pogingen",
+      "event": {
+        "tripCompleted": "Rit afgerond",
+        "chargeCompleted": "Laadsessie afgerond",
+        "test": "Test"
+      },
+      "failure": {
+        "unreachable": "geen verbinding met de host",
+        "refusedAddress": "de instantie verstuurt niets naar het adres van deze host",
+        "tls": "de TLS-handshake mislukte",
+        "timeout": "geen antwoord binnen 10 seconden",
+        "redirect": "antwoordde met een doorverwijzing, die niet wordt gevolgd",
+        "httpStatus": "antwoordde met HTTP {status}"
+      },
+      "status": "HTTP {status}",
+      "delivered": "Afgeleverd {at}",
+      "abandoned": "Opgegeven {at}: geen pogingen meer",
+      "pending": "Wacht om te worden verstuurd",
+      "queued": "Wacht om te worden verstuurd, gepland {at}",
+      "retry": "Mislukt, volgende poging {at}",
+      "lastAttempt": "laatste poging: {reason}"
+    },
+    "error": {
+      "summaryNew": "De webhook kon niet worden toegevoegd",
+      "summaryEdit": "De webhook kon niet worden opgeslagen",
+      "item": "{field}: {message}",
+      "required": "Vul dit in.",
+      "tooLong": "Maximaal {max} tekens.",
+      "scheme": "Het adres begint met http:// of https://.",
+      "tls": "Deze instantie verstuurt alleen via HTTPS: laat het adres met https:// beginnen.",
+      "host": "Het adres heeft een host nodig, zoals https://example.com/runsten.",
+      "credentials": "Geen gebruikersnaam of wachtwoord in het adres: zet wat de ontvanger nodig heeft in het pad of de query.",
+      "fragment": "Geen fragment (#…) in het adres.",
+      "port": "De poort is een getal van 1 tot 65535.",
+      "noEvent": "Kies minstens één gebeurtenis.",
+      "refused": "Deze instantie verstuurt niets naar een adres op een lokaal netwerk. Maak de ontvanger via HTTPS bereikbaar op internet.",
+      "invalidBody": "Dit adres wordt niet geaccepteerd. Controleer het.",
+      "tooMany": "Een account heeft maximaal {max} webhooks. Verwijder er eerst een.",
+      "featureUnavailable": "Uw account omvat geen webhooks.",
+      "unavailable": "Runsten is onbereikbaar. Probeer het later opnieuw.",
+      "internal": "De webhook kon niet worden opgeslagen. Probeer het opnieuw.",
+      "gone": "Deze webhook bestaat niet meer. Laad de pagina opnieuw."
     }
   },
   "account": {

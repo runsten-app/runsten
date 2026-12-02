@@ -17,7 +17,7 @@ afterEach(() => {
   i18n.global.locale.value = 'en'
 })
 
-async function notice(feature: 'costs' | 'stats' | 'mqtt') {
+async function notice(feature: 'costs' | 'stats' | 'mqtt' | 'webhooks') {
   const { wrapper } = mountWith(FeatureUnavailable, { props: { feature } })
   await flushPromises()
   return wrapper.find('.feature-unavailable')
@@ -25,11 +25,13 @@ async function notice(feature: 'costs' | 'stats' | 'mqtt') {
 
 describe('FeatureUnavailable', () => {
   // Read from the messages: an instance may word them otherwise.
-  it.each<[Locale, 'costs' | 'stats' | 'mqtt']>([
+  it.each<[Locale, 'costs' | 'stats' | 'mqtt' | 'webhooks']>([
     ['en', 'stats'],
     ['fr', 'stats'],
     ['sv', 'costs'],
     ['fr', 'mqtt'],
+    ['en', 'webhooks'],
+    ['sv', 'webhooks'],
     ['de', 'stats'],
     ['es', 'costs'],
   ])('names the function, in %s', async (locale, feature) => {

@@ -9,6 +9,7 @@ import { AccountData } from '@/features/export-account'
 import { AccessTokens } from '@/features/manage-access-tokens'
 import { MqttBroker } from '@/features/manage-mqtt'
 import { OrphanCosts } from '@/features/manage-orphan-costs'
+import { WebhookSettings } from '@/features/manage-webhooks'
 import { useVehicles } from '@/features/select-vehicle'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import { ReleaseInfo } from '@/features/view-release'
@@ -27,8 +28,9 @@ import {
 //   out);
 // - the vehicles, each leading to its own settings (its model);
 // - the integrations: the access tokens programs read the API with, the MQTT broker the
-//   vehicles' state is published to (locked where the offer leaves it out), then the
-//   sections an extension adds there;
+//   vehicles' state is published to and the webhooks the settled trips and charges are
+//   posted to (each locked where the offer leaves it out), then the sections an
+//   extension adds there;
 // - the account: the sections an extension adds there, all its data, to download whatever
 //   the offer, with what an extension adds beside it, and the release the instance runs,
 //   unless the build leaves it out.
@@ -155,6 +157,14 @@ const titleId = computed(() => `settings-area-${props.area}`)
             </h3>
             <FeatureUnavailable v-if="lacks('mqtt')" feature="mqtt" class="mb-4" />
             <MqttBroker :locked="lacks('mqtt')" />
+          </section>
+
+          <section class="part" aria-labelledby="settings-webhooks-title">
+            <h3 id="settings-webhooks-title" class="text-title-medium mb-1">
+              {{ t('webhooks.title') }}
+            </h3>
+            <FeatureUnavailable v-if="lacks('webhooks')" feature="webhooks" class="mb-4" />
+            <WebhookSettings :locked="lacks('webhooks')" />
           </section>
 
           <component

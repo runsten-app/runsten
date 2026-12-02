@@ -11,6 +11,7 @@ import unset from '@fixtures/settings-unset.json'
 import vehicles from '@fixtures/vehicles.json'
 import mqtt from '@fixtures/mqtt.json'
 import mqttNone from '@fixtures/mqtt-none.json'
+import webhooks from '@fixtures/webhooks.json'
 import instance from '@fixtures/instance.json'
 import { sessionKeys } from '@/entities/session'
 import session from '@fixtures/session.json'
@@ -24,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   fetchVehicles: vi.fn(),
   fetchAccessTokens: vi.fn(),
   fetchMqtt: vi.fn(),
+  fetchWebhooks: vi.fn(),
   fetchInstance: vi.fn(),
 }))
 vi.mock('@/entities/instance', async (original) => ({
@@ -33,6 +35,10 @@ vi.mock('@/entities/instance', async (original) => ({
 vi.mock('@/entities/mqtt', async (original) => ({
   ...(await original<typeof import('@/entities/mqtt')>()),
   fetchMqtt: mocks.fetchMqtt,
+}))
+vi.mock('@/entities/webhook', async (original) => ({
+  ...(await original<typeof import('@/entities/webhook')>()),
+  fetchWebhooks: mocks.fetchWebhooks,
 }))
 vi.mock('@/entities/access-token', async (original) => ({
   ...(await original<typeof import('@/entities/access-token')>()),
@@ -85,6 +91,7 @@ beforeEach(() => {
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
   mocks.fetchAccessTokens.mockResolvedValue([])
   mocks.fetchMqtt.mockResolvedValue(mqttNone)
+  mocks.fetchWebhooks.mockResolvedValue({ items: [], public_only: false })
   mocks.fetchInstance.mockResolvedValue(instance)
 })
 
@@ -127,7 +134,7 @@ describe('SettingsPage', () => {
   it.each([
     ['costs', ['Currency', 'Places and tariffs']],
     ['vehicles', []],
-    ['integrations', ['API access', 'MQTT']],
+    ['integrations', ['API access', 'MQTT', 'Webhooks']],
     ['account', ['Your data', 'About Runsten']],
   ] as const)('has the parts of the %s under the area', async (area, parts) => {
     mocks.fetchSettings.mockResolvedValue(settings)
@@ -191,13 +198,14 @@ describe('SettingsPage', () => {
       .findAll('section')
       .map((s) => s.attributes('aria-labelledby') ?? s.classes().join(' '))
 
-  it("has the extensions' sections in the integrations, after MQTT", async () => {
+  it("has the extensions' sections in the integrations, after the webhooks", async () => {
     mocks.fetchSettings.mockResolvedValue(settings)
     sections.push({ render: () => h('section', { class: 'extension-section' }, 'Assistants') })
     const w = await page('integrations')
     expect(order(w)).toEqual([
       'settings-tokens-title',
       'settings-mqtt-title',
+      'settings-webhooks-title',
       'extension-section part',
     ])
   })
@@ -224,6 +232,22 @@ describe('SettingsPage', () => {
     expect(section.find('.toggle').exists()).toBe(false)
     expect(section.find('.delete-broker').exists()).toBe(true)
     expect(section.find('form').exists()).toBe(false)
+  })
+
+  it("locks the webhooks where the account's offer leaves them out, the addresses set before kept", async () => {
+    mocks.fetchSettings.mockResolvedValue(settings)
+    mocks.fetchWebhooks.mockResolvedValue(webhooks)
+    const w = await page('integrations', ['webhooks'])
+    const section = w.find('[aria-labelledby="settings-webhooks-title"]')
+    expect(section.find('.feature-unavailable').text()).toContain(i18n.global.t('limits.webhooks'))
+    expect(section.text()).toContain('n8n.example.com')
+    expect(section.find('.new').exists()).toBe(false)
+    expect(section.find('.edit').exists()).toBe(false)
+    expect(section.find('.delete').exists()).toBe(true)
+    // MQTT is not: only what the account lacks is locked.
+    expect(w.find('[aria-labelledby="settings-mqtt-title"] .feature-unavailable').exists()).toBe(
+      false,
+    )
   })
 
   it('ends the account with the release the instance runs', async () => {

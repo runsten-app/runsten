@@ -1819,6 +1819,7 @@
     "costs": "Kontoen din omfatter ikke ladekostnader: hva hver lading kostet, og totalene.",
     "stats": "Kontoen din omfatter ikke statistikk per dag, uke og måned.",
     "mqtt": "Kontoen din omfatter ikke MQTT: publisering av bilenes tilstand til Home Assistant eller et annet smarthjemsystem.",
+    "webhooks": "Kontoen din omfatter ikke webhooks: å sende turene og ladingene dine til andre programmer så snart de er ferdige.",
     "lift": "Fjern begrensningen"
   },
   "accessTokens": {
@@ -1953,6 +1954,130 @@
       "featureUnavailable": "Kontoen din omfatter ikke MQTT.",
       "unavailable": "Fikk ikke kontakt med Runsten. Prøv igjen om litt.",
       "internal": "Megleren kunne ikke lagres. Prøv igjen om litt."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "help": "Runsten sender hver tur og hver lading til adressene du lister opp her så snart de er ferdige, slik at et annet program (n8n, Home Assistant, et skript) kan handle på dem. Det som skjedde før en adresse ble lagt til, sendes ikke.",
+    "loading": "Laster webhooks",
+    "loadError": "Webhooks kunne ikke lastes.",
+    "none": "Ingen webhooks ennå.",
+    "new": "Legg til webhook",
+    "limit": "Du har nådd grensen på {max} webhooks. Fjern én for å legge til en ny.",
+    "url": "Adresse",
+    "urlHelp": "Dit hendelsene sendes: http:// eller https://, med sti og spørring ved behov, uten innloggingsopplysninger.",
+    "urlHelpPublic": "Dit hendelsene sendes: https://, på internett, med sti og spørring ved behov, uten innloggingsopplysninger.",
+    "description": "Beskrivelse",
+    "descriptionHelp": "Valgfri. Et notat til deg selv, for eksempel programmet som mottar hendelsene.",
+    "enabled": "Send hendelsene til denne adressen",
+    "enabledHelp": "Fjern haken for å sette adressen på pause: det som skjer i mellomtiden, sendes aldri.",
+    "create": "Legg til webhook",
+    "save": "Lagre webhook",
+    "cancel": "Avbryt",
+    "saved": "Webhook lagret.",
+    "previousSecret": "Den forrige hemmeligheten signerer fortsatt utsendingene til {at}.",
+    "events": {
+      "label": "Hendelser",
+      "tripCompleted": "Tur fullført",
+      "tripCompletedHelp": "En tur er avsluttet: ingen senere avlesing kan endre den.",
+      "chargeCompleted": "Lading fullført",
+      "chargeCompletedHelp": "En lading er avsluttet, som en tur."
+    },
+    "state": {
+      "active": "Aktiv",
+      "user": "Satt på pause av deg {at}: ingen hendelser sendes.",
+      "gone": "Deaktivert {at}: adressen svarte 410 Gone. Aktiver den igjen når den tar imot hendelser.",
+      "failing": "Deaktivert {at}: alle utsendinger dit mislyktes i fem dager. Aktiver den igjen når den fungerer."
+    },
+    "edit": {
+      "button": "Rediger",
+      "label": "Rediger webhooken {name}"
+    },
+    "test": {
+      "button": "Send en test",
+      "label": "Send en test til {name}",
+      "queued": "Testhendelse lagt i kø for {name}: den sendes i løpet av noen sekunder. Utfallet vises blant de siste utsendingene.",
+      "disabled": "Adressen er satt på pause: aktiver den for å sende en test.",
+      "error": "Testhendelsen kunne ikke legges i kø. Prøv igjen."
+    },
+    "rotate": {
+      "button": "Bytt hemmelighet",
+      "label": "Bytt hemmelighet for {name}",
+      "confirmTitle": "Bytte hemmeligheten til {name}?",
+      "title": "Ny hemmelighet for {name}",
+      "text": "Det utstedes en ny hemmelighet. Den nåværende signerer utsendingene i 24 timer til, ved siden av den nye, så du rekker å gi den nye til programmet som kontrollerer dem. Etter det gjelder bare den nye.",
+      "confirm": "Bytt",
+      "error": "Hemmeligheten kunne ikke byttes. Prøv igjen."
+    },
+    "delete": {
+      "button": "Fjern",
+      "label": "Fjern webhooken {name}",
+      "title": "Fjerne {name}?",
+      "text": "Ingenting sendes til denne adressen lenger, og utsendinger som venter, forkastes. Dette kan ikke angres.",
+      "confirm": "Fjern",
+      "error": "Webhooken kunne ikke fjernes. Prøv igjen.",
+      "done": "Webhooken {name} fjernet."
+    },
+    "created": {
+      "title": "Webhooken {name} lagt til",
+      "once": "Kopier hemmeligheten nå: den vises ikke igjen. Den som har den, kan signere hendelser i Runstens navn.",
+      "label": "Signeringshemmelighet",
+      "copy": "Kopier",
+      "copied": "Hemmeligheten kopiert.",
+      "copyFailed": "Hemmeligheten kunne ikke kopieres: marker den og kopier den for hånd.",
+      "verify": "Hver utsending har topptekstene webhook-id, webhook-timestamp og webhook-signature, slik spesifikasjonen Standard Webhooks beskriver: kontroller signaturen med denne hemmeligheten.",
+      "guide": "Slik kontrollerer du en signatur",
+      "newTab": "(åpnes i en ny fane)",
+      "done": "Jeg har kopiert den"
+    },
+    "deliveries": {
+      "title": "Siste utsendinger",
+      "label": "Siste utsendinger til {name}",
+      "loading": "Laster utsendingene",
+      "none": "Ingen utsendinger ennå.",
+      "error": "Utsendingene kunne ikke lastes.",
+      "attempts": "ikke forsøkt ennå | {n} forsøk | {n} forsøk",
+      "event": {
+        "tripCompleted": "Tur fullført",
+        "chargeCompleted": "Lading fullført",
+        "test": "Test"
+      },
+      "failure": {
+        "unreachable": "ingen forbindelse til verten",
+        "refusedAddress": "instansen sender ikke til denne vertens adresse",
+        "tls": "TLS-håndtrykket mislyktes",
+        "timeout": "ikke noe svar innen 10 sekunder",
+        "redirect": "svarte med en omdirigering, som ikke følges",
+        "httpStatus": "svarte med HTTP {status}"
+      },
+      "status": "HTTP {status}",
+      "delivered": "Levert {at}",
+      "abandoned": "Oppgitt {at}: ingen flere forsøk",
+      "pending": "Venter på å sendes",
+      "queued": "Venter på å sendes, planlagt {at}",
+      "retry": "Mislyktes, neste forsøk {at}",
+      "lastAttempt": "siste forsøk: {reason}"
+    },
+    "error": {
+      "summaryNew": "Webhooken kunne ikke legges til",
+      "summaryEdit": "Webhooken kunne ikke lagres",
+      "item": "{field}: {message}",
+      "required": "Fyll ut feltet.",
+      "tooLong": "Høyst {max} tegn.",
+      "scheme": "Adressen starter med http:// eller https://.",
+      "tls": "Denne instansen sender bare over HTTPS: start adressen med https://.",
+      "host": "Adressen må ha en vert, som https://example.com/runsten.",
+      "credentials": "Ikke brukernavn eller passord i adressen: legg det mottakeren trenger, i stien eller spørringen.",
+      "fragment": "Ikke noe fragment (#…) i adressen.",
+      "port": "Porten er et tall fra 1 til 65535.",
+      "noEvent": "Velg minst én hendelse.",
+      "refused": "Denne instansen sender ikke til en adresse i et lokalt nettverk. Gjør mottakeren tilgjengelig på internett, over HTTPS.",
+      "invalidBody": "Adressen godtas ikke. Kontroller den.",
+      "tooMany": "En konto har høyst {max} webhooks. Fjern én først.",
+      "featureUnavailable": "Kontoen din omfatter ikke webhooks.",
+      "unavailable": "Runsten kan ikke nås. Prøv igjen senere.",
+      "internal": "Webhooken kunne ikke lagres. Prøv igjen.",
+      "gone": "Denne webhooken finnes ikke lenger. Last inn siden på nytt."
     }
   },
   "account": {
