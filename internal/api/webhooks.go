@@ -499,6 +499,7 @@ func publicWebhook(raw, host string) string {
 }
 
 func (s *Server) registerWebhooks(api huma.API) {
+	registerWebhookEvents(api)
 	readErrs := map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusForbidden: errSessionOnly, http.StatusInternalServerError: errInternal,
 	}

@@ -6,7 +6,7 @@ description: "The JSON API of Runsten: signing in, the routes, units, time bound
 
 `runsten-api` serves a JSON API under `/api/v1`, for the web interface and for your scripts: it reads the vehicles and their events, and writes the account's settings and the costs of charges.
 
-The API is described by an OpenAPI 3.1 document, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml): routes, parameters, schemas, error codes, and what the fields mean. Clients can generate their types from it, for instance with `npx openapi-typescript api/openapi.yaml -o api.ts`.
+The API is described by an OpenAPI 3.1 document, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml): routes, parameters, schemas, error codes, and what the fields mean, and, under `webhooks`, the bodies of the events the [webhooks](../guide/webhooks.md) post. Clients can generate their types from it, for instance with `npx openapi-typescript api/openapi.yaml -o api.ts`.
 
 ## Signing in
 

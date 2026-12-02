@@ -7260,6 +7260,99 @@ components:
         - description
         - events
       type: object
+    WebhookEventChargeCompleted:
+      additionalProperties: false
+      properties:
+        data:
+          $ref: "#/components/schemas/WebhookEventChargeCompletedData"
+        timestamp:
+          description: When the event was queued, to the second; the same at every attempt.
+          format: date-time
+          pattern: Z$
+          type: string
+        type:
+          enum:
+            - charge.completed
+          type: string
+      required:
+        - type
+        - timestamp
+        - data
+      type: object
+    WebhookEventChargeCompletedData:
+      additionalProperties: false
+      properties:
+        charge:
+          $ref: "#/components/schemas/Charge"
+          description: "The charge as GET /vehicles/{vehicle}/charges/{id} returns it when the event is queued. Its address is null when it was not looked up yet: read the charge again to have it."
+        vehicle_id:
+          format: uuid
+          type: string
+      required:
+        - vehicle_id
+        - charge
+      type: object
+    WebhookEventTest:
+      additionalProperties: false
+      properties:
+        data:
+          $ref: "#/components/schemas/WebhookEventTestData"
+        timestamp:
+          description: When the test was asked for, to the second.
+          format: date-time
+          pattern: Z$
+          type: string
+        type:
+          enum:
+            - webhook.test
+          type: string
+      required:
+        - type
+        - timestamp
+        - data
+      type: object
+    WebhookEventTestData:
+      additionalProperties: false
+      properties:
+        webhook_id:
+          description: The webhook the test was asked for.
+          format: uuid
+          type: string
+      required:
+        - webhook_id
+      type: object
+    WebhookEventTripCompleted:
+      additionalProperties: false
+      properties:
+        data:
+          $ref: "#/components/schemas/WebhookEventTripCompletedData"
+        timestamp:
+          description: When the event was queued, to the second; the same at every attempt.
+          format: date-time
+          pattern: Z$
+          type: string
+        type:
+          enum:
+            - trip.completed
+          type: string
+      required:
+        - type
+        - timestamp
+        - data
+      type: object
+    WebhookEventTripCompletedData:
+      additionalProperties: false
+      properties:
+        trip:
+          $ref: "#/components/schemas/Trip"
+          description: "The trip as GET /vehicles/{vehicle}/trips/{id} returns it when the event is queued. Its addresses are null when they were not looked up yet: read the trip again to have them."
+        vehicle_id:
+          format: uuid
+          type: string
+      required:
+        - vehicle_id
+        - trip
+      type: object
     WebhookList:
       additionalProperties: false
       properties:
@@ -13717,3 +13810,118 @@ tags:
     name: mqtt
   - description: "The instance itself: the release it runs, and a newer one."
     name: instance
+webhooks:
+  charge.completed:
+    post:
+      description: "Posted once a charge observed or reconstructed is settled, and can no longer resume, to each enabled webhook that wants charge.completed. Imported charges are never posted. Signed as Standard Webhooks sign: the signature covers webhook-id, webhook-timestamp and the body as sent. A delivery that fails is sent again, with the same webhook-id and body, for about three days: an event may arrive more than once, and out of order."
+      operationId: chargeCompleted
+      parameters:
+        - description: "The delivery's ID, the same at every attempt: a receiver ignores one it has handled."
+          in: header
+          name: webhook-id
+          required: true
+          schema:
+            type: string
+        - description: The time of this attempt, in Unix seconds.
+          in: header
+          name: webhook-timestamp
+          required: true
+          schema:
+            type: string
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+          in: header
+          name: webhook-signature
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookEventChargeCompleted"
+        required: true
+      responses:
+        2XX:
+          description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
+        "410":
+          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+      security: []
+      summary: A charge was settled
+      tags:
+        - webhooks
+  trip.completed:
+    post:
+      description: "Posted once a trip observed or reconstructed is settled, to each enabled webhook that wants trip.completed. Imported trips are never posted. Signed as Standard Webhooks sign: the signature covers webhook-id, webhook-timestamp and the body as sent. A delivery that fails is sent again, with the same webhook-id and body, for about three days: an event may arrive more than once, and out of order."
+      operationId: tripCompleted
+      parameters:
+        - description: "The delivery's ID, the same at every attempt: a receiver ignores one it has handled."
+          in: header
+          name: webhook-id
+          required: true
+          schema:
+            type: string
+        - description: The time of this attempt, in Unix seconds.
+          in: header
+          name: webhook-timestamp
+          required: true
+          schema:
+            type: string
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+          in: header
+          name: webhook-signature
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookEventTripCompleted"
+        required: true
+      responses:
+        2XX:
+          description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
+        "410":
+          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+      security: []
+      summary: A trip was settled
+      tags:
+        - webhooks
+  webhook.test:
+    post:
+      description: "Posted to one webhook when the user asks for it (POST /webhooks/{id}/test). Signed as Standard Webhooks sign: the signature covers webhook-id, webhook-timestamp and the body as sent. A delivery that fails is sent again, with the same webhook-id and body, for about three days: an event may arrive more than once, and out of order."
+      operationId: webhookTest
+      parameters:
+        - description: "The delivery's ID, the same at every attempt: a receiver ignores one it has handled."
+          in: header
+          name: webhook-id
+          required: true
+          schema:
+            type: string
+        - description: The time of this attempt, in Unix seconds.
+          in: header
+          name: webhook-timestamp
+          required: true
+          schema:
+            type: string
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+          in: header
+          name: webhook-signature
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookEventTest"
+        required: true
+      responses:
+        2XX:
+          description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
+        "410":
+          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+      security: []
+      summary: A test
+      tags:
+        - webhooks
