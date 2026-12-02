@@ -85,7 +85,8 @@ func (s *Store) ClaimWebhookDelivery(ctx context.Context, accountID, endpointID 
 
 // RecordWebhookAttempt implements sender.Store, in one transaction: the delivery's
 // attempt, then its address's failures, and the address disabled with its deliveries
-// pending abandoned when it is gone or has failed since r.FailingSince.
+// pending abandoned when it is gone or has failed since r.FailingSince. An address
+// whose URL changed since the claim is left as it is: the attempt was not to it.
 func (s *Store) RecordWebhookAttempt(ctx context.Context, d sender.Delivery, r sender.Result) (string, error) {
 	at := r.At.Truncate(time.Microsecond)
 	var status *int
@@ -113,7 +114,8 @@ func (s *Store) RecordWebhookAttempt(ctx context.Context, d sender.Delivery, r s
 			return fmt.Errorf("delivery: %w", err)
 		}
 		if r.Delivered() {
-			_, err := tx.Exec(ctx, "UPDATE webhook_endpoints SET failing_since = NULL WHERE id = $1", d.EndpointID)
+			_, err := tx.Exec(ctx, "UPDATE webhook_endpoints SET failing_since = NULL WHERE id = $1 AND url = $2",
+				d.EndpointID, d.URL)
 			return err //nolint:wrapcheck // wrapped by inAccount
 		}
 		err := tx.QueryRow(ctx, `
@@ -122,11 +124,11 @@ func (s *Store) RecordWebhookAttempt(ctx context.Context, d sender.Delivery, r s
 					WHEN $3 THEN $5 WHEN coalesce(failing_since, $2) <= $4 THEN $6 END,
 				disabled_at = CASE WHEN disabled_at IS NOT NULL THEN disabled_at
 					WHEN $3 OR coalesce(failing_since, $2) <= $4 THEN $2 END
-			WHERE id = $1
+			WHERE id = $1 AND url = $7
 			RETURNING CASE WHEN disabled_at = $2 THEN disabled_reason ELSE '' END`,
-			d.EndpointID, at, r.Gone, r.FailingSince, api.DisabledGone, api.DisabledFailing).Scan(&reason)
+			d.EndpointID, at, r.Gone, r.FailingSince, api.DisabledGone, api.DisabledFailing, d.URL).Scan(&reason)
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil // deleted meanwhile, with its deliveries
+			return nil // deleted meanwhile, with its deliveries, or its URL changed
 		}
 		if err != nil {
 			return fmt.Errorf("address: %w", err)

@@ -226,7 +226,11 @@ func (s *Sender) Pass(ctx context.Context) {
 	if free <= 0 {
 		return
 	}
-	due, err := s.st.DueWebhooks(ctx, now, s.withheldAccounts(ctx, now), busy, free)
+	withheld, ok := s.withheldAccounts(ctx, now)
+	if !ok {
+		return
+	}
+	due, err := s.st.DueWebhooks(ctx, now, withheld, busy, free)
 	if err != nil {
 		if ctx.Err() == nil {
 			s.log.Warn("webhooks: deliveries due not read", "err", err)
@@ -250,8 +254,9 @@ func (s *Sender) Pass(ctx context.Context) {
 func (s *Sender) Wait() { s.wg.Wait() }
 
 // withheldAccounts are the accounts withheld, asked at most every withheldEvery: the
-// previous answer holds while it cannot be had.
-func (s *Sender) withheldAccounts(ctx context.Context, now time.Time) []string {
+// previous answer holds while it cannot be had. Until a first answer, nothing is sent:
+// false.
+func (s *Sender) withheldAccounts(ctx context.Context, now time.Time) ([]string, bool) {
 	if s.withheld != nil && (s.held == nil || now.Sub(s.heldAt) >= withheldEvery) {
 		held, err := s.withheld(ctx)
 		if err != nil {
@@ -260,13 +265,16 @@ func (s *Sender) withheldAccounts(ctx context.Context, now time.Time) []string {
 			s.held, s.heldAt = held, now
 		}
 	}
+	if s.withheld != nil && s.held == nil {
+		return nil, false
+	}
 	out := make([]string, 0, len(s.held))
 	for account, h := range s.held {
 		if h {
 			out = append(out, account)
 		}
 	}
-	return out
+	return out, true
 }
 
 // purge abandons the deliveries held past their calendar, and deletes those ended long

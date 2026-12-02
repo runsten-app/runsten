@@ -2,6 +2,7 @@ package sender
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -290,6 +291,8 @@ func TestDrain(t *testing.T) {
 // by the next pass, and the accounts withheld by every pass.
 func TestConcurrency(t *testing.T) {
 	release := make(chan struct{})
+	var once sync.Once
+	unblock := func() { once.Do(func() { close(release) }) }
 	var now, peak atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		n := now.Add(1)
@@ -303,6 +306,7 @@ func TestConcurrency(t *testing.T) {
 		now.Add(-1)
 	}))
 	defer srv.Close()
+	defer unblock() // before Close: a failed wait leaves no handler blocked
 	var ds []Delivery
 	for i := range Concurrency + 2 {
 		ds = append(ds, delivery("ep"+strconv.Itoa(i), srv.URL))
@@ -318,7 +322,7 @@ func TestConcurrency(t *testing.T) {
 	s.Pass(ctx)
 	waitFor(t, func() bool { return now.Load() == Concurrency })
 	s.Pass(ctx) // all slots busy: nothing more
-	close(release)
+	unblock()
 	s.Wait()
 	s.Pass(ctx)
 	s.Wait()
@@ -337,6 +341,31 @@ func TestConcurrency(t *testing.T) {
 		if !slices.Equal(skipped, []string{"withheld"}) {
 			t.Errorf("accounts skipped %v", skipped)
 		}
+	}
+}
+
+// Nothing is sent before the accounts withheld are first known; then the previous
+// answer holds while they cannot be read.
+func TestWithheldUnknown(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	st := newMemStore(delivery("ep", srv.URL))
+	s := newSender(st, false)
+	fail := true
+	s.withheld = func(context.Context) (map[string]bool, error) {
+		if fail {
+			return nil, errors.New("policy unreadable")
+		}
+		return map[string]bool{}, nil
+	}
+	send(t, s)
+	if len(st.recorded) != 0 {
+		t.Fatalf("%d sent before the accounts withheld were known", len(st.recorded))
+	}
+	fail = false
+	send(t, s)
+	if len(st.recorded) != 1 {
+		t.Errorf("%d sent once known, want 1", len(st.recorded))
 	}
 }
 

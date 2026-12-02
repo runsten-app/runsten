@@ -164,7 +164,7 @@ func TestWebhookDisabled(t *testing.T) {
 		t.Helper()
 		id := queueTest(ctx, t, s, a, w.ID, at)
 		queueTest(ctx, t, s, a, w.ID, at) // pending behind it
-		reason, err := s.RecordWebhookAttempt(ctx, sender.Delivery{AccountID: a, ID: id, EndpointID: w.ID}, sender.Result{
+		reason, err := s.RecordWebhookAttempt(ctx, sender.Delivery{AccountID: a, ID: id, EndpointID: w.ID, URL: w.URL}, sender.Result{
 			At: at, Status: 500, Fail: webhook.FailHTTPStatus, Next: at.Add(time.Minute), Gone: isGone,
 			FailingSince: at.Add(-webhook.FailingFor),
 		})
@@ -208,6 +208,13 @@ func TestWebhookDisabled(t *testing.T) {
 	}
 	if since := failingSince(t, s, a, failing.ID); !since.IsZero() {
 		t.Errorf("failing since %v with another URL", since)
+	}
+	// An attempt to the former URL, claimed before the change, leaves the new one as it is.
+	if r := fail(failing, at.Add(2*time.Hour), true); r != "" {
+		t.Errorf("the former URL's 410 disabled the new one: %q", r)
+	}
+	if since := failingSince(t, s, a, failing.ID); !since.IsZero() {
+		t.Errorf("the former URL's failure counts against the new one since %v", since)
 	}
 
 	if r := fail(gone, t0, true); r != api.DisabledGone {
