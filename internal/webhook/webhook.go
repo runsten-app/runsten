@@ -59,6 +59,16 @@ const MaxAge = 4 * 24 * time.Hour
 // FailingFor is how long an address may fail every attempt before it is disabled.
 const FailingFor = 5 * 24 * time.Hour
 
+// Tolerance is how far a webhook-timestamp may be from the receiver's clock, either way:
+// Standard Webhooks' reference libraries accept five minutes, against a replay.
+const Tolerance = 5 * time.Minute
+
+// ErrTimestamp is a webhook-timestamp that is not Unix seconds, or too far from now.
+var ErrTimestamp = errors.New("webhook timestamp: outside the tolerance")
+
+// ErrSignature is a signature none of the secrets made.
+var ErrSignature = errors.New("webhook signature: none matches")
+
 // ErrSecret is a secret that is not whsec_ and a key in base64.
 var ErrSecret = errors.New("webhook secret: whsec_ and a key in base64 expected")
 
@@ -104,4 +114,36 @@ func secretKey(secret string) ([]byte, error) {
 		return nil, ErrSecret
 	}
 	return key, nil
+}
+
+// Verify checks a delivery as a receiver does: the webhook-timestamp is within tolerance
+// of now, and one of the signatures of the webhook-signature header (v1, separated by
+// spaces; a version it does not know is skipped) is the one a secret makes of the id, the
+// timestamp and the body. The comparison is constant-time.
+func Verify(secrets []string, id, timestamp, signature string, body []byte, now time.Time, tolerance time.Duration) error {
+	sec, err := strconv.ParseInt(timestamp, 10, 64)
+	if err != nil {
+		return ErrTimestamp
+	}
+	if d := now.Sub(time.Unix(sec, 0)); d > tolerance || d < -tolerance {
+		return ErrTimestamp
+	}
+	want, err := Sign(secrets, id, time.Unix(sec, 0), body)
+	if err != nil {
+		return err
+	}
+	// Both sides are split alike: the expected signatures, one per secret, and the
+	// received ones. Every pair is compared, so the time does not tell which matched.
+	matched := false
+	for _, got := range strings.Fields(signature) {
+		for _, w := range strings.Fields(want) {
+			if hmac.Equal([]byte(got), []byte(w)) {
+				matched = true
+			}
+		}
+	}
+	if !matched {
+		return ErrSignature
+	}
+	return nil
 }

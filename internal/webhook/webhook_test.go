@@ -2,6 +2,8 @@ package webhook
 
 import (
 	"errors"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -73,5 +75,45 @@ func TestMaxAgeAfterSchedule(t *testing.T) {
 	}
 	if MaxAge >= FailingFor {
 		t.Errorf("MaxAge %v reaches FailingFor %v", MaxAge, FailingFor)
+	}
+}
+
+func TestVerify(t *testing.T) {
+	now := time.Unix(vectorTimestamp, 0)
+	ts := strconv.Itoa(vectorTimestamp)
+	body := []byte(vectorBody)
+	other := "whsec_" + "c2Vjb25kIHNlY3JldCBvZiB0aGUgYWRkcmVzcw=="
+	otherSig, _ := Sign([]string{other}, vectorID, now, body)
+	for _, tc := range []struct {
+		name      string
+		secrets   []string
+		timestamp string
+		signature string
+		body      []byte
+		at        time.Time
+		want      error
+	}{
+		{"the vector", []string{vectorSecret}, ts, vectorSignature, body, now, nil},
+		{"within tolerance, late", []string{vectorSecret}, ts, vectorSignature, body, now.Add(Tolerance), nil},
+		{"within tolerance, early", []string{vectorSecret}, ts, vectorSignature, body, now.Add(-Tolerance), nil},
+		{"too late", []string{vectorSecret}, ts, vectorSignature, body, now.Add(Tolerance + time.Second), ErrTimestamp},
+		{"too early", []string{vectorSecret}, ts, vectorSignature, body, now.Add(-Tolerance - time.Second), ErrTimestamp},
+		{"timestamp not a number", []string{vectorSecret}, "soon", vectorSignature, body, now, ErrTimestamp},
+		{"body changed", []string{vectorSecret}, ts, vectorSignature, []byte(`{"test": 2432232315}`), now, ErrSignature},
+		{"timestamp changed", []string{vectorSecret}, strconv.Itoa(vectorTimestamp + 1), vectorSignature, body, now, ErrSignature},
+		{"other secret", []string{other}, ts, vectorSignature, body, now, ErrSignature},
+		{"no signature", []string{vectorSecret}, ts, "", body, now, ErrSignature},
+		{"unknown version", []string{vectorSecret}, ts, "v2," + strings.TrimPrefix(vectorSignature, "v1,"), body, now, ErrSignature},
+		{"during a rotation, the first", []string{vectorSecret}, ts, vectorSignature + " " + otherSig, body, now, nil},
+		{"during a rotation, the second", []string{other}, ts, vectorSignature + " " + otherSig, body, now, nil},
+		{"during a rotation, a verifier with both", []string{vectorSecret, other}, ts, otherSig, body, now, nil},
+		{"a secret that is none", []string{"x"}, ts, vectorSignature, body, now, ErrSecret},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := Verify(tc.secrets, vectorID, tc.timestamp, tc.signature, tc.body, tc.at, Tolerance)
+			if !errors.Is(err, tc.want) {
+				t.Errorf("Verify = %v, want %v", err, tc.want)
+			}
+		})
 	}
 }

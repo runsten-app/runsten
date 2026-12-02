@@ -181,6 +181,8 @@ var allowed = map[string][]string{
 	// The fake FordConnect Query, the same; it never imports the client.
 	"internal/simulator/fordapi": {"net/http", "encoding/json", "internal/platform/clock", "internal/simulator/vehicle"},
 	"internal/simulator/control": {"net/http", "encoding/json", "internal/platform/clock", "internal/simulator/scenario"},
+	// The webhooks' receiver of compose-test verifies signatures with the pure package.
+	"internal/simulator/webhookrecv": {"net/http", "encoding/json", "internal/platform/clock", "internal/webhook"},
 	// The fake Aximote writes its API's JSON on its own: it never imports the client.
 	"internal/simulator/aximoteapi": {"net/http", "encoding/json"},
 	// The simulated Volvo ID's grants, kept across restarts.
