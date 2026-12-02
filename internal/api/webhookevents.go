@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -13,6 +14,19 @@ import (
 // envelope of Standard Webhooks that EventPayload writes, its data holding the very
 // objects of the API. These types describe the body only: EventPayload and the collector
 // build it from the objects as GET renders them (TestEventPayloadsMatchTheSpec).
+
+// TripCompleted is the data of a trip.completed: Trip is the object TripObject renders.
+type TripCompleted struct {
+	VehicleID string          `json:"vehicle_id"`
+	Trip      json.RawMessage `json:"trip"`
+}
+
+// ChargeCompleted is the data of a charge.completed: Charge is the object ChargeObject
+// renders.
+type ChargeCompleted struct {
+	VehicleID string          `json:"vehicle_id"`
+	Charge    json.RawMessage `json:"charge"`
+}
 
 type webhookEventTripCompletedJSON struct {
 	Type      string                            `json:"type" enum:"trip.completed"`
@@ -82,14 +96,19 @@ func registerWebhookEvents(api huma.API) {
 	if oapi.Webhooks == nil {
 		oapi.Webhooks = map[string]*huma.PathItem{}
 	}
-	header := func(name, doc string) *huma.Param {
-		return &huma.Param{Name: name, In: "header", Required: true, Description: doc, Schema: &huma.Schema{Type: huma.TypeString}}
+	header := func(name, pattern, doc string) *huma.Param {
+		return &huma.Param{
+			Name: name, In: "header", Required: true, Description: doc,
+			Schema: &huma.Schema{Type: huma.TypeString, Pattern: pattern},
+		}
 	}
 	params := []*huma.Param{
-		header("webhook-id", "The delivery's ID, the same at every attempt: a receiver ignores one it has handled."),
-		header("webhook-timestamp", "The time of this attempt, in Unix seconds."),
-		header("webhook-signature", "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, "+
-			"keyed with the secret; during a rotation, one per secret, separated by spaces."),
+		header("webhook-id", "", "The delivery's ID, the same at every attempt: a receiver ignores one it has handled."),
+		header("webhook-timestamp", "^[0-9]+$", "The time of this attempt, in Unix seconds: a receiver refuses one too far "+
+			"from its clock."),
+		header("webhook-signature", "^v1,", "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in "+
+			"base64, keyed with the secret without its `whsec_` prefix, decoded from base64; during a rotation, one per "+
+			"secret, separated by spaces."),
 	}
 	for _, e := range webhookEvents {
 		schema := oapi.Components.Schemas.Schema(e.body, true, "")
@@ -108,8 +127,8 @@ func registerWebhookEvents(api huma.API) {
 			Responses: map[string]*huma.Response{
 				"2XX": {Description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: " +
 					"any other answer, a redirection included, is a failure, and the delivery is sent again."},
-				strconv.Itoa(http.StatusGone): {Description: "The address is gone: the webhook is disabled, and nothing " +
-					"more is posted to it until the user enables it again."},
+				strconv.Itoa(http.StatusGone): {Description: "The address is gone: the delivery is not sent again, the " +
+					"webhook is disabled, and nothing more is posted to it until the user enables it again."},
 			},
 		}}
 	}

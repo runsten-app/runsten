@@ -13822,17 +13822,19 @@ webhooks:
           required: true
           schema:
             type: string
-        - description: The time of this attempt, in Unix seconds.
+        - description: "The time of this attempt, in Unix seconds: a receiver refuses one too far from its clock."
           in: header
           name: webhook-timestamp
           required: true
           schema:
+            pattern: ^[0-9]+$
             type: string
-        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret without its `whsec_` prefix, decoded from base64; during a rotation, one per secret, separated by spaces."
           in: header
           name: webhook-signature
           required: true
           schema:
+            pattern: ^v1,
             type: string
       requestBody:
         content:
@@ -13844,7 +13846,7 @@ webhooks:
         2XX:
           description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
         "410":
-          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+          description: "The address is gone: the delivery is not sent again, the webhook is disabled, and nothing more is posted to it until the user enables it again."
       security: []
       summary: A charge was settled
       tags:
@@ -13860,17 +13862,19 @@ webhooks:
           required: true
           schema:
             type: string
-        - description: The time of this attempt, in Unix seconds.
+        - description: "The time of this attempt, in Unix seconds: a receiver refuses one too far from its clock."
           in: header
           name: webhook-timestamp
           required: true
           schema:
+            pattern: ^[0-9]+$
             type: string
-        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret without its `whsec_` prefix, decoded from base64; during a rotation, one per secret, separated by spaces."
           in: header
           name: webhook-signature
           required: true
           schema:
+            pattern: ^v1,
             type: string
       requestBody:
         content:
@@ -13882,7 +13886,7 @@ webhooks:
         2XX:
           description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
         "410":
-          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+          description: "The address is gone: the delivery is not sent again, the webhook is disabled, and nothing more is posted to it until the user enables it again."
       security: []
       summary: A trip was settled
       tags:
@@ -13898,17 +13902,19 @@ webhooks:
           required: true
           schema:
             type: string
-        - description: The time of this attempt, in Unix seconds.
+        - description: "The time of this attempt, in Unix seconds: a receiver refuses one too far from its clock."
           in: header
           name: webhook-timestamp
           required: true
           schema:
+            pattern: ^[0-9]+$
             type: string
-        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret; during a rotation, one per secret, separated by spaces."
+        - description: "`v1,` and the HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{body}` in base64, keyed with the secret without its `whsec_` prefix, decoded from base64; during a rotation, one per secret, separated by spaces."
           in: header
           name: webhook-signature
           required: true
           schema:
+            pattern: ^v1,
             type: string
       requestBody:
         content:
@@ -13920,7 +13926,7 @@ webhooks:
         2XX:
           description: "Received. The receiver answers within 10 seconds, and does the slow work afterwards: any other answer, a redirection included, is a failure, and the delivery is sent again."
         "410":
-          description: "The address is gone: the webhook is disabled, and nothing more is posted to it until the user enables it again."
+          description: "The address is gone: the delivery is not sent again, the webhook is disabled, and nothing more is posted to it until the user enables it again."
       security: []
       summary: A test
       tags:

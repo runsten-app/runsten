@@ -38,9 +38,9 @@ func validEvent(c *contract, schema *base.Schema, body []byte) []string {
 }
 
 // TestEventPayloadsMatchTheSpec checks that the bodies EventPayload writes, with the data
-// the collector gives it (the API's objects as GET renders them, the golden files), are
-// the events the spec's webhooks describe, and that the spec is strict enough to notice
-// a change of them.
+// the collector gives it (TripCompleted and ChargeCompleted, holding the API's objects as
+// GET renders them: the golden files), are the events the spec's webhooks describe, and
+// that the spec is strict enough to notice a change of them.
 func TestEventPayloadsMatchTheSpec(t *testing.T) {
 	c := specContract(t)
 	golden := func(name string) json.RawMessage {
@@ -60,10 +60,10 @@ func TestEventPayloadsMatchTheSpec(t *testing.T) {
 		event string
 		data  any
 	}{
-		{EventTripCompleted, map[string]any{"vehicle_id": car, "trip": golden("trip.json")}},
-		{EventTripCompleted + " with its cost", map[string]any{"vehicle_id": car, "trip": golden("trip-cost.json")}},
-		{EventChargeCompleted, map[string]any{"vehicle_id": car, "charge": golden("charge.json")}},
-		{EventChargeCompleted + " with its cost", map[string]any{"vehicle_id": car, "charge": golden("charge-cost.json")}},
+		{EventTripCompleted, TripCompleted{VehicleID: car, Trip: golden("trip.json")}},
+		{EventTripCompleted + " with its cost", TripCompleted{VehicleID: car, Trip: golden("trip-cost.json")}},
+		{EventChargeCompleted, ChargeCompleted{VehicleID: car, Charge: golden("charge.json")}},
+		{EventChargeCompleted + " with its cost", ChargeCompleted{VehicleID: car, Charge: golden("charge-cost.json")}},
 	} {
 		event, _, _ := strings.Cut(e.event, " ")
 		b, err := EventPayload(event, at, e.data)
