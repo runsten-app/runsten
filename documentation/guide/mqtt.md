@@ -216,7 +216,7 @@ A self-hosted instance reaches a broker on your own network directly, in `mqtt:/
 
 ## Self-hosting
 
-An instance publishes to brokers on its own network by default. `RUNSTEN_MQTT_PRIVATE_BROKERS=false` in `.env` restricts it to brokers on the Internet over TLS, as above: for an instance whose users are not all trusted, so that a broker URL cannot be used to reach the server's network. Runsten checks the addresses again each time it connects: a name may resolve to another one later.
+An instance publishes to brokers on its own network by default. `RUNSTEN_PRIVATE_DESTINATIONS=false` in `.env` (formerly `RUNSTEN_MQTT_PRIVATE_BROKERS`, still read) restricts it to brokers on the Internet over TLS, as above: for an instance whose users are not all trusted, so that a broker URL cannot be used to reach the server's network. Runsten checks the addresses again each time it connects: a name may resolve to another one later.
 
 To try the publishing without Home Assistant, `compose.yaml` has an `mqtt` profile that adds a Mosquitto broker, without a password, reachable from the host only (`127.0.0.1:1883`):
 

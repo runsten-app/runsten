@@ -6,9 +6,15 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
+	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,6 +28,8 @@ import (
 	"runsten/internal/platform/clock"
 	"runsten/internal/platform/secretbox"
 	"runsten/internal/store"
+	"runsten/internal/webhook"
+	"runsten/internal/webhook/sender"
 )
 
 // testDatabase creates an empty database on the RUNSTEN_TEST_DATABASE_URL server, as the
@@ -57,7 +65,7 @@ func testDatabase(t *testing.T) string {
 
 // TestReleaseOnStore: on the store, with the collector's api.Server, a trip and a charge
 // settled after the first cursor are queued once for the webhook that wants them, their
-// data the API's objects.
+// data the API's objects; the sender then posts them, signed with the webhook's secret.
 func TestReleaseOnStore(t *testing.T) {
 	dbURL := testDatabase(t)
 	ctx := context.Background()
@@ -104,7 +112,7 @@ func TestReleaseOnStore(t *testing.T) {
 	w, err := st.CreateWebhook(ctx, account, api.Webhook{
 		URL:    "https://hooks.example.com",
 		Events: []string{api.EventTripCompleted, api.EventChargeCompleted},
-	}, "whsec_x", t0)
+	}, secret, t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,6 +213,65 @@ func TestReleaseOnStore(t *testing.T) {
 			t.Errorf("%s: %s\nobject: %s", want.event, d.Payload, o)
 		}
 	}
+
+	// The sender posts both, signed, and records them delivered.
+	type received struct {
+		id   string
+		body []byte
+	}
+	var mu sync.Mutex
+	var posted []received
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		ts, _ := strconv.ParseInt(r.Header.Get(webhook.HeaderTimestamp), 10, 64)
+		want, _ := webhook.Sign([]string{secret}, r.Header.Get(webhook.HeaderID), time.Unix(ts, 0), body)
+		if r.Header.Get(webhook.HeaderSignature) != want {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		mu.Lock()
+		posted = append(posted, received{r.Header.Get(webhook.HeaderID), body})
+		mu.Unlock()
+	}))
+	defer srv.Close()
+	if err := st.UpdateWebhook(ctx, account, w.ID, api.WebhookChange{URL: &srv.URL}, t0); err != nil {
+		t.Fatal(err)
+	}
+	hooks := sender.New(st, nil, clk, "test", false, log)
+	hooks.Pass(ctx)
+	hooks.Wait()
+	ds, err := st.WebhookDeliveries(ctx, account, w.ID, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(posted) != 2 || len(ds) != 2 {
+		t.Fatalf("posted %d, deliveries %+v", len(posted), ds)
+	}
+	for _, d := range ds {
+		if !d.DeliveredAt.Equal(clk.Now()) || d.Attempts != 1 || d.LastStatus != http.StatusOK {
+			t.Errorf("delivery %+v", d)
+		}
+		if !slices.ContainsFunc(posted, func(p received) bool { return p.id == d.ID }) {
+			t.Errorf("delivery %s not posted under its id", d.ID)
+		}
+	}
+	for _, p := range posted { // the payloads as queued
+		if !slices.ContainsFunc(got, func(q delivery) bool { return jsonEqual(mustJSON(t, p.body), mustJSON(t, q.Payload)) }) {
+			t.Errorf("posted %s", p.body)
+		}
+	}
+}
+
+// secret is the webhook's, a valid one: whsec_ and a key in base64.
+const secret = "whsec_c2VjcmV0IG9mIHRoZSB3ZWJob29r" //nolint:gosec // a test's
+
+func mustJSON(t *testing.T, b []byte) any {
+	t.Helper()
+	var v any
+	if err := json.Unmarshal(b, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
 }
 
 func jsonEqual(a, b any) bool {

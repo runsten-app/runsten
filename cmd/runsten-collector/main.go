@@ -112,11 +112,13 @@
 //	                            page (container port published on the host loopback):
 //	                            a non-loopback RUNSTEN_DEBUG_ADDR is then expected, and
 //	                            not warned about (default false)
-//	RUNSTEN_MQTT_PRIVATE_BROKERS
-//	                            false to publish to the brokers of the Internet only,
-//	                            over TLS: an address of a private network is refused
-//	                            when connecting (default true: a self-hosted instance
-//	                            publishes to its local broker). As runsten-api's.
+//	RUNSTEN_PRIVATE_DESTINATIONS
+//	                            false to publish and send to the Internet only, over
+//	                            TLS: an MQTT broker or a webhook's address of a private
+//	                            network is refused when connecting (default true: a
+//	                            self-hosted instance publishes to its local broker).
+//	                            As runsten-api's. RUNSTEN_MQTT_PRIVATE_BROKERS, its
+//	                            former name, is read when it is absent (deprecated).
 //	RUNSTEN_FLAGS               feature flags, name=true|false separated by commas
 //	                            (default: each its own). As runsten-api's.
 //	RUNSTEN_GEOCODER_URL        runsten-api's reverse geocoder: when set, the trips and
@@ -174,6 +176,7 @@ import (
 	"runsten/internal/store"
 	"runsten/internal/tesla"
 	"runsten/internal/volvo"
+	"runsten/internal/webhook/sender"
 )
 
 type config struct {
@@ -203,9 +206,11 @@ type config struct {
 	healthAddr   string
 	restricted   bool
 	clockSpeed   float64
-	// privateBrokers lets the accounts publish to a broker of a private network, or
-	// without TLS.
-	privateBrokers bool
+	// privateDestinations lets the accounts publish to a broker, and send to a webhook,
+	// of a private network, or without TLS. deprecatedBrokers: it was read from
+	// RUNSTEN_MQTT_PRIVATE_BROKERS.
+	privateDestinations bool
+	deprecatedBrokers   bool
 	// geocoder: the instance has a reverse geocoder (runsten-api's), whose addresses the
 	// webhooks' objects carry.
 	geocoder bool
@@ -382,6 +387,9 @@ func run(args []string) error {
 	for _, name := range cfg.unknownFlags {
 		log.Warn("RUNSTEN_FLAGS names a flag this release does not have: ignored", "flag", name)
 	}
+	if cfg.deprecatedBrokers {
+		log.Warn("RUNSTEN_MQTT_PRIVATE_BROKERS is deprecated: name it RUNSTEN_PRIVATE_DESTINATIONS")
+	}
 
 	cfg.quota.NoInstanceKey = cfg.apiKey == ""
 	log.Info("collector started", "version", version, "tick", cfg.tick.String(), "base_url", cfg.baseURL, "auth_url", cfg.authURL,
@@ -393,7 +401,7 @@ func run(args []string) error {
 		"polestar_id_discovery_url", cfg.polestarID.Discovery, "polestar_id_pccs_url", cfg.polestarID.PCCS,
 		"bmw_auth_url", cfg.bmw.Auth, "bmw_api_url", cfg.bmw.API, "bmw_stream_url", cfg.bmwStream,
 		"daily_quota", cfg.quota.Daily, "quota_per_user", cfg.quota.PerUser, "instance_key", cfg.apiKey != "",
-		"mqtt_private_brokers", cfg.privateBrokers, "geocoder", cfg.geocoder,
+		"private_destinations", cfg.privateDestinations, "geocoder", cfg.geocoder,
 		"heap_mib", collector.HeapBytes()>>20, "total_mib", collector.TotalBytes()>>20, "memory_limit_mib", memoryLimitMiB())
 	// The notifications' kinds and their Notifier, which sends nothing until an extension
 	// gives it a PushSender: each derivation tells of its charges and trips, a check of
@@ -477,7 +485,7 @@ func run(args []string) error {
 	c.SetGate(demo.Source, func(ctx context.Context, account string) bool {
 		return features.Enabled(ctx, flags.SourceDemo, account)
 	})
-	pub := mqtt.New(st, deriver, models{catalog: cat, vehicle: vehicleOf(st)}, clk, !cfg.privateBrokers, log)
+	pub := mqtt.New(st, deriver, models{catalog: cat, vehicle: vehicleOf(st)}, clk, !cfg.privateDestinations, log)
 	defer pub.Close()
 	pub.WithAlerts(&alertStates{notifier: notifier, records: deriver.Records, places: st.Places})
 	c.SetPublisher(pub)
@@ -503,6 +511,13 @@ func run(args []string) error {
 	credsDone := make(chan struct{})
 	go func() { defer close(credsDone); creds.run(credsCtx) }()
 	defer func() { stopCreds(); <-credsDone }()
+	// The webhooks' sender, its own loop: a delivery never holds the reading of the
+	// vehicles back.
+	hooks := sender.New(st, c.Withheld, clk, version, !cfg.privateDestinations, log)
+	hooksCtx, stopHooks := context.WithCancel(ctx)
+	hooksDone := make(chan struct{})
+	go func() { defer close(hooksDone); hooks.Run(hooksCtx) }()
+	defer func() { stopHooks(); <-hooksDone }()
 	memoryCtx, stopMemory := context.WithCancel(ctx)
 	memoryDone := make(chan struct{})
 	go func() { defer close(memoryDone); logMemory(memoryCtx, log, c) }()
@@ -651,7 +666,7 @@ func loadConfig(getenv func(string) string, cmd command) (config, error) {
 		logLevel:   slog.LevelInfo,
 		clockSpeed: 1,
 
-		privateBrokers: true,
+		privateDestinations: true,
 	}
 	var errs []error
 	for name, dst := range map[string]*string{"RUNSTEN_DEBUG_ADDR": &cfg.debugAddr, "RUNSTEN_HEALTH_ADDR": &cfg.healthAddr} {
@@ -692,7 +707,6 @@ func loadConfig(getenv func(string) string, cmd command) (config, error) {
 	bools := map[string]*bool{
 		"RUNSTEN_ACCESS_RESTRICTED":    &cfg.restricted,
 		"RUNSTEN_VOLVO_QUOTA_PER_USER": &cfg.quota.PerUser,
-		"RUNSTEN_MQTT_PRIVATE_BROKERS": &cfg.privateBrokers,
 	}
 	for name, dst := range bools {
 		if v := getenv(name); v != "" {
@@ -701,6 +715,12 @@ func loadConfig(getenv func(string) string, cmd command) (config, error) {
 				errs = append(errs, fmt.Errorf("%s %q: true or false expected", name, v))
 			}
 			*dst = b
+		}
+	}
+	{
+		var err error
+		if cfg.privateDestinations, cfg.deprecatedBrokers, err = privateDestinations(getenv, true); err != nil {
+			errs = append(errs, err)
 		}
 	}
 	// The keys of Renault's apps: public, in their pages and their code (ADR 0050 §3).
@@ -862,4 +882,22 @@ func normalizers() derive.Normalizer {
 		ford.Normalizer{},
 		demo.Normalizer{},
 	}, extensionNormalizers()...)...)
+}
+
+// privateDestinations reads RUNSTEN_PRIVATE_DESTINATIONS, or RUNSTEN_MQTT_PRIVATE_BROKERS,
+// its former name, when it is absent (deprecated: true when that one was read). def
+// holds when neither is set.
+func privateDestinations(getenv func(string) string, def bool) (value, deprecated bool, err error) {
+	name, v := "RUNSTEN_PRIVATE_DESTINATIONS", getenv("RUNSTEN_PRIVATE_DESTINATIONS")
+	if v == "" {
+		if v = getenv("RUNSTEN_MQTT_PRIVATE_BROKERS"); v == "" {
+			return def, false, nil
+		}
+		name, deprecated = "RUNSTEN_MQTT_PRIVATE_BROKERS", true
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return def, deprecated, fmt.Errorf("%s %q: true or false expected", name, v)
+	}
+	return b, deprecated, nil
 }
