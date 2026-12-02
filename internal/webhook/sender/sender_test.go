@@ -376,6 +376,25 @@ func TestWithheldUnknown(t *testing.T) {
 	if len(st.recorded) != 1 {
 		t.Errorf("%d sent without a policy, want 1", len(st.recorded))
 	}
+
+	// A refresh that fails keeps the accounts withheld before.
+	st = newMemStore(delivery("ep", srv.URL))
+	clk := clock.NewManual(t0)
+	s = New(st, nil, clk, "1.2.3", false, slog.New(slog.DiscardHandler))
+	fail = false
+	s.withheld = func(context.Context) (map[string]bool, error) {
+		if fail {
+			return nil, errors.New("policy unreadable")
+		}
+		return map[string]bool{"acc": true}, nil
+	}
+	send(t, s)
+	fail = true
+	clk.Advance(withheldEvery)
+	send(t, s)
+	if len(st.recorded) != 0 || len(st.skipped) != 2 || !slices.Equal(st.skipped[1], []string{"acc"}) {
+		t.Errorf("after a failed refresh: %d sent, accounts skipped %v", len(st.recorded), st.skipped)
+	}
 }
 
 func TestPurge(t *testing.T) {
