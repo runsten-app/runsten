@@ -87,7 +87,7 @@ type receiptPreviewItemJSON struct {
 	Status      receiptMatchStatusJSON `json:"status" doc:"matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."`
 	Fingerprint string                 `json:"fingerprint" minLength:"64" maxLength:"64" doc:"Deterministic deduplication fingerprint for this line, to send back on apply."`
 	Line        receiptLineJSON        `json:"line"`
-	Candidates  []receiptCandidateJSON `json:"candidates" nullable:"false" doc:"Matched charge (for matched and conflict), or competing candidates ordered best-fit first (for ambiguous); empty otherwise."`
+	Candidates  []receiptCandidateJSON `json:"candidates" nullable:"false" doc:"Matched charge (for matched and conflict), or candidate charges ordered best-fit first (for ambiguous and currency_mismatch); empty otherwise."`
 }
 
 type receiptInvalidRowJSON struct {

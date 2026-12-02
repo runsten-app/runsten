@@ -126,7 +126,27 @@
         "line_note": "Abroad",
         "note": "SwissCharge — Abroad"
       },
-      "candidates": []
+      "candidates": [
+        {
+          "vehicle_id": "00000000-0000-0000-0000-000000000002",
+          "charge_id": "2026-09-28T12:05:00.000000Z",
+          "reconstructed": false,
+          "start": {
+            "after": "2026-09-28T12:00:00Z",
+            "before": "2026-09-28T12:05:00Z"
+          },
+          "end": {
+            "after": "2026-09-28T12:40:00Z",
+            "before": "2026-09-28T12:45:00Z"
+          },
+          "type": "DC",
+          "energy_grid_kwh": 31.578947368421055,
+          "energy_grid_estimated": true,
+          "place": null,
+          "address": null,
+          "existing_cost": null
+        }
+      ]
     }
   ],
   "invalid_rows": [
