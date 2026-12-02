@@ -262,6 +262,123 @@ func TestReleaseOnStore(t *testing.T) {
 	}
 }
 
+// recordedEvents records what the broker is handed.
+type recordedEvents struct{ got []string }
+
+func (r *recordedEvents) PublishEvent(_ context.Context, _, vehicleID, kind string, data []byte) error {
+	r.got = append(r.got, vehicleID+" "+kind+" "+string(data))
+	return nil
+}
+
+// TestReleaseToBrokerOnStore: an account with a broker and no webhook gets its first
+// cursor, then its settled trip handed to the broker as the API's object, once, and
+// after the cursor moved; a withheld account gets nothing, its cursor moving as well.
+func TestReleaseToBrokerOnStore(t *testing.T) {
+	dbURL := testDatabase(t)
+	ctx := context.Background()
+	if _, err := store.Migrate(ctx, dbURL); err != nil {
+		t.Fatal(err)
+	}
+	box, err := secretbox.New(bytes.Repeat([]byte{7}, secretbox.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.Open(ctx, dbURL, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	cat, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Date(2026, 11, 30, 6, 0, 0, 0, time.UTC)
+	clk := clock.NewManual(t0.Add(24 * time.Hour))
+	log := slog.New(slog.DiscardHandler)
+	objects := eventServer(st, derive.New(st, normalizers(), core.DefaultParams(), nil, log), cat, false, clk, log)
+	db, err := pgx.Connect(ctx, dbURL) // the owner, outside RLS
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close(ctx) }()
+
+	trip := t0.Add(time.Hour)
+	some := func(v float64) core.Value[float64] { return core.Value[float64]{V: v, OK: true} }
+	settle := func(account, vehicle string, from time.Time, res core.Result) {
+		t.Helper()
+		if err := st.SaveDerivation(ctx, account, vehicle, from, res); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, withheld := range []bool{false, true} {
+		account, err := st.CreateAccount(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conn, err := st.SaveConnection(ctx, account, oauth.Credentials{AccessToken: "token"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		vehicle, err := st.AddVehicle(ctx, account, conn, "YV1AAAAAAAAAAAAA"+strconv.Itoa(btoi(withheld)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := st.SetMQTTBroker(ctx, account, api.MQTTBroker{URL: "mqtt://broker.example.com", TopicPrefix: "runsten", DiscoveryPrefix: "homeassistant"}, t0); err != nil {
+			t.Fatal(err)
+		}
+		sent := &recordedEvents{}
+		r := releaser{st: st, objects: objects, mqtt: sent, clk: clk, log: log}
+
+		settle(account, vehicle, time.Time{}, core.Result{Cursor: core.Cursor{Settled: t0, From: t0}})
+		if err := r.Release(ctx, account, vehicle, withheld); err != nil { // the first cursor, put by the broker alone
+			t.Fatal(err)
+		}
+		var until time.Time
+		if err := db.QueryRow(ctx, "SELECT published_until FROM publish_cursors WHERE vehicle_id = $1", vehicle).Scan(&until); err != nil || !until.Equal(t0) {
+			t.Fatalf("first cursor at %v, %v; want %v", until, err, t0)
+		}
+		settle(account, vehicle, t0, core.Result{
+			Trips: []core.Trip{{
+				DetectedAt: trip, Start: core.Bounds{After: trip.Add(-30 * time.Minute), Before: trip.Add(-29 * time.Minute)},
+				End:             core.Bounds{After: trip.Add(-time.Minute), Before: trip},
+				StartOdometerKm: some(1000), EndOdometerKm: some(1020), DistanceKm: some(20),
+				From:    core.Value[core.Position]{V: core.Position{Lat: 45.764, Lon: 4.8357}, OK: true},
+				Sources: []string{"volvo"},
+			}},
+			Cursor: core.Cursor{Settled: t0.Add(2 * time.Hour), From: t0.Add(2 * time.Hour)},
+		})
+		for range 2 { // the second finds nothing new
+			if err := r.Release(ctx, account, vehicle, withheld); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.QueryRow(ctx, "SELECT published_until FROM publish_cursors WHERE vehicle_id = $1", vehicle).Scan(&until); err != nil || !until.Equal(t0.Add(2*time.Hour)) {
+			t.Errorf("cursor at %v, %v; want it moved", until, err)
+		}
+		if withheld {
+			if len(sent.got) != 0 {
+				t.Errorf("withheld: handed %q", sent.got)
+			}
+			continue
+		}
+		o, err := objects.TripObject(ctx, account, vehicle, trip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := `{"vehicle_id":"` + vehicle + `","trip":` + string(o) + `}`
+		if len(sent.got) != 1 || sent.got[0] != vehicle+" trip "+want {
+			t.Errorf("handed %q, want one trip: %s", sent.got, want)
+		}
+	}
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
 // secret is the webhook's, a valid one: whsec_ and a key in base64.
 const secret = "whsec_c2VjcmV0IG9mIHRoZSB3ZWJob29r" //nolint:gosec // a test's
 

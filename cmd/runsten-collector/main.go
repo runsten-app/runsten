@@ -490,7 +490,7 @@ func run(args []string) error {
 	pub.WithAlerts(&alertStates{notifier: notifier, records: deriver.Records, places: st.Places})
 	c.SetPublisher(pub)
 	objects := eventServer(st, deriver, cat, cfg.geocoder, clk, log)
-	c.SetReleaser(releaser{st: st, objects: objects, clk: clk, log: log})
+	c.SetReleaser(releaser{st: st, objects: objects, mqtt: pub, clk: clk, log: log})
 	if err := registerExtensions(ctx, extensions{
 		getenv: os.Getenv, databaseURL: cfg.databaseURL, collector: c, flags: features, notifier: notifier, objects: objects, log: log,
 	}); err != nil {

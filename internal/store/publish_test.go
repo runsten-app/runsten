@@ -40,10 +40,10 @@ func TestReleaseEvents(t *testing.T) {
 	if err != nil || !first.First || !first.Due() || !first.To.Equal(t0.Add(2*time.Hour)) || len(first.Trips)+len(first.Charges) != 0 {
 		t.Fatalf("first: %+v, %v", first, err)
 	}
-	if err := s.ReleaseEvents(ctx, a, v, first, []Released{{Type: api.EventTripCompleted, Payload: []byte(`{}`)}}, at); err == nil {
+	if _, err := s.ReleaseEvents(ctx, a, v, first, []Released{{Type: api.EventTripCompleted, Payload: []byte(`{}`)}}, at); err == nil {
 		t.Error("events released on a first cursor")
 	}
-	if err := s.ReleaseEvents(ctx, a, v, first, nil, at); err != nil {
+	if moved, err := s.ReleaseEvents(ctx, a, v, first, nil, at); err != nil || moved {
 		t.Fatal(err)
 	}
 	if got, err := s.SettledEvents(ctx, a, v); err != nil || got.First || got.Due() || !got.From.Equal(first.To) {
@@ -85,6 +85,17 @@ func TestReleaseEvents(t *testing.T) {
 		t.Fatalf("settled: trips %v, charges %v", settled.Trips, settled.Charges)
 	case len(settled.Wanted) != 1 || !settled.Wanted[api.EventTripCompleted]:
 		t.Fatalf("wanted: %v (the disabled webhook's count)", settled.Wanted)
+	case settled.Broker:
+		t.Fatal("a broker, the account has none")
+	}
+	if err := s.SetMQTTBroker(ctx, a, api.MQTTBroker{URL: "mqtt://broker.example.com", TopicPrefix: "runsten", DiscoveryPrefix: "homeassistant"}, at); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.SettledEvents(ctx, a, v); err != nil || !got.Broker {
+		t.Fatalf("broker: %+v, %v", got, err)
+	}
+	if err := s.DeleteMQTTBroker(ctx, a); err != nil {
+		t.Fatal(err)
 	}
 	released := []Released{
 		{Type: api.EventTripCompleted, Payload: []byte(`{"type":"trip.completed"}`)},
@@ -93,14 +104,14 @@ func TestReleaseEvents(t *testing.T) {
 	// A cursor moved since it was read queues nothing.
 	stale := settled
 	stale.From = stale.From.Add(-time.Second)
-	if err := s.ReleaseEvents(ctx, a, v, stale, released, at); err != nil {
-		t.Fatal(err)
+	if moved, err := s.ReleaseEvents(ctx, a, v, stale, released, at); err != nil || moved {
+		t.Fatalf("stale cursor: moved %v, %v", moved, err)
 	}
 	if got := queued(t, s, a); len(got) != 0 {
 		t.Fatalf("queued from a stale cursor: %v", got)
 	}
-	if err := s.ReleaseEvents(ctx, a, v, settled, released, at); err != nil {
-		t.Fatal(err)
+	if moved, err := s.ReleaseEvents(ctx, a, v, settled, released, at); err != nil || !moved {
+		t.Fatalf("moved %v, %v", moved, err)
 	}
 	if got := queued(t, s, a); !slices.Equal(got, []string{trips.ID + " " + api.EventTripCompleted + " " + v}) {
 		t.Fatalf("queued: %v, want the trip for the enabled webhook", got)
