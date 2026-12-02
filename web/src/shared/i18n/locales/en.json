@@ -2795,5 +2795,78 @@
     "print": "Print or save as PDF",
     "note": "The distance is the odometer's. The cost is the electricity the trip used, at the average price of the vehicle's charges over the 30 days before it.",
     "unpriced": "{n} trip has no known cost: it is left out of the total. | {n} trips have no known cost: they are left out of the total."
+  },
+  "receiptImport": {
+    "title": "Charging receipts",
+    "help": "Import a Runsten CSV of charging receipts or monthly statements. Each line is matched against your vehicles' charges before anything is saved.",
+    "noCurrency": "Choose an account currency above before importing receipts.",
+    "doneTitle": "Receipts imported",
+    "applied": "{n} cost applied. | {n} costs applied.",
+    "replaced": "{n} existing cost replaced. | {n} existing costs replaced.",
+    "upload": "Upload receipts (CSV)",
+    "hint": "Up to 50 CSV files, 4 MiB together, 2,000 rows.",
+    "previewLoaded": "{n} receipt line loaded. | {n} receipt lines loaded.",
+    "empty": "No valid receipt lines in the uploaded files.",
+    "selectRow": "Select receipt row {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, row {row}",
+    "matchedCharge": "Charge: {charge}",
+    "chooseCharge": "Choose a charge",
+    "currencyMismatchUnmatched": "No matching charge found for this line.",
+    "existingCost": "Existing cost: {amount}",
+    "existingCostWithNote": "Existing cost: {amount} — {note}",
+    "replaceExisting": "Replace existing cost",
+    "apply": "Apply {n} cost | Apply {n} costs",
+    "clear": "Cancel",
+    "status": {
+      "matched": "Matched",
+      "ambiguous": "Choose charge",
+      "conflict": "Conflict",
+      "currencyMismatch": "Different currency",
+      "alreadyImported": "Already imported",
+      "unmatched": "No match"
+    },
+    "summary": {
+      "matched": "{n} matched | {n} matched",
+      "ambiguous": "{n} to choose | {n} to choose",
+      "conflict": "{n} conflict | {n} conflicts",
+      "currencyMismatch": "{n} different currency | {n} different currency",
+      "alreadyImported": "{n} already imported | {n} already imported",
+      "unmatched": "{n} unmatched | {n} unmatched"
+    },
+    "candidate": {
+      "hasCost": "cost: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} row could not be read | {n} rows could not be read",
+      "item": "{file}, row {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "The currency of your import ({from}) differs from your account currency ({to}). At what exchange rate would you like to import these amounts?",
+      "label": "Exchange rate ({from} to {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Enter a positive number."
+    },
+    "overrideAmount": {
+      "label": "Converted amount ({currency}, optional)",
+      "placeholder": "Use exchange rate above",
+      "invalid": "Enter a valid amount."
+    },
+    "error": {
+      "summary": "The receipts could not be previewed.",
+      "applySummary": "The receipts could not be applied.",
+      "file": "The file could not be read: {message}",
+      "tooLarge": "The upload is too large or not a valid CSV form.",
+      "network": "The server could not be reached. Try again.",
+      "internal": "Something went wrong on the server. Try again.",
+      "chargeHasCost": "A selected charge already has an entered cost. Preview again to review conflicts.",
+      "duplicateReceipt": "One of the selected lines was already imported.",
+      "importedCharge": "A selected charge was imported and cannot take an entered cost.",
+      "notFound": "A selected charge no longer exists. Preview again.",
+      "invalidBody": "The selection is not valid. Review the highlighted lines.",
+      "duplicateTarget": "Another selected line already targets this charge.",
+      "needsReplace": "Confirm replacing the existing cost to include this line.",
+      "needsConversion": "Enter an exchange rate above or a converted amount for this line."
+    }
   }
 }

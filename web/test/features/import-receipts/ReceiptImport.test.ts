@@ -1,0 +1,224 @@
+import { flushPromises, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chargeKeys, type ReceiptApplyResult, type ReceiptPreview } from '@/entities/charge'
+import { placeKeys } from '@/entities/place'
+import { statsKeys } from '@/entities/stats'
+import { ReceiptImport } from '@/features/import-receipts'
+import { ApiError } from '@/shared/api'
+import { i18n } from '@/shared/i18n'
+import applyFixture from '@fixtures/receipt-apply.json'
+import previewFixture from '@fixtures/receipt-preview.json'
+import { mountWith, testQueryClient } from '@test/utils'
+
+const api = vi.hoisted(() => ({
+  previewReceiptImport: vi.fn(),
+  applyReceiptImport: vi.fn(),
+}))
+vi.mock('@/entities/charge', async (original) => ({
+  ...(await original<typeof import('@/entities/charge')>()),
+  ...api,
+}))
+
+function must<T>(v: T | undefined | null): T {
+  if (v === undefined || v === null) throw new Error('expected value')
+  return v
+}
+
+const preview = previewFixture as ReceiptPreview
+const applyResult = applyFixture as ReceiptApplyResult
+const item0 = must(preview.items[0])
+const item1 = must(preview.items[1])
+const item3 = must(preview.items[3])
+const cand0 = must(item0.candidates[0])
+
+const csvFile = new File(['billing_period_start,gross_amount,currency_code\n'], 'enbw.csv', {
+  type: 'text/csv',
+})
+const vehicleLabels = new Map([
+  ['0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a01', 'EX30'],
+  ['00000000-0000-0000-0000-000000000002', 'XC40'],
+])
+
+let wrapper: VueWrapper | undefined
+
+beforeEach(() => {
+  for (const fn of Object.values(api)) fn.mockReset()
+  i18n.global.locale.value = 'en'
+  api.previewReceiptImport.mockResolvedValue(preview)
+  api.applyReceiptImport.mockResolvedValue(applyResult)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+async function mounted(currency: string | null = 'EUR') {
+  const queryClient = testQueryClient()
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+  const m = mountWith(ReceiptImport, {
+    queryClient,
+    props: { currency, vehicleLabels },
+    attachTo: document.body,
+  })
+  wrapper = m.wrapper
+  await flushPromises()
+  return { w: m.wrapper, invalidate }
+}
+
+async function upload(w: VueWrapper, ...files: File[]) {
+  const input = w.find('.receipt-import input.picker')
+  Object.defineProperty(input.element, 'files', { value: files, configurable: true })
+  await input.trigger('change')
+  await flushPromises()
+}
+
+describe('ReceiptImport', () => {
+  it('disables upload and explains when no account currency is set', async () => {
+    const { w } = await mounted(null)
+    expect(w.find('.no-currency').text()).toContain('Choose an account currency')
+    expect(w.find('.upload-btn').attributes('disabled')).toBeDefined()
+  })
+
+  it('previews a CSV, shows vehicle labels, invalid rows, and applies matched rows', async () => {
+    const { w, invalidate } = await mounted('EUR')
+    await upload(w, csvFile)
+
+    expect(api.previewReceiptImport).toHaveBeenCalledTimes(1)
+    expect(w.find('.invalid-rows').text()).toContain('enbw.csv, row 6')
+    expect(w.findAll('.review-row')).toHaveLength(4)
+    expect(w.find('.preview-panel').text()).toContain('XC40')
+    expect(w.find('.preview-panel').text()).toContain('EX30')
+
+    // Apply button submits the 2 pre-selected matched rows and invalidates cost queries.
+    expect(w.find('.apply-btn').text()).toBe('Apply 2 costs')
+    await w.find('.apply-btn').trigger('click')
+    await flushPromises()
+
+    expect(api.applyReceiptImport).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          vehicle_id: '00000000-0000-0000-0000-000000000002',
+          amount_minor: 1842,
+          replace: false,
+        }),
+        expect.objectContaining({
+          vehicle_id: '0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a01',
+          amount_minor: 650,
+          replace: false,
+        }),
+      ]),
+    )
+    expect(w.find('.apply-report').text()).toContain('2 costs applied.')
+    expect(w.find('.preview-panel').exists()).toBe(false)
+    for (const queryKey of [
+      chargeKeys.all(),
+      chargeKeys.details(),
+      chargeKeys.orphans(),
+      placeKeys.unpricedAll(),
+      statsKeys.every(),
+    ]) {
+      expect(invalidate).toHaveBeenCalledWith({ queryKey })
+    }
+  })
+
+  it('prompts for an exchange rate on foreign-currency receipts and converts amounts', async () => {
+    // Only the CHF foreign-currency row + car1 EUR row, no target overlap.
+    const foreignPreview: ReceiptPreview = {
+      ...preview,
+      items: [item1, item3],
+      invalid_rows: [],
+    }
+    api.previewReceiptImport.mockResolvedValue(foreignPreview)
+
+    const { w } = await mounted('EUR')
+    await upload(w, csvFile)
+
+    const box = w.find('.exchange-rate-box')
+    expect(box.exists()).toBe(true)
+    expect(box.text()).toContain(
+      'The currency of your import (CHF) differs from your account currency (EUR).',
+    )
+
+    // Enter exchange rate 1,07 -> converts 15.00 CHF to €16.05 and auto-selects the CHF row.
+    const rateInput = box.find('input')
+    await rateInput.setValue('1,07')
+    await flushPromises()
+
+    expect(w.find('.converted-amount').text()).toContain('€16.05')
+    expect(w.find('.apply-btn').text()).toBe('Apply 2 costs')
+
+    await w.find('.apply-btn').trigger('click')
+    await flushPromises()
+
+    expect(api.applyReceiptImport).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({
+          vehicle_id: '00000000-0000-0000-0000-000000000002',
+          amount_minor: 1605,
+          note: 'SwissCharge — Abroad (15.00 CHF @ 1.07)',
+        }),
+      ]),
+    )
+  })
+
+  it('requires explicit confirmation before replacing an existing cost', async () => {
+    const conflictPreview: ReceiptPreview = {
+      currency: 'EUR',
+      invalid_rows: [],
+      items: [
+        {
+          ...item0,
+          status: 'conflict',
+          candidates: [
+            {
+              ...cand0,
+              existing_cost: { amount_minor: 1500, energy_kwh: null, note: 'Manual entry' },
+            },
+          ],
+        },
+      ],
+    }
+    api.previewReceiptImport.mockResolvedValue(conflictPreview)
+    api.applyReceiptImport.mockResolvedValue({ applied: 1, replaced: 1 })
+
+    const { w } = await mounted('EUR')
+    await upload(w, csvFile)
+
+    expect(w.find('.conflict-box').text()).toContain('Existing cost: €15.00 — Manual entry')
+    expect(w.find('.apply-btn').attributes('disabled')).toBeDefined()
+
+    const replaceInput = w.find('.replace-checkbox input')
+    await replaceInput.setValue(true)
+    await flushPromises()
+
+    expect(w.find('.apply-btn').attributes('disabled')).toBeUndefined()
+    await w.find('.apply-btn').trigger('click')
+    await flushPromises()
+
+    expect(api.applyReceiptImport).toHaveBeenCalledWith([
+      expect.objectContaining({ replace: true, amount_minor: 1842 }),
+    ])
+    expect(w.find('.apply-report').text()).toContain('1 existing cost replaced.')
+  })
+
+  it('surfaces preview and apply API errors cleanly', async () => {
+    api.previewReceiptImport.mockRejectedValueOnce(
+      new ApiError(400, 'invalid_file', 'missing billing_period_start'),
+    )
+    const { w } = await mounted('EUR')
+    await upload(w, csvFile)
+    expect(w.find('.preview-error').text()).toContain('missing billing_period_start')
+
+    api.previewReceiptImport.mockResolvedValueOnce(preview)
+    api.applyReceiptImport.mockRejectedValueOnce(new ApiError(409, 'duplicate_receipt', ''))
+    await upload(w, csvFile)
+    await w.find('.apply-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.apply-error').text()).toContain('already imported')
+
+    await w.find('.clear-btn').trigger('click')
+    await flushPromises()
+    expect(w.find('.preview-panel').exists()).toBe(false)
+  })
+})

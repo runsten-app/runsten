@@ -6,10 +6,12 @@ export {
   type PageQuery,
 } from './api/chargeApi'
 export {
+  applyReceiptImport,
   attachOrphanCost,
   deleteChargeCost,
   deleteOrphanCost,
   fetchOrphanCosts,
+  previewReceiptImport,
   setChargeCost,
 } from './api/costApi'
 export type {
@@ -20,6 +22,15 @@ export type {
   Cost,
   EnteredCost,
   OrphanCost,
+  ReceiptApplyItem,
+  ReceiptApplyResult,
+  ReceiptCandidate,
+  ReceiptExistingCost,
+  ReceiptInvalidRow,
+  ReceiptLine,
+  ReceiptMatchStatus,
+  ReceiptPreview,
+  ReceiptPreviewItem,
 } from './model/Charge'
 export { chargeAt } from './model/place'
 export { chargeKeys } from './model/queryKeys'

@@ -2795,5 +2795,78 @@
     "print": "Stampa o salva in PDF",
     "note": "La distanza è quella del contachilometri. Il costo è l'elettricità usata dal viaggio, al prezzo medio delle ricariche del veicolo nei 30 giorni precedenti.",
     "unpriced": "{n} viaggio non ha un costo noto: è escluso dal totale. | {n} viaggi non hanno un costo noto: sono esclusi dal totale."
+  },
+  "receiptImport": {
+    "title": "Ricevute di ricarica",
+    "help": "Importa un file CSV Runsten con ricevute di ricarica o estratti conto mensili. Ogni riga viene abbinata alle ricariche dei tuoi veicoli prima del salvataggio.",
+    "noCurrency": "Scegli prima una valuta sopra prima di importare ricevute.",
+    "doneTitle": "Ricevute importate",
+    "applied": "{n} costo applicato. | {n} costi applicati.",
+    "replaced": "{n} costo esistente sostituito. | {n} costi esistenti sostituiti.",
+    "upload": "Carica ricevute (CSV)",
+    "hint": "Fino a 50 file CSV, 4 MiB in totale, 2.000 righe.",
+    "previewLoaded": "{n} riga di ricevuta caricata. | {n} righe di ricevuta caricate.",
+    "empty": "Nessuna riga valida nei file caricati.",
+    "selectRow": "Seleziona riga {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, riga {row}",
+    "matchedCharge": "Ricarica: {charge}",
+    "chooseCharge": "Scegli una ricarica",
+    "currencyMismatchUnmatched": "Nessuna ricarica corrispondente trovata per questa riga.",
+    "existingCost": "Costo esistente: {amount}",
+    "existingCostWithNote": "Costo esistente: {amount} — {note}",
+    "replaceExisting": "Sostituisci il costo esistente",
+    "apply": "Applica {n} costo | Applica {n} costi",
+    "clear": "Annulla",
+    "status": {
+      "matched": "Abbinata",
+      "ambiguous": "Scegli ricarica",
+      "conflict": "Conflitto",
+      "currencyMismatch": "Altra valuta",
+      "alreadyImported": "Già importata",
+      "unmatched": "Nessuna corrispondenza"
+    },
+    "summary": {
+      "matched": "{n} abbinata | {n} abbinate",
+      "ambiguous": "{n} da scegliere | {n} da scegliere",
+      "conflict": "{n} conflitto | {n} conflitti",
+      "currencyMismatch": "{n} altra valuta | {n} altra valuta",
+      "alreadyImported": "{n} già importata | {n} già importate",
+      "unmatched": "{n} senza corrispondenza | {n} senza corrispondenza"
+    },
+    "candidate": {
+      "hasCost": "costo: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} riga non è stata letta | {n} righe non sono state lette",
+      "item": "{file}, riga {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "La valuta dell'importazione ({from}) è diversa dalla valuta del tuo account ({to}). Con quale tasso di cambio vuoi importare questi importi?",
+      "label": "Tasso di cambio ({from} in {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Inserisci un numero positivo."
+    },
+    "overrideAmount": {
+      "label": "Importo convertito ({currency}, facoltativo)",
+      "placeholder": "Usa il tasso di cambio sopra",
+      "invalid": "Inserisci un importo valido."
+    },
+    "error": {
+      "summary": "Impossibile analizzare le ricevute.",
+      "applySummary": "Impossibile applicare le ricevute.",
+      "file": "Impossibile leggere il file: {message}",
+      "tooLarge": "Il caricamento è troppo grande o non è un CSV valido.",
+      "network": "Impossibile raggiungere il server. Riprova.",
+      "internal": "Si è verificato un errore sul server. Riprova.",
+      "chargeHasCost": "Una ricarica selezionata ha già un costo inserito. Ricarica l'anteprima.",
+      "duplicateReceipt": "Una delle righe selezionate è già stata importata.",
+      "importedCharge": "Una ricarica selezionata è importata e non può ricevere un costo inserito.",
+      "notFound": "Una ricarica selezionata non esiste più. Ricarica l'anteprima.",
+      "invalidBody": "La selezione non è valida. Controlla le righe evidenziate.",
+      "duplicateTarget": "Un'altra riga selezionata punta già a questa ricarica.",
+      "needsReplace": "Conferma la sostituzione del costo esistente per includere questa riga.",
+      "needsConversion": "Inserisci un tasso di cambio sopra o un importo convertito per questa riga."
+    }
   }
 }

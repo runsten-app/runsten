@@ -6,6 +6,7 @@ import { vehicleLabels } from '@/entities/vehicle'
 import { PlaceList } from '@/features/edit-place'
 import { CurrencyForm, useSettings } from '@/features/edit-settings'
 import { AccountData } from '@/features/export-account'
+import { ReceiptImport } from '@/features/import-receipts'
 import { AccessTokens } from '@/features/manage-access-tokens'
 import { MqttBroker } from '@/features/manage-mqtt'
 import { OrphanCosts } from '@/features/manage-orphan-costs'
@@ -107,6 +108,13 @@ const titleId = computed(() => `settings-area-${props.area}`)
               :to="placeRoute"
             />
           </section>
+
+          <ReceiptImport
+            v-if="!lacks('costs') && settings"
+            :currency="settings.currency?.code ?? null"
+            :vehicle-labels="labels"
+            class="part"
+          />
 
           <OrphanCosts v-if="!lacks('costs')" class="part" />
         </template>

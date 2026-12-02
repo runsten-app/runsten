@@ -2795,5 +2795,78 @@
     "print": "Drucken oder als PDF speichern",
     "note": "Die Strecke ist die des Kilometerzählers. Die Kosten sind der Strom, den die Fahrt verbraucht hat, zum Durchschnittspreis der Ladevorgänge des Fahrzeugs in den 30 Tagen davor.",
     "unpriced": "{n} Fahrt hat keine bekannten Kosten: Sie fehlt in der Summe. | {n} Fahrten haben keine bekannten Kosten: Sie fehlen in der Summe."
+  },
+  "receiptImport": {
+    "title": "Ladebelege",
+    "help": "Importiere eine Runsten-CSV-Datei mit Ladebelegen oder Monatsabrechnungen. Jede Zeile wird vor dem Speichern mit den Ladevorgängen deiner Fahrzeuge abgeglichen.",
+    "noCurrency": "Wähle oben zuerst eine Kontowährung, bevor du Belege importierst.",
+    "doneTitle": "Belege importiert",
+    "applied": "{n} Kosteneintrag übernommen. | {n} Kosteneinträge übernommen.",
+    "replaced": "{n} bestehender Kosteneintrag ersetzt. | {n} bestehende Kosteneinträge ersetzt.",
+    "upload": "Belege hochladen (CSV)",
+    "hint": "Bis zu 50 CSV-Dateien, zusammen höchstens 4 MiB und 2.000 Zeilen.",
+    "previewLoaded": "{n} Belegzeile geladen. | {n} Belegzeilen geladen.",
+    "empty": "Keine gültigen Belegzeilen in den hochgeladenen Dateien.",
+    "selectRow": "Belegzeile {row} ({amount}) auswählen",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, Zeile {row}",
+    "matchedCharge": "Ladevorgang: {charge}",
+    "chooseCharge": "Ladevorgang wählen",
+    "currencyMismatchUnmatched": "Kein passender Ladevorgang für diese Zeile gefunden.",
+    "existingCost": "Vorhandene Kosten: {amount}",
+    "existingCostWithNote": "Vorhandene Kosten: {amount} — {note}",
+    "replaceExisting": "Vorhandene Kosten ersetzen",
+    "apply": "{n} Kosteneintrag übernehmen | {n} Kosteneinträge übernehmen",
+    "clear": "Abbrechen",
+    "status": {
+      "matched": "Zugeordnet",
+      "ambiguous": "Auswählen",
+      "conflict": "Konflikt",
+      "currencyMismatch": "Andere Währung",
+      "alreadyImported": "Bereits importiert",
+      "unmatched": "Kein Treffer"
+    },
+    "summary": {
+      "matched": "{n} zugeordnet | {n} zugeordnet",
+      "ambiguous": "{n} auszuwählen | {n} auszuwählen",
+      "conflict": "{n} Konflikt | {n} Konflikte",
+      "currencyMismatch": "{n} andere Währung | {n} andere Währung",
+      "alreadyImported": "{n} bereits importiert | {n} bereits importiert",
+      "unmatched": "{n} ohne Treffer | {n} ohne Treffer"
+    },
+    "candidate": {
+      "hasCost": "Kosten: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} Zeile konnte nicht gelesen werden | {n} Zeilen konnten nicht gelesen werden",
+      "item": "{file}, Zeile {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "Die Währung deines Imports ({from}) weicht von deiner Kontowährung ({to}) ab. Zu welchem Wechselkurs möchtest du diese Beträge importieren?",
+      "label": "Wechselkurs ({from} in {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Gib eine positive Zahl ein."
+    },
+    "overrideAmount": {
+      "label": "Umgerechneter Betrag ({currency}, optional)",
+      "placeholder": "Wechselkurs von oben verwenden",
+      "invalid": "Gib einen gültigen Betrag ein."
+    },
+    "error": {
+      "summary": "Die Belege konnten nicht geprüft werden.",
+      "applySummary": "Die Belege konnten nicht übernommen werden.",
+      "file": "Die Datei konnte nicht gelesen werden: {message}",
+      "tooLarge": "Der Upload ist zu groß oder keine gültige CSV-Datei.",
+      "network": "Der Server ist nicht erreichbar. Bitte erneut versuchen.",
+      "internal": "Auf dem Server ist ein Fehler aufgetreten. Bitte erneut versuchen.",
+      "chargeHasCost": "Ein ausgewählter Ladevorgang hat bereits eingetragene Kosten. Lade die Vorschau neu.",
+      "duplicateReceipt": "Eine der ausgewählten Zeilen wurde bereits importiert.",
+      "importedCharge": "Ein ausgewählter Ladevorgang wurde importiert und kann keine manuellen Kosten erhalten.",
+      "notFound": "Ein ausgewählter Ladevorgang existiert nicht mehr. Lade die Vorschau neu.",
+      "invalidBody": "Die Auswahl ist ungültig. Prüfe die markierten Zeilen.",
+      "duplicateTarget": "Eine andere ausgewählte Zeile verweist bereits auf diesen Ladevorgang.",
+      "needsReplace": "Bestätige das Ersetzen der vorhandenen Kosten, um diese Zeile zu übernehmen.",
+      "needsConversion": "Gib oben einen Wechselkurs oder unten einen umgerechneten Betrag ein."
+    }
   }
 }

@@ -1,15 +1,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  applyReceiptImport,
   attachOrphanCost,
   chargeKeys,
   deleteChargeCost,
   deleteOrphanCost,
   fetchOrphanCosts,
+  previewReceiptImport,
   setChargeCost,
 } from '@/entities/charge'
 import entered from '@fixtures/charge-cost.json'
 import charge from '@fixtures/charge.json'
 import orphans from '@fixtures/orphans.json'
+import receiptApply from '@fixtures/receipt-apply.json'
+import receiptPreview from '@fixtures/receipt-preview.json'
 import { apiError, json, stubFetch } from '@test/http'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -44,6 +48,32 @@ describe('cost API', () => {
     expect(await requests[1]?.json()).toEqual({ vehicle, charge: charge.id })
     await deleteOrphanCost(orphan)
     expect(requests).toHaveLength(3)
+  })
+
+  it('previews receipt CSV files and applies confirmed items', async () => {
+    const requests = stubFetch({
+      'POST /charge-costs/receipts/preview': () => json(receiptPreview),
+      'POST /charge-costs/receipts/apply': () => json(receiptApply),
+    })
+    const csv = new File(['billing_period_start,gross_amount,currency_code\n'], 'enbw.csv', {
+      type: 'text/csv',
+    })
+    expect(await previewReceiptImport([csv], 'Europe/Berlin')).toEqual(receiptPreview)
+    expect(new URL(requests[0]?.url ?? '').searchParams.get('tz')).toBe('Europe/Berlin')
+
+    const items = [
+      {
+        vehicle_id: '00000000-0000-0000-0000-000000000002',
+        charge_id: '2026-09-28T12:05:00.000000Z',
+        amount_minor: 1842,
+        energy_kwh: 32.1,
+        note: 'EnBW mobility+ — DC fast charge',
+        fingerprint: 'fp1',
+        replace: false,
+      },
+    ]
+    expect(await applyReceiptImport(items)).toEqual(receiptApply)
+    expect(await requests[1]?.json()).toEqual({ items })
   })
 
   it('fails with the code of the contract', async () => {
