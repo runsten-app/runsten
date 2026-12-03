@@ -459,6 +459,7 @@
       "place": "Place",
       "noPlace": "Outside any place",
       "openPlace": "Open the place and its tariff",
+      "placeByHand": "Set by hand",
       "label": "Cost",
       "unknown": "Neither a tariff nor an entered cost gives it.",
       "unpriced": "The tariff of {place} gives no price on the day of this charge: it started before the tariff's first price.",
@@ -528,6 +529,22 @@
       "tooLong": "At most {max} characters.",
       "invalidBody": "Runsten refused the cost: {message}",
       "notFound": "This charge no longer exists: the charges were detected again. Go back to the list.",
+      "unavailable": "Runsten cannot be reached. Try again in a moment.",
+      "internal": "Something went wrong. Try again later."
+    }
+  },
+  "chargePlace": {
+    "change": "Change the place",
+    "help": "When the car told its position late, or not at all: the charge takes the tariff of the place you choose, and counts there in the statistics.",
+    "label": "Place of the charge",
+    "outside": "Outside any place",
+    "save": "Save the place",
+    "cancel": "Cancel",
+    "saved": "Place saved.",
+    "removed": "Chosen place removed.",
+    "remove": "Remove the chosen place",
+    "error": {
+      "notFound": "This charge or this place no longer exists. Go back to the list.",
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "internal": "Something went wrong. Try again later."
     }

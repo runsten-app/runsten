@@ -459,6 +459,7 @@
       "place": "Locatie",
       "noPlace": "Buiten elke locatie",
       "openPlace": "Locatie en tarief openen",
+      "placeByHand": "Handmatig gekozen",
       "label": "Kosten",
       "unknown": "Geen tarief en geen ingevoerd bedrag om ze te bepalen.",
       "unpriced": "Het tarief van {place} heeft geen prijs op de dag van deze laadsessie: die begon vóór de eerste prijs van het tarief.",
@@ -528,6 +529,22 @@
       "tooLong": "Hoogstens {max} tekens.",
       "invalidBody": "Runsten heeft de kosten geweigerd: {message}",
       "notFound": "Deze laadsessie bestaat niet meer: de laadsessies zijn opnieuw gedetecteerd. Ga terug naar de lijst.",
+      "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
+      "internal": "Er is iets misgegaan. Probeer het later opnieuw."
+    }
+  },
+  "chargePlace": {
+    "change": "Locatie wijzigen",
+    "help": "Als de auto zijn positie te laat of helemaal niet doorgaf: de laadsessie krijgt het tarief van de locatie die u kiest, en telt daar mee in de statistieken.",
+    "label": "Locatie van de laadsessie",
+    "outside": "Buiten elke locatie",
+    "save": "Locatie opslaan",
+    "cancel": "Annuleren",
+    "saved": "Locatie opgeslagen.",
+    "removed": "Gekozen locatie verwijderd.",
+    "remove": "Gekozen locatie verwijderen",
+    "error": {
+      "notFound": "Deze laadsessie of deze locatie bestaat niet meer. Ga terug naar de lijst.",
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
       "internal": "Er is iets misgegaan. Probeer het later opnieuw."
     }

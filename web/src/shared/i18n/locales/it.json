@@ -459,6 +459,7 @@
       "place": "Luogo",
       "noPlace": "Fuori da ogni luogo",
       "openPlace": "Apri il luogo e la sua tariffa",
+      "placeByHand": "Scelto a mano",
       "label": "Costo",
       "unknown": "Né una tariffa né un costo inserito lo forniscono.",
       "unpriced": "La tariffa di {place} non indica alcun prezzo per il giorno di questa ricarica: è iniziata prima del primo prezzo della tariffa.",
@@ -528,6 +529,22 @@
       "tooLong": "Al massimo {max} caratteri.",
       "invalidBody": "Runsten ha rifiutato il costo: {message}",
       "notFound": "Questa ricarica non esiste più: le ricariche sono state rilevate di nuovo. Torni all’elenco.",
+      "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
+      "internal": "Si è verificato un errore. Riprovi più tardi."
+    }
+  },
+  "chargePlace": {
+    "change": "Cambia il luogo",
+    "help": "Quando l’auto ha comunicato la sua posizione in ritardo, o non l’ha comunicata affatto: la ricarica prende la tariffa del luogo scelto e conta lì nelle statistiche.",
+    "label": "Luogo della ricarica",
+    "outside": "Fuori da ogni luogo",
+    "save": "Salva il luogo",
+    "cancel": "Annulla",
+    "saved": "Luogo salvato.",
+    "removed": "Luogo scelto rimosso.",
+    "remove": "Rimuovi il luogo scelto",
+    "error": {
+      "notFound": "Questa ricarica o questo luogo non esiste più. Torni all’elenco.",
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
       "internal": "Si è verificato un errore. Riprovi più tardi."
     }

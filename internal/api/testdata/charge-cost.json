@@ -30,6 +30,7 @@
   "capacity_source": "api",
   "position": null,
   "place": null,
+  "place_origin": null,
   "address": null,
   "cost": {
     "currency": "EUR",

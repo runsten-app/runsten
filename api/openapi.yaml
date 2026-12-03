@@ -764,9 +764,17 @@ components:
             - integer
             - "null"
         place:
-          description: "The place of the charge: the nearest one whose circle holds its position; without a position, the place that takes such charges, unless the charge is DC. null elsewhere."
+          description: "The place of the charge: the one the user set by hand (place_origin hand); else the nearest one whose circle holds its position; without a position, the place that takes such charges, unless the charge is DC. null elsewhere, and when the user set the charge outside every place."
           oneOf:
             - $ref: "#/components/schemas/PlaceRef"
+            - type: "null"
+        place_origin:
+          description: "hand: the user set the place by hand (PUT /vehicles/{vehicle}/charges/{id}/place), which its position no longer decides; place may then be null, the user said the charge is outside every place. position: place was found from the charge's position, or is the place that takes the charges without one. null at no place and not set by hand."
+          oneOf:
+            - enum:
+                - hand
+                - position
+              type: string
             - type: "null"
         position:
           oneOf:
@@ -818,6 +826,7 @@ components:
         - outside_temp_c
         - position
         - place
+        - place_origin
         - address
         - cost
         - id
@@ -1031,6 +1040,19 @@ components:
         - cost
         - capacity_kwh
         - capacity_source
+      type: object
+    ChargePlace:
+      additionalProperties: false
+      properties:
+        place:
+          description: "The ID of one of the account's places, which the charge is at from now on whatever its position; null: outside every place."
+          examples:
+            - 8a5d2f8e-7a1c-4f3e-9a51-2b2f0d6c1e44
+          type:
+            - string
+            - "null"
+      required:
+        - place
       type: object
     ChargeStats:
       additionalProperties: false
@@ -11386,6 +11408,135 @@ paths:
       summary: Enter the cost of a charge
       tags:
         - costs
+  /vehicles/{vehicle}/charges/{id}/place:
+    delete:
+      description: The charge takes its place from its position again. Nothing to remove is no error.
+      operationId: deleteChargePlace
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The charge ID, derived or imported.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The charge ID, derived or imported.
+            examples:
+              - "2026-09-28T18:30:00.000000Z"
+            type: string
+      responses:
+        "204":
+          description: Removed.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, or no such charge for it (or one the account's history hides)."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Remove the place set for a charge
+      tags:
+        - charges
+    put:
+      description: "Sets the place of the charge by hand, one of the account's places or outside every place, when its position put it at the wrong one: the vehicle told it late, or not at all. Its tariff, its cost and the statistics by place (`charges_by_place`, the `place` filter) follow it, and `place_origin` is `hand`. Set again, it replaces the previous one. It is not derived data: a rebuild keeps it, and finds its charge again by its detection time or else by its window. A place deleted takes the charges set at it back to their positions."
+      operationId: putChargePlace
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The charge ID, derived or imported. Any RFC 3339 form of a derived one's detection time is accepted too.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The charge ID, derived or imported. Any RFC 3339 form of a derived one's detection time is accepted too.
+            examples:
+              - "2026-09-28T18:30:00.000000Z"
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChargePlace"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Charge"
+          description: The charge, at its place.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, no such charge for it (or one the account's history hides), or no such place in the account."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Set the place of a charge
+      tags:
+        - charges
   /vehicles/{vehicle}/charging:
     get:
       description: "The charge open at the vehicle's latest reading, as it stands: what it added so far, its power and its cost. It is not an event: the list of charges, its cursors and the statistics never count it. Once over, it is in the list under the same id, and this answers null. Read again every minute, as the collector writes; read_at tells how fresh it is."

@@ -459,6 +459,7 @@
       "place": "Lieu",
       "noPlace": "Hors de tout lieu",
       "openPlace": "Ouvrir le lieu et son tarif",
+      "placeByHand": "Choisi à la main",
       "label": "Coût",
       "unknown": "Ni un tarif ni un coût saisi ne le donne.",
       "unpriced": "Le tarif de {place} ne donne aucun prix le jour de cette charge : elle a commencé avant son premier prix.",
@@ -528,6 +529,22 @@
       "tooLong": "Au plus {max} caractères.",
       "invalidBody": "Runsten a refusé le coût : {message}",
       "notFound": "Cette charge n'existe plus : les charges ont été redétectées. Revenez à la liste.",
+      "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
+      "internal": "Une erreur s'est produite. Réessayez plus tard."
+    }
+  },
+  "chargePlace": {
+    "change": "Changer le lieu",
+    "help": "Quand la voiture a donné sa position en retard, ou pas du tout : la charge prend le tarif du lieu choisi, et compte à ce lieu dans les statistiques.",
+    "label": "Lieu de la charge",
+    "outside": "Hors de tout lieu",
+    "save": "Enregistrer le lieu",
+    "cancel": "Annuler",
+    "saved": "Lieu enregistré.",
+    "removed": "Lieu choisi retiré.",
+    "remove": "Retirer le lieu choisi",
+    "error": {
+      "notFound": "Cette charge ou ce lieu n'existe plus. Revenez à la liste.",
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "internal": "Une erreur s'est produite. Réessayez plus tard."
     }

@@ -23,7 +23,7 @@ A mark is yours, not derived: rebuilding the trips keeps it. Beside the period, 
 
 ## Charges by place
 
-Beside the period, the **Charges** tab chooses a place: one of your places, **Elsewhere** (a position outside every place) or **No position**. The list, its totals, its chart and its CSV file then hold the charges of that place only: "at home, over the last three months, 412 kWh for €61.20 – €64.80". A charge without a position is at the place that takes those, if you marked one ([Places, tariffs and costs](./costs.md)), never a DC one. The place stays in the address of the page, with the period; in the statistics, selecting a place's bar opens the same list.
+Beside the period, the **Charges** tab chooses a place: one of your places, **Elsewhere** (a position outside every place) or **No position**. The list, its totals, its chart and its CSV file then hold the charges of that place only: "at home, over the last three months, 412 kWh for €61.20 – €64.80". A charge without a position is at the place that takes those, if you marked one ([Places, tariffs and costs](./costs.md)), never a DC one. A charge whose place you set by hand counts at that place, or **Elsewhere** when set outside every place ([The place of a charge](./costs.md#the-place-of-a-charge)). The place stays in the address of the page, with the period; in the statistics, selecting a place's bar opens the same list.
 
 ## Reading the times
 

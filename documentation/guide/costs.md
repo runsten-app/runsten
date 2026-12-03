@@ -12,9 +12,16 @@ A place is a circle, a position and a radius (100 m by default), with a tariff: 
 
 - The position is typed, taken from a vehicle's current position, or, where the instance shows maps ([Maps](../self-hosting/maps.md)), picked on the map.
 - A charge outside every place offers **Create a place here**, at its position.
+- A charge at the wrong place, or at none, can be set at another by hand ([The place of a charge](#the-place-of-a-charge)).
 - A place may also take the AC charges that have no position (one place at most).
 - A place may state its charger's power, which narrows the cost of a charge across several prices, and its charging efficiency (by default 88 % in AC, 95 % in DC).
 - A place may give the trips to or from it a purpose, under **Trips to and from this place**: Business, Commute or Personal ([The purpose of a trip](./trips-and-charges.md#the-purpose-of-a-trip)).
+
+## The place of a charge
+
+The position a car reports at the end of a charge may be wrong or missing: it told it late, from where it drove to next, or not at all. The charge then lands at the wrong place, or outside every place, and its tariff, its cost and the statistics by place follow.
+
+**Change the place**, on the charge's **Cost** card, sets its place by hand: one of your places, or **Outside any place**. The charge takes that place's tariff, and counts there in the statistics and in the list of its charges ([Charges by place](./trips-and-charges.md#charges-by-place)); its place reads "Set by hand". Like an entered cost, the choice survives a rebuild of the trips and charges. **Remove the chosen place** removes it: the charge takes the place its position gives again, or none without a position. Deleting a place gives the charges set at it back to their positions.
 
 ## Tariffs
 
@@ -37,7 +44,7 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 ## Entering a cost
 
-**Enter the cost** records what was paid, as on the receipt: the amount, and optionally the billed energy and a note. It replaces the tariff's estimate until it is deleted, and survives a rebuild.
+**Enter the cost** records what was paid, as on the receipt: the amount, and optionally the billed energy and a note. It replaces the tariff's estimate until it is deleted, and survives a rebuild. It fixes the amount only: when the charge is at the wrong place, set its place instead ([The place of a charge](#the-place-of-a-charge)), so that the statistics by place follow too.
 
 ## Importing receipts
 

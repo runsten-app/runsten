@@ -459,6 +459,7 @@
       "place": "Plats",
       "noPlace": "Utanför alla platser",
       "openPlace": "Öppna platsen och dess tariff",
+      "placeByHand": "Vald för hand",
       "label": "Kostnad",
       "unknown": "Varken en tariff eller en angiven kostnad ger den.",
       "unpriced": "Tariffen för {place} ger inget pris den dag laddningen skedde: den började före tariffens första pris.",
@@ -528,6 +529,22 @@
       "tooLong": "Högst {max} tecken.",
       "invalidBody": "Runsten avvisade kostnaden: {message}",
       "notFound": "Den här laddningen finns inte längre: laddningarna har identifierats på nytt. Gå tillbaka till listan.",
+      "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
+      "internal": "Något gick fel. Försök igen senare."
+    }
+  },
+  "chargePlace": {
+    "change": "Ändra platsen",
+    "help": "När bilen angav sin position för sent, eller inte alls: laddningen får tariffen för platsen du väljer och räknas där i statistiken.",
+    "label": "Laddningens plats",
+    "outside": "Utanför alla platser",
+    "save": "Spara platsen",
+    "cancel": "Avbryt",
+    "saved": "Platsen har sparats.",
+    "removed": "Den valda platsen har tagits bort.",
+    "remove": "Ta bort den valda platsen",
+    "error": {
+      "notFound": "Den här laddningen eller platsen finns inte längre. Gå tillbaka till listan.",
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
       "internal": "Något gick fel. Försök igen senare."
     }

@@ -132,6 +132,10 @@ type Charge struct {
 	// cost.
 	AveragePowerKW Value[float64]
 	PaidCost       Value[Amount]
+
+	// PlaceMark is the place the user set the charge at by hand, which PlaceOf takes over
+	// its position. The derivation never sets it: the store reads it with the charge.
+	PlaceMark Value[PlaceMark]
 }
 
 // ChargeSession is a charging session the vehicle's maker recorded, which Runsten reads

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useCharge } from '@/features/browse-charges'
 import { useSettings } from '@/features/edit-settings'
 import { ChargeCostEditor } from '@/features/enter-charge-cost'
+import { ChargePlaceEditor } from '@/features/set-charge-place'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
 import { formatCoordinate, openedEvent, openStreetMapUrl, useFormat, useMapsOn } from '@/shared/lib'
@@ -275,6 +276,12 @@ const costNotes = computed(() => {
                 :label="t('charge.cost.place')"
                 :value="charge.place?.name ?? t('charge.cost.noPlace')"
               >
+                <span
+                  v-if="charge.place_origin === 'hand'"
+                  class="place-by-hand d-block text-body-medium text-medium-emphasis mt-1"
+                >
+                  {{ t('charge.cost.placeByHand') }}
+                </span>
                 <router-link
                   v-if="charge.place && placeRoute"
                   :to="placeRoute"
@@ -323,6 +330,7 @@ const costNotes = computed(() => {
                 {{ t('charge.cost.createPlace') }}
               </v-btn>
             </div>
+            <ChargePlaceEditor :vehicle :charge class="mt-4" />
             <ChargeCostEditor
               v-if="settings && currency && !noCosts && !charge.imported"
               :vehicle

@@ -459,6 +459,7 @@
       "place": "Sted",
       "noPlace": "Utenfor alle steder",
       "openPlace": "Åpne stedet og tariffen",
+      "placeByHand": "Valgt manuelt",
       "label": "Kostnad",
       "unknown": "Verken en tariff eller en registrert kostnad gir den.",
       "unpriced": "Tariffen for {place} har ingen pris den dagen ladingen skjedde: den startet før tariffens første pris.",
@@ -528,6 +529,22 @@
       "tooLong": "Høyst {max} tegn.",
       "invalidBody": "Runsten avviste kostnaden: {message}",
       "notFound": "Denne ladingen finnes ikke lenger: ladingene ble gjenkjent på nytt. Gå tilbake til listen.",
+      "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
+      "internal": "Noe gikk galt. Prøv igjen senere."
+    }
+  },
+  "chargePlace": {
+    "change": "Endre stedet",
+    "help": "Når bilen oppga posisjonen sin for sent, eller ikke i det hele tatt: ladingen får tariffen til stedet du velger, og telles der i statistikken.",
+    "label": "Ladingens sted",
+    "outside": "Utenfor alle steder",
+    "save": "Lagre stedet",
+    "cancel": "Avbryt",
+    "saved": "Stedet er lagret.",
+    "removed": "Det valgte stedet er fjernet.",
+    "remove": "Fjern det valgte stedet",
+    "error": {
+      "notFound": "Denne ladingen eller dette stedet finnes ikke lenger. Gå tilbake til listen.",
       "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
       "internal": "Noe gikk galt. Prøv igjen senere."
     }

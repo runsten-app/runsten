@@ -434,6 +434,86 @@ func TestPlaceOf(t *testing.T) {
 	}
 }
 
+// A place set by hand wins over the position, and over the place that takes the charges
+// without one; set outside, the charge is at no place and counts outside, even without a
+// position. A place the account lacks counts as none set.
+func TestPlaceOfByHand(t *testing.T) {
+	a := Place{ID: "a", Position: lyon, RadiusM: 200}
+	far := Place{ID: "far", Position: Position{Lat: lyon.Lat + 1, Lon: lyon.Lon}, RadiusM: 200}
+	home := Place{ID: "home", Position: Position{Lat: lyon.Lat + 2, Lon: lyon.Lon}, RadiusM: 200, WithoutPosition: true}
+	places := []Place{a, far, home}
+	at := func(id string) Value[PlaceMark] { return known(PlaceMark{PlaceID: known(id)}) }
+	outside := known(PlaceMark{})
+	nowhere := Value[Position]{}
+	for _, tt := range []struct {
+		name     string
+		position Value[Position]
+		typ      Value[ChargeType]
+		mark     Value[PlaceMark]
+		want     string // place ID, "" for none
+		group    PlaceGroup
+	}{
+		{"at a place, set at another", known(lyon), known(AC), at("far"), "far", PlaceGroupPlace},
+		{"at a place, set outside", known(lyon), known(AC), outside, "", PlaceGroupOutside},
+		{"without position, set at a place", nowhere, known(DC), at("a"), "a", PlaceGroupPlace},
+		{"without position, set outside", nowhere, known(AC), outside, "", PlaceGroupOutside},
+		{"without position, not set", nowhere, known(DC), Value[PlaceMark]{}, "", PlaceGroupNoPosition},
+		{"set at a place gone: the position's", known(lyon), known(AC), at("gone"), "a", PlaceGroupPlace},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c := Charge{Position: tt.position, Type: tt.typ, PlaceMark: tt.mark}
+			got, ok := PlaceOf(c, places)
+			if ok != (tt.want != "") || got.ID != tt.want {
+				t.Errorf("place = %q (%v), want %q", got.ID, ok, tt.want)
+			}
+			for _, g := range []PlaceGroup{PlaceGroupPlace, PlaceGroupOutside, PlaceGroupNoPosition} {
+				at := ChargesAt{Group: g, PlaceID: tt.want}
+				if keeps := at.Keeps(c, places); keeps != (g == tt.group) {
+					t.Errorf("group %q keeps = %v, want it in %q", g, keeps, tt.group)
+				}
+			}
+			acc := newPlaceAcc(places)
+			acc.add(c, Value[Cost]{})
+			r := acc.result()
+			counted := map[PlaceGroup]int{PlaceGroupOutside: r.AC.Count + r.DC.Count + r.UnknownType.Count, PlaceGroupNoPosition: r.NoPosition.Count}
+			for _, p := range r.Places {
+				if p.Place.ID == tt.want {
+					counted[PlaceGroupPlace] += p.Count
+				}
+			}
+			if counted[tt.group] != 1 {
+				t.Errorf("by place: %+v, want it in %q", r, tt.group)
+			}
+		})
+	}
+}
+
+// The tariff of a charge set at a place by hand is that place's.
+func TestChargeCostAtPlaceByHand(t *testing.T) {
+	from := pt("2026-06-01 10:00")
+	tariff := func(id string, price float64) Place {
+		return Place{ID: id, Position: lyon, RadiusM: 200, Tariff: []TariffVersion{{ValidFrom: date("2026-01-01"), PricePerKWh: price}}}
+	}
+	cheap, dear := tariff("cheap", 0.1), tariff("dear", 1)
+	dear.Position = Position{Lat: lyon.Lat + 1, Lon: lyon.Lon}
+	pr := Pricing{Currency: known(Currency{"EUR", 2}), Places: []Place{cheap, dear}, Params: DefaultCostParams()}
+	c := Charge{
+		DetectedAt: from, Start: Bounds{from, from}, End: Bounds{from.Add(time.Hour), from.Add(time.Hour)},
+		Type: known(DC), Position: known(lyon), EnergyMeasuredKWh: known(9.5),
+	}
+	if got := pr.ChargeCost(c, Value[EnteredCost]{}); !got.OK || got.V.Place.V.ID != "cheap" || got.V.Min != 100 {
+		t.Fatalf("by position: %+v", got)
+	}
+	c.PlaceMark = known(PlaceMark{PlaceID: known("dear")})
+	if got := pr.ChargeCost(c, Value[EnteredCost]{}); !got.OK || got.V.Place.V.ID != "dear" || got.V.Min != 1000 {
+		t.Errorf("set at dear: %+v", got)
+	}
+	c.PlaceMark = known(PlaceMark{})
+	if got := pr.ChargeCost(c, Value[EnteredCost]{}); got.OK {
+		t.Errorf("set outside: %+v, want unknown", got)
+	}
+}
+
 func TestDistance(t *testing.T) {
 	paris := Position{Lat: 48.8566, Lon: 2.3522}
 	if d := distanceM(paris, lyon); math.Abs(d-391_500) > 1_000 {
