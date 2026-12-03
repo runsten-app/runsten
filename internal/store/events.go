@@ -644,7 +644,7 @@ func scanCharges(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]c
 
 func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args ...any) ([]core.Charge, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT detected_at, reconstructed, started_after, started_before, ended_after, ended_before,
+		SELECT vehicle_id, detected_at, reconstructed, started_after, started_before, ended_after, ended_before,
 			charge_type, start_soc, end_soc, target_soc, energy_soc_kwh, energy_power_kwh, lat, lon,
 			capacity_kwh, capacity_source, span_start_soc, span_end_soc, span_energy_kwh,
 			span_max_gap_s, span_duration_s, odometer_km, sources, energy_measured_kwh,
@@ -655,6 +655,8 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 		return nil, err //nolint:wrapcheck // wrapped by inAccount
 	}
 	var out []core.Charge
+	var vehicles []string
+	var vehicle string
 	var c core.Charge
 	var typ, capSource, source, sourceID, addr, currency *string
 	var soc0, soc1, target, esoc, epow, emeas, egrid, range0, range1, usable1, lat, lon, capKWh, span0, span1, spanKWh, gapS, durS, odo, power, current, outside *float64
@@ -662,7 +664,7 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 	var phases *int
 	var sources []string
 	_, err = pgx.ForEachRow(rows, []any{
-		&c.DetectedAt, &c.Reconstructed, &c.Start.After, &c.Start.Before, &c.End.After, &c.End.Before,
+		&vehicle, &c.DetectedAt, &c.Reconstructed, &c.Start.After, &c.Start.Before, &c.End.After, &c.End.Before,
 		&typ, &soc0, &soc1, &target, &esoc, &epow, &lat, &lon, &capKWh, &capSource,
 		&span0, &span1, &spanKWh, &gapS, &durS, &odo, &sources, &emeas,
 		&range0, &range1, &usable1, &current, &phases, &outside,
@@ -692,9 +694,15 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 			ch.PaidCost = core.Value[core.Amount]{V: core.Amount{Currency: *currency, Minor: *costMinor}, OK: true}
 		}
 		out = append(out, ch)
+		vehicles = append(vehicles, vehicle)
 		return nil
 	})
-	return out, err //nolint:wrapcheck // wrapped by inAccount
+	if err != nil {
+		return nil, err //nolint:wrapcheck // wrapped by inAccount
+	}
+	// The places set by hand, which PlaceOf takes over the positions: read with the
+	// charges, so that every reader of them, a filter by place included, follows them.
+	return out, markPlaces(ctx, tx, vehicles, out)
 }
 
 // opt maps an absent value to NULL.

@@ -269,8 +269,8 @@ type outsideChargesJSON struct {
 
 type chargesByPlaceJSON struct {
 	Places     []placeChargesJSON `json:"places" nullable:"false" doc:"The account's places that hold a charge of the period, in the order they were created."`
-	Outside    outsideChargesJSON `json:"outside" doc:"The charges with a position outside every place, by type."`
-	NoPosition PlaceStatsFields   `json:"no_position" doc:"The charges without a position that no place takes: the DC ones, or all of them without a place marked without_position."`
+	Outside    outsideChargesJSON `json:"outside" doc:"The charges at no place with a position, or set outside every place by hand (place_origin hand), by type."`
+	NoPosition PlaceStatsFields   `json:"no_position" doc:"The charges without a position that no place takes, nor set outside every place by hand: the DC ones, or all of them without a place marked without_position."`
 }
 
 func tripsByDistanceOf(d core.TripsByDistance) tripsByDistanceJSON {

@@ -259,6 +259,21 @@ describe('ChargeDetails', () => {
     expect(costNotes(w)).toEqual(['Entered'])
   })
 
+  it('says a place set by hand, and offers to change it or give it back to the position', async () => {
+    const w = await mounted({ ...charge, place_origin: 'hand' })
+    expect(facts(w, 'cost').Place).toBe(charge.place?.name)
+    expect(w.find('.place-by-hand').text()).toBe('Set by hand')
+    expect(w.find('.charge-place-editor .toggle').text()).toBe('Change the place')
+    expect(w.find('.remove-place').text()).toBe('Remove the chosen place')
+  })
+
+  it('offers to change the place found from the position', async () => {
+    const w = await mounted(charge)
+    expect(w.find('.place-by-hand').exists()).toBe(false)
+    expect(w.find('.charge-place-editor .toggle').exists()).toBe(true)
+    expect(w.find('.remove-place').exists()).toBe(false)
+  })
+
   it('offers to create a place at the position of a charge outside any', async () => {
     const w = await mounted({ ...charge, place: null, cost: null })
     expect(facts(w, 'cost')).toEqual({ Place: 'Outside any place', Cost: 'Unknown' })

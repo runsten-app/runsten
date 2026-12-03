@@ -24,4 +24,9 @@ describe('chargeAt', () => {
       true,
     ])
   })
+
+  it('counts a charge set outside by hand outside, even without a position', () => {
+    const set = { ...noPosition, place: null, place_origin: 'hand' } as Charge
+    expect(['outside', 'no_position'].map((g) => chargeAt(set, g))).toEqual([true, false])
+  })
 })

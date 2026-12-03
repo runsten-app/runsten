@@ -105,11 +105,23 @@ func distanceM(a, b Position) float64 {
 	return 2 * earthRadiusM * math.Asin(math.Min(1, math.Sqrt(h)))
 }
 
-// PlaceOf is the place of a charge: the nearest one whose circle holds its position, its
-// edge included. A charge without a position takes the place marked WithoutPosition,
-// unless it is DC: a DC charge is never at home by default. The API allows one such
-// place; given several, and between places at the same distance, the first in places
-// wins, so callers pass them in a stable order.
+// PlaceMark is the place of a charge set by hand: a place of the account, or, PlaceID
+// absent, outside every place. Its position no longer decides it: the vehicle may have
+// told it late, or not at all. It is not derived: the store keeps it apart and finds its
+// charge again after a rebuild, as an entered cost's.
+type PlaceMark struct {
+	PlaceID Value[string]
+}
+
+// outsideByHand tells whether the user set the charge outside every place.
+func outsideByHand(c Charge) bool { return c.PlaceMark.OK && !c.PlaceMark.V.PlaceID.OK }
+
+// PlaceOf is the place of a charge: the one set by hand (PlaceMark), else the nearest
+// one whose circle holds its position, its edge included. A charge without a position
+// takes the place marked WithoutPosition, unless it is DC: a DC charge is never at home
+// by default. The API allows one such place; given several, and between places at the
+// same distance, the first in places wins, so callers pass them in a stable order. A
+// place set by hand that places lacks counts as none set.
 func PlaceOf(c Charge, places []Place) (Place, bool) {
 	i := placeIndex(c, places)
 	if i < 0 {
@@ -133,8 +145,8 @@ type PlaceGroup string
 const (
 	PlaceGroupAny        PlaceGroup = ""
 	PlaceGroupPlace      PlaceGroup = "place"       // the charges PlaceOf puts at a place
-	PlaceGroupOutside    PlaceGroup = "outside"     // with a position outside every place
-	PlaceGroupNoPosition PlaceGroup = "no_position" // without a position, at no place
+	PlaceGroupOutside    PlaceGroup = "outside"     // with a position outside every place, or set outside by hand
+	PlaceGroupNoPosition PlaceGroup = "no_position" // without a position, at no place, not set by hand
 )
 
 // Keeps tells whether c belongs to the group, as ChargesByPlace counts it.
@@ -144,9 +156,9 @@ func (at ChargesAt) Keeps(c Charge, places []Place) bool {
 		i := placeIndex(c, places)
 		return i >= 0 && places[i].ID == at.PlaceID
 	case PlaceGroupOutside:
-		return c.Position.OK && placeIndex(c, places) < 0
+		return (c.Position.OK || outsideByHand(c)) && placeIndex(c, places) < 0
 	case PlaceGroupNoPosition:
-		return !c.Position.OK && placeIndex(c, places) < 0
+		return !c.Position.OK && !outsideByHand(c) && placeIndex(c, places) < 0
 	default:
 		return true
 	}
@@ -154,6 +166,14 @@ func (at ChargesAt) Keeps(c Charge, places []Place) bool {
 
 // placeIndex is the index of PlaceOf's place in places, or -1.
 func placeIndex(c Charge, places []Place) int {
+	if m := c.PlaceMark; m.OK {
+		if !m.V.PlaceID.OK {
+			return -1
+		}
+		if i := slices.IndexFunc(places, func(p Place) bool { return p.ID == m.V.PlaceID.V }); i >= 0 {
+			return i
+		}
+	}
 	if !c.Position.OK {
 		if isDC(c) {
 			return -1

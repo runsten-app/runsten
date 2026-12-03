@@ -312,10 +312,10 @@ type PlaceCharges struct {
 type ChargesByPlace struct {
 	// Places are those holding a charge, in the order given.
 	Places []PlaceCharges
-	// Outside every place, with a position, by type.
+	// Outside every place, with a position or set there by hand, by type.
 	AC, DC, UnknownType PlaceStats
-	// NoPosition are the charges without a position that no place takes: DC ones, or
-	// every one without a place marked WithoutPosition.
+	// NoPosition are the charges without a position that no place takes, nor set outside
+	// every place by hand: DC ones, or every one without a place marked WithoutPosition.
 	NoPosition PlaceStats
 }
 
@@ -720,7 +720,7 @@ func (a *placeAcc) add(c Charge, cost Value[Cost]) {
 	switch {
 	case i >= 0:
 		s = &a.stats[i]
-	case !c.Position.OK:
+	case !c.Position.OK && !outsideByHand(c):
 		s = &a.out.NoPosition
 	case c.Type.OK && c.Type.V == AC:
 		s = &a.out.AC

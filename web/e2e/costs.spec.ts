@@ -120,7 +120,7 @@ test('Costs: a place from the charge, its cost in the details, the list and the 
     await page.getByLabel('Amount paid').fill('12,34')
     await page.getByLabel('Note (optional)').fill('E2E, public charger')
     await page.getByRole('button', { name: 'Save the cost' }).click()
-    await expect(card.locator('[role="status"]')).toHaveText('Cost saved.')
+    await expect(card.locator('.charge-cost-editor [role="status"]')).toHaveText('Cost saved.')
     const change = card.getByRole('button', { name: 'Change the entered cost' })
     await expect(change).toBeFocused()
     await expect(cost.locator('.value')).toHaveText('€12.34')
@@ -151,7 +151,9 @@ test('Costs: a place from the charge, its cost in the details, the list and the 
     await expect(dialog).toBeVisible()
     await checkView(page, testInfo, 'charge-cost-delete')
     await dialog.getByRole('button', { name: 'Delete' }).click()
-    await expect(card.locator('[role="status"]')).toHaveText('Entered cost deleted.')
+    await expect(card.locator('.charge-cost-editor [role="status"]')).toHaveText(
+      'Entered cost deleted.',
+    )
     await expect(card.getByRole('button', { name: 'Enter the cost' })).toBeFocused()
     await expect(cost).toContainText(`Estimated from the tariff of ${place}`)
     if (created) await expect(cost.locator('.value')).toHaveText(estimated)
