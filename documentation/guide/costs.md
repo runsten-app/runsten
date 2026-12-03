@@ -39,6 +39,49 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 **Enter the cost** records what was paid, as on the receipt: the amount, and optionally the billed energy and a note. It replaces the tariff's estimate until it is deleted, and survives a rebuild.
 
+## Importing receipts
+
+**Settings → Costs**, under **Charging receipts**, imports one or more Runsten CSV files of charging receipts or monthly statements and matches each line against the derived charges of every vehicle in the account before anything is saved.
+
+- **Matching:** Each line is matched by its time window (15-minute buffer for timestamps, ±2 hours around midnight for date-only lines in your browser's time zone) and its billed grid energy against each charge's grid-side energy (measured by the maker when recorded, else estimated over the charge's efficiency). When multiple charges fit, `delivery_location` breaks ties without rejecting charges that lack a position. Unmatched lines are skipped — a receipt never creates a charge.
+- **Review and conflicts:** Unique matches are pre-selected; ambiguous lines ask you to pick the charge; charges that already carry an entered cost ask for explicit confirmation to replace it.
+- **Foreign currencies:** When a line's currency differs from your account's currency, Runsten shows its matching charge(s) and asks for an exchange rate (or a converted amount per line) before it can be applied. The original foreign amount is appended to the note.
+- **Deduplication:** Each applied line records a fingerprint on its entered cost so re-uploading the same statement skips already imported lines. Deleting an entered cost frees its fingerprint.
+
+### Runsten CSV format
+
+UTF-8 (optional BOM), RFC 4180 comma-separated, decimal point `.`, header row matched by column name (aligned on EN 16931 business terms), one row per billed charging session (up to 50 files, 4 MiB together, 2,000 rows):
+
+| Column | Required | Format / example | Description |
+|---|---|---|---|
+| `billing_period_start` | Yes | `2026-09-28T18:30:00+02:00` or `2026-09-28` | Session start (RFC 3339 with offset/`Z`, or date-only `YYYY-MM-DD`). |
+| `billing_period_end` | No | `2026-09-28T19:15:00+02:00` or `2026-09-28` | Session end, in the same format. |
+| `gross_amount` | Yes | `18.42` (`0` for free) | Gross amount paid (taxes included), in major units of `currency_code`. |
+| `currency_code` | Yes | `EUR`, `SEK`, `CHF` | Three-letter ISO 4217 currency code. |
+| `billed_quantity_kwh` | No | `31.45` | Billed grid energy in kWh (`> 0` and `<= 500`); omit for flat-fee or time-only receipts. |
+| `seller_name` | No | `EnBW mobility+` | Charging provider or seller name. |
+| `delivery_location` | No | `Am Mantel, Bruchsal` | Station name, street, or city (used only to break ties). |
+| `line_note` | No | `DC fast charge` | Optional note (tariff, idle fee, session reference); combined with `seller_name`. |
+
+### Converting provider PDFs with an LLM
+
+If your charging provider only supplies PDF receipts or monthly statements, you can attach the PDF to an LLM with this prompt to produce a Runsten CSV:
+
+```text
+Extract every EV charging session from the attached receipt or monthly statement as RFC 4180 CSV with UTF-8 encoding, comma separator, decimal point `.`, and this exact header row:
+
+billing_period_start,billing_period_end,gross_amount,currency_code,billed_quantity_kwh,seller_name,delivery_location,line_note
+
+Rules:
+- One row per billed charging session. Skip non-charging items such as monthly subscription fees.
+- If a session has separate energy and fee lines (e.g. session fee or idle fee), merge them into one row with the combined gross_amount.
+- billing_period_start and billing_period_end: RFC 3339 with time zone offset (e.g. 2026-09-28T18:30:00+02:00) when times are shown, or YYYY-MM-DD when only a date is shown. Leave billing_period_end empty if not given.
+- gross_amount: total paid for that session INCLUDING VAT/taxes, as a plain decimal with `.` and no currency symbol (e.g. 18.42).
+- currency_code: 3-letter ISO 4217 code (e.g. EUR, CHF, SEK).
+- billed_quantity_kwh: kWh billed with `.` (e.g. 31.45), or empty for flat/time-only fees.
+- Output only the CSV, with no extra commentary.
+```
+
 ## The cost of a trip
 
 A trip costs its energy at the average price of the kWh that went into the battery over the **30 days before it**: what the vehicle's charges that started then cost, over the energy they added. Both are on the battery's side, so the losses of charging are in the price: "6 kWh at €0.48/kWh, €2.90". A trip after a week of fast charging costs more than one after a week at home, as on the bills; and a trip keeps its cost whatever period you look at.

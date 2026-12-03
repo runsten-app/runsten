@@ -266,7 +266,7 @@ type ReceiptMatch struct {
 	Fingerprint string
 	Status      ReceiptMatchStatus
 	// Candidates holds the matched charge (for matched/conflict) or the competing
-	// candidates ordered best-fit first (for ambiguous); empty otherwise.
+	// candidates ordered best-fit first (for ambiguous/currency_mismatch); empty otherwise.
 	Candidates []ReceiptMatchedCandidate
 }
 
@@ -353,7 +353,7 @@ func MatchReceipts(
 		}
 		m := ReceiptMatch{Line: l, Fingerprint: fp}
 
-		if !pr.Currency.OK || l.Currency != pr.Currency.V.Code {
+		if !pr.Currency.OK {
 			m.Status = ReceiptCurrencyMismatch
 			out[i] = m
 			continue
@@ -364,6 +364,8 @@ func MatchReceipts(
 			continue
 		}
 		seenFP[fp] = true
+
+		currencyMismatch := l.Currency != pr.Currency.V.Code
 
 		from, to := ReceiptLineWindow(l, p)
 		lineMid := from.Add(to.Sub(from) / 2)
@@ -428,7 +430,11 @@ func MatchReceipts(
 		}
 
 		if len(passing) == 0 {
-			m.Status = ReceiptUnmatched
+			if currencyMismatch {
+				m.Status = ReceiptCurrencyMismatch
+			} else {
+				m.Status = ReceiptUnmatched
+			}
 			out[i] = m
 			continue
 		}
@@ -472,9 +478,14 @@ func MatchReceipts(
 			}
 		}
 
-		if len(passing) > 1 {
+		switch {
+		case currencyMismatch:
+			// Keep candidates so the UI can let the user enter an exchange rate to
+			// convert and attach the line, without competing with normal-currency claims.
+			m.Status = ReceiptCurrencyMismatch
+		case len(passing) > 1:
 			m.Status = ReceiptAmbiguous
-		} else {
+		default:
 			tentative[i] = passing[0].idx
 			claims[passing[0].idx]++
 		}

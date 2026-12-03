@@ -2920,5 +2920,79 @@
     "print": "Skriv ut eller lagre som PDF",
     "note": "Avstanden er kilometertellerens. Kostnaden er strømmen turen brukte, til gjennomsnittsprisen for bilens ladinger de 30 dagene før.",
     "unpriced": "{n} tur har ingen kjent kostnad: den er holdt utenfor summen. | {n} turer har ingen kjent kostnad: de er holdt utenfor summen."
+  },
+  "receiptImport": {
+    "title": "Ladekvitteringer",
+    "help": "Importer en Runsten-CSV med ladekvitteringer eller månedsoversikter. Hver linje kobles mot kjøretøyenes ladinger før noe lagres.",
+    "noCurrency": "Velg en kontovaluta ovenfor før du importerer kvitteringer.",
+    "doneTitle": "Kvitteringer importert",
+    "applied": "{n} kostnad lagret. | {n} kostnader lagret.",
+    "replaced": "{n} eksisterende kostnad erstattet. | {n} eksisterende kostnader erstattet.",
+    "upload": "Last opp kvitteringer (CSV)",
+    "hint": "Opptil 50 CSV-filer, 4 MiB til sammen, 2 000 rader.",
+    "previewLoaded": "{n} kvitteringslinje lastet. | {n} kvitteringslinjer lastet.",
+    "empty": "Ingen gyldige kvitteringslinjer i de opplastede filene.",
+    "selectRow": "Velg rad {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, rad {row}",
+    "matchedCharge": "Lading: {charge}",
+    "chooseCharge": "Velg en lading",
+    "currencyMismatchUnmatched": "Ingen matchende lading funnet for denne linjen.",
+    "existingCost": "Eksisterende kostnad: {amount}",
+    "existingCostWithNote": "Eksisterende kostnad: {amount} — {note}",
+    "replaceExisting": "Erstatt eksisterende kostnad",
+    "apply": "Lagre {n} kostnad | Lagre {n} kostnader",
+    "clear": "Avbryt",
+    "status": {
+      "matched": "Matchet",
+      "ambiguous": "Velg lading",
+      "conflict": "Konflikt",
+      "currencyMismatch": "Annen valuta",
+      "alreadyImported": "Allerede importert",
+      "unmatched": "Ingen treff"
+    },
+    "summary": {
+      "matched": "{n} matchet | {n} matchet",
+      "ambiguous": "{n} må velges | {n} må velges",
+      "conflict": "{n} konflikt | {n} konflikter",
+      "currencyMismatch": "{n} annen valuta | {n} annen valuta",
+      "alreadyImported": "{n} allerede importert | {n} allerede importert",
+      "unmatched": "{n} uten treff | {n} uten treff"
+    },
+    "candidate": {
+      "hasCost": "kostnad: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} rad kunne ikke leses | {n} rader kunne ikke leses",
+      "item": "{file}, rad {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "Valutaen i importen ({from}) avviker fra kontovalutaen din ({to}). Til hvilken valutakurs vil du importere disse beløpene?",
+      "label": "Valutakurs ({from} til {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Skriv inn et positivt tall."
+    },
+    "overrideAmount": {
+      "label": "Omregnet beløp ({currency}, valgfritt)",
+      "placeholder": "Bruk valutakursen ovenfor",
+      "invalid": "Skriv inn et gyldig beløp."
+    },
+    "error": {
+      "summary": "Kvitteringene kunne ikke forhåndsvises.",
+      "applySummary": "Kvitteringene kunne ikke lagres.",
+      "file": "Filen kunne ikke leses: {message}",
+      "tooLarge": "Opplastingen er for stor eller ikke en gyldig CSV.",
+      "network": "Kunne ikke nå serveren. Prøv igjen.",
+      "internal": "Noe gikk galt på serveren. Prøv igjen.",
+      "chargeHasCost": "En valgt lading har allerede en kostnad. Last forhåndsvisningen på nytt.",
+      "duplicateReceipt": "En av de valgte linjene er allerede importert.",
+      "importedCharge": "En valgt lading er importert og kan ikke få en registrert kostnad.",
+      "notFound": "En valgt lading finnes ikke lenger. Last forhåndsvisningen på nytt.",
+      "invalidBody": "Utvalget er ugyldig. Kontroller de markerte linjene.",
+      "duplicateTarget": "En annen valgt linje peker allerede til denne ladingen.",
+      "needsReplace": "Bekreft at du vil erstatte eksisterende kostnad for å ta med denne linjen.",
+      "needsConversion": "Oppgi en valutakurs ovenfor eller et omregnet beløp for denne linjen."
+    },
+    "rowGroup": "Kvitteringsrad {row} ({amount})"
   }
 }

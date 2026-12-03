@@ -536,4 +536,34 @@ func TestMatchReceipts(t *testing.T) {
 				gotDupFile[0].Status, gotDupFile[1].Status, gotDupFile[2].Status, gotDupFile[3].Status)
 		}
 	})
+
+	t.Run("currency_mismatch keeps matching candidates without blocking same-currency claims", func(t *testing.T) {
+		chfLine := ReceiptLine{
+			Row: 2, Start: ReceiptTime{Time: ts(28, 16, 30)}, GrossMinor: 2000, GrossMajor: 20.0, Currency: "CHF", BilledKWh: known(31.5),
+		}
+		eurLine := ReceiptLine{
+			Row: 3, Start: ReceiptTime{Time: ts(28, 16, 30)}, GrossMinor: 1842, GrossMajor: 18.42, Currency: "EUR", BilledKWh: known(31.5),
+		}
+		chfUnmatched := ReceiptLine{
+			Row: 4, Start: ReceiptTime{Time: ts(20, 10, 0)}, GrossMinor: 1200, GrossMajor: 12.0, Currency: "CHF",
+		}
+		got := MatchReceipts(pricing, []ReceiptLine{chfLine, eurLine, chfUnmatched}, []ReceiptCandidate{dcCharge}, nil, params)
+		if got[0].Status != ReceiptCurrencyMismatch || len(got[0].Candidates) != 1 {
+			t.Errorf("chf matched line = (%s, %d candidates), want (currency_mismatch, 1)", got[0].Status, len(got[0].Candidates))
+		}
+		if got[1].Status != ReceiptMatched {
+			t.Errorf("eur line status = %s, want matched (not blocked by currency_mismatch)", got[1].Status)
+		}
+		if got[2].Status != ReceiptCurrencyMismatch || len(got[2].Candidates) != 0 {
+			t.Errorf("chf unmatched line = (%s, %d candidates), want (currency_mismatch, 0)", got[2].Status, len(got[2].Candidates))
+		}
+
+		// Once a foreign-currency line has been converted and applied, re-importing it is
+		// recognized as already_imported instead of prompting for conversion again.
+		existing := map[string]bool{got[0].Fingerprint: true}
+		gotRe := MatchReceipts(pricing, []ReceiptLine{chfLine}, []ReceiptCandidate{dcCharge}, existing, params)
+		if gotRe[0].Status != ReceiptAlreadyImported || len(gotRe[0].Candidates) != 0 {
+			t.Errorf("re-imported foreign line = (%s, %d candidates), want (already_imported, 0)", gotRe[0].Status, len(gotRe[0].Candidates))
+		}
+	})
 }

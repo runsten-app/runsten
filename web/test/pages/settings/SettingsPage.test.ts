@@ -132,7 +132,7 @@ describe('SettingsPage', () => {
   })
 
   it.each([
-    ['costs', ['Currency', 'Places and tariffs']],
+    ['costs', ['Currency', 'Places and tariffs', 'Charging receipts']],
     ['vehicles', []],
     ['integrations', ['API access', 'MQTT', 'Webhooks']],
     ['account', ['Your data', 'About Runsten']],
@@ -147,7 +147,12 @@ describe('SettingsPage', () => {
     mocks.fetchSettings.mockResolvedValue(settings)
     mocks.fetchOrphanCosts.mockResolvedValue(orphans.items)
     const w = await page()
-    expect(headings(w, 'h3')).toEqual(['Currency', 'Places and tariffs', 'Costs without a charge'])
+    expect(headings(w, 'h3')).toEqual([
+      'Currency',
+      'Places and tariffs',
+      'Charging receipts',
+      'Costs without a charge',
+    ])
     expect(w.findAll('.orphan')).toHaveLength(1)
   })
 

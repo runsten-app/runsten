@@ -2920,5 +2920,79 @@
     "print": "Imprimir o guardar como PDF",
     "note": "La distancia es la del cuentakilómetros. El coste es la electricidad que usó el trayecto, al precio medio de las cargas del vehículo en los 30 días anteriores.",
     "unpriced": "{n} trayecto no tiene coste conocido: queda fuera del total. | {n} trayectos no tienen coste conocido: quedan fuera del total."
+  },
+  "receiptImport": {
+    "title": "Recibos de carga",
+    "help": "Importe un CSV de Runsten con recibos de carga o extractos mensuales. Cada línea se empareja con las cargas de sus vehículos antes de guardar nada.",
+    "noCurrency": "Elija primero una moneda arriba antes de importar recibos.",
+    "doneTitle": "Recibos importados",
+    "applied": "{n} costo aplicado. | {n} costos aplicados.",
+    "replaced": "{n} costo existente reemplazado. | {n} costos existentes reemplazados.",
+    "upload": "Subir recibos (CSV)",
+    "hint": "Hasta 50 archivos CSV, 4 MiB en total, 2.000 filas.",
+    "previewLoaded": "{n} línea de recibo cargada. | {n} líneas de recibo cargadas.",
+    "empty": "No hay líneas de recibo válidas en los archivos subidos.",
+    "rowGroup": "Fila de recibo {row} ({amount})",
+    "selectRow": "Seleccionar la fila {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, fila {row}",
+    "matchedCharge": "Carga: {charge}",
+    "chooseCharge": "Elegir una carga",
+    "currencyMismatchUnmatched": "No se encontró ninguna carga coincidente para esta línea.",
+    "existingCost": "Costo existente: {amount}",
+    "existingCostWithNote": "Costo existente: {amount} — {note}",
+    "replaceExisting": "Reemplazar el costo existente",
+    "apply": "Aplicar {n} costo | Aplicar {n} costos",
+    "clear": "Cancelar",
+    "status": {
+      "matched": "Emparejado",
+      "ambiguous": "Elegir carga",
+      "conflict": "Conflicto",
+      "currencyMismatch": "Otra moneda",
+      "alreadyImported": "Ya importado",
+      "unmatched": "Sin coincidencia"
+    },
+    "summary": {
+      "matched": "{n} emparejado | {n} emparejados",
+      "ambiguous": "{n} por elegir | {n} por elegir",
+      "conflict": "{n} conflicto | {n} conflictos",
+      "currencyMismatch": "{n} otra moneda | {n} otra moneda",
+      "alreadyImported": "{n} ya importado | {n} ya importados",
+      "unmatched": "{n} sin coincidencia | {n} sin coincidencia"
+    },
+    "candidate": {
+      "hasCost": "costo: {amount}"
+    },
+    "invalidRows": {
+      "title": "No se pudo leer {n} fila | No se pudieron leer {n} filas",
+      "item": "{file}, fila {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "La moneda de su importación ({from}) difiere de la moneda de su cuenta ({to}). ¿Con qué tipo de cambio desea importar estos importes?",
+      "label": "Tipo de cambio ({from} a {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Introduzca un número positivo."
+    },
+    "overrideAmount": {
+      "label": "Importe convertido ({currency}, opcional)",
+      "placeholder": "Usar el tipo de cambio de arriba",
+      "invalid": "Introduzca un importe válido."
+    },
+    "error": {
+      "summary": "No se pudieron previsualizar los recibos.",
+      "applySummary": "No se pudieron aplicar los recibos.",
+      "file": "No se pudo leer el archivo: {message}",
+      "tooLarge": "La subida es demasiado grande o no es un CSV válido.",
+      "network": "No se pudo contactar con el servidor. Inténtelo de nuevo.",
+      "internal": "Algo salió mal en el servidor. Inténtelo de nuevo.",
+      "chargeHasCost": "Una carga seleccionada ya tiene un costo introducido. Vuelva a previsualizar.",
+      "duplicateReceipt": "Una de las líneas seleccionadas ya fue importada.",
+      "importedCharge": "Una carga seleccionada fue importada y no admite un costo introducido.",
+      "notFound": "Una carga seleccionada ya no existe. Vuelva a previsualizar.",
+      "invalidBody": "La selección no es válida. Revise las líneas marcadas.",
+      "duplicateTarget": "Otra línea seleccionada ya apunta a esta carga.",
+      "needsReplace": "Confirme el reemplazo del costo existente para incluir esta línea.",
+      "needsConversion": "Introduzca un tipo de cambio arriba o un importe convertido para esta línea."
+    }
   }
 }

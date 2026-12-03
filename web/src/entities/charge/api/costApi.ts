@@ -1,5 +1,12 @@
 import { api, unwrap } from '@/shared/api'
-import type { Charge, EnteredCost, OrphanCost } from '../model/Charge'
+import type {
+  Charge,
+  EnteredCost,
+  OrphanCost,
+  ReceiptApplyItem,
+  ReceiptApplyResult,
+  ReceiptPreview,
+} from '../model/Charge'
 
 // setChargeCost enters what was paid for a charge: it replaces its tariff's cost.
 export function setChargeCost(vehicle: string, id: string, cost: EnteredCost): Promise<Charge> {
@@ -33,4 +40,25 @@ export function attachOrphanCost(id: string, vehicle: string, charge: string): P
 
 export async function deleteOrphanCost(id: string): Promise<void> {
   await unwrap(api.DELETE('/charge-costs/orphans/{id}', { params: { path: { id } } }))
+}
+
+// previewReceiptImport uploads one or more Runsten receipt CSV files and returns the
+// matching preview across every vehicle in the account without writing anything.
+export function previewReceiptImport(files: File[], tz?: string): Promise<ReceiptPreview> {
+  const form = new FormData()
+  for (const f of files) form.append('files', f)
+  return unwrap(
+    api.POST('/charge-costs/receipts/preview', {
+      params: { query: tz ? { tz } : {} },
+      // The generated type names the files as strings: the form is sent as it is, and
+      // the browser sets its boundary.
+      body: form as unknown as { files: string[] },
+      bodySerializer: (b) => b as unknown as FormData,
+    }),
+  )
+}
+
+// applyReceiptImport writes the confirmed receipt-to-charge cost assignments atomically.
+export function applyReceiptImport(items: ReceiptApplyItem[]): Promise<ReceiptApplyResult> {
+  return unwrap(api.POST('/charge-costs/receipts/apply', { body: { items } }))
 }

@@ -2920,5 +2920,79 @@
     "print": "Afdrukken of als pdf opslaan",
     "note": "De afstand is die van de kilometerteller. De kosten zijn de stroom die de rit gebruikte, tegen de gemiddelde prijs van de laadbeurten van het voertuig in de 30 dagen ervoor.",
     "unpriced": "{n} rit heeft geen bekende kosten: die telt niet mee in het totaal. | {n} ritten hebben geen bekende kosten: die tellen niet mee in het totaal."
+  },
+  "receiptImport": {
+    "title": "Laadbonnen",
+    "help": "Importeer een Runsten-CSV met laadbonnen of maandoverzichten. Elke regel wordt gekoppeld aan de laadsessies van uw voertuigen voordat er iets wordt opgeslagen.",
+    "noCurrency": "Kies hierboven eerst een accountvaluta voordat u bonnen importeert.",
+    "doneTitle": "Bonnen geïmporteerd",
+    "applied": "{n} kost opgeslagen. | {n} kosten opgeslagen.",
+    "replaced": "{n} bestaande kost vervangen. | {n} bestaande kosten vervangen.",
+    "upload": "Bonnen uploaden (CSV)",
+    "hint": "Tot 50 CSV-bestanden, samen maximaal 4 MiB en 2.000 regels.",
+    "previewLoaded": "{n} bonregel geladen. | {n} bonregels geladen.",
+    "empty": "Geen geldige bonregels in de geüploade bestanden.",
+    "rowGroup": "Bonregel {row} ({amount})",
+    "selectRow": "Selecteer regel {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, regel {row}",
+    "matchedCharge": "Laadsessie: {charge}",
+    "chooseCharge": "Kies een laadsessie",
+    "currencyMismatchUnmatched": "Geen overeenkomende laadsessie gevonden voor deze regel.",
+    "existingCost": "Bestaande kosten: {amount}",
+    "existingCostWithNote": "Bestaande kosten: {amount} — {note}",
+    "replaceExisting": "Bestaande kosten vervangen",
+    "apply": "{n} kost toepassen | {n} kosten toepassen",
+    "clear": "Annuleren",
+    "status": {
+      "matched": "Gekoppeld",
+      "ambiguous": "Kies sessie",
+      "conflict": "Conflict",
+      "currencyMismatch": "Andere valuta",
+      "alreadyImported": "Al geïmporteerd",
+      "unmatched": "Geen match"
+    },
+    "summary": {
+      "matched": "{n} gekoppeld | {n} gekoppeld",
+      "ambiguous": "{n} te kiezen | {n} te kiezen",
+      "conflict": "{n} conflict | {n} conflicten",
+      "currencyMismatch": "{n} andere valuta | {n} andere valuta",
+      "alreadyImported": "{n} al geïmporteerd | {n} al geïmporteerd",
+      "unmatched": "{n} zonder match | {n} zonder match"
+    },
+    "candidate": {
+      "hasCost": "kosten: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} regel kon niet worden gelezen | {n} regels konden niet worden gelezen",
+      "item": "{file}, regel {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "De valuta van uw import ({from}) wijkt af van uw accountvaluta ({to}). Tegen welke wisselkoers wilt u deze bedragen importeren?",
+      "label": "Wisselkoers ({from} naar {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Voer een positief getal in."
+    },
+    "overrideAmount": {
+      "label": "Omgerekend bedrag ({currency}, optioneel)",
+      "placeholder": "Gebruik wisselkoers hierboven",
+      "invalid": "Voer een geldig bedrag in."
+    },
+    "error": {
+      "summary": "De bonnen konden niet worden gecontroleerd.",
+      "applySummary": "De bonnen konden niet worden toegepast.",
+      "file": "Het bestand kon niet worden gelezen: {message}",
+      "tooLarge": "De upload is te groot of geen geldig CSV-bestand.",
+      "network": "De server is niet bereikbaar. Probeer het opnieuw.",
+      "internal": "Er ging iets mis op de server. Probeer het opnieuw.",
+      "chargeHasCost": "Een geselecteerde laadsessie heeft al ingevoerde kosten. Bekijk het voorbeeld opnieuw.",
+      "duplicateReceipt": "Een van de geselecteerde regels is al geïmporteerd.",
+      "importedCharge": "Een geselecteerde laadsessie is geïmporteerd en kan geen handmatige kosten krijgen.",
+      "notFound": "Een geselecteerde laadsessie bestaat niet meer. Bekijk het voorbeeld opnieuw.",
+      "invalidBody": "De selectie is ongeldig. Controleer de gemarkeerde regels.",
+      "duplicateTarget": "Een andere geselecteerde regel wijst al naar deze laadsessie.",
+      "needsReplace": "Bevestig het vervangen van de bestaande kosten om deze regel mee te nemen.",
+      "needsConversion": "Voer hierboven een wisselkoers of een omgerekend bedrag in voor deze regel."
+    }
   }
 }

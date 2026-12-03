@@ -2920,5 +2920,79 @@
     "print": "Skriv ut eller spara som PDF",
     "note": "Sträckan är vägmätarens. Kostnaden är elen som resan använde, till snittpriset för bilens laddningar under de 30 dagarna innan.",
     "unpriced": "{n} resa har ingen känd kostnad: den ingår inte i summan. | {n} resor har ingen känd kostnad: de ingår inte i summan."
+  },
+  "receiptImport": {
+    "title": "Laddkvitton",
+    "help": "Importera en Runsten-CSV med laddkvitton eller månadsfakturor. Varje rad matchas mot dina fordons laddningar innan något sparas.",
+    "noCurrency": "Välj en kontovaluta ovan innan du importerar kvitton.",
+    "doneTitle": "Kvitton importerade",
+    "applied": "{n} kostnad sparad. | {n} kostnader sparade.",
+    "replaced": "{n} befintlig kostnad ersatt. | {n} befintliga kostnader ersatta.",
+    "upload": "Ladda upp kvitton (CSV)",
+    "hint": "Upp till 50 CSV-filer, sammanlagt 4 MiB och 2 000 rader.",
+    "previewLoaded": "{n} kvittorad inläst. | {n} kvittorader inlästa.",
+    "empty": "Inga giltiga kvittorader i de uppladdade filerna.",
+    "selectRow": "Välj rad {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, rad {row}",
+    "matchedCharge": "Laddning: {charge}",
+    "chooseCharge": "Välj en laddning",
+    "currencyMismatchUnmatched": "Ingen matchande laddning hittades för den här raden.",
+    "existingCost": "Befintlig kostnad: {amount}",
+    "existingCostWithNote": "Befintlig kostnad: {amount} — {note}",
+    "replaceExisting": "Ersätt befintlig kostnad",
+    "apply": "Spara {n} kostnad | Spara {n} kostnader",
+    "clear": "Avbryt",
+    "status": {
+      "matched": "Matchad",
+      "ambiguous": "Välj laddning",
+      "conflict": "Konflikt",
+      "currencyMismatch": "Annan valuta",
+      "alreadyImported": "Redan importerad",
+      "unmatched": "Ingen träff"
+    },
+    "summary": {
+      "matched": "{n} matchad | {n} matchade",
+      "ambiguous": "{n} att välja | {n} att välja",
+      "conflict": "{n} konflikt | {n} konflikter",
+      "currencyMismatch": "{n} annan valuta | {n} annan valuta",
+      "alreadyImported": "{n} redan importerad | {n} redan importerade",
+      "unmatched": "{n} utan träff | {n} utan träff"
+    },
+    "candidate": {
+      "hasCost": "kostnad: {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} rad kunde inte läsas | {n} rader kunde inte läsas",
+      "item": "{file}, rad {row}: {message}"
+    },
+    "exchangeRate": {
+      "prompt": "Valutan i din import ({from}) skiljer sig från din kontovaluta ({to}). Till vilken växelkurs vill du importera dessa belopp?",
+      "label": "Växelkurs ({from} till {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Ange ett positivt tal."
+    },
+    "overrideAmount": {
+      "label": "Omräknat belopp ({currency}, valfritt)",
+      "placeholder": "Använd växelkursen ovan",
+      "invalid": "Ange ett giltigt belopp."
+    },
+    "error": {
+      "summary": "Kvittona kunde inte förhandsgranskas.",
+      "applySummary": "Kvittona kunde inte sparas.",
+      "file": "Filen kunde inte läsas: {message}",
+      "tooLarge": "Uppladdningen är för stor eller inte en giltig CSV.",
+      "network": "Servern kunde inte nås. Försök igen.",
+      "internal": "Något gick fel på servern. Försök igen.",
+      "chargeHasCost": "En vald laddning har redan en inmatad kostnad. Förhandsgranska igen.",
+      "duplicateReceipt": "En av de valda raderna har redan importerats.",
+      "importedCharge": "En vald laddning är importerad och kan inte ta en inmatad kostnad.",
+      "notFound": "En vald laddning finns inte längre. Förhandsgranska igen.",
+      "invalidBody": "Urvalet är ogiltigt. Kontrollera de markerade raderna.",
+      "duplicateTarget": "En annan vald rad pekar redan på den här laddningen.",
+      "needsReplace": "Bekräfta att den befintliga kostnaden ska ersättas för att ta med den här raden.",
+      "needsConversion": "Ange en växelkurs ovan eller ett omräknat belopp för den här raden."
+    },
+    "rowGroup": "Kvittorad {row} ({amount})"
   }
 }

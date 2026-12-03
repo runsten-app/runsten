@@ -5278,7 +5278,7 @@ components:
       additionalProperties: false
       properties:
         candidates:
-          description: Matched charge (for matched and conflict), or competing candidates ordered best-fit first (for ambiguous); empty otherwise.
+          description: Matched charge (for matched and conflict), or candidate charges ordered best-fit first (for ambiguous and currency_mismatch); empty otherwise.
           items:
             $ref: "#/components/schemas/ReceiptCandidate"
           type: array

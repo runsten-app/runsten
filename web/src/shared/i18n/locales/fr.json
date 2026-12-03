@@ -2920,5 +2920,79 @@
     "print": "Imprimer ou enregistrer en PDF",
     "note": "La distance est celle du compteur. Le coût est l'électricité consommée par le trajet, au prix moyen des recharges du véhicule sur les 30 jours précédents.",
     "unpriced": "{n} trajet n'a pas de coût connu : il est exclu du total. | {n} trajets n'ont pas de coût connu : ils sont exclus du total."
+  },
+  "receiptImport": {
+    "title": "Reçus de recharge",
+    "help": "Importez un fichier CSV Runsten contenant vos reçus ou relevés mensuels. Chaque ligne est rapprochée des recharges de vos véhicules avant tout enregistrement.",
+    "noCurrency": "Choisissez d'abord une devise ci-dessus avant d'importer des reçus.",
+    "doneTitle": "Reçus importés",
+    "applied": "{n} coût enregistré. | {n} coûts enregistrés.",
+    "replaced": "{n} coût existant remplacé. | {n} coûts existants remplacés.",
+    "upload": "Importer des reçus (CSV)",
+    "hint": "Jusqu'à 50 fichiers CSV, 4 Mio au total, 2 000 lignes.",
+    "previewLoaded": "{n} ligne de reçu chargée. | {n} lignes de reçu chargées.",
+    "empty": "Aucune ligne de reçu valide dans les fichiers envoyés.",
+    "selectRow": "Sélectionner la ligne {row} ({amount})",
+    "convertedAmount": "→ {amount}",
+    "source": "{file}, ligne {row}",
+    "matchedCharge": "Recharge : {charge}",
+    "chooseCharge": "Choisir une recharge",
+    "currencyMismatchUnmatched": "Aucune recharge correspondante trouvée pour cette ligne.",
+    "existingCost": "Coût existant : {amount}",
+    "existingCostWithNote": "Coût existant : {amount} — {note}",
+    "replaceExisting": "Remplacer le coût existant",
+    "apply": "Enregistrer {n} coût | Enregistrer {n} coûts",
+    "clear": "Annuler",
+    "status": {
+      "matched": "Associé",
+      "ambiguous": "À choisir",
+      "conflict": "Conflit",
+      "currencyMismatch": "Autre devise",
+      "alreadyImported": "Déjà importé",
+      "unmatched": "Sans correspondance"
+    },
+    "summary": {
+      "matched": "{n} associé | {n} associés",
+      "ambiguous": "{n} à choisir | {n} à choisir",
+      "conflict": "{n} conflit | {n} conflits",
+      "currencyMismatch": "{n} autre devise | {n} autre devise",
+      "alreadyImported": "{n} déjà importé | {n} déjà importés",
+      "unmatched": "{n} sans correspondance | {n} sans correspondance"
+    },
+    "candidate": {
+      "hasCost": "coût : {amount}"
+    },
+    "invalidRows": {
+      "title": "{n} ligne n'a pas pu être lue | {n} lignes n'ont pas pu être lues",
+      "item": "{file}, ligne {row} : {message}"
+    },
+    "exchangeRate": {
+      "prompt": "La devise de votre import ({from}) diffère de celle de votre compte ({to}). À quel taux de change souhaitez-vous importer ces montants ?",
+      "label": "Taux de change ({from} vers {to})",
+      "prefix": "1 {from} =",
+      "invalid": "Saisissez un nombre positif."
+    },
+    "overrideAmount": {
+      "label": "Montant converti ({currency}, facultatif)",
+      "placeholder": "Utiliser le taux de change ci-dessus",
+      "invalid": "Saisissez un montant valide."
+    },
+    "error": {
+      "summary": "Les reçus n'ont pas pu être analysés.",
+      "applySummary": "Les reçus n'ont pas pu être enregistrés.",
+      "file": "Le fichier n'a pas pu être lu : {message}",
+      "tooLarge": "L'envoi est trop volumineux ou n'est pas un CSV valide.",
+      "network": "Le serveur est inaccessible. Réessayez.",
+      "internal": "Une erreur est survenue sur le serveur. Réessayez.",
+      "chargeHasCost": "Une recharge sélectionnée a déjà un coût saisi. Relancez l'aperçu.",
+      "duplicateReceipt": "Une des lignes sélectionnées a déjà été importée.",
+      "importedCharge": "Une recharge sélectionnée est importée et ne peut pas recevoir de coût saisi.",
+      "notFound": "Une recharge sélectionnée n'existe plus. Relancez l'aperçu.",
+      "invalidBody": "La sélection n'est pas valide. Vérifiez les lignes signalées.",
+      "duplicateTarget": "Une autre ligne sélectionnée cible déjà cette recharge.",
+      "needsReplace": "Confirmez le remplacement du coût existant pour inclure cette ligne.",
+      "needsConversion": "Saisissez un taux de change ci-dessus ou un montant converti pour cette ligne."
+    },
+    "rowGroup": "Ligne de reçu {row} ({amount})"
   }
 }
