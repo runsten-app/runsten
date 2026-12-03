@@ -46,7 +46,7 @@ func NewStream(h *Handler, ln net.Listener, log *slog.Logger) (*Stream, error) {
 	if err := srv.AddHook(&hook{s: s}, nil); err != nil {
 		return nil, fmt.Errorf("stream hook: %w", err)
 	}
-	if err := srv.AddListener(listeners.NewNet("cardata", ln)); err != nil {
+	if err := srv.AddListener(&listener{id: "cardata", ln: ln, conns: map[net.Conn]struct{}{}}); err != nil {
 		return nil, fmt.Errorf("stream listener: %w", err)
 	}
 	h.mu.Lock()
@@ -149,6 +149,71 @@ func (s *Stream) release(cl *mochi.Client) {
 		s.conn = nil
 	}
 	s.mu.Unlock()
+}
+
+// listener serves the stream's connections on ln, in place of mochi's listeners.Net.
+// The latter's Close closes its clients through Clients.GetByListener, which takes the
+// clients' read lock twice: a session ending between the two (Clients.Delete, a writer
+// queued on the lock) blocks the second for good, and the broker's Close with it
+// (mochi-mqtt/server#488, still in v2.7.9). This one closes the connections it accepted
+// itself, without that lock, and waits for their sessions to end. Back to
+// listeners.NewNet once a release of mochi fixes it.
+type listener struct {
+	id  string
+	ln  net.Listener
+	log *slog.Logger
+
+	mu       sync.Mutex
+	closed   bool
+	conns    map[net.Conn]struct{} // the connections open
+	sessions sync.WaitGroup        // their sessions, until mochi is done with them
+}
+
+func (l *listener) Init(log *slog.Logger) error { l.log = log; return nil }
+func (l *listener) ID() string                  { return l.id }
+func (l *listener) Address() string             { return l.ln.Addr().String() }
+func (l *listener) Protocol() string            { return l.ln.Addr().Network() }
+
+// Serve hands each connection to mochi until the listener is closed.
+func (l *listener) Serve(establish listeners.EstablishFn) {
+	for {
+		conn, err := l.ln.Accept()
+		if err != nil {
+			return
+		}
+		l.mu.Lock()
+		if l.closed { // accepted as it closed
+			l.mu.Unlock()
+			_ = conn.Close()
+			return
+		}
+		l.conns[conn] = struct{}{}
+		l.sessions.Add(1)
+		l.mu.Unlock()
+		go func() {
+			defer l.sessions.Done()
+			if err := establish(l.id, conn); err != nil {
+				l.log.Warn("stream connection", "error", err)
+			}
+			l.mu.Lock()
+			delete(l.conns, conn)
+			l.mu.Unlock()
+		}()
+	}
+}
+
+// Close stops accepting connections, closes those open, and waits for their sessions
+// to end: closing its connection ends a session's read, as mochi's own Stop does. The
+// broker's closeClients is not called (see listener).
+func (l *listener) Close(listeners.CloseFn) {
+	l.mu.Lock()
+	l.closed = true
+	_ = l.ln.Close()
+	for conn := range l.conns {
+		_ = conn.Close()
+	}
+	l.mu.Unlock()
+	l.sessions.Wait()
 }
 
 // hook applies BMW's rules to the broker.
