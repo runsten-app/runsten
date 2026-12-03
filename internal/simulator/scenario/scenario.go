@@ -98,11 +98,14 @@ type Step struct {
 
 // Park keeps the vehicle parked for Duration. Unlocked leaves it unlocked, Open lists
 // what it leaves open (vehicle.Openings), until its next drive; without either, it stays
-// as the previous step left it, locked and closed after a drive.
+// as the previous step left it, locked and closed after a drive. SoCLoss is the standby
+// loss over the step, in points of SoC, lost evenly: the energy is uploaded at each
+// point crossed, a reading the vehicle would not send otherwise while parked.
 type Park struct {
 	Duration time.Duration `yaml:"duration"`
 	Unlocked bool          `yaml:"unlocked"`
 	Open     []string      `yaml:"open"`
+	SoCLoss  float64       `yaml:"socLoss"`
 }
 
 // Drive moves the vehicle to To, over DistanceKm, in Duration. A plug-in hybrid's engine
@@ -259,6 +262,9 @@ func (s *Scenario) validateStep(st Step) error {
 	case st.Park != nil:
 		if st.Park.Duration <= 0 {
 			return errors.New("park.duration must be > 0")
+		}
+		if st.Park.SoCLoss < 0 || st.Park.SoCLoss > 100 {
+			return errors.New("park.socLoss must be between 0 and 100")
 		}
 		for _, o := range st.Park.Open {
 			if !slices.Contains(vehicle.Openings(), o) {

@@ -22,6 +22,7 @@ type Simulation struct {
 	step      int
 	stepStart time.Time
 	entered   bool
+	parkSoC   float64 // the SoC a park step started from, which its loss is counted from
 }
 
 // Status summarizes the simulation progress.
@@ -167,15 +168,25 @@ func (s *Simulation) park(p *Park, to time.Time) {
 		if p.Unlocked || len(p.Open) > 0 {
 			s.veh.LeaveOpen(s.now, p.Unlocked, p.Open)
 		}
+		s.parkSoC = s.veh.State().SoC
 		s.entered = true
 	}
 	end := s.stepStart.Add(p.Duration)
-	if to.Before(end) {
-		s.now = to
-		return
+	if p.SoCLoss == 0 {
+		s.now = end
+		if to.Before(end) {
+			s.now = to
+		}
 	}
-	s.now = end
-	s.next()
+	// The loss, counted from the step's start whatever the steps the simulation took,
+	// tick by tick: each point crossed is uploaded when it is.
+	for s.now.Before(to) && s.now.Before(end) {
+		s.now = s.now.Add(min(tick, end.Sub(s.now), to.Sub(s.now)))
+		s.veh.Rest(s.now, s.parkSoC-p.SoCLoss*float64(s.now.Sub(s.stepStart))/float64(p.Duration))
+	}
+	if !s.now.Before(end) {
+		s.next()
+	}
 }
 
 func (s *Simulation) drive(d *Drive, to time.Time) {
