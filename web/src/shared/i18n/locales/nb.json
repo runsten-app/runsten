@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Refusjonsoversikt",
     "title": "Oversikt over ladinger",
+    "since": "Bare ladingene fra {date}: kontoens historikk starter den dagen.",
     "choosePlace": "Velg stedet ladingene skal oppgis for, for eksempel hjemmet ditt.",
     "place": "Sted",
     "noPlace": "Ingen steder ennå: legg til et i innstillingene.",

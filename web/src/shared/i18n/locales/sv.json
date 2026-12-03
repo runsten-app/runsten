@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Underlag för ersättning",
     "title": "Sammanställning av laddningar",
+    "since": "Endast laddningarna från {date}: kontots historik börjar den dagen.",
     "choosePlace": "Välj platsen vars laddningar ska sammanställas, till exempel ditt hem.",
     "place": "Plats",
     "noPlace": "Inga platser ännu: lägg till en i inställningarna.",

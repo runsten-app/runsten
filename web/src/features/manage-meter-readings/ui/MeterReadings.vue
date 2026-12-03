@@ -21,7 +21,7 @@ const { t } = useI18n()
 const f = useFormat()
 const { readings, isPending: loading, error: loadError } = useMeterReadings(() => props.place)
 const { addReading, isPending: adding, error: addError, reset } = useAddMeterReading()
-const { deleteReading, error: deleteError } = useDeleteMeterReading()
+const { deleteReading, error: deleteError, reset: resetDelete } = useDeleteMeterReading()
 
 const day = ref('')
 const time = ref('')
@@ -31,6 +31,7 @@ const status = ref('')
 watch([day, time, index], () => {
   status.value = ''
   reset()
+  resetDelete()
 })
 watch(
   () => props.place,
@@ -67,11 +68,12 @@ const kwh = (v: number) => f.quantity(v, 'kWh', 3)
 
 async function add() {
   sent.value = true
+  resetDelete()
   const at = readAt.value
-  const kwh = indexKWh.value
-  if (at === undefined || kwh === undefined) return
+  const value = indexKWh.value
+  if (at === undefined || value === undefined) return
   try {
-    await addReading({ place: props.place, readAt: at, indexKWh: kwh })
+    await addReading({ place: props.place, readAt: at, indexKWh: value })
   } catch {
     return // told by serverError
   }
@@ -84,6 +86,7 @@ async function add() {
 }
 
 async function remove(r: MeterReading) {
+  reset()
   try {
     await deleteReading({ place: props.place, reading: r.id })
   } catch {

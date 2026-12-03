@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Relevé de remboursement",
     "title": "Relevé des charges",
+    "since": "Seules les charges à partir du {date} : l'historique du compte commence ce jour-là.",
     "choosePlace": "Choisissez le lieu dont relever les charges, par exemple votre domicile.",
     "place": "Lieu",
     "noPlace": "Aucun lieu pour l'instant : ajoutez-en un dans les réglages.",

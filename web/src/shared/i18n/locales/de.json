@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Erstattungsnachweis",
     "title": "Nachweis der Ladevorgänge",
+    "since": "Nur die Ladevorgänge ab dem {date}: Der Verlauf des Kontos beginnt an diesem Tag.",
     "choosePlace": "Wählen Sie den Ort, dessen Ladevorgänge nachgewiesen werden sollen, etwa Ihr Zuhause.",
     "place": "Ort",
     "noPlace": "Noch kein Ort: Legen Sie einen in den Einstellungen an.",

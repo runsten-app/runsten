@@ -98,6 +98,17 @@ describe('ChargeStatement', () => {
     expect(w.find('.issued').text()).toMatch(/^Made with Runsten on /)
   })
 
+  // A history limit moves the API's from: the paper tells the day the charges start.
+  it("prints the day the account's history starts, when within the period", async () => {
+    fetchChargeStatement.mockResolvedValue({ ...full, from: '2026-09-15T00:00:00Z' })
+    const w = await mounted()
+    expect(plain(w.find('.since').text())).toBe(
+      "Only the charges from 15 Sept 2026: the account's history starts on that day.",
+    )
+    fetchChargeStatement.mockResolvedValue({ ...full, from: '2026-09-01T00:00:00Z' })
+    expect((await mounted()).find('.since').exists()).toBe(false)
+  })
+
   it('asks for the price, and the currency before the amount', async () => {
     fetchChargeStatement.mockResolvedValue({
       ...full,

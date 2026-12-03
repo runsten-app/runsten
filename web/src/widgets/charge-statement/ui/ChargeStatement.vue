@@ -7,6 +7,7 @@ import { useSettings } from '@/features/edit-settings'
 import { useVehicle } from '@/features/select-vehicle'
 import {
   amountMinor,
+  statementBounds,
   statementDays,
   useChargeStatement,
   usePeriodLabel,
@@ -48,6 +49,13 @@ const vehicleName = computed(() => {
 const days = computed(() => {
   const d = statementDays(props.period)
   return f.calendarRange(d.from, d.to)
+})
+// The day the account's history starts, when it starts within the period: the API counts
+// nothing before it, and the paper says so.
+const since = computed(() => {
+  const from = statement.value?.from
+  if (!from || Date.parse(from) <= Date.parse(statementBounds(props.period).from)) return null
+  return f.calendarDay(dayKey(from))
 })
 const charges = computed(() => statement.value?.charges ?? [])
 const currency = computed(() => settings.value?.currency ?? null)
@@ -97,6 +105,7 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
       <h1 class="text-headline-small">{{ t('statement.title') }}</h1>
       <p class="text-body-large">{{ statement.place.name }}</p>
       <p class="period text-body-medium">{{ periodLabel(period) }} ({{ days }})</p>
+      <p v-if="since" class="since text-body-medium">{{ t('statement.since', { date: since }) }}</p>
       <p v-if="vehicle" class="vehicle text-body-medium text-medium-emphasis">
         {{ vehicleName }}
       </p>

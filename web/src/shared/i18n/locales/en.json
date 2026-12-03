@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Refund statement",
     "title": "Statement of charges",
+    "since": "Only the charges from {date}: the account's history starts on that day.",
     "choosePlace": "Choose the place whose charges to state, such as your home.",
     "place": "Place",
     "noPlace": "No place yet: add one in the settings.",

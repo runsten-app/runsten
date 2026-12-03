@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Prospetto di rimborso",
     "title": "Prospetto delle ricariche",
+    "since": "Solo le ricariche dal {date}: la cronologia dell'account inizia quel giorno.",
     "choosePlace": "Scegli il luogo di cui riportare le ricariche, per esempio la tua casa.",
     "place": "Luogo",
     "noPlace": "Ancora nessun luogo: aggiungine uno nelle impostazioni.",

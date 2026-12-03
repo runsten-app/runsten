@@ -116,4 +116,16 @@ describe('MeterReadings', () => {
     await flushPromises()
     expect(w.find('.server-error').text()).toBe(text)
   })
+
+  // A failed deletion's error goes with the next action, never stays beside a right table.
+  it("clears a failed deletion's error once the fields change", async () => {
+    const { w } = await mounted()
+    deleteMeterReading.mockRejectedValue(new ApiError(503, 'unavailable', 'down'))
+    await w.find('.delete').trigger('click')
+    await flushPromises()
+    expect(w.find('.server-error').exists()).toBe(true)
+    await w.find('.index input').setValue('5')
+    await flushPromises()
+    expect(w.find('.server-error').exists()).toBe(false)
+  })
 })

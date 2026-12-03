@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Vergoedingsoverzicht",
     "title": "Overzicht van laadsessies",
+    "since": "Alleen de laadbeurten vanaf {date}: de geschiedenis van het account begint die dag.",
     "choosePlace": "Kies de locatie waarvan u de laadsessies wilt opgeven, zoals uw woning.",
     "place": "Locatie",
     "noPlace": "Nog geen locatie: voeg er een toe in de instellingen.",

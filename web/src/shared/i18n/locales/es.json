@@ -2929,6 +2929,7 @@
   "statement": {
     "open": "Justificante de reembolso",
     "title": "Justificante de cargas",
+    "since": "Solo las cargas desde el {date}: el historial de la cuenta empieza ese día.",
     "choosePlace": "Elija el lugar cuyas cargas justificar, por ejemplo su domicilio.",
     "place": "Lugar",
     "noPlace": "Aún no hay ningún lugar: añada uno en los ajustes.",
