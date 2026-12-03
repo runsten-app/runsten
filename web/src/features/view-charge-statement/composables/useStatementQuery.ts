@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   defaultPeriod,
@@ -23,6 +23,16 @@ export function useStatementQuery() {
   })
   const period = computed(
     () => parseStatementPeriod(route.query.period) ?? defaultPeriod(new Date()),
+  )
+  // A link without a valid period takes the default one into the URL: opened next month,
+  // it still shows the same statement.
+  watch(
+    () => route.query.period,
+    (p) => {
+      if (!parseStatementPeriod(p))
+        void router.replace({ query: { ...route.query, period: statementPeriodKey(period.value) } })
+    },
+    { immediate: true },
   )
   const priceText = computed(() => (typeof route.query.price === 'string' ? route.query.price : ''))
   const price = computed(() => parsePrice(priceText.value))

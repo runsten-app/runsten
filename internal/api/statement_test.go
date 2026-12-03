@@ -109,17 +109,27 @@ func TestChargeStatementCharges(t *testing.T) {
 // TestChargeStatementHistory: the charges before the account's history are not stated,
 // and a period wholly before it is empty, from equal to to.
 func TestChargeStatementHistory(t *testing.T) {
-	e, c := readerEnv(t)
-	e.server.Limits = &historyLimit{account: account, from: h(19, 0)}
-	if s := readStatement(t, e, c, statementDay); len(s.Charges) != 0 || !s.From.Equal(h(19, 0)) {
-		t.Errorf("evening charge before the history: %+v", s)
-	}
-	e.server.Limits = &historyLimit{account: account, from: h(12, 0)}
-	if s := readStatement(t, e, c, statementDay); len(s.Charges) != 1 {
-		t.Errorf("after noon: %+v", s)
-	}
-	e.server.Limits = &historyLimit{account: account, from: h(24+12, 0)}
-	if s := readStatement(t, e, c, statementDay); len(s.Charges) != 0 || !s.From.Equal(s.To) {
-		t.Errorf("wholly before: %+v", s)
+	for _, tc := range []struct {
+		name    string
+		history time.Time
+		charges int
+		from    time.Time // the response's; zero: equal to its to
+	}{
+		{"evening charge before the history", h(19, 0), 0, h(19, 0)},
+		{"history from noon", h(12, 0), 1, h(12, 0)},
+		{"period wholly before", h(24+12, 0), 0, time.Time{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, c := readerEnv(t)
+			e.server.Limits = &historyLimit{account: account, from: tc.history}
+			s := readStatement(t, e, c, statementDay)
+			from := tc.from
+			if from.IsZero() {
+				from = s.To
+			}
+			if len(s.Charges) != tc.charges || !s.From.Equal(from) {
+				t.Errorf("%+v", s)
+			}
+		})
 	}
 }

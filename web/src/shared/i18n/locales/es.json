@@ -2988,8 +2988,8 @@
   "meter": {
     "open": "Lecturas del contador (opcional)",
     "title": "Lecturas del contador del lugar",
-    "intro": "Si tu empresa reembolsa según las lecturas de un contador certificado (MID), el del cargador o uno propio, introduce su lectura cerca del inicio ({from}) y del final ({to}) del periodo, con un margen de 7 días: el informe indicará entonces la energía que midió el contador.",
-    "introPlace": "Si tu empresa reembolsa según las lecturas de un contador certificado (MID), el del cargador o uno propio, introduce su lectura cada vez que lo leas, por ejemplo el día 1 de cada mes: un informe de las cargas en este lugar indicará entonces la energía que midió el contador en su periodo.",
+    "intro": "Si su empresa reembolsa según las lecturas de un contador certificado (MID), el del cargador o uno propio, introduzca su lectura cerca del inicio ({from}) y del final ({to}) del periodo, con un margen de 7 días: el informe indicará entonces la energía que midió el contador.",
+    "introPlace": "Si su empresa reembolsa según las lecturas de un contador certificado (MID), el del cargador o uno propio, introduzca su lectura cada vez que lo lea, por ejemplo el día 1 de cada mes: un informe de las cargas en este lugar indicará entonces la energía que midió el contador en su periodo.",
     "loading": "Cargando las lecturas",
     "readAt": "Leído el",
     "index": "Lectura",
@@ -3003,14 +3003,16 @@
     "added": "Lectura añadida.",
     "deleted": "Lectura del {date} eliminada.",
     "error": {
-      "day": "Introduce la fecha de la lectura.",
-      "index": "Introduce la lectura en kWh, por ejemplo 12345,6, con 3 decimales como máximo.",
+      "summary": "No se ha podido añadir la lectura",
+      "deleteSummary": "No se ha podido eliminar la lectura",
+      "day": "Introduzca la fecha de la lectura.",
+      "index": "Introduzca la lectura en kWh, por ejemplo 12345,6, con 3 decimales como máximo.",
       "taken": "El contador ya tiene una lectura a esa hora.",
-      "tooMany": "Este contador tiene demasiadas lecturas: elimina primero las más antiguas.",
+      "tooMany": "Este contador tiene demasiadas lecturas: elimine primero las más antiguas.",
       "notFound": "Este lugar o esta lectura ya no existe.",
-      "unavailable": "No se puede contactar con Runsten. Vuelve a intentarlo en un momento.",
-      "internal": "No se ha podido guardar la lectura. Vuelve a intentarlo en un momento.",
-      "load": "No se han podido cargar las lecturas. Vuelve a intentarlo en un momento."
+      "unavailable": "No se puede contactar con Runsten. Inténtelo de nuevo en un momento.",
+      "internal": "No se ha podido guardar la lectura. Inténtelo de nuevo en un momento.",
+      "load": "No se han podido cargar las lecturas. Inténtelo de nuevo en un momento."
     }
   },
   "receiptImport": {

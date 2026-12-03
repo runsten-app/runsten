@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StatementCharge } from '@/entities/charge'
 import { vehicleLabel } from '@/entities/vehicle'
@@ -36,6 +36,11 @@ const { statement, isPending, error } = useChargeStatement(
   () => props.place,
   () => props.period,
 )
+// ready: the statement is there to print, neither loading nor failed.
+const ready = defineModel<boolean>('ready', { default: false })
+watchEffect(() => {
+  ready.value = !!statement.value && !isPending.value && !error.value
+})
 const { settings } = useSettings()
 const { vehicle } = useVehicle(() => props.vehicle)
 

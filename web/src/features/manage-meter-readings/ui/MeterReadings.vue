@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { MeterReading } from '@/entities/place'
 import { isApiError } from '@/shared/api'
 import { dayKey, useFormat } from '@/shared/lib'
+import { ErrorSummary } from '@/shared/ui'
 import { useAddMeterReading } from '../composables/useAddMeterReading'
 import { useDeleteMeterReading } from '../composables/useDeleteMeterReading'
 import { useMeterReadings } from '../composables/useMeterReadings'
@@ -62,24 +63,40 @@ const serverError = computed(() => {
   return t('meter.error.internal')
 })
 
+// What stops a reading, at the form's top: its fields', then the API's refusal.
+const summary = computed(() => [
+  ...(dayError.value ? [{ field: 'meter-day', text: dayError.value }] : []),
+  ...(indexError.value ? [{ field: 'meter-index', text: indexError.value }] : []),
+  ...(serverError.value ? [{ text: serverError.value }] : []),
+])
+const summaryRef = ref<InstanceType<typeof ErrorSummary> | null>(null)
+const root = ref<HTMLElement | null>(null)
+
 const when = (r: MeterReading) =>
   `${f.calendarDay(dayKey(r.read_at))} ${f.time(r.read_at, dayKey(r.read_at))}`
 const kwh = (v: number) => f.quantity(v, 'kWh', 3)
+
+async function focusSummary() {
+  await nextTick()
+  summaryRef.value?.focus()
+}
 
 async function add() {
   sent.value = true
   resetDelete()
   const at = readAt.value
   const value = indexKWh.value
-  if (at === undefined || value === undefined) return
+  if (at === undefined || value === undefined) return focusSummary()
+  // The draft sent: a field typed again while it is on its way keeps what was typed.
+  const draft = { day: day.value, time: time.value, index: index.value }
   try {
     await addReading({ place: props.place, readAt: at, indexKWh: value })
   } catch {
-    return // told by serverError
+    return focusSummary() // told by serverError, in the summary
   }
-  day.value = ''
-  time.value = ''
-  index.value = ''
+  if (day.value === draft.day) day.value = ''
+  if (time.value === draft.time) time.value = ''
+  if (index.value === draft.index) index.value = ''
   sent.value = false
   await nextTick() // after the fields' watcher, which clears the status
   status.value = t('meter.added')
@@ -87,17 +104,25 @@ async function add() {
 
 async function remove(r: MeterReading) {
   reset()
+  const at = readings.value.findIndex((x) => x.id === r.id)
   try {
     await deleteReading({ place: props.place, reading: r.id })
   } catch {
-    return // told by serverError
+    return focusSummary() // told by serverError, in the summary
   }
   status.value = t('meter.deleted', { date: when(r) })
+  // The button pressed went with its row: the focus goes to the row now in its place,
+  // else the one before, else the form's first field.
+  await nextTick()
+  const buttons = root.value?.querySelectorAll<HTMLElement>('.delete') ?? []
+  const next = buttons[Math.min(at, buttons.length - 1)]
+  if (next) next.focus()
+  else document.getElementById('meter-day')?.focus()
 }
 </script>
 
 <template>
-  <section class="meter-readings" aria-labelledby="meter-readings-title">
+  <section ref="root" class="meter-readings" aria-labelledby="meter-readings-title">
     <h2 id="meter-readings-title" class="text-title-medium mb-1">{{ t('meter.title') }}</h2>
     <p class="intro text-body-medium text-medium-emphasis mb-3">
       {{
@@ -138,8 +163,15 @@ async function remove(r: MeterReading) {
       </tbody>
     </v-table>
     <p v-else class="none text-body-medium text-medium-emphasis mb-3">{{ t('meter.none') }}</p>
+    <ErrorSummary
+      v-if="summary.length"
+      ref="summaryRef"
+      :title="deleteError ? t('meter.error.deleteSummary') : t('meter.error.summary')"
+      :items="summary"
+    />
     <form class="add d-flex flex-wrap align-start ga-3" novalidate @submit.prevent="add">
       <v-text-field
+        id="meter-day"
         v-model="day"
         :label="t('meter.day')"
         :error-messages="dayError"
@@ -163,6 +195,7 @@ async function remove(r: MeterReading) {
         class="time"
       />
       <v-text-field
+        id="meter-index"
         v-model="index"
         :label="t('meter.index')"
         :error-messages="indexError"
@@ -186,9 +219,6 @@ async function remove(r: MeterReading) {
         {{ t('meter.add') }}
       </v-btn>
     </form>
-    <v-alert v-if="serverError" type="error" variant="tonal" class="server-error mt-2">
-      {{ serverError }}
-    </v-alert>
     <p class="d-sr-only" role="status">{{ status }}</p>
   </section>
 </template>

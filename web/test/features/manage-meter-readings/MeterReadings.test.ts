@@ -30,7 +30,10 @@ beforeEach(() => {
 })
 
 async function mounted() {
-  const { wrapper, queryClient } = mountWith(MeterReadings, { props: { place, days } })
+  const { wrapper, queryClient } = mountWith(MeterReadings, {
+    props: { place, days },
+    attachTo: document.body,
+  })
   await flushPromises()
   return { w: wrapper, queryClient }
 }
@@ -72,6 +75,14 @@ describe('MeterReadings', () => {
     expect(addMeterReading).not.toHaveBeenCalled()
     expect(w.find('.day').text()).toContain('Enter the date of the reading.')
     expect(w.find('.index').text()).toContain('Enter the index in kWh')
+    await flushPromises()
+    const summary = w.find('.error-summary')
+    expect(summary.find('h2').text()).toBe('The reading could not be added')
+    expect(summary.findAll('li a').map((a) => a.attributes('href'))).toEqual([
+      '#meter-day',
+      '#meter-index',
+    ])
+    expect(document.activeElement).toBe(summary.element)
 
     addMeterReading.mockResolvedValue(readings[0])
     await w.find('.day input').setValue('2026-12-01')
@@ -96,7 +107,7 @@ describe('MeterReadings', () => {
     await w.find('.index input').setValue('5')
     await w.find('form.add').trigger('submit')
     await flushPromises()
-    expect(w.find('.server-error').text()).toBe('The meter already has a reading at that time.')
+    expect(w.find('.error-summary li').text()).toBe('The meter already has a reading at that time.')
 
     await w.find('.delete').trigger('click')
     await flushPromises()
@@ -114,7 +125,7 @@ describe('MeterReadings', () => {
     deleteMeterReading.mockRejectedValue(new ApiError(500, code, code))
     await w.find('.delete').trigger('click')
     await flushPromises()
-    expect(w.find('.server-error').text()).toBe(text)
+    expect(w.find('.error-summary li').text()).toBe(text)
   })
 
   // A failed deletion's error goes with the next action, never stays beside a right table.
@@ -123,9 +134,39 @@ describe('MeterReadings', () => {
     deleteMeterReading.mockRejectedValue(new ApiError(503, 'unavailable', 'down'))
     await w.find('.delete').trigger('click')
     await flushPromises()
-    expect(w.find('.server-error').exists()).toBe(true)
+    expect(w.find('.error-summary').exists()).toBe(true)
     await w.find('.index input').setValue('5')
     await flushPromises()
-    expect(w.find('.server-error').exists()).toBe(false)
+    expect(w.find('.error-summary').exists()).toBe(false)
+  })
+
+  // A field typed again while the reading is on its way keeps what was typed.
+  it('keeps what is typed while a reading is being added', async () => {
+    const { w } = await mounted()
+    let done: (v: unknown) => void = () => {}
+    addMeterReading.mockReturnValue(new Promise((r) => (done = r)))
+    await w.find('.day input').setValue('2026-12-01')
+    await w.find('.index input').setValue('1234')
+    await w.find('form.add').trigger('submit')
+    await w.find('.index input').setValue('1300')
+    done(readings[0])
+    await flushPromises()
+    expect((w.find('.day input').element as HTMLInputElement).value).toBe('')
+    expect((w.find('.index input').element as HTMLInputElement).value).toBe('1300')
+  })
+
+  // The button pressed goes with its row: the focus goes to the row now in its place.
+  it('keeps the focus in the list once a reading is deleted', async () => {
+    const { w } = await mounted()
+    fetchMeterReadings.mockResolvedValue([readings[0]])
+    await w.find('.delete').trigger('click')
+    await flushPromises()
+    expect(w.findAll('.delete')).toHaveLength(1)
+    expect(document.activeElement).toBe(w.find('.delete').element)
+    fetchMeterReadings.mockResolvedValue([])
+    await w.find('.delete').trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('meter-day')
+    w.unmount()
   })
 })

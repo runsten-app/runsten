@@ -3003,6 +3003,8 @@
     "added": "Meterstand toegevoegd.",
     "deleted": "Meterstand van {date} verwijderd.",
     "error": {
+      "summary": "De meterstand kon niet worden toegevoegd",
+      "deleteSummary": "De meterstand kon niet worden verwijderd",
       "day": "Voer de datum van de opname in.",
       "index": "Voer de stand in kWh in, bijvoorbeeld 12345,6, met hooguit 3 decimalen.",
       "taken": "De meter heeft al een stand op dat tijdstip.",

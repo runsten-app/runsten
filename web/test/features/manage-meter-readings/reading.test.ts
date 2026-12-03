@@ -6,7 +6,18 @@ describe('parseIndex', () => {
     expect(parseIndex('12345')).toBe(12345)
     expect(parseIndex(' 12345,678 ')).toBe(12345.678)
     expect(parseIndex('0.5')).toBe(0.5)
-    for (const bad of ['', '-1', '1.2345', '1e3', '1 000', '1234567890', 'abc', '1,'])
+    expect(parseIndex('999999999')).toBe(999_999_999)
+    for (const bad of [
+      '',
+      '-1',
+      '1.2345',
+      '1e3',
+      '1 000',
+      '1234567890',
+      '999999999.5',
+      'abc',
+      '1,',
+    ])
       expect(parseIndex(bad), bad).toBeUndefined()
   })
 })

@@ -234,3 +234,15 @@ func TestChargeStatementMeter(t *testing.T) {
 		t.Errorf("delete without meters: %d %s", resp.status, body)
 	}
 }
+
+// TestStatementMeterGap: the gap is the energy as it reads less the charges', never a
+// hundredth off when the meter's thousandths round on a tie.
+func TestStatementMeterGap(t *testing.T) {
+	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	to := from.AddDate(0, 1, 0)
+	rs := []core.MeterReading{{At: from, IndexKWh: 100}, {At: to, IndexKWh: 100.005}}
+	m := statementMeter(rs, from, to, 0.01)
+	if !m.ok || m.v.EnergyKWh == nil || *m.v.EnergyKWh != 0.01 || *m.v.GapKWh != 0 {
+		t.Fatalf("%+v", m)
+	}
+}

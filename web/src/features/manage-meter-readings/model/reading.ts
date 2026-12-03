@@ -2,10 +2,15 @@
 // as the API keeps it.
 const indexPattern = /^\d{1,9}([.,]\d{1,3})?$/
 
-// parseIndex reads an index in kWh; undefined when it is not one.
+// maxIndex is the API's bound on an index, in kWh.
+export const maxIndex = 999_999_999
+
+// parseIndex reads an index in kWh; undefined when it is not one, or above the API's bound.
 export function parseIndex(text: string): number | undefined {
   const s = text.trim()
-  return indexPattern.test(s) ? Number(s.replace(',', '.')) : undefined
+  if (!indexPattern.test(s)) return undefined
+  const n = Number(s.replace(',', '.'))
+  return n <= maxIndex ? n : undefined
 }
 
 // readAtOf is the instant of a day (YYYY-MM-DD) and a time (HH:MM, midnight when empty)

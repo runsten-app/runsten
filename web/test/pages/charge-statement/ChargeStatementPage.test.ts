@@ -87,6 +87,28 @@ describe('ChargeStatementPage', () => {
     expect(wrapper.find('.back').attributes('href')).toBe('/vehicles/v1/charges')
   })
 
+  // A link without a period takes the default one: opened next month, it shows the same.
+  it('writes the default period into the URL', async () => {
+    const { router } = await at(`/vehicles/v1/charges/statement?place=${place}`)
+    await vi.waitFor(() => expect(router.currentRoute.value.query.period).toBe('2026-10'))
+  })
+
+  // Never a page of controls alone: printing waits for the statement, and a failure stops it.
+  it('prints once the statement is there only', async () => {
+    let done: (v: unknown) => void = () => {}
+    fetchChargeStatement.mockReturnValue(new Promise((r) => (done = r)))
+    const { wrapper } = await at(`/vehicles/v1/charges/statement?place=${place}&period=2026-10`)
+    expect(wrapper.find('.print').attributes('disabled')).toBeDefined()
+    done(statement)
+    await flushPromises()
+    expect(wrapper.find('.print').attributes('disabled')).toBeUndefined()
+    fetchChargeStatement.mockRejectedValue(new Error('down'))
+    const failed = (await at(`/vehicles/v1/charges/statement?place=${place}&period=2026-09`))
+      .wrapper
+    await vi.waitFor(() => expect(failed.find('.v-alert').exists()).toBe(true))
+    expect(failed.find('.print').attributes('disabled')).toBeDefined()
+  })
+
   it('changes the place, the length, the period and the price in the URL', async () => {
     const { wrapper, router } = await at(`/vehicles/v1/charges/statement?place=${place}`)
     // October 2026, the last month over.

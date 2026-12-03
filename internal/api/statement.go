@@ -153,7 +153,10 @@ func statementMeter(readings []core.MeterReading, from, to time.Time, charges fl
 	}
 	m := statementMeterJSON{Start: meterReadingOf(start), End: meterReadingOf(end)}
 	if d := thousandths(end.IndexKWh - start.IndexKWh); d >= 0 {
-		energy, gap := hundredths(d), hundredths(d-charges)
+		// The gap from the energy as it reads: energy_kwh less energy_kwh of the charges,
+		// to the hundredth, never a hundredth off.
+		energy := hundredths(d)
+		gap := hundredths(energy - charges)
 		m.EnergyKWh, m.GapKWh = &energy, &gap
 	}
 	return null[statementMeterJSON]{v: m, ok: true}

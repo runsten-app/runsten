@@ -3003,6 +3003,8 @@
     "added": "Reading added.",
     "deleted": "Reading of {date} deleted.",
     "error": {
+      "summary": "The reading could not be added",
+      "deleteSummary": "The reading could not be deleted",
       "day": "Enter the date of the reading.",
       "index": "Enter the index in kWh, such as 12345.6, with up to 3 decimals.",
       "taken": "The meter already has a reading at that time.",

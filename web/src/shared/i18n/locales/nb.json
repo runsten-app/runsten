@@ -3003,6 +3003,8 @@
     "added": "Avlesning lagt til.",
     "deleted": "Avlesningen fra {date} er slettet.",
     "error": {
+      "summary": "Avlesningen kunne ikke legges til",
+      "deleteSummary": "Avlesningen kunne ikke slettes",
       "day": "Legg inn datoen for avlesningen.",
       "index": "Legg inn målerstanden i kWh, for eksempel 12345,6, med høyst 3 desimaler.",
       "taken": "Måleren har allerede en avlesning på det tidspunktet.",

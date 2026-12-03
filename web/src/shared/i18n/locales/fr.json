@@ -3003,6 +3003,8 @@
     "added": "Relevé ajouté.",
     "deleted": "Relevé du {date} supprimé.",
     "error": {
+      "summary": "Le relevé n'a pas pu être ajouté",
+      "deleteSummary": "Le relevé n'a pas pu être supprimé",
       "day": "Saisissez la date du relevé.",
       "index": "Saisissez l'index en kWh, par exemple 12345,6, avec 3 décimales au plus.",
       "taken": "Le compteur a déjà un relevé à cette heure-là.",

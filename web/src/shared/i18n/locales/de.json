@@ -3003,6 +3003,8 @@
     "added": "Ablesung hinzugefügt.",
     "deleted": "Ablesung vom {date} gelöscht.",
     "error": {
+      "summary": "Die Ablesung konnte nicht hinzugefügt werden",
+      "deleteSummary": "Die Ablesung konnte nicht gelöscht werden",
       "day": "Geben Sie das Datum der Ablesung ein.",
       "index": "Geben Sie den Stand in kWh ein, etwa 12345,6, mit höchstens 3 Nachkommastellen.",
       "taken": "Für diesen Zeitpunkt gibt es bereits eine Ablesung.",

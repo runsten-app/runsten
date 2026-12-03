@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiArrowLeft, mdiPrinterOutline } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSettings } from '@/features/edit-settings'
 import { MeterReadings } from '@/features/manage-meter-readings'
@@ -26,6 +26,8 @@ const list = computed(() => ({
   query: place.value ? { place: place.value } : {},
 }))
 const days = computed(() => statementDays(period.value))
+// Printed once the statement is there: never a page of controls alone.
+const ready = ref(false)
 const print = () => window.print()
 </script>
 
@@ -42,7 +44,7 @@ const print = () => window.print()
             :prepend-icon="mdiPrinterOutline"
             color="primary"
             class="print"
-            :disabled="!place"
+            :disabled="!place || !ready"
             @click="print"
           >
             {{ t('report.print') }}
@@ -59,7 +61,7 @@ const print = () => window.print()
           </v-expansion-panel>
         </v-expansion-panels>
       </div>
-      <ChargeStatement v-if="place" :vehicle :place :period :price />
+      <ChargeStatement v-if="place" v-model:ready="ready" :vehicle :place :period :price />
       <p v-else class="choose-place text-body-large text-medium-emphasis">
         {{ t('statement.choosePlace') }}
       </p>

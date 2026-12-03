@@ -3003,6 +3003,8 @@
     "added": "Avläsningen har lagts till.",
     "deleted": "Avläsningen från {date} har tagits bort.",
     "error": {
+      "summary": "Avläsningen kunde inte läggas till",
+      "deleteSummary": "Avläsningen kunde inte tas bort",
       "day": "Ange datum för avläsningen.",
       "index": "Ange mätarställningen i kWh, till exempel 12345,6, med högst 3 decimaler.",
       "taken": "Mätaren har redan en avläsning vid den tidpunkten.",

@@ -3003,6 +3003,8 @@
     "added": "Lettura aggiunta.",
     "deleted": "Lettura del {date} eliminata.",
     "error": {
+      "summary": "Non è stato possibile aggiungere la lettura",
+      "deleteSummary": "Non è stato possibile eliminare la lettura",
       "day": "Inserisci la data della lettura.",
       "index": "Inserisci la lettura in kWh, per esempio 12345,6, con al massimo 3 decimali.",
       "taken": "Il contatore ha già una lettura a quell'ora.",
