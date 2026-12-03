@@ -5157,7 +5157,7 @@ components:
           type: string
         row:
           format: int64
-          minimum: 2
+          minimum: 1
           type: integer
       required:
         - file
@@ -5261,7 +5261,7 @@ components:
               type: string
             - type: "null"
         invalid_rows:
-          description: Rows of an otherwise valid CSV whose values could not be parsed.
+          description: Rows or lines of an otherwise valid receipt whose values could not be parsed.
           items:
             $ref: "#/components/schemas/ReceiptInvalidRow"
           type: array
@@ -5293,9 +5293,9 @@ components:
         line:
           $ref: "#/components/schemas/ReceiptLine"
         row:
-          description: 1-based row number in the CSV file (the header is row 1).
+          description: 1-based row or line number in the uploaded file (CSV header is row 1; XML lines start at 1).
           format: int64
-          minimum: 2
+          minimum: 1
           type: integer
         status:
           description: "matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."
@@ -7974,7 +7974,7 @@ paths:
         - costs
   /charge-costs/receipts/preview:
     post:
-      description: Parses one or more Runsten receipt CSV files and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 4 MiB together, and 2,000 rows.
+      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
       operationId: previewReceiptImport
       parameters:
         - description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.
@@ -7999,7 +7999,7 @@ paths:
                   items:
                     contentEncoding: binary
                     contentMediaType: application/octet-stream
-                    description: "One or more Runsten receipt CSV files (RFC 4180, UTF-8, header named after the EN 16931 business terms: billing_period_start, billing_period_end, gross_amount, currency_code, billed_quantity_kwh, seller_name, delivery_location, line_note)."
+                    description: "One or more charging receipt or monthly statement files: Runsten EN 16931 CSV (RFC 4180, UTF-8), standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML."
                     format: binary
                     type: string
                   type: array
@@ -8018,7 +8018,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`invalid_parameter`: `tz` is not a valid IANA time zone. `invalid_body`: not a multipart form with `files`, unknown form field, more than 50 files or 4 MiB. `invalid_file`: a file is not a valid Runsten receipt CSV, is missing required columns, has no data rows, or exceeds 2,000 rows."
+          description: "`invalid_parameter`: `tz` is not a valid IANA time zone. `invalid_body`: not a multipart form with `files`, unknown form field, more than 50 files or 32 MiB. `invalid_file`: a file is not a valid Runsten receipt CSV or Factur-X/ZUGFeRD XML/PDF, is encrypted, lacks an embedded Factur-X/ZUGFeRD XML invoice, has no data rows, or exceeds 2,000 rows."
         "401":
           content:
             application/json:
