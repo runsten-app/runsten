@@ -45,7 +45,7 @@ tilt up -- --scenario=errand,ex30     # two vehicles under one Volvo ID
 | Scenario | What it shows |
 |---|---|
 | `commute` | a typical day: home, work, home, then an AC charge at home (the default) |
-| `errand` | a trip revealed by the odometer during an outage, a DC charge, a trip back (the browser tests use it) |
+| `errand` | a trip revealed by the odometer during an outage, a DC charge, a trip back (the browser tests use it), then a point of standby loss about 34 minutes in, which settles them (the webhooks of `task compose-test`) |
 | `long-trip-dc` | a long trip with a DC charge, without the charging power (as an EX90 reports) |
 | `missed-trip` | the API down for the whole way out: a trip never seen, revealed by the odometer |
 | `quota-exhausted` | a quota of 150 calls a day, run out in the morning |

@@ -496,6 +496,25 @@ func New(api API, store Store, tokens TokenSource, clk clock.Clock, iv Intervals
 // Call it before Run.
 func (c *Collector) SetPolicy(p Policy) { c.policy = p }
 
+// Withheld are the accounts whose publication the policy withholds (Reads.NoPublish),
+// asked of it now: for a loop of its own, beside Run. None without a policy.
+func (c *Collector) Withheld(ctx context.Context) (map[string]bool, error) {
+	if c.policy == nil {
+		return nil, nil
+	}
+	reads, err := c.policy.Reads(ctx, c.clk.Now())
+	if err != nil {
+		return nil, err //nolint:wrapcheck // the policy's
+	}
+	out := map[string]bool{}
+	for account, r := range reads {
+		if r.NoPublish {
+			out[account] = true
+		}
+	}
+	return out, nil
+}
+
 // Gate tells whether an account reads a provider's vehicles, asked once per pass and
 // account.
 type Gate func(ctx context.Context, accountID string) bool

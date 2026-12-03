@@ -23,7 +23,9 @@
 // Aximote's public
 // API for the imports (/api/public/v1/, its token
 // aximoteapi.DevToken): an electric car with the first scenario's VIN, whose history
-// ends a month before the simulator started.
+// ends a month before the simulator started. For compose-test, it also receives
+// webhooks (under webhookrecv.Prefix, /_webhooks): it verifies their signature with the
+// secret it is given, and tells what it received.
 //
 // Configuration through environment variables:
 //
@@ -150,6 +152,7 @@ import (
 	"runsten/internal/simulator/teslaapi"
 	"runsten/internal/simulator/vehicle"
 	"runsten/internal/simulator/volvoapi"
+	"runsten/internal/simulator/webhookrecv"
 )
 
 type config struct {
@@ -259,6 +262,10 @@ func run() error {
 	clk := clock.NewAccelerated(clock.Real{}, fleet.Start(), cfg.speed)
 	mux := http.NewServeMux()
 	mux.Handle("/sim/", control.NewHandler(fleet, clk, cfg.speed))
+	// The webhooks' receiver of compose-test: wall time, the sender's timestamps being.
+	recv := webhookrecv.NewHandler(clock.Real{})
+	mux.Handle(webhookrecv.Prefix, recv)
+	mux.Handle(webhookrecv.Prefix+"/", recv)
 	// In real time: the history must stay before the collector's first reading, which
 	// it stamps with its own clock.
 	mux.Handle(aximoteapi.Prefix, aximoteapi.NewHandler(aximoteapi.DevToken, aximoteapi.Default(clock.Real{}.Now(), vins[0])))

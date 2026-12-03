@@ -8,7 +8,10 @@
 # collector publishes there (the state, Home Assistant's discovery) until the broker is
 # removed, give the DC charge a cost (a tariff, then an entered one), then back up,
 # restore and rebuild as documentation/self-hosting/backup.md describes, the entered
-# cost kept. Everything but the first checks goes through runsten-web, as a browser
+# cost kept. Early on, a webhook is registered on the simulator's receiver (/_webhooks),
+# which verifies the signature of a test, before and after a rotation of the secret; at
+# the end, it has verified the scenario's trip and charge, once settled.
+# Everything but the first checks goes through runsten-web, as a browser
 # does: its relay to runsten-api is under test too. Everything is removed at the end,
 # volume included. Its own Compose project: a running sim stack is left alone, but its
 # ports (8080, 8081, 8082, 8090, 1883) must be free. Needs curl, jq, web/node_modules
@@ -17,7 +20,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # A short errand: the way there hidden by an API outage, a DC charge, the way back. A
-# reconstructed trip, a charge and a trip within two minutes of the start.
+# reconstructed trip, a charge and a trip within two minutes of the start; a point of
+# standby loss about 34 minutes after it, which settles them.
 export RUNSTEN_SIM_SCENARIO=errand
 project=runsten-compose-test
 
@@ -41,6 +45,12 @@ cleanup() {
 	exit "$status"
 }
 trap cleanup EXIT
+
+# The simulator's test endpoints, on the host's port.
+simulator=http://127.0.0.1:8080
+
+# received: what the simulator's webhook receiver has verified and kept.
+received() { curl -fsS "$simulator/_webhooks"; }
 
 # eventually query: waits up to 60 s for query to return true.
 eventually() {
@@ -116,6 +126,7 @@ echo "→ start (healthchecks included)"
 # A run killed before its cleanup leaves its stack behind.
 compose down --volumes --remove-orphans >/dev/null 2>&1 || true
 compose up --detach --build --wait --wait-timeout 180
+started=$SECONDS # the scenario's start, near enough: the simulator has just started
 
 [ "$(sql "SELECT rolsuper OR rolcreaterole FROM pg_roles WHERE rolname = 'runsten'")" = f ] ||
 	fail "the application user must be neither superuser nor CREATEROLE"
@@ -147,6 +158,57 @@ echo "→ nothing without a session"
 echo "→ sign in"
 curl -fsS -c "$jar" -H 'Content-Type: application/json' -d "{\"username\":\"$user\",\"password\":\"$password\"}" \
 	"$api/api/v1/session" | jq -e --arg u "$user" '.user.username == $u' >/dev/null || fail "login"
+
+echo "→ webhook: registered, a test delivered and verified by the simulator's receiver, then after a rotation"
+# The address is private (the simulator's container): the collector reaches it because
+# RUNSTEN_PRIVATE_DESTINATIONS is true by default. The webhook stays until the end, for
+# the scenario's trip and charge (below).
+webhook=$(send POST /api/v1/webhooks '{"url":"http://simulator:8080/_webhooks","description":"compose-test",
+	"events":["trip.completed","charge.completed"]}')
+echo "$webhook" | jq -e '(.secret | startswith("whsec_")) and .webhook.enabled' >/dev/null || fail "webhook not created: $(echo "$webhook" | jq -c '.secret = "(redacted)"')"
+webhook_id=$(echo "$webhook" | jq -r .webhook.id)
+secret=$(echo "$webhook" | jq -r .secret)
+
+# give_secret secret…: hands the receiver the secrets it verifies with, as a user gives
+# them to theirs; the secret is shown once, and the receiver forgets what it had received.
+give_secret() { printf '%s\n' "$@" | curl -fsS -X POST --data-binary @- "$simulator/_webhooks/secret"; }
+
+# test_delivered: queues a test and waits up to 30 s for the receiver to have verified it.
+test_delivered() {
+	send POST "/api/v1/webhooks/$webhook_id/test" '{}' |
+		jq -e '.event_type == "webhook.test"' >/dev/null || fail "webhook test not queued"
+	for _ in $(seq 30); do
+		received | jq -e '.received | length > 0' >/dev/null && break
+		sleep 1
+	done
+	received | jq -e --arg w "$webhook_id" '.rejected == 0 and (.received | length) == 1 and .received[0].type == "webhook.test"
+		and .received[0].event.data.webhook_id == $w and (.received[0].id | length > 0)
+		and (.received[0].event.timestamp | test("^[0-9-]{10}T[0-9:]{8}Z$"))' >/dev/null ||
+		fail "the webhook test was not delivered and verified: $(received)"
+}
+
+give_secret "$secret"
+test_delivered
+# A rotation: the previous secret still signs for 24 hours, beside the new one, in one
+# header. The receiver verifies with the new secret alone, then with the previous alone.
+rotated=$(send POST "/api/v1/webhooks/$webhook_id/secret" '{}')
+new_secret=$(echo "$rotated" | jq -er .secret)
+[ "$new_secret" != "$secret" ] || fail "the secret did not change"
+echo "$rotated" | jq -e '.webhook.previous_secret_until != null' >/dev/null || fail "no previous secret kept: $(echo "$rotated" | jq -c '.secret = "(redacted)"')"
+give_secret "$new_secret"
+test_delivered
+give_secret "$secret"
+test_delivered
+# A secret that is neither of them rejects what the sender signed, and the sender sees a
+# failure (the receiver answers 401): the signature is verified for real.
+give_secret "whsec_$(printf 'another secret!!!!!!!!!' | base64)"
+send POST "/api/v1/webhooks/$webhook_id/test" '{}' >/dev/null || fail "webhook test not queued"
+for _ in $(seq 30); do
+	received | jq -e '.rejected > 0' >/dev/null && break
+	sleep 1
+done
+received | jq -e '.rejected > 0 and .received == []' >/dev/null || fail "a delivery signed with another secret was accepted: $(received)"
+give_secret "$new_secret"
 
 echo "→ OAuth connection through runsten-web, under the session (the callback is on it)"
 curl -fsS -L -b "$jar" -c "$jar" --connect-to simulator:8080:127.0.0.1:8080 -o /dev/null "$api/auth/volvo/start"
@@ -314,6 +376,31 @@ get "/api/v1/vehicles/$vehicle/charges/aximote:charge-501" | jq -e '.cost.source
 	fail "the imported charge's cost: $(get "/api/v1/vehicles/$vehicle/charges/aximote:charge-501")"
 costs_add_up
 capacities_from_api
+
+echo "→ webhook: the scenario's trip and charge, settled, delivered and verified"
+# An event is sent once settled. The derivation runs on a reading stored, a value
+# changed, which a parked vehicle does not send; it settles a trip
+# core.Params.SettleWindow (15 minutes) after it ended, and moves its cursor, which
+# releases the events, MaxSoCDip (30 minutes) after the SoC was last read at its level
+# before it fell: on the collector's clock, real time in Compose. The scenario's standby
+# loss crosses a point 33 to 34 minutes after its start (the simulator at ×60): the trip
+# home settles, and with it the DC charge before it.
+deadline=$((started + 38 * 60))
+# delivered: the API's trip home (not the way there, reconstructed, which may arrive
+# first) and DC charge, verified, for the vehicle.
+delivered() {
+	received | jq -e --arg v "$vehicle" --arg t "$trip_id" --arg c "$charge_id" '
+		[.received[] | select(.type | IN("trip.completed", "charge.completed")) | .event] as $events
+		| all($events[]; .data.vehicle_id == $v and (.timestamp | test("^[0-9-]{10}T[0-9:]{8}Z$")))
+		and any($events[]; .type == "trip.completed" and .data.trip.id == $t and (.data.trip.reconstructed | not))
+		and any($events[]; .type == "charge.completed" and .data.charge.id == $c and .data.charge.type == "DC")' >/dev/null
+}
+until delivered; do
+	[ "$SECONDS" -lt "$deadline" ] ||
+		fail "the trip home and the DC charge not delivered as the API has them 38 minutes after the start: $(received)"
+	sleep 5
+done
+[ "$(status -b "$jar" -X DELETE "$api/api/v1/webhooks/$webhook_id")" = 204 ] || fail "webhook not removed"
 
 echo "→ sign out"
 [ "$(status -b "$jar" -X DELETE "$api/api/v1/session")" = 204 ] || fail "logout"

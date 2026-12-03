@@ -1819,6 +1819,7 @@
     "costs": "Your account does not include the costs of the charges: what each charge cost, and the totals.",
     "stats": "Your account does not include the statistics by day, week and month.",
     "mqtt": "Your account does not include MQTT: publishing your vehicles' state to Home Assistant or another home automation system.",
+    "webhooks": "Your account does not include webhooks: posting your trips and charges to other programs as they are settled.",
     "lift": "Lift the limit"
   },
   "accessTokens": {
@@ -1953,6 +1954,130 @@
       "featureUnavailable": "Your account does not include MQTT.",
       "unavailable": "Runsten could not be reached. Try again in a moment.",
       "internal": "The broker could not be saved. Try again in a moment."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "help": "Runsten posts each trip and each charge to the addresses you list here as soon as it is settled, so that another program (n8n, Home Assistant, a script) can act on it. Nothing that happened before an address was added is sent.",
+    "loading": "Loading the webhooks",
+    "loadError": "The webhooks could not be loaded.",
+    "none": "No webhook yet.",
+    "new": "Add a webhook",
+    "limit": "You have reached the limit of {max} webhooks. Remove one to add another.",
+    "url": "Address",
+    "urlHelp": "Where the events are posted: http:// or https://, with a path and a query if needed, without credentials.",
+    "urlHelpPublic": "Where the events are posted: https://, on the Internet, with a path and a query if needed, without credentials.",
+    "description": "Description",
+    "descriptionHelp": "Optional. A note for you, such as the program that receives the events.",
+    "enabled": "Send the events to this address",
+    "enabledHelp": "Untick it to pause this address: what happens meanwhile is never sent.",
+    "create": "Add the webhook",
+    "save": "Save the webhook",
+    "cancel": "Cancel",
+    "saved": "Webhook saved.",
+    "previousSecret": "The previous secret still signs the deliveries until {at}.",
+    "events": {
+      "label": "Events",
+      "tripCompleted": "Trip completed",
+      "tripCompletedHelp": "A trip is settled: no later reading can change it.",
+      "chargeCompleted": "Charge completed",
+      "chargeCompletedHelp": "A charge is settled, as a trip is."
+    },
+    "state": {
+      "active": "Active",
+      "user": "Paused by you on {at}: no event is sent.",
+      "gone": "Disabled on {at}: the address answered 410 Gone. Enable it again once it accepts events.",
+      "failing": "Disabled on {at}: every delivery to it failed for five days. Enable it again once it works."
+    },
+    "edit": {
+      "button": "Edit",
+      "label": "Edit the webhook {name}"
+    },
+    "test": {
+      "button": "Send a test",
+      "label": "Send a test event to {name}",
+      "queued": "Test event queued for {name}: it is sent within a few seconds. Its outcome shows in the latest deliveries.",
+      "disabled": "This address is paused: enable it to send a test.",
+      "error": "The test event could not be queued. Try again."
+    },
+    "rotate": {
+      "button": "Replace the secret",
+      "label": "Replace the secret of {name}",
+      "confirmTitle": "Replace the secret of {name}?",
+      "title": "New secret for {name}",
+      "text": "A new secret is issued. The current one keeps signing the deliveries for 24 hours, beside the new one, so that you have time to give the new one to the program that checks them. After that, only the new one is valid.",
+      "confirm": "Replace",
+      "error": "The secret could not be replaced. Try again."
+    },
+    "delete": {
+      "button": "Remove",
+      "label": "Remove the webhook {name}",
+      "title": "Remove {name}?",
+      "text": "Nothing is posted to this address any more, and the deliveries still waiting are dropped. This cannot be undone.",
+      "confirm": "Remove",
+      "error": "The webhook could not be removed. Try again.",
+      "done": "Webhook {name} removed."
+    },
+    "created": {
+      "title": "Webhook {name} added",
+      "once": "Copy the secret now: it is not shown again. Whoever has it can sign events as Runsten.",
+      "label": "Signing secret",
+      "copy": "Copy",
+      "copied": "Secret copied.",
+      "copyFailed": "The secret could not be copied: select it and copy it by hand.",
+      "verify": "Each delivery carries the headers webhook-id, webhook-timestamp and webhook-signature, as the Standard Webhooks specification describes: check the signature with this secret.",
+      "guide": "How to check a signature",
+      "newTab": "(opens in a new tab)",
+      "done": "I have copied it"
+    },
+    "deliveries": {
+      "title": "Latest deliveries",
+      "label": "Latest deliveries to {name}",
+      "loading": "Loading the deliveries",
+      "none": "No delivery yet.",
+      "error": "The deliveries could not be loaded.",
+      "attempts": "not attempted yet | {n} attempt | {n} attempts",
+      "event": {
+        "tripCompleted": "Trip completed",
+        "chargeCompleted": "Charge completed",
+        "test": "Test"
+      },
+      "failure": {
+        "unreachable": "no connection to the host",
+        "refusedAddress": "the instance does not send to this host's address",
+        "tls": "the TLS handshake failed",
+        "timeout": "no answer within 10 seconds",
+        "redirect": "answered with a redirection, which is not followed",
+        "httpStatus": "answered with HTTP {status}"
+      },
+      "status": "HTTP {status}",
+      "delivered": "Delivered {at}",
+      "abandoned": "Abandoned {at}: no further attempt",
+      "pending": "Waiting to be sent",
+      "queued": "Waiting to be sent, due {at}",
+      "retry": "Failed, next attempt {at}",
+      "lastAttempt": "last attempt: {reason}"
+    },
+    "error": {
+      "summaryNew": "The webhook could not be added",
+      "summaryEdit": "The webhook could not be saved",
+      "item": "{field}: {message}",
+      "required": "Fill it in.",
+      "tooLong": "{max} characters at most.",
+      "scheme": "The address starts with http:// or https://.",
+      "tls": "This instance sends over HTTPS only: start the address with https://.",
+      "host": "The address needs a host, as in https://example.com/runsten.",
+      "credentials": "No user name or password in the address: put what the receiver needs in its path or query.",
+      "fragment": "No fragment (#…) in the address.",
+      "port": "The port is a number from 1 to 65535.",
+      "noEvent": "Choose at least one event.",
+      "refused": "This instance does not send to an address on a local network. Expose the receiver on the Internet, over HTTPS.",
+      "invalidBody": "This address is not accepted. Check it.",
+      "tooMany": "An account has at most {max} webhooks. Remove one first.",
+      "featureUnavailable": "Your account does not include webhooks.",
+      "unavailable": "Runsten is unreachable. Try again later.",
+      "internal": "The webhook could not be saved. Try again.",
+      "gone": "This webhook no longer exists. Reload the page."
     }
   },
   "account": {

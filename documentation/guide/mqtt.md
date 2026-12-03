@@ -32,7 +32,7 @@ Runsten connects within a minute. The section then says since when it is connect
 
 After each reading of a vehicle: every 10 minutes while it is parked, every minute while it drives or charges. The health is read every hour. Only the values that changed are sent; nothing between two readings, since Runsten knows nothing more. At each connection, it publishes everything again.
 
-Every message is retained, with QoS 1: a client that subscribes (Home Assistant after a restart) gets the latest values at once.
+Every message of the state is retained, with QoS 1: a client that subscribes (Home Assistant after a restart) gets the latest values at once.
 
 ## Topics
 
@@ -77,6 +77,22 @@ Under `<prefix>/vehicles/<vehicle id>/`, where the prefix is `runsten` by defaul
 - **An unknown value is an empty message**, which removes the previous one: unknown is never zero.
 - The credential's topics are checked at every pass of the collector, even while Polestar refuses the credential and nothing is read, and published when they change: the state follows the date by itself ([Every 90 days](./polestar.md#every-90-days)).
 - `<prefix>/status` is `online` while Runsten is connected, and `offline` once it stops or loses the connection (its last will).
+
+### Trips and charges
+
+Under the same prefix, two more topics per vehicle, each a JSON object, the same as the `data` of a webhook's event: `{"vehicle_id": "…", "trip": {…}}` or `{"vehicle_id": "…", "charge": {…}}`, the trip or the charge being the object [the API](../reference/api.md) returns (with its cost when you set tariffs, and a trip's purpose).
+
+| Topic | Retained | Value |
+|---|---|---|
+| `trip` | yes | the last trip settled |
+| `charge` | yes | the last charge settled |
+| `events/trip_completed` | no | each trip, as it is settled |
+| `events/charge_completed` | no | each charge, as it is settled |
+
+- A trip or a charge is published once it is settled: a few hours after it ended, when Runsten knows nothing more will change it. The ones from before the broker was set are not published.
+- The addresses (`start_address`, `end_address`, `address`) may be `null`: they are looked up after the event, and not awaited. Read the trip or the charge from the API to have them.
+- With **Publish the position** off, the positions, the places (`purpose_place` included) and the addresses of the object are `null`.
+- `trip` and `charge` are sent again at each connection. The `events/` topics are not retained, and **an event published while Runsten is not connected to the broker is lost**: MQTT has no queue. To miss as few as possible, use a [webhook](./webhooks.md): it has a queue and sends again for three days.
 
 These topics are a contract, like the API: a change to them is announced in the update notes.
 
@@ -216,7 +232,7 @@ A self-hosted instance reaches a broker on your own network directly, in `mqtt:/
 
 ## Self-hosting
 
-An instance publishes to brokers on its own network by default. `RUNSTEN_MQTT_PRIVATE_BROKERS=false` in `.env` restricts it to brokers on the Internet over TLS, as above: for an instance whose users are not all trusted, so that a broker URL cannot be used to reach the server's network. Runsten checks the addresses again each time it connects: a name may resolve to another one later.
+An instance publishes to brokers on its own network by default. `RUNSTEN_PRIVATE_DESTINATIONS=false` in `.env` (formerly `RUNSTEN_MQTT_PRIVATE_BROKERS`, still read) restricts it to brokers on the Internet over TLS, as above: for an instance whose users are not all trusted, so that a broker URL cannot be used to reach the server's network. Runsten checks the addresses again each time it connects: a name may resolve to another one later.
 
 To try the publishing without Home Assistant, `compose.yaml` has an `mqtt` profile that adds a Mosquitto broker, without a password, reachable from the host only (`127.0.0.1:1883`):
 

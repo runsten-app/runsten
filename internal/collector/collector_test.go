@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -1213,5 +1214,24 @@ func TestPolicyOnly(t *testing.T) {
 	}
 	if got := read(); !got["v"] || !got["w"] {
 		t.Errorf("vehicles read = %v once the policy is lifted, want v and w", got)
+	}
+}
+
+// TestWithheld: the accounts the policy withholds, asked of it; none without a policy;
+// its failure told.
+func TestWithheld(t *testing.T) {
+	clk := clock.NewManual(time.Date(2026, 12, 1, 6, 0, 0, 0, time.UTC))
+	c := New(&scriptedAPI{}, &memStore{}, fixedToken{}, clk, DefaultIntervals(), DefaultQuota(), quiet, nil, nil)
+	if got, err := c.Withheld(context.Background()); err != nil || len(got) != 0 {
+		t.Errorf("without a policy: %v, %v", got, err)
+	}
+	p := &readsPolicy{reads: map[string]Reads{"a": {Only: []string{"v"}}, "b": {NoPublish: true}}}
+	c.SetPolicy(p)
+	if got, err := c.Withheld(context.Background()); err != nil || !maps.Equal(got, map[string]bool{"b": true}) {
+		t.Errorf("withheld: %v, %v", got, err)
+	}
+	p.err = errors.New("offer unavailable")
+	if _, err := c.Withheld(context.Background()); err == nil {
+		t.Error("the policy's failure not told")
 	}
 }

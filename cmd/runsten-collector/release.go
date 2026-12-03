@@ -12,13 +12,14 @@ import (
 	"runsten/internal/catalog"
 	"runsten/internal/core"
 	"runsten/internal/platform/clock"
+	"runsten/internal/publish"
 	"runsten/internal/store"
 )
 
 // releaseStore keeps the publish cursors and queues the webhooks' deliveries (store.Store).
 type releaseStore interface {
 	SettledEvents(ctx context.Context, accountID, vehicleID string) (store.Settled, error)
-	ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled store.Settled, events []store.Released, at time.Time) error
+	ReleaseEvents(ctx context.Context, accountID, vehicleID string, settled store.Settled, events []store.Released, at time.Time) (bool, error)
 }
 
 // eventObjects renders a trip or a charge as the API does (api.Server).
@@ -27,30 +28,35 @@ type eventObjects interface {
 	ChargeObject(ctx context.Context, accountID, vehicleID string, detectedAt time.Time) (json.RawMessage, error)
 }
 
-// releaser implements collector.Releaser (ADR 0056 §5): the trips and charges a
+// eventPublisher hands a trip or a charge settled to the account's MQTT broker
+// (mqtt.Publisher.PublishEvent).
+type eventPublisher interface {
+	PublishEvent(ctx context.Context, accountID, vehicleID, kind string, data []byte) error
+}
+
+// releaser implements collector.Releaser (ADR 0056 §5, §8): the trips and charges a
 // vehicle's derivation settled since its publish cursor are queued for the account's
-// webhooks, each payload the API's object in Standard Webhooks' envelope, built once.
+// webhooks, each payload the API's object in Standard Webhooks' envelope, built once;
+// and, once the cursor has moved, handed to the account's MQTT broker, as the event's
+// data alone.
 type releaser struct {
 	st      releaseStore
 	objects eventObjects
+	mqtt    eventPublisher // nil: no broker is served
 	clk     clock.Clock
 	log     *slog.Logger
 }
 
-// tripCompleted and chargeCompleted are the data of the events.
-type tripCompleted struct {
-	VehicleID string          `json:"vehicle_id"`
-	Trip      json.RawMessage `json:"trip"`
-}
-
-type chargeCompleted struct {
-	VehicleID string          `json:"vehicle_id"`
-	Charge    json.RawMessage `json:"charge"`
+// broker is an event for the account's broker: its kind and its data.
+type broker struct {
+	kind string
+	data []byte
 }
 
 // Release implements collector.Releaser. An event the API no longer finds (the
 // account's limits hide it) is passed over; any other failure releases nothing, and the
-// next pass tries again from the same cursor.
+// next pass tries again from the same cursor. The broker gets its events after the
+// cursor moved: at most once, as MQTT has no queue.
 func (r releaser) Release(ctx context.Context, accountID, vehicleID string, withheld bool) error {
 	settled, err := r.st.SettledEvents(ctx, accountID, vehicleID)
 	if err != nil {
@@ -60,23 +66,26 @@ func (r releaser) Release(ctx context.Context, accountID, vehicleID string, with
 		return nil
 	}
 	now := r.clk.Now()
+	toBroker := settled.Broker && r.mqtt != nil
 	var events []store.Released
+	var forBroker []broker
 	if !withheld {
 		for _, kind := range []struct {
-			event string
-			at    []time.Time
-			data  func(context.Context, time.Time) (any, error)
+			event, mqtt string
+			at          []time.Time
+			data        func(context.Context, time.Time) (any, error)
 		}{
-			{api.EventTripCompleted, settled.Trips, func(ctx context.Context, at time.Time) (any, error) {
+			{api.EventTripCompleted, publish.KindTrip, settled.Trips, func(ctx context.Context, at time.Time) (any, error) {
 				o, err := r.objects.TripObject(ctx, accountID, vehicleID, at)
-				return tripCompleted{VehicleID: vehicleID, Trip: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
+				return api.TripCompleted{VehicleID: vehicleID, Trip: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
 			}},
-			{api.EventChargeCompleted, settled.Charges, func(ctx context.Context, at time.Time) (any, error) {
+			{api.EventChargeCompleted, publish.KindCharge, settled.Charges, func(ctx context.Context, at time.Time) (any, error) {
 				o, err := r.objects.ChargeObject(ctx, accountID, vehicleID, at)
-				return chargeCompleted{VehicleID: vehicleID, Charge: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
+				return api.ChargeCompleted{VehicleID: vehicleID, Charge: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
 			}},
 		} {
-			if !settled.Wanted[kind.event] {
+			wanted := settled.Wanted[kind.event]
+			if !wanted && !toBroker {
 				continue
 			}
 			for _, at := range kind.at {
@@ -87,19 +96,41 @@ func (r releaser) Release(ctx context.Context, accountID, vehicleID string, with
 				if err != nil {
 					return fmt.Errorf("%s object: %w", kind.event, err)
 				}
-				payload, err := api.EventPayload(kind.event, now, data)
-				if err != nil {
-					return err //nolint:wrapcheck // names the event
+				if wanted {
+					payload, err := api.EventPayload(kind.event, now, data)
+					if err != nil {
+						return err //nolint:wrapcheck // names the event
+					}
+					events = append(events, store.Released{Type: kind.event, Payload: payload})
 				}
-				events = append(events, store.Released{Type: kind.event, Payload: payload})
+				if toBroker {
+					b, err := json.Marshal(data)
+					if err != nil {
+						return fmt.Errorf("%s data: %w", kind.event, err)
+					}
+					forBroker = append(forBroker, broker{kind.mqtt, b})
+				}
 			}
 		}
 	}
-	if err := r.st.ReleaseEvents(ctx, accountID, vehicleID, settled, events, now); err != nil {
+	moved, err := r.st.ReleaseEvents(ctx, accountID, vehicleID, settled, events, now)
+	if err != nil {
 		return fmt.Errorf("release events: %w", err)
+	}
+	if !moved {
+		return nil // another collector moved the cursor: the events are its own to hand on
 	}
 	if len(events) > 0 {
 		r.log.Info("webhook events queued", "account", accountID, "vehicle", vehicleID, "events", len(events))
+	}
+	var errs []error
+	for _, e := range forBroker {
+		if err := r.mqtt.PublishEvent(ctx, accountID, vehicleID, e.kind, e.data); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if err := errors.Join(errs...); err != nil {
+		return fmt.Errorf("publish events: %w", err)
 	}
 	return nil
 }

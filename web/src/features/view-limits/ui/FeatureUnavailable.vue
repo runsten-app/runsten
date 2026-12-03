@@ -5,12 +5,13 @@ import { limitsPage } from '@/entities/session'
 
 // FeatureUnavailable stands where a function the account's offer leaves out would be:
 // what it is, and the page that lifts the limit, when the instance has one.
-const props = defineProps<{ feature: 'costs' | 'stats' | 'mqtt' }>()
+const props = defineProps<{ feature: 'costs' | 'stats' | 'mqtt' | 'webhooks' }>()
 const { t } = useI18n()
 const texts = {
   costs: () => t('limits.costs'),
   stats: () => t('limits.stats'),
   mqtt: () => t('limits.mqtt'),
+  webhooks: () => t('limits.webhooks'),
 }
 const text = computed(() => texts[props.feature]())
 </script>

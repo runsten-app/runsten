@@ -16,6 +16,7 @@ import (
 	"math/big"
 	"net"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -1008,4 +1009,154 @@ func TestPublishAlerts(t *testing.T) {
 	if r := b.retained(); r[state+"battery_low"] != "on" || r[state+"not_charged"] != "on" {
 		t.Errorf("alerts after the failure: %q, %q, want the previous on", r[state+"battery_low"], r[state+"not_charged"])
 	}
+}
+
+const (
+	tripEvent = `{"vehicle_id":"` + vehicle + `","trip":{"distance_km":20,"start_position":{"latitude":59.3,"longitude":18},"start_address":"Storgatan 1"}}`
+	nextTrip  = `{"vehicle_id":"` + vehicle + `","trip":{"distance_km":5,"start_position":{"latitude":59.3,"longitude":18},"start_address":null}}`
+	chargeEvt = `{"vehicle_id":"` + vehicle + `","charge":{"energy_soc_kwh":11.2,"position":null,"address":null}}`
+)
+
+// TestPublishEvent: connected, a trip settled is retained under trip and published, not
+// retained, under events/trip_completed; the next one replaces the retained and adds to
+// the stream; disconnected, the stream's is lost and the retained one is sent at the next
+// connection; without the location the object's positions and addresses are null; the
+// vehicle's removal removes the retained ones; an account without a broker is passed.
+func TestPublishEvent(t *testing.T) {
+	ctx := context.Background()
+	b := startBroker(t, nil, nil)
+	st := newStore(brokerAt("mqtt://" + b.addr))
+	p := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+
+	if err := p.PublishEvent(ctx, "other", vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Errorf("an account without a broker: %v", err)
+	}
+	// Right after the connection is opened: the retained one is sent once it is up.
+	synced(t, p, nil)
+	if err := p.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Fatal(err)
+	}
+	connected(t, p, st)
+	eventually(t, "the retained trip at the connection", func() bool {
+		synced(t, p, nil)
+		return b.retained()[state+"trip"] == tripEvent
+	})
+	b.take()
+
+	if err := p.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(nextTrip)); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.PublishEvent(ctx, account, vehicle, publish.KindCharge, []byte(chargeEvt)); err != nil {
+		t.Fatal(err)
+	}
+	got := b.takeAtLeast(t, 4)
+	for _, want := range []string{
+		state + "trip=" + nextTrip, state + "events/trip_completed=" + nextTrip,
+		state + "charge=" + chargeEvt, state + "events/charge_completed=" + chargeEvt,
+	} {
+		if !slices.Contains(got, want) {
+			t.Errorf("not published: %s\ngot %v", want, got)
+		}
+	}
+	r := b.retained()
+	if r[state+"trip"] != nextTrip || r[state+"charge"] != chargeEvt || r[state+"events/trip_completed"] != "" {
+		t.Errorf("retained: %v", r)
+	}
+
+	// A connection lost: the retained ones come back, not the stream.
+	cl, _ := b.Clients.Get("runsten-5f0c9c1e8a2b4d3")
+	cl.Stop(errors.New("network down"))
+	var again []string
+	eventually(t, "reconnected", func() bool {
+		synced(t, p, nil)
+		again = append(again, b.take()...)
+		return slices.Contains(again, state+"trip="+nextTrip) && slices.Contains(again, state+"charge="+chargeEvt)
+	})
+	if slices.ContainsFunc(again, func(m string) bool { return strings.HasPrefix(m, state+"events/") }) {
+		t.Errorf("the stream was published again: %v", again)
+	}
+
+	// A vehicle gone from the account: its retained ones go.
+	syncedWith(t, p, map[string][]string{account: {second}}, nil)
+	eventually(t, "removed", func() bool {
+		r := b.retained()
+		_, a := r[state+"trip"]
+		_, c := r[state+"charge"]
+		return !a && !c || r[state+"trip"] == "" && r[state+"charge"] == ""
+	})
+	if r := b.retained(); r[state+"trip"] != "" || r[state+"charge"] != "" {
+		t.Errorf("retained after the vehicle's removal: %v", r)
+	}
+}
+
+// TestPublishEventDown: with the broker unreachable, an event is passed without a
+// failure, and the retained one waits for a connection.
+func TestPublishEventDown(t *testing.T) {
+	st := newStore(brokerAt("mqtt://127.0.0.1:1"))
+	p := New(st, &states{}, models{}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+	synced(t, p, nil)
+	if err := p.PublishEvent(context.Background(), account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Errorf("event while down: %v", err)
+	}
+	if got := p.conns[account].settled[vehicle]; len(got) != 1 || got[0].Topic != state+"trip" || !got[0].Retained {
+		t.Errorf("kept: %+v", got)
+	}
+}
+
+// TestPublishEventLocation: a broker that does not publish the location gets the
+// object's positions, places and addresses null; turning the location off removes the
+// retained ones published with it.
+func TestPublishEventLocation(t *testing.T) {
+	ctx := context.Background()
+	b := startBroker(t, nil, nil)
+	cfg := brokerAt("mqtt://" + b.addr)
+	st := newStore(cfg)
+	p := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+	connected(t, p, st)
+	if err := p.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "published with the location", func() bool { return b.retained()[state+"trip"] == tripEvent })
+
+	cfg.PublishLocation, cfg.UpdatedAt = false, t0.Add(time.Minute)
+	st.set(cfg)
+	eventually(t, "the retained trip removed with the location", func() bool {
+		synced(t, p, nil)
+		return b.retained()[state+"trip"] == ""
+	})
+	connected(t, p, st)
+	if err := p.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"trip":{"distance_km":20,"start_address":null,"start_position":null},"vehicle_id":"` + vehicle + `"}`
+	eventually(t, "published without the location", func() bool { return b.retained()[state+"trip"] == want })
+}
+
+// A trip retained with its position by a collector before (or while the broker was down
+// as the location was turned off) is emptied by a connection without the location.
+func TestPublishWithoutLocationEmptiesSettled(t *testing.T) {
+	ctx := context.Background()
+	b := startBroker(t, nil, nil)
+	cfg := brokerAt("mqtt://" + b.addr)
+	st := newStore(cfg)
+	before := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	connected(t, before, st)
+	if err := before.PublishEvent(ctx, account, vehicle, publish.KindTrip, []byte(tripEvent)); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "published with the location", func() bool { return b.retained()[state+"trip"] == tripEvent })
+	before.Close()
+
+	cfg.PublishLocation, cfg.UpdatedAt = false, t0.Add(time.Minute)
+	st.set(cfg)
+	p := New(st, &states{current: map[string]core.Current{vehicle: currentWith(80)}}, models{}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+	// Listed by Sync only, as a vehicle whose credential is refused, which no pass reads.
+	eventually(t, "the retained trip emptied", func() bool {
+		syncedWith(t, p, map[string][]string{account: {vehicle}}, nil)
+		return b.retained()[state+"trip"] == ""
+	})
 }

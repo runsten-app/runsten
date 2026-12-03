@@ -57,6 +57,8 @@ func TestParseRejectsInvalidScenarios(t *testing.T) {
 		{"unknown starting place", [2]string{"place: home", "place: moon"}, "starting place"},
 		{"unknown destination", [2]string{"to: work", "to: moon"}, "drive.to"},
 		{"zero duration", [2]string{"duration: 1h }\n  - drive", "duration: 0s }\n  - drive"}, "park.duration"},
+		{"standby loss not a number", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: .nan }\n  - charge"}, "park.socLoss"},
+		{"negative standby loss", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: -1 }\n  - charge"}, "park.socLoss"},
 		{"unknown opening", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, open: [boot] }\n  - charge"}, "park.open"},
 		{"zero distance", [2]string{"distanceKm: 40", "distanceKm: 0"}, "drive.distanceKm"},
 		{"invalid charge type", [2]string{"type: AC", "type: XX"}, "charge.type"},
@@ -99,6 +101,34 @@ func TestParkLeftOpen(t *testing.T) {
 	// Without it, the drive's end left it locked and closed.
 	if s := mustSimulation(t, commute).StateAt(at); !s.Locked || s.Open != 0 {
 		t.Errorf("closed: %+v", s)
+	}
+}
+
+// TestParkSoCLoss: a park step loses its points evenly, each uploaded within a minute of its crossing,
+// whatever the times the simulation is read at; the next step starts from what is left.
+func TestParkSoCLoss(t *testing.T) {
+	src := strings.Replace(commute, "- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: 2 }\n  - charge", 1)
+	parked := start.Add(1*time.Hour + 40*time.Minute) // at work, at 50 %
+	sim := mustSimulation(t, src)
+	if soc := sim.StateAt(parked.Add(30 * time.Minute)).SoC; math.Abs(soc-49) > 1e-6 {
+		t.Errorf("SoC half way = %v, want 49", soc)
+	}
+	r := sim.ReportAt(parked.Add(59 * time.Minute))
+	if int(r.Energy.SoC) != 48 || r.EnergyAt.Before(parked.Add(30*time.Minute)) || r.EnergyAt.After(parked.Add(31*time.Minute)) {
+		t.Errorf("49 → 48 %% uploaded at %v with %v %%, want just after %v", r.EnergyAt, r.Energy.SoC, parked.Add(30*time.Minute))
+	}
+	// Read once at the end, or every 7 minutes: the same state.
+	other := mustSimulation(t, src)
+	for at := start; at.Before(parked.Add(time.Hour)); at = at.Add(7 * time.Minute) {
+		other.ReportAt(at)
+	}
+	end := parked.Add(time.Hour)
+	if a, b := sim.StateAt(end).SoC, other.StateAt(end).SoC; math.Abs(a-48) > 1e-6 || math.Abs(a-b) > 1e-9 {
+		t.Errorf("SoC at the end = %v and %v, want 48", a, b)
+	}
+	// The charge that follows starts from it.
+	if r := sim.ReportAt(end.Add(time.Minute)); r.Energy.Charging != vehicle.Charging || r.Energy.SoC < 48 || r.Energy.SoC > 49 {
+		t.Errorf("charge after the loss: %+v", r.Energy)
 	}
 }
 

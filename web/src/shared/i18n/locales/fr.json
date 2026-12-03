@@ -1819,6 +1819,7 @@
     "costs": "Votre compte n'inclut pas les coûts des charges : ce qu'a coûté chaque charge, et les totaux.",
     "stats": "Votre compte n'inclut pas les statistiques par jour, semaine et mois.",
     "mqtt": "Votre compte n'inclut pas MQTT : publier l'état de vos véhicules vers Home Assistant ou une autre domotique.",
+    "webhooks": "Votre compte n'inclut pas les webhooks : envoyer vos trajets et vos charges à d'autres programmes dès qu'ils sont terminés.",
     "lift": "Lever la limite"
   },
   "accessTokens": {
@@ -1953,6 +1954,130 @@
       "featureUnavailable": "Votre compte n'inclut pas MQTT.",
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "internal": "Le broker n'a pas pu être enregistré. Réessayez dans un instant."
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "help": "Runsten envoie chaque trajet et chaque charge aux adresses listées ici dès qu'ils sont terminés, pour qu'un autre programme (n8n, Home Assistant, un script) puisse agir. Rien de ce qui s'est passé avant l'ajout d'une adresse n'est envoyé.",
+    "loading": "Chargement des webhooks",
+    "loadError": "Les webhooks n'ont pas pu être chargés.",
+    "none": "Aucun webhook pour l'instant.",
+    "new": "Ajouter un webhook",
+    "limit": "Vous avez atteint la limite de {max} webhooks. Supprimez-en un pour en ajouter un autre.",
+    "url": "Adresse",
+    "urlHelp": "Où les événements sont envoyés : http:// ou https://, avec un chemin et des paramètres si besoin, sans identifiants.",
+    "urlHelpPublic": "Où les événements sont envoyés : https://, sur Internet, avec un chemin et des paramètres si besoin, sans identifiants.",
+    "description": "Description",
+    "descriptionHelp": "Facultative. Une note pour vous, par exemple le programme qui reçoit les événements.",
+    "enabled": "Envoyer les événements à cette adresse",
+    "enabledHelp": "Décochez pour mettre cette adresse en pause : ce qui se passe entre-temps n'est jamais envoyé.",
+    "create": "Ajouter le webhook",
+    "save": "Enregistrer le webhook",
+    "cancel": "Annuler",
+    "saved": "Webhook enregistré.",
+    "previousSecret": "L'ancien secret signe encore les envois jusqu'au {at}.",
+    "events": {
+      "label": "Événements",
+      "tripCompleted": "Trajet terminé",
+      "tripCompletedHelp": "Un trajet est terminé et définitif : aucune lecture ultérieure ne le changera plus.",
+      "chargeCompleted": "Charge terminée",
+      "chargeCompletedHelp": "Une charge est terminée et définitive, de la même façon."
+    },
+    "state": {
+      "active": "Actif",
+      "user": "Mis en pause par vous le {at} : aucun événement n'est envoyé.",
+      "gone": "Désactivé le {at} : l'adresse a répondu 410 Gone. Réactivez-la quand elle accepte de nouveau les événements.",
+      "failing": "Désactivé le {at} : tous les envois vers elle ont échoué pendant cinq jours. Réactivez-la quand elle fonctionne."
+    },
+    "edit": {
+      "button": "Modifier",
+      "label": "Modifier le webhook {name}"
+    },
+    "test": {
+      "button": "Envoyer un test",
+      "label": "Envoyer un test à {name}",
+      "queued": "Événement de test en attente pour {name} : il part dans quelques secondes. Son résultat apparaît dans les derniers envois.",
+      "disabled": "Cette adresse est en pause : réactivez-la pour envoyer un test.",
+      "error": "L'événement de test n'a pas pu être mis en attente. Réessayez."
+    },
+    "rotate": {
+      "button": "Remplacer le secret",
+      "label": "Remplacer le secret de {name}",
+      "confirmTitle": "Remplacer le secret de {name} ?",
+      "title": "Nouveau secret pour {name}",
+      "text": "Un nouveau secret est émis. L'actuel continue de signer les envois pendant 24 heures, à côté du nouveau, pour vous laisser le temps de donner le nouveau au programme qui les vérifie. Ensuite, seul le nouveau est valable.",
+      "confirm": "Remplacer",
+      "error": "Le secret n'a pas pu être remplacé. Réessayez."
+    },
+    "delete": {
+      "button": "Supprimer",
+      "label": "Supprimer le webhook {name}",
+      "title": "Supprimer {name} ?",
+      "text": "Plus rien n'est envoyé à cette adresse, et les envois encore en attente sont abandonnés. C'est définitif.",
+      "confirm": "Supprimer",
+      "error": "Le webhook n'a pas pu être supprimé. Réessayez.",
+      "done": "Webhook {name} supprimé."
+    },
+    "created": {
+      "title": "Webhook {name} ajouté",
+      "once": "Copiez le secret maintenant : il ne sera plus affiché. Quiconque le détient peut signer des événements au nom de Runsten.",
+      "label": "Secret de signature",
+      "copy": "Copier",
+      "copied": "Secret copié.",
+      "copyFailed": "Le secret n'a pas pu être copié : sélectionnez-le et copiez-le à la main.",
+      "verify": "Chaque envoi porte les en-têtes webhook-id, webhook-timestamp et webhook-signature, comme le décrit la spécification Standard Webhooks : vérifiez la signature avec ce secret.",
+      "guide": "Comment vérifier une signature",
+      "newTab": "(s'ouvre dans un nouvel onglet)",
+      "done": "Je l'ai copié"
+    },
+    "deliveries": {
+      "title": "Derniers envois",
+      "label": "Derniers envois vers {name}",
+      "loading": "Chargement des envois",
+      "none": "Aucun envoi pour l'instant.",
+      "error": "Les envois n'ont pas pu être chargés.",
+      "attempts": "pas encore tenté | {n} tentative | {n} tentatives",
+      "event": {
+        "tripCompleted": "Trajet terminé",
+        "chargeCompleted": "Charge terminée",
+        "test": "Test"
+      },
+      "failure": {
+        "unreachable": "aucune connexion à l'hôte",
+        "refusedAddress": "l'instance n'envoie pas à l'adresse de cet hôte",
+        "tls": "la négociation TLS a échoué",
+        "timeout": "aucune réponse en 10 secondes",
+        "redirect": "réponse par une redirection, qui n'est pas suivie",
+        "httpStatus": "réponse HTTP {status}"
+      },
+      "status": "HTTP {status}",
+      "delivered": "Livré {at}",
+      "abandoned": "Abandonné {at} : plus aucune tentative",
+      "pending": "En attente d'envoi",
+      "queued": "En attente d'envoi, prévu {at}",
+      "retry": "Échec, prochaine tentative {at}",
+      "lastAttempt": "dernière tentative : {reason}"
+    },
+    "error": {
+      "summaryNew": "Le webhook n'a pas pu être ajouté",
+      "summaryEdit": "Le webhook n'a pas pu être enregistré",
+      "item": "{field} : {message}",
+      "required": "Renseignez ce champ.",
+      "tooLong": "{max} caractères au plus.",
+      "scheme": "L'adresse commence par http:// ou https://.",
+      "tls": "Cette instance n'envoie qu'en HTTPS : commencez l'adresse par https://.",
+      "host": "L'adresse doit comporter un hôte, comme https://exemple.fr/runsten.",
+      "credentials": "Pas d'identifiant ni de mot de passe dans l'adresse : mettez ce dont le destinataire a besoin dans son chemin ou ses paramètres.",
+      "fragment": "Pas de fragment (#…) dans l'adresse.",
+      "port": "Le port est un nombre de 1 à 65535.",
+      "noEvent": "Choisissez au moins un événement.",
+      "refused": "Cette instance n'envoie pas vers une adresse d'un réseau local. Exposez le destinataire sur Internet, en HTTPS.",
+      "invalidBody": "Cette adresse n'est pas acceptée. Vérifiez-la.",
+      "tooMany": "Un compte a au plus {max} webhooks. Supprimez-en un d'abord.",
+      "featureUnavailable": "Votre compte n'inclut pas les webhooks.",
+      "unavailable": "Runsten est injoignable. Réessayez plus tard.",
+      "internal": "Le webhook n'a pas pu être enregistré. Réessayez.",
+      "gone": "Ce webhook n'existe plus. Rechargez la page."
     }
   },
   "account": {

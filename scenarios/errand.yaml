@@ -1,5 +1,5 @@
 # Short errand: to the station during an API outage, DC fast charging there, then back
-# home. make compose-test reads a reconstructed trip, a charge and a trip through the API
+# home. task compose-test reads a reconstructed trip, a charge and a trip through the API
 # and the web interface; all three are there about 90 s after the start, at ×60.
 #
 # The way there, never seen driving, is revealed by the odometer, read right after the
@@ -31,7 +31,15 @@ steps:
   - charge: { type: DC, powerKW: 100, untilSoc: 80 } # 48.7 % → 80 %, 09:52 → about 10:07
   - park: { duration: 3m }
   - drive: { to: home, distanceKm: 12, duration: 20m } # about 10:10 → 10:30
-  - park: { duration: 12h }
+  - park: { duration: 32h } # → 18:30 the next day
+  # A point of standby loss, crossed between 18:30 and 19:30: the first reading stored
+  # after the trip home, which derives again and settles it with the charge (task
+  # compose-test's webhooks). At ×60, 33 to 34 real minutes after the start: the trip
+  # waits core.Params.SettleWindow (15 minutes) after it ended, and the derivation's
+  # cursor MaxSoCDip (30 minutes) after the last reading of the SoC before it fell, on
+  # the collector's clock, real time in Compose. Then the scenario is over: the vehicle
+  # stays parked, its readings unchanged.
+  - park: { duration: 1h, socLoss: 1 }
 api:
   outages:
     - { after: 40m, duration: 15m } # 09:40 → 09:55: over the way there

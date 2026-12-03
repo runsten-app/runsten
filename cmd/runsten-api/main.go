@@ -260,9 +260,11 @@ type config struct {
 	// exportDir keeps the export archives, unless exportS3 names a bucket.
 	exportDir string
 	exportS3  archive.S3Config
-	// privateBrokers: an account's MQTT broker may be on a local network, or over
-	// plain mqtt://. False on an instance open to the Internet's users.
-	privateBrokers bool
+	// privateDestinations: an account's MQTT broker and webhooks may be on a local
+	// network, or over plain mqtt:// and http://. False on an instance open to the
+	// Internet's users. deprecatedBrokers: read from RUNSTEN_MQTT_PRIVATE_BROKERS.
+	privateDestinations bool
+	deprecatedBrokers   bool
 	// flags are those RUNSTEN_FLAGS sets, and unknownFlags the names it gives that this
 	// release does not declare.
 	flags        map[flags.Name]bool
@@ -338,6 +340,9 @@ func run(args []string) error {
 	}
 	for _, name := range cfg.unknownFlags {
 		log.Warn("RUNSTEN_FLAGS names a flag this release does not have: ignored", "flag", name)
+	}
+	if cfg.deprecatedBrokers {
+		log.Warn("RUNSTEN_MQTT_PRIVATE_BROKERS is deprecated: name it RUNSTEN_PRIVATE_DESTINATIONS")
 	}
 
 	hc := &http.Client{Timeout: 15 * time.Second}
@@ -440,7 +445,7 @@ func run(args []string) error {
 		ClientID:           cfg.app.ClientID,
 		Brokers:            st,
 		// The collector checks the addresses again when it connects.
-		Webhooks: st, PublicDestinationsOnly: !cfg.privateBrokers,
+		Webhooks: st, PublicDestinationsOnly: !cfg.privateDestinations,
 		Clock:         clock.Real{},
 		SecureCookies: cfg.secureCookies,
 		AppURL:        cfg.appURL,
@@ -632,7 +637,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		addr:        defaultAddr,
 		logLevel:    slog.LevelInfo,
 		// Self-hosting publishes to a broker on its own network.
-		privateBrokers: true,
+		privateDestinations: true,
 	}
 	var errs []error
 	for name, dst := range map[string]*string{
@@ -699,12 +704,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 		cfg.restricted = b
 	}
-	if v := getenv("RUNSTEN_MQTT_PRIVATE_BROKERS"); v != "" {
-		b, err := strconv.ParseBool(v)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("RUNSTEN_MQTT_PRIVATE_BROKERS %q: true or false expected", v))
+	{
+		var err error
+		if cfg.privateDestinations, cfg.deprecatedBrokers, err = privateDestinations(getenv, true); err != nil {
+			errs = append(errs, err)
 		}
-		cfg.privateBrokers = b
 	}
 	cfg.geocode = geocode.DefaultParams()
 	if v := getenv("RUNSTEN_GEOCODER_URL"); v != "" {
@@ -1148,4 +1152,22 @@ func mapTilesOf(t *maptiles.Tiles) *api.MapTiles {
 		return nil
 	}
 	return &api.MapTiles{URL: t.URL, Attribution: t.Attribution}
+}
+
+// privateDestinations reads RUNSTEN_PRIVATE_DESTINATIONS, or RUNSTEN_MQTT_PRIVATE_BROKERS,
+// its former name, when it is absent (deprecated: true when that one was read). def
+// holds when neither is set.
+func privateDestinations(getenv func(string) string, def bool) (value, deprecated bool, err error) {
+	name, v := "RUNSTEN_PRIVATE_DESTINATIONS", getenv("RUNSTEN_PRIVATE_DESTINATIONS")
+	if v == "" {
+		if v = getenv("RUNSTEN_MQTT_PRIVATE_BROKERS"); v == "" {
+			return def, false, nil
+		}
+		name, deprecated = "RUNSTEN_MQTT_PRIVATE_BROKERS", true
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return def, deprecated, fmt.Errorf("%s %q: true or false expected", name, v)
+	}
+	return b, deprecated, nil
 }

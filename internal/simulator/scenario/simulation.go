@@ -11,6 +11,10 @@ import (
 // tick is the simulated time step during a trip or a charge.
 const tick = time.Second
 
+// lossTick is the simulated time step of a park's standby loss: a point crossed is
+// uploaded within it, and a long park costs few steps.
+const lossTick = time.Minute
+
 // Simulation runs a scenario. State advances lazily: on each ReportAt call, the
 // simulation catches up to the requested time. It is safe for concurrent use.
 type Simulation struct {
@@ -22,6 +26,7 @@ type Simulation struct {
 	step      int
 	stepStart time.Time
 	entered   bool
+	parkSoC   float64 // the SoC a park step started from, which its loss is counted from
 }
 
 // Status summarizes the simulation progress.
@@ -167,15 +172,25 @@ func (s *Simulation) park(p *Park, to time.Time) {
 		if p.Unlocked || len(p.Open) > 0 {
 			s.veh.LeaveOpen(s.now, p.Unlocked, p.Open)
 		}
+		s.parkSoC = s.veh.State().SoC
 		s.entered = true
 	}
 	end := s.stepStart.Add(p.Duration)
-	if to.Before(end) {
-		s.now = to
-		return
+	if p.SoCLoss == 0 {
+		s.now = end
+		if to.Before(end) {
+			s.now = to
+		}
 	}
-	s.now = end
-	s.next()
+	// The loss, counted from the step's start whatever the steps the simulation took, a
+	// lossTick at a time: each point crossed is uploaded within one.
+	for s.now.Before(to) && s.now.Before(end) {
+		s.now = s.now.Add(min(lossTick, end.Sub(s.now), to.Sub(s.now)))
+		s.veh.Rest(s.now, s.parkSoC-p.SoCLoss*float64(s.now.Sub(s.stepStart))/float64(p.Duration))
+	}
+	if !s.now.Before(end) {
+		s.next()
+	}
 }
 
 func (s *Simulation) drive(d *Drive, to time.Time) {
