@@ -174,6 +174,9 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 	if err := dec.Decode(&doc); err != nil {
 		return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("malformed XML: %v", err))}
 	}
+	if err := verifyTrailingXML(dec); err != nil {
+		return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("malformed XML: %v", err))}
+	}
 
 	if strings.TrimSpace(doc.ExchangedDocument.TypeCode) == "381" {
 		return Result{}, &FormatError{Reason: prefix(file, "credit notes (type 381) are not supported")}
@@ -238,6 +241,7 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 
 	type pendingSession struct {
 		row            int
+		lastRow        int
 		start          core.ReceiptTime
 		end            core.Value[core.ReceiptTime]
 		explicitPeriod bool
@@ -245,6 +249,7 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 		billedKWh      core.Value[float64]
 		location       string
 		notes          []string
+		seenNotes      map[string]struct{}
 	}
 
 	var out Result
@@ -300,26 +305,34 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 		if explicitPeriod && len(sessions) > 0 {
 			mergeIdx := -1
 			if !period.start.DateOnly {
-				// Exact timestamps identify one unique session even across non-adjacent lines.
+				// Exact timestamps identify one session even across non-adjacent lines,
+				// provided strictly one pending session matches.
+				matches := 0
 				for j := len(sessions) - 1; j >= 0; j-- {
 					s := &sessions[j]
 					if s.explicitPeriod && samePeriod(s.start, s.end, period.start, period.end) &&
 						sameLocation(s.location, loc) && (!s.billedKWh.OK || !billedKWh.OK) {
 						mergeIdx = j
-						break
+						matches++
+						if matches > 1 {
+							mergeIdx = -1
+							break
+						}
 					}
 				}
 			} else {
-				// Date-only lines only merge with an immediately adjacent partner when one
-				// line carries energy (KWH) and the other is a fee line without energy.
+				// Date-only lines only merge with an immediately preceding source row when
+				// one line carries energy (KWH) and the other is a fee line without energy.
 				last := &sessions[len(sessions)-1]
-				if last.explicitPeriod && samePeriod(last.start, last.end, period.start, period.end) &&
+				if last.explicitPeriod && last.lastRow == rowNum-1 &&
+					samePeriod(last.start, last.end, period.start, period.end) &&
 					sameLocation(last.location, loc) && (last.billedKWh.OK != billedKWh.OK) {
 					mergeIdx = len(sessions) - 1
 				}
 			}
 			if mergeIdx >= 0 {
 				target := &sessions[mergeIdx]
+				target.lastRow = rowNum
 				target.grossRat = new(big.Rat).Add(target.grossRat, grossRat)
 				if !target.billedKWh.OK && billedKWh.OK {
 					target.billedKWh = billedKWh
@@ -328,7 +341,7 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 					target.location = loc
 				}
 				if note != "" {
-					target.notes = appendUniqueNote(target.notes, note)
+					target.notes = appendUniqueNote(target.notes, target.seenNotes, note)
 				}
 				merged = true
 			}
@@ -336,11 +349,13 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 
 		if !merged {
 			var notes []string
+			seenNotes := make(map[string]struct{})
 			if note != "" {
-				notes = []string{note}
+				notes = appendUniqueNote(notes, seenNotes, note)
 			}
 			sessions = append(sessions, pendingSession{
 				row:            rowNum,
+				lastRow:        rowNum,
 				start:          period.start,
 				end:            period.end,
 				explicitPeriod: explicitPeriod,
@@ -348,6 +363,7 @@ func ReadCII(file string, r io.Reader) (Result, error) {
 				billedKWh:      billedKWh,
 				location:       loc,
 				notes:          notes,
+				seenNotes:      seenNotes,
 			})
 		}
 	}
@@ -401,6 +417,28 @@ func sniffXMLRoot(data []byte) (local, space string, err error) {
 		}
 		if se, ok := tok.(xml.StartElement); ok {
 			return se.Name.Local, se.Name.Space, nil
+		}
+	}
+}
+
+func verifyTrailingXML(dec *xml.Decoder) error {
+	for {
+		tok, err := dec.Token()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("trailing XML: %w", err)
+		}
+		switch t := tok.(type) {
+		case xml.CharData:
+			if len(bytes.TrimSpace(t)) > 0 {
+				return errors.New("unexpected trailing character data")
+			}
+		case xml.Comment, xml.ProcInst:
+			// Valid trailing comments or processing instructions.
+		default:
+			return errors.New("unexpected trailing XML element")
 		}
 	}
 }
@@ -461,7 +499,9 @@ func resolveLinePeriod(
 			if err != nil {
 				return parsedPeriod{}, false, err
 			}
-			return parsedPeriod{start: t}, true, nil
+			// Keep the delivery date for matching, but do not treat it as an explicit
+			// billing period eligible for merging split lines.
+			return parsedPeriod{start: t}, false, nil
 		}
 	}
 	if headerPeriodOK {
@@ -591,12 +631,13 @@ func parseCompactOffsetTime(val string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// parseExactDecimal parses a non-negative plain decimal string (ASCII digits with
-// optional '.' fractional part, no comma, no exponent) into an exact *big.Rat.
+// parseExactDecimal parses a non-negative plain decimal string (optional leading '+',
+// ASCII digits with optional '.' fractional part, no comma, no exponent) into an exact *big.Rat.
 func parseExactDecimal(raw string) (*big.Rat, error) {
 	if strings.Contains(raw, ",") {
 		return nil, errors.New("must use '.' as decimal separator")
 	}
+	raw = strings.TrimPrefix(raw, "+")
 	intPart, fracPart, hasDot := strings.Cut(raw, ".")
 	if intPart == "" || !allDigits(intPart) || (hasDot && (fracPart == "" || !allDigits(fracPart))) {
 		return nil, errors.New("must be a non-negative decimal number")
@@ -794,10 +835,11 @@ func formatTradePartyLocation(p *ciiTradeParty) string {
 
 func joinNotes(notes []ciiNote) string {
 	var parts []string
+	seen := make(map[string]struct{}, len(notes))
 	for _, n := range notes {
 		s := strings.TrimSpace(n.Content)
 		if s != "" {
-			parts = appendUniqueNote(parts, s)
+			parts = appendUniqueNote(parts, seen, s)
 		}
 	}
 	return strings.Join(parts, " — ")
@@ -805,25 +847,26 @@ func joinNotes(notes []ciiNote) string {
 
 func combineLineNote(productName string, notes []ciiNote) string {
 	var parts []string
+	seen := make(map[string]struct{}, len(notes)+1)
 	if name := strings.TrimSpace(productName); name != "" {
-		parts = append(parts, name)
+		parts = appendUniqueNote(parts, seen, name)
 	}
 	for _, n := range notes {
 		s := strings.TrimSpace(n.Content)
 		if s == "" {
 			continue
 		}
-		parts = appendUniqueNote(parts, s)
+		parts = appendUniqueNote(parts, seen, s)
 	}
 	return strings.Join(parts, " — ")
 }
 
-func appendUniqueNote(parts []string, s string) []string {
-	for _, p := range parts {
-		if strings.EqualFold(p, s) {
-			return parts
-		}
+func appendUniqueNote(parts []string, seen map[string]struct{}, s string) []string {
+	key := strings.ToLower(s)
+	if _, dup := seen[key]; dup {
+		return parts
 	}
+	seen[key] = struct{}{}
 	return append(parts, s)
 }
 

@@ -19,6 +19,7 @@ func TestReadDispatch(t *testing.T) {
 	}{
 		{"csv by content", "statement.csv", []byte(csvBody), 1250},
 		{"csv mentioning %PDF- in note", "statement.csv", []byte("billing_period_start,gross_amount,currency_code,line_note\n2026-09-28,12.50,EUR,Converted from %PDF-1.7\n"), 1250},
+		{"csv with leading <source> column", "statement.csv", []byte("<source>,billing_period_start,gross_amount,currency_code\napp,2026-09-28,12.50,EUR\n"), 1250},
 		{"xml by content", "factur-x.xml", []byte(sampleFacturXSingle), 1842},
 		{"xml without extension and BOM", "invoice", append([]byte{0xEF, 0xBB, 0xBF}, []byte(sampleFacturXSingle)...), 1842},
 		{"pdf by magic", "invoice.pdf", pdfBody, 1842},

@@ -2,6 +2,7 @@ package receipt
 
 import (
 	"bytes"
+	"encoding/csv"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -31,10 +32,12 @@ func Read(file string, r io.Reader) (Result, error) {
 		return ReadPDF(file, combined)
 	}
 
-	// Check XML magic (optional UTF-8 BOM + ASCII whitespace followed by '<').
+	// Check XML magic (optional UTF-8 BOM + ASCII whitespace followed by '<'),
+	// unless the leading line is a valid Runsten CSV header (for instance starting
+	// with an extra "<source>" column).
 	trimmed := bytes.TrimPrefix(head, []byte{0xEF, 0xBB, 0xBF})
 	trimmed = bytes.TrimLeft(trimmed, " \t\r\n")
-	if len(trimmed) > 0 && trimmed[0] == '<' {
+	if len(trimmed) > 0 && trimmed[0] == '<' && !looksLikeRunstenCSVHeader(trimmed) {
 		return ReadCII(file, combined)
 	}
 
@@ -48,4 +51,27 @@ func Read(file string, r io.Reader) (Result, error) {
 	default:
 		return ReadCSV(file, combined)
 	}
+}
+
+func looksLikeRunstenCSVHeader(b []byte) bool {
+	line := b
+	if i := bytes.IndexAny(line, "\r\n"); i >= 0 {
+		line = line[:i]
+	}
+	cr := csv.NewReader(bytes.NewReader(line))
+	cr.FieldsPerRecord = -1
+	rec, err := cr.Read()
+	if err != nil || len(rec) < len(requiredColumns) {
+		return false
+	}
+	cols := make(map[string]struct{}, len(rec))
+	for _, h := range rec {
+		cols[strings.ToLower(strings.TrimSpace(h))] = struct{}{}
+	}
+	for _, req := range requiredColumns {
+		if _, ok := cols[req]; !ok {
+			return false
+		}
+	}
+	return true
 }

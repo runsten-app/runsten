@@ -158,29 +158,40 @@ func TestReadPDFSkipsLargeNonXMLPageStream(t *testing.T) {
 
 func TestReadPDFManyLargePageStreams(t *testing.T) {
 	// Twenty page streams of ~4 MiB each would inflate past maxTotalPDFInflate if every
-	// stream were decoded in full; only their first KiB is, so the invoice is still found,
-	// whether it is flagged as an embedded file or a bare stream after them.
+	// stream were decoded in full; only their first KiB is, so the invoice is still found.
+	// In the bare-stream case, the invoice is placed BEFORE the page streams so reverse-order
+	// scanning must peek all 20 page streams before reaching the invoice.
 	bigPage := zlibCompress(t, bytes.Repeat([]byte("0 0 m 100 100 l S\n"), 230_000)) // ~4 MiB inflated
 	xmlPayload := zlibCompress(t, []byte(sampleFacturXSingle))
 
 	for _, tc := range []struct {
-		name string
-		dict string
+		name        string
+		dict        string
+		invoiceLast bool
 	}{
-		{"embedded file", "/Type /EmbeddedFile "},
-		{"bare stream", ""},
+		{"embedded file prioritized over pages", "/Type /EmbeddedFile ", true},
+		{"bare stream scanned after 20 page streams", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var buf bytes.Buffer
 			buf.WriteString("%PDF-1.7\n")
+			writeInvoice := func() {
+				fmt.Fprintf(&buf, "12 0 obj\n<< %s/Filter /FlateDecode /Length %d >>\nstream\n", tc.dict, len(xmlPayload))
+				buf.Write(xmlPayload)
+				buf.WriteString("\nendstream\nendobj\n")
+			}
+			if !tc.invoiceLast {
+				writeInvoice()
+			}
 			for i := range 20 {
 				fmt.Fprintf(&buf, "%d 0 obj\n<< /Filter /FlateDecode /Length %d >>\nstream\n", 100+i, len(bigPage))
 				buf.Write(bigPage)
 				buf.WriteString("\nendstream\nendobj\n")
 			}
-			fmt.Fprintf(&buf, "12 0 obj\n<< %s/Filter /FlateDecode /Length %d >>\nstream\n", tc.dict, len(xmlPayload))
-			buf.Write(xmlPayload)
-			buf.WriteString("\nendstream\nendobj\n%%EOF\n")
+			if tc.invoiceLast {
+				writeInvoice()
+			}
+			buf.WriteString("%%EOF\n")
 
 			res, err := ReadPDF("long.pdf", bytes.NewReader(buf.Bytes()))
 			if err != nil {
@@ -191,6 +202,52 @@ func TestReadPDFManyLargePageStreams(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestReadPDFHexEscapedFilterAndOversizedAuxXML(t *testing.T) {
+	t.Run("hex-escaped FlateDecode filter name", func(t *testing.T) {
+		xmlPayload := zlibCompress(t, []byte(sampleFacturXSingle))
+		var buf bytes.Buffer
+		buf.WriteString("%PDF-1.7\n")
+		fmt.Fprintf(&buf, "12 0 obj\n<< /Type /EmbeddedFile /Filter /Flate#44ecode /Length %d >>\nstream\n", len(xmlPayload))
+		buf.Write(xmlPayload)
+		buf.WriteString("\nendstream\nendobj\n%%EOF\n")
+
+		res, err := ReadPDF("escaped.pdf", bytes.NewReader(buf.Bytes()))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Lines) != 1 || res.Lines[0].GrossMinor != 1842 {
+			t.Fatalf("got lines = %+v", res.Lines)
+		}
+	})
+
+	t.Run("oversized auxiliary embedded XML does not block valid invoice", func(t *testing.T) {
+		xmlPayload := zlibCompress(t, []byte(sampleFacturXSingle))
+		var aux bytes.Buffer
+		aux.WriteString(`<?xml version="1.0"?><attachment><!-- `)
+		aux.Write(bytes.Repeat([]byte("B"), MaxXMLBytes+1024))
+		aux.WriteString(` --></attachment>`)
+		auxPayload := zlibCompress(t, aux.Bytes())
+
+		var buf bytes.Buffer
+		buf.WriteString("%PDF-1.7\n")
+		// Valid invoice first (earlier order), oversized auxiliary XML second (tried first at priority 2).
+		fmt.Fprintf(&buf, "10 0 obj\n<< /Type /EmbeddedFile /Filter /FlateDecode /Length %d >>\nstream\n", len(xmlPayload))
+		buf.Write(xmlPayload)
+		buf.WriteString("\nendstream\nendobj\n")
+		fmt.Fprintf(&buf, "11 0 obj\n<< /Type /EmbeddedFile /Filter /FlateDecode /Length %d >>\nstream\n", len(auxPayload))
+		buf.Write(auxPayload)
+		buf.WriteString("\nendstream\nendobj\n%%EOF\n")
+
+		res, err := ReadPDF("with-aux.pdf", bytes.NewReader(buf.Bytes()))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Lines) != 1 || res.Lines[0].GrossMinor != 1842 {
+			t.Fatalf("got lines = %+v", res.Lines)
+		}
+	})
 }
 
 func TestReadPDFErrors(t *testing.T) {
@@ -225,6 +282,45 @@ func TestReadPDFErrors(t *testing.T) {
 		var fe *FormatError
 		if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "encrypted") {
 			t.Fatalf("err = %v, want encrypted FormatError", err)
+		}
+	})
+
+	t.Run("encrypted PDF rejected even with readable XML stream", func(t *testing.T) {
+		var buf bytes.Buffer
+		buf.WriteString("%PDF-1.7\n")
+		fmt.Fprintf(&buf, "12 0 obj\n<< /Type /EmbeddedFile /Length %d >>\nstream\n%s\nendstream\nendobj\n", len(sampleFacturXSingle), sampleFacturXSingle)
+		buf.WriteString("trailer\n<< /Root 1 0 R /Encrypt 2 0 R >>\n%%EOF\n")
+		_, err := ReadPDF("locked-with-xml.pdf", bytes.NewReader(buf.Bytes()))
+		var fe *FormatError
+		if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "encrypted") {
+			t.Fatalf("err = %v, want encrypted FormatError", err)
+		}
+	})
+
+	t.Run("unexpected delimiter in dictionary does not hang", func(t *testing.T) {
+		for _, bad := range []string{
+			"%PDF-1.7\n1 0 obj\n<< /Foo ] >>\nendobj\n%%EOF\n",
+			"%PDF-1.7\n1 0 obj\n<< /Filter [ ) ] >>\nendobj\n%%EOF\n",
+			"%PDF-1.7\n1 0 obj\n<< /Type /Filespec /EF << /F ) >> >>\nendobj\n%%EOF\n",
+		} {
+			_, err := ReadPDF("bad-delim.pdf", strings.NewReader(bad))
+			var fe *FormatError
+			if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "unexpected delimiter") {
+				t.Fatalf("input %q: err = %v, want unexpected delimiter FormatError", bad, err)
+			}
+		}
+	})
+
+	t.Run("unterminated dictionary does not rescan quadratically", func(t *testing.T) {
+		var buf bytes.Buffer
+		buf.WriteString("%PDF-1.7\n")
+		for i := range 2000 {
+			fmt.Fprintf(&buf, "%d 0 obj << /Type /Catalog\n", i+1)
+		}
+		_, err := ReadPDF("unterminated.pdf", bytes.NewReader(buf.Bytes()))
+		var fe *FormatError
+		if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "unterminated") {
+			t.Fatalf("err = %v, want unterminated dictionary FormatError", err)
 		}
 	})
 

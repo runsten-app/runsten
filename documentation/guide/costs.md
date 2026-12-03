@@ -41,7 +41,7 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 ## Importing receipts
 
-**Settings → Costs**, under **Charging receipts**, imports one or more charging receipts or monthly statements — **Runsten CSV** or **Factur-X / ZUGFeRD** (`.pdf` with embedded XML, or standalone `.xml`) — and matches each line against the derived charges of every vehicle in the account before anything is saved (up to 50 files, 32 MiB together, 2,000 rows).
+**Settings → Costs**, under **Charging receipts**, imports one or more charging receipts or monthly statements — **Runsten CSV** or **Factur-X / ZUGFeRD** (`.pdf` with embedded XML, or standalone `.xml`) — and matches each line against the derived charges of every vehicle in the account before anything is saved (up to 50 files, 32 MiB together, 2,000 rows; individual files up to 4 MiB for CSV/XML and 16 MiB for PDF).
 
 - **Matching:** Each line is matched by its time window (15-minute buffer for timestamps, ±2 hours around midnight for date-only lines in your browser's time zone) and its billed grid energy against each charge's grid-side energy (measured by the maker when recorded, else estimated over the charge's efficiency). When multiple charges fit, `delivery_location` breaks ties without rejecting charges that lack a position. Unmatched lines are skipped — a receipt never creates a charge.
 - **Review and conflicts:** Unique matches are pre-selected; ambiguous lines ask you to pick the charge; charges that already carry an entered cost ask for explicit confirmation to replace it.
@@ -53,7 +53,7 @@ The power bounds how much energy each price can take, and narrows the range: the
 Runsten reads European e-invoices following the EN 16931 CrossIndustryInvoice (CII) standard — **Factur-X 1.0**, **ZUGFeRD 2.x** (`MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED`), and **XRechnung CII** — either as a standalone `.xml` file or embedded inside an unencrypted PDF/A-3 `.pdf` file.
 
 - **Line totals and VAT:** Each line's net total (`BT-131`) is combined with its VAT rate (`BT-152`) using exact decimal arithmetic. For single-session invoices (or `MINIMUM` / `BASIC WL` invoices without line items), Runsten uses the invoice's grand total (`BT-112`) directly. Credit notes (`TypeCode 381`) are rejected.
-- **Split sessions:** When a statement splits one charging session into an energy line (`unitCode="KWH"`) and a fee line (such as a session fee or idle fee) sharing the same explicit billing period and delivery location, Runsten merges them into one session with the combined gross amount.
+- **Split sessions:** When a statement splits one charging session into an energy line (`unitCode="KWH"`) and a fee line (such as a session fee or idle fee) sharing the same explicit billing period and delivery location, Runsten merges them into one session with the combined gross amount. Timestamped lines merge only when a single session matches; date-only lines merge only with an immediately preceding energy or fee line.
 - **Plain PDFs:** Standard PDFs without an embedded Factur-X/ZUGFeRD XML attachment are not parsed directly; convert them to Runsten CSV instead.
 
 ### Runsten CSV format

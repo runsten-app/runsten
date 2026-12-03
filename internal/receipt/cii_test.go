@@ -561,3 +561,149 @@ func TestReadCIILineWithoutTax(t *testing.T) {
 		})
 	}
 }
+
+func TestReadCIIMergeEdgeCasesAndTrailingXML(t *testing.T) {
+	t.Run("trailing XML element rejected, trailing comment accepted", func(t *testing.T) {
+		if _, err := ReadCII("comment.xml", strings.NewReader(sampleFacturXSingle+"\n<!-- trailing comment -->\n")); err != nil {
+			t.Fatalf("trailing comment should succeed: %v", err)
+		}
+		for _, suffix := range []string{"<extra/>", "garbage", "<unclosed"} {
+			_, err := ReadCII("trailing.xml", strings.NewReader(sampleFacturXSingle+suffix))
+			var fe *FormatError
+			if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "malformed XML") {
+				t.Fatalf("suffix %q: err = %v, want malformed XML FormatError", suffix, err)
+			}
+		}
+	})
+
+	t.Run("leading plus sign on amounts", func(t *testing.T) {
+		doc := strings.Replace(sampleFacturXSingle, "<ram:LineTotalAmount>15.48</ram:LineTotalAmount>", "<ram:LineTotalAmount>+15.48</ram:LineTotalAmount>", 1)
+		doc = strings.Replace(doc, "<ram:GrandTotalAmount>18.42</ram:GrandTotalAmount>", "<ram:GrandTotalAmount>+18.42</ram:GrandTotalAmount>", 1)
+		res, err := ReadCII("plus.xml", strings.NewReader(doc))
+		if err != nil || len(res.Errors) != 0 || len(res.Lines) != 1 || res.Lines[0].GrossMinor != 1842 {
+			t.Fatalf("got res=%+v err=%v", res, err)
+		}
+	})
+
+	t.Run("ambiguous timestamped fee stays separate when two stations match", func(t *testing.T) {
+		xmlDoc := `<CrossIndustryInvoice xmlns="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">
+  <ExchangedDocument><TypeCode>380</TypeCode><IssueDateTime><DateTimeString format="102">20260930</DateTimeString></IssueDateTime></ExchangedDocument>
+  <SupplyChainTradeTransaction>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedLineTradeDelivery>
+        <BilledQuantity unitCode="KWH">10</BilledQuantity>
+        <ShipToTradeParty><Name>Station A</Name></ShipToTradeParty>
+      </SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>19</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString>2026-09-10T10:00:00Z</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>5.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedLineTradeDelivery>
+        <BilledQuantity unitCode="KWH">12</BilledQuantity>
+        <ShipToTradeParty><Name>Station B</Name></ShipToTradeParty>
+      </SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>19</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString>2026-09-10T10:00:00Z</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>6.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedTradeProduct><Name>Session fee</Name></SpecifiedTradeProduct>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>19</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString>2026-09-10T10:00:00Z</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>1.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <ApplicableHeaderTradeSettlement><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></ApplicableHeaderTradeSettlement>
+  </SupplyChainTradeTransaction>
+</CrossIndustryInvoice>`
+		res, err := ReadCII("ambiguous-fee.xml", strings.NewReader(xmlDoc))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Errors) != 0 || len(res.Lines) != 3 {
+			t.Fatalf("got lines=%+v errors=%+v, want 3 separate lines", res.Lines, res.Errors)
+		}
+	})
+
+	t.Run("rejected row breaks date-only adjacency", func(t *testing.T) {
+		xmlDoc := `<CrossIndustryInvoice xmlns="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">
+  <ExchangedDocument><TypeCode>380</TypeCode><IssueDateTime><DateTimeString format="102">20260930</DateTimeString></IssueDateTime></ExchangedDocument>
+  <SupplyChainTradeTransaction>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedLineTradeDelivery><BilledQuantity unitCode="KWH">10</BilledQuantity></SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>0</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString format="102">20260912</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>5.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedLineTradeDelivery><BilledQuantity unitCode="KWH">600</BilledQuantity></SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>0</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString format="102">20260912</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>9.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedTradeProduct><Name>Fee</Name></SpecifiedTradeProduct>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>0</RateApplicablePercent></ApplicableTradeTax>
+        <BillingSpecifiedPeriod><StartDateTime><DateTimeString format="102">20260912</DateTimeString></StartDateTime></BillingSpecifiedPeriod>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>1.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <ApplicableHeaderTradeSettlement><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></ApplicableHeaderTradeSettlement>
+  </SupplyChainTradeTransaction>
+</CrossIndustryInvoice>`
+		res, err := ReadCII("gap.xml", strings.NewReader(xmlDoc))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Errors) != 1 || len(res.Lines) != 2 || res.Lines[0].GrossMinor != 500 || res.Lines[1].GrossMinor != 100 {
+			t.Fatalf("got lines=%+v errors=%+v, want 2 unmerged lines (500, 100) and 1 error", res.Lines, res.Errors)
+		}
+	})
+
+	t.Run("delivery date alone is not treated as explicit billing period for merge", func(t *testing.T) {
+		xmlDoc := `<CrossIndustryInvoice xmlns="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">
+  <ExchangedDocument><TypeCode>380</TypeCode><IssueDateTime><DateTimeString format="102">20260930</DateTimeString></IssueDateTime></ExchangedDocument>
+  <SupplyChainTradeTransaction>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedLineTradeDelivery>
+        <BilledQuantity unitCode="KWH">10</BilledQuantity>
+        <ActualDeliverySupplyChainEvent><OccurrenceDateTime><DateTimeString format="102">20260912</DateTimeString></OccurrenceDateTime></ActualDeliverySupplyChainEvent>
+      </SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>0</RateApplicablePercent></ApplicableTradeTax>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>5.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <IncludedSupplyChainTradeLineItem>
+      <SpecifiedTradeProduct><Name>Fee</Name></SpecifiedTradeProduct>
+      <SpecifiedLineTradeDelivery>
+        <ActualDeliverySupplyChainEvent><OccurrenceDateTime><DateTimeString format="102">20260912</DateTimeString></OccurrenceDateTime></ActualDeliverySupplyChainEvent>
+      </SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax><RateApplicablePercent>0</RateApplicablePercent></ApplicableTradeTax>
+        <SpecifiedTradeSettlementLineMonetarySummation><LineTotalAmount>1.00</LineTotalAmount></SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <ApplicableHeaderTradeSettlement><InvoiceCurrencyCode>EUR</InvoiceCurrencyCode></ApplicableHeaderTradeSettlement>
+  </SupplyChainTradeTransaction>
+</CrossIndustryInvoice>`
+		res, err := ReadCII("delivery-date.xml", strings.NewReader(xmlDoc))
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if len(res.Errors) != 0 || len(res.Lines) != 2 {
+			t.Fatalf("got lines=%+v errors=%+v, want 2 unmerged lines", res.Lines, res.Errors)
+		}
+	})
+}

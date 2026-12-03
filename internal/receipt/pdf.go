@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"sort"
@@ -66,7 +67,13 @@ func extractFacturXXML(file string, r io.Reader) ([]byte, error) {
 		return nil, &FormatError{Reason: prefix(file, "not a PDF file")}
 	}
 
-	streams, intObjs, filespecs, encrypted := scanPDFObjects(data)
+	streams, intObjs, filespecs, encrypted, err := scanPDFObjects(data)
+	if err != nil {
+		return nil, &FormatError{Reason: prefix(file, err.Error())}
+	}
+	if encrypted {
+		return nil, &FormatError{Reason: prefix(file, "encrypted PDF is not supported")}
+	}
 
 	// Deduplicate streams by object reference, keeping the last definition in file order
 	// so incremental PDF updates supersede earlier revisions.
@@ -116,10 +123,17 @@ func extractFacturXXML(file string, r io.Reader) ([]byte, error) {
 	})
 
 	var totalInflated int64
+	var oversizedErr error
 	for _, c := range candidates {
-		payload, skip, err := decodeStreamPayload(file, c.raw, c.stream.filters, c.isEmbedded, &totalInflated)
+		payload, oversized, skip, err := decodeStreamPayload(file, c.raw, c.stream.filters, c.isEmbedded, &totalInflated)
 		if err != nil {
 			return nil, err
+		}
+		if oversized != nil {
+			if oversizedErr == nil {
+				oversizedErr = oversized
+			}
+			continue
 		}
 		if skip {
 			continue
@@ -134,8 +148,8 @@ func extractFacturXXML(file string, r io.Reader) ([]byte, error) {
 		return payload, nil
 	}
 
-	if encrypted {
-		return nil, &FormatError{Reason: prefix(file, "encrypted PDF is not supported")}
+	if oversizedErr != nil {
+		return nil, oversizedErr
 	}
 	return nil, &FormatError{Reason: prefix(file, "PDF does not contain an embedded Factur-X/ZUGFeRD XML invoice; convert plain PDFs to Runsten CSV")}
 }
@@ -163,65 +177,65 @@ func shouldSkipStream(s pdfStreamObj) bool {
 const xmlPeekBytes = 1024
 
 // decodeStreamPayload returns a stream's decoded bytes when they may be an XML document,
-// or skip when they are not (page content, fonts, a corrupt stream). Only the first
-// xmlPeekBytes of a stream are inflated to decide; only streams that start like XML are
-// inflated in full, up to MaxXMLBytes. Every inflated byte counts toward
-// maxTotalPDFInflate.
-func decodeStreamPayload(file string, raw []byte, filters []string, isEmbedded bool, totalInflated *int64) ([]byte, bool, error) {
+// an oversized error when an embedded/XML-looking stream exceeds MaxXMLBytes (so callers
+// can still inspect remaining candidates), or skip for non-XML / corrupt streams. Only
+// the first xmlPeekBytes of a FlateDecode stream are inflated to decide; every inflated
+// byte counts toward maxTotalPDFInflate.
+func decodeStreamPayload(file string, raw []byte, filters []string, isEmbedded bool, totalInflated *int64) (payload []byte, oversized error, skip bool, err error) {
 	tooLarge := &FormatError{Reason: prefix(file, fmt.Sprintf("embedded XML exceeds %d MiB", MaxXMLBytes>>20))}
 
 	if len(filters) == 0 {
 		if !startsLikeXML(raw[:min(len(raw), xmlPeekBytes)]) {
-			return nil, true, nil
+			return nil, nil, true, nil
 		}
 		if len(raw) > MaxXMLBytes {
 			if isEmbedded || looksLikeXML(raw[:min(len(raw), 512)]) {
-				return nil, false, tooLarge
+				return nil, tooLarge, false, nil
 			}
-			return nil, true, nil
+			return nil, nil, true, nil
 		}
-		return raw, false, nil
+		return raw, nil, false, nil
 	}
 
-	zr, err := zlib.NewReader(bytes.NewReader(raw))
-	if err != nil {
-		return nil, true, nil //nolint:nilerr // a corrupt stream is skipped, not an error
+	zr, zerr := zlib.NewReader(bytes.NewReader(raw))
+	if zerr != nil {
+		return nil, nil, true, nil //nolint:nilerr // a corrupt stream is skipped, not an error
 	}
 	defer func() { _ = zr.Close() }()
 
 	head, headErr := io.ReadAll(io.LimitReader(zr, xmlPeekBytes))
 	*totalInflated += int64(len(head))
 	if *totalInflated > maxTotalPDFInflate {
-		return nil, false, &FormatError{Reason: prefix(file, "PDF streams exceed decompression limit")}
+		return nil, nil, false, &FormatError{Reason: prefix(file, "PDF streams exceed decompression limit")}
 	}
 	if !startsLikeXML(head) {
-		return nil, true, nil
+		return nil, nil, true, nil
 	}
 	if headErr != nil {
-		return nil, true, nil
+		return nil, nil, true, nil
 	}
 	if len(head) < xmlPeekBytes {
-		return head, false, nil
+		return head, nil, false, nil
 	}
 
 	rest, restErr := io.ReadAll(io.LimitReader(zr, MaxXMLBytes+1-int64(len(head))))
 	*totalInflated += int64(len(rest))
 	if *totalInflated > maxTotalPDFInflate {
-		return nil, false, &FormatError{Reason: prefix(file, "PDF streams exceed decompression limit")}
+		return nil, nil, false, &FormatError{Reason: prefix(file, "PDF streams exceed decompression limit")}
 	}
 	out := make([]byte, 0, len(head)+len(rest))
 	out = append(out, head...)
 	out = append(out, rest...)
 	if len(out) > MaxXMLBytes {
 		if isEmbedded || looksLikeXML(out[:min(len(out), 512)]) {
-			return nil, false, tooLarge
+			return nil, tooLarge, false, nil
 		}
-		return nil, true, nil
+		return nil, nil, true, nil
 	}
 	if restErr != nil {
-		return nil, true, nil
+		return nil, nil, true, nil
 	}
-	return out, false, nil
+	return out, nil, false, nil
 }
 
 // trimXMLStart drops a UTF-8 byte order mark and leading whitespace.
@@ -259,7 +273,7 @@ func isFacturXFilename(name string) bool {
 // scanPDFObjects walks top-level indirect objects and trailers in a PDF byte slice.
 // By advancing past each stream's payload, binary stream bytes are never mistaken for
 // PDF object headers, dictionaries, or /Encrypt entries.
-func scanPDFObjects(data []byte) (streams []pdfStreamObj, intObjs map[pdfObjRef]int64, filespecs map[pdfObjRef]string, encrypted bool) {
+func scanPDFObjects(data []byte) (streams []pdfStreamObj, intObjs map[pdfObjRef]int64, filespecs map[pdfObjRef]string, encrypted bool, err error) {
 	intObjs = make(map[pdfObjRef]int64)
 	filespecs = make(map[pdfObjRef]string)
 
@@ -276,13 +290,18 @@ func scanPDFObjects(data []byte) (streams []pdfStreamObj, intObjs map[pdfObjRef]
 			p := skipPDFWhitespaceAndComments(data, pos+len("trailer"))
 			if p+1 < n && data[p] == '<' && data[p+1] == '<' {
 				dictEnd := findDictEnd(data, p)
-				if dictEnd > p {
-					if dictHasEncrypt(data[p+2 : dictEnd-2]) {
-						encrypted = true
-					}
-					pos = dictEnd
-					continue
+				if dictEnd < 0 {
+					return nil, nil, nil, false, errors.New("malformed PDF: unterminated trailer dictionary")
 				}
+				enc, err := dictHasEncrypt(data[p+2 : dictEnd-2])
+				if err != nil {
+					return nil, nil, nil, false, err
+				}
+				if enc {
+					encrypted = true
+				}
+				pos = dictEnd
+				continue
 			}
 			pos += len("trailer")
 			continue
@@ -299,11 +318,13 @@ func scanPDFObjects(data []byte) (streams []pdfStreamObj, intObjs map[pdfObjRef]
 			if bodyStart+1 < n && data[bodyStart] == '<' && data[bodyStart+1] == '<' {
 				dictEnd := findDictEnd(data, bodyStart)
 				if dictEnd < 0 {
-					pos = afterHeader
-					continue
+					return nil, nil, nil, false, errors.New("malformed PDF: unterminated dictionary")
 				}
 				dictInner := data[bodyStart+2 : dictEnd-2]
-				meta := parseStreamDict(dictInner)
+				meta, err := parseStreamDict(dictInner)
+				if err != nil {
+					return nil, nil, nil, false, err
+				}
 				if meta.hasEncrypt {
 					encrypted = true
 				}
@@ -358,7 +379,7 @@ func scanPDFObjects(data []byte) (streams []pdfStreamObj, intObjs map[pdfObjRef]
 		pos = advancePDFToken(data, pos)
 	}
 
-	return streams, intObjs, filespecs, encrypted
+	return streams, intObjs, filespecs, encrypted, nil
 }
 
 func isPDFWhitespace(b byte) bool {
@@ -623,13 +644,18 @@ type pdfDictMeta struct {
 	filespecRefs []pdfObjRef
 }
 
-func dictHasEncrypt(inner []byte) bool {
-	return parseStreamDict(inner).hasEncrypt
+func dictHasEncrypt(inner []byte) (bool, error) {
+	m, err := parseStreamDict(inner)
+	if err != nil {
+		return false, err
+	}
+	return m.hasEncrypt, nil
 }
 
-func parseStreamDict(inner []byte) pdfDictMeta {
+func parseStreamDict(inner []byte) (pdfDictMeta, error) {
 	var m pdfDictMeta
 	var ufName, fName string
+	var err error
 
 	n := len(inner)
 	pos := 0
@@ -639,7 +665,10 @@ func parseStreamDict(inner []byte) pdfDictMeta {
 			break
 		}
 		if inner[pos] != '/' {
-			pos = skipPDFValue(inner, pos)
+			pos, err = skipPDFValue(inner, pos)
+			if err != nil {
+				return pdfDictMeta{}, err
+			}
 			continue
 		}
 		key, next := readPDFName(inner, pos)
@@ -652,20 +681,24 @@ func parseStreamDict(inner []byte) pdfDictMeta {
 		case "Type":
 			if inner[pos] == '/' {
 				m.objType, pos = readPDFName(inner, pos)
-			} else {
-				pos = skipPDFValue(inner, pos)
+			} else if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
 			}
 		case "Subtype":
 			if inner[pos] == '/' {
 				m.subtype, pos = readPDFName(inner, pos)
-			} else {
-				pos = skipPDFValue(inner, pos)
+			} else if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
 			}
 		case "Filter":
-			m.filters, pos = readPDFFilterList(inner, pos)
+			if m.filters, pos, err = readPDFFilterList(inner, pos); err != nil {
+				return pdfDictMeta{}, err
+			}
 		case "DecodeParms":
 			valStart := pos
-			pos = skipPDFValue(inner, pos)
+			if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
+			}
 			if dictHasPredictor(inner[valStart:pos]) {
 				m.hasPredictor = true
 			}
@@ -678,38 +711,47 @@ func parseStreamDict(inner []byte) pdfDictMeta {
 				m.lengthDirect = v
 				m.hasLenDirect = true
 				pos = endPos
-			} else {
-				pos = skipPDFValue(inner, pos)
+			} else if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
 			}
 		case "Encrypt":
 			m.hasEncrypt = true
-			pos = skipPDFValue(inner, pos)
+			if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
+			}
 		case "UF":
 			if s, endPos, ok := readPDFString(inner, pos); ok {
 				ufName = s
 				pos = endPos
-			} else {
-				pos = skipPDFValue(inner, pos)
+			} else if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
 			}
 		case "F":
 			if s, endPos, ok := readPDFString(inner, pos); ok {
 				fName = s
 				pos = endPos
-			} else {
-				pos = skipPDFValue(inner, pos)
+			} else if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
 			}
 		case "EF":
 			if pos+1 < n && inner[pos] == '<' && inner[pos+1] == '<' {
 				end := findDictEnd(inner, pos)
-				if end > pos {
-					m.filespecRefs = parseEFRefs(inner[pos+2 : end-2])
-					pos = end
-					continue
+				if end < 0 {
+					return pdfDictMeta{}, errors.New("malformed PDF: unterminated dictionary")
 				}
+				if m.filespecRefs, err = parseEFRefs(inner[pos+2 : end-2]); err != nil {
+					return pdfDictMeta{}, err
+				}
+				pos = end
+				continue
 			}
-			pos = skipPDFValue(inner, pos)
+			if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
+			}
 		default:
-			pos = skipPDFValue(inner, pos)
+			if pos, err = skipPDFValue(inner, pos); err != nil {
+				return pdfDictMeta{}, err
+			}
 		}
 	}
 
@@ -718,7 +760,7 @@ func parseStreamDict(inner []byte) pdfDictMeta {
 	} else {
 		m.filespecName = fName
 	}
-	return m
+	return m, nil
 }
 
 func readPDFName(data []byte, pos int) (string, int) {
@@ -727,7 +769,39 @@ func readPDFName(data []byte, pos int) (string, int) {
 	for pos < len(data) && !isPDFBoundary(data[pos]) {
 		pos++
 	}
-	return string(data[start:pos]), pos
+	raw := data[start:pos]
+	if bytes.IndexByte(raw, '#') < 0 {
+		return string(raw), pos
+	}
+	out := make([]byte, 0, len(raw))
+	for i := 0; i < len(raw); i++ {
+		if raw[i] == '#' && i+2 < len(raw) {
+			if hi, ok1 := fromHexDigit(raw[i+1]); ok1 {
+				if lo, ok2 := fromHexDigit(raw[i+2]); ok2 {
+					if decoded := hi<<4 | lo; decoded != 0 {
+						out = append(out, decoded)
+						i += 2
+						continue
+					}
+				}
+			}
+		}
+		out = append(out, raw[i])
+	}
+	return string(out), pos
+}
+
+func fromHexDigit(b byte) (byte, bool) {
+	switch {
+	case b >= '0' && b <= '9':
+		return b - '0', true
+	case b >= 'a' && b <= 'f':
+		return b - 'a' + 10, true
+	case b >= 'A' && b <= 'F':
+		return b - 'A' + 10, true
+	default:
+		return 0, false
+	}
 }
 
 func readPDFObjRef(data []byte, pos int) (pdfObjRef, int, bool) {
@@ -747,10 +821,10 @@ func readPDFObjRef(data []byte, pos int) (pdfObjRef, int, bool) {
 	return pdfObjRef{num: int(num), gen: int(gen)}, p + 1, true
 }
 
-func readPDFFilterList(data []byte, pos int) ([]string, int) {
+func readPDFFilterList(data []byte, pos int) ([]string, int, error) {
 	if pos < len(data) && data[pos] == '/' {
 		name, next := readPDFName(data, pos)
-		return []string{name}, next
+		return []string{name}, next, nil
 	}
 	if pos < len(data) && data[pos] == '[' {
 		pos++
@@ -761,19 +835,23 @@ func readPDFFilterList(data []byte, pos int) ([]string, int) {
 				break
 			}
 			if data[pos] == ']' {
-				return list, pos + 1
+				return list, pos + 1, nil
 			}
 			if data[pos] == '/' {
 				var name string
 				name, pos = readPDFName(data, pos)
 				list = append(list, name)
 			} else {
-				pos = skipPDFValue(data, pos)
+				var err error
+				if pos, err = skipPDFValue(data, pos); err != nil {
+					return nil, pos, err
+				}
 			}
 		}
-		return list, pos
+		return list, pos, nil
 	}
-	return nil, skipPDFValue(data, pos)
+	next, err := skipPDFValue(data, pos)
+	return nil, next, err
 }
 
 func dictHasPredictor(val []byte) bool {
@@ -791,8 +869,9 @@ func dictHasPredictor(val []byte) bool {
 	return ok && v > 1
 }
 
-func parseEFRefs(inner []byte) []pdfObjRef {
+func parseEFRefs(inner []byte) ([]pdfObjRef, error) {
 	var refs []pdfObjRef
+	var err error
 	pos := 0
 	for pos < len(inner) {
 		pos = skipPDFWhitespaceAndComments(inner, pos)
@@ -800,7 +879,9 @@ func parseEFRefs(inner []byte) []pdfObjRef {
 			break
 		}
 		if inner[pos] != '/' {
-			pos = skipPDFValue(inner, pos)
+			if pos, err = skipPDFValue(inner, pos); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		_, next := readPDFName(inner, pos)
@@ -808,30 +889,31 @@ func parseEFRefs(inner []byte) []pdfObjRef {
 		if ref, endPos, ok := readPDFObjRef(inner, pos); ok {
 			refs = append(refs, ref)
 			pos = endPos
-		} else {
-			pos = skipPDFValue(inner, pos)
+		} else if pos, err = skipPDFValue(inner, pos); err != nil {
+			return nil, err
 		}
 	}
-	return refs
+	return refs, nil
 }
 
-func skipPDFValue(data []byte, pos int) int {
+func skipPDFValue(data []byte, pos int) (int, error) {
 	n := len(data)
 	pos = skipPDFWhitespaceAndComments(data, pos)
 	if pos >= n {
-		return n
+		return n, nil
 	}
 	switch data[pos] {
 	case '<':
 		if pos+1 < n && data[pos+1] == '<' {
-			if end := findDictEnd(data, pos); end > pos {
-				return end
+			end := findDictEnd(data, pos)
+			if end < 0 {
+				return n, errors.New("malformed PDF: unterminated dictionary")
 			}
-			return pos + 2
+			return end, nil
 		}
-		return skipHexString(data, pos)
+		return skipHexString(data, pos), nil
 	case '(':
-		return skipLiteralString(data, pos)
+		return skipLiteralString(data, pos), nil
 	case '[':
 		pos++
 		depth := 1
@@ -841,11 +923,11 @@ func skipPDFValue(data []byte, pos int) int {
 				pos = skipLiteralString(data, pos)
 			case '<':
 				if pos+1 < n && data[pos+1] == '<' {
-					if end := findDictEnd(data, pos); end > pos {
-						pos = end
-					} else {
-						pos += 2
+					end := findDictEnd(data, pos)
+					if end < 0 {
+						return n, errors.New("malformed PDF: unterminated dictionary")
 					}
+					pos = end
 				} else {
 					pos = skipHexString(data, pos)
 				}
@@ -863,19 +945,22 @@ func skipPDFValue(data []byte, pos int) int {
 				pos++
 			}
 		}
-		return pos
+		return pos, nil
 	case '/':
 		_, next := readPDFName(data, pos)
-		return next
+		return next, nil
 	default:
 		// Check for indirect reference `N G R` (3 tokens) so we don't leave `G R` behind.
 		if _, endPos, ok := readPDFObjRef(data, pos); ok {
-			return endPos
+			return endPos, nil
+		}
+		if isPDFDelimiter(data[pos]) {
+			return pos, errors.New("malformed PDF: unexpected delimiter in dictionary")
 		}
 		for pos < n && !isPDFBoundary(data[pos]) {
 			pos++
 		}
-		return pos
+		return pos, nil
 	}
 }
 
