@@ -21,7 +21,7 @@ A place is a circle, a position and a radius (100 m by default), with a tariff: 
 
 The position a car reports at the end of a charge may be wrong or missing: it told it late, from where it drove to next, or not at all. The charge then lands at the wrong place, or outside every place, and its tariff, its cost and the statistics by place follow.
 
-**Change the place**, on the charge's **Cost** card, sets its place by hand: one of your places, or **Outside any place**. The charge takes that place's tariff, and counts there in the statistics and in the list of its charges ([Charges by place](./trips-and-charges.md#charges-by-place)); its place reads "Set by hand". Like an entered cost, the choice survives a rebuild of the trips and charges. **Remove the chosen place** removes it: the charge takes the place its position gives again; without a position, the place that takes the AC charges without one, if any. Deleting a place gives the charges set at it back to their positions.
+**Change the place**, on the charge's **Cost** card, sets its place by hand: one of your places, or **Outside any place**. The charge takes that place's tariff, and counts there in the statistics and in the list of its charges ([Charges by place](./trips-and-charges.md#charges-by-place)); its place reads "Set by hand". Like an entered cost, the choice survives a rebuild of the trips and charges. **Remove the chosen place** removes it: the charge takes the place its position gives again; without a position, the place that takes the AC charges without one, if any; a DC charge, none. Deleting a place gives the charges set at it back to their positions.
 
 ## Tariffs
 
