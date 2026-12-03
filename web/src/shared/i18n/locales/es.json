@@ -459,6 +459,7 @@
       "place": "Lugar",
       "noPlace": "Fuera de cualquier lugar",
       "openPlace": "Abrir el lugar y su tarifa",
+      "placeByHand": "Elegido a mano",
       "label": "Costo",
       "unknown": "Ni una tarifa ni un costo indicado permiten calcularlo.",
       "unpriced": "La tarifa de {place} no da ningún precio el día de esta carga: empezó antes del primer precio de la tarifa.",
@@ -528,6 +529,24 @@
       "tooLong": "Como máximo {max} caracteres.",
       "invalidBody": "Runsten rechazó el costo: {message}",
       "notFound": "Esta carga ya no existe: se volvieron a detectar las cargas. Vuelva a la lista.",
+      "unavailable": "No se puede acceder a Runsten. Inténtelo de nuevo en un momento.",
+      "internal": "Algo salió mal. Inténtelo de nuevo más tarde."
+    }
+  },
+  "chargePlace": {
+    "change": "Cambiar el lugar",
+    "help": "Cuando el coche indicó su posición tarde, o no la indicó: la carga toma la tarifa del lugar que elija y cuenta allí en las estadísticas.",
+    "label": "Lugar de la carga",
+    "outside": "Fuera de cualquier lugar",
+    "save": "Guardar el lugar",
+    "cancel": "Cancelar",
+    "saved": "Lugar guardado.",
+    "removed": "Lugar elegido quitado.",
+    "remove": "Quitar el lugar elegido",
+    "placesError": "No se han podido leer sus lugares.",
+    "retry": "Reintentar",
+    "error": {
+      "notFound": "Esta carga o este lugar ya no existe. Vuelva a la lista.",
       "unavailable": "No se puede acceder a Runsten. Inténtelo de nuevo en un momento.",
       "internal": "Algo salió mal. Inténtelo de nuevo más tarde."
     }

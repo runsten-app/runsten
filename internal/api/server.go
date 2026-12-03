@@ -229,6 +229,8 @@ type Config struct {
 	Aliases  VehicleAliases
 	Deletion VehicleDeletion
 	Costs    ChargeCosts
+	// ChargePlaces are the places the user set the charges at by hand.
+	ChargePlaces ChargePlaces
 	// Marks are the purposes the user marked the trips with.
 	Marks TripMarks
 	// Meters are the readings of the places' meters, which the statement of the charges at
@@ -436,6 +438,7 @@ func New(cfg Config) *Server {
 	s.registerSettings(s.api)
 	s.registerCosts(s.api)
 	s.registerMarks(s.api)
+	s.registerChargePlaces(s.api)
 	s.registerNotifications(s.api)
 	s.registerConnection(s.api)
 	s.registerPolestar(s.api)

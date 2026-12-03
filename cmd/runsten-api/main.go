@@ -389,6 +389,7 @@ func run(args []string) error {
 		Costs:            st,
 		Marks:            st,
 		Meters:           st,
+		ChargePlaces:     st,
 		Notifications:    st,
 		Notifier:         notifier,
 		Imports:          st,

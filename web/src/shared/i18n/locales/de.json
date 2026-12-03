@@ -459,6 +459,7 @@
       "place": "Ort",
       "noPlace": "Außerhalb Ihrer Orte",
       "openPlace": "Ort und Tarif öffnen",
+      "placeByHand": "Von Hand festgelegt",
       "label": "Kosten",
       "unknown": "Weder ein Tarif noch erfasste Kosten geben sie an.",
       "unpriced": "Der Tarif von {place} hat für den Tag dieses Ladevorgangs keinen Preis: Der Ladevorgang begann vor dem ersten Preis des Tarifs.",
@@ -528,6 +529,24 @@
       "tooLong": "Höchstens {max} Zeichen.",
       "invalidBody": "Runsten hat die Kosten abgelehnt: {message}",
       "notFound": "Diesen Ladevorgang gibt es nicht mehr: Die Ladevorgänge wurden neu erkannt. Kehren Sie zur Liste zurück.",
+      "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+      "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später erneut."
+    }
+  },
+  "chargePlace": {
+    "change": "Ort ändern",
+    "help": "Wenn das Auto seine Position zu spät oder gar nicht gemeldet hat: Der Ladevorgang erhält den Tarif des gewählten Orts und zählt in der Statistik dort.",
+    "label": "Ort des Ladevorgangs",
+    "outside": "Außerhalb Ihrer Orte",
+    "save": "Ort speichern",
+    "cancel": "Abbrechen",
+    "saved": "Ort gespeichert.",
+    "removed": "Gewählter Ort entfernt.",
+    "remove": "Gewählten Ort entfernen",
+    "placesError": "Ihre Orte konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "error": {
+      "notFound": "Diesen Ladevorgang oder diesen Ort gibt es nicht mehr. Kehren Sie zur Liste zurück.",
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später erneut."
     }

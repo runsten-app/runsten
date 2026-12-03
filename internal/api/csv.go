@@ -159,7 +159,7 @@ var chargesHeader = []string{
 	"type", "start_soc_pct", "end_soc_pct", "target_soc_pct", "energy_soc_kwh", "energy_power_kwh",
 	"energy_measured_kwh", "energy_grid_kwh", "capacity_kwh", "capacity_source", "lat", "lon", "place", "address",
 	"cost_currency", "cost_min", "cost_max", "cost_source", "cost_energy_kwh", "cost_efficiency", "cost_note",
-	"average_power_kw", "max_current_a", "phases", "outside_temp_c", "imported", "sources",
+	"average_power_kw", "max_current_a", "phases", "outside_temp_c", "imported", "sources", "place_origin",
 }
 
 func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutput, error) {
@@ -189,7 +189,8 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 			num(j.EnergyMeasuredKWh), num(j.EnergyGridKWh),
 		}, capacityCells(j.CapacityFields), positionCells(j.Position, j.Place, j.Address),
 			costCells(j.Cost, priced.Currency.V.MinorDigits),
-			[]string{num(j.AveragePowerKW), num(j.MaxCurrentA), count(j.Phases), num(j.OutsideTempC)}, provenanceCells(j.EventFields))
+			[]string{num(j.AveragePowerKW), num(j.MaxCurrentA), count(j.Phases), num(j.OutsideTempC)}, provenanceCells(j.EventFields),
+			[]string{string(j.PlaceOrigin.v)})
 	}
 	return s.csvFile("charges", chargesHeader, rows)
 }

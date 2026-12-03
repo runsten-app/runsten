@@ -85,6 +85,12 @@ const route = computed(() => {
 </template>
 
 <style scoped>
+/* Centred as the row's other controls (the purpose beside it): Vuetify puts the append
+   of a two- or three-line item at its top, below a padding. */
+.trip-summary :deep(.v-list-item__append) {
+  align-self: center;
+  padding-top: 0;
+}
 .trip-cost {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

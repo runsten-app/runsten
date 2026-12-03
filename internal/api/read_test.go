@@ -122,6 +122,22 @@ func (m *memReader) SetTripMarks(_ context.Context, acc, vehicle string, refs []
 	return nil
 }
 
+// SetChargePlace sets the PlaceMark of the stored charge, as the store reads it with the
+// charge.
+func (m *memReader) SetChargePlace(ctx context.Context, acc, vehicle string, ref EventRef, mark core.Value[core.PlaceMark]) error {
+	i := slices.IndexFunc(m.charges[vehicle], func(c core.Charge) bool { return isEvent(ref, c.DetectedAt, c.Import) })
+	if m.accountOf(vehicle) != acc || i < 0 {
+		return ErrNotFound
+	}
+	if mark.OK && mark.V.PlaceID.OK {
+		if _, ok, _ := m.settings.Place(ctx, acc, mark.V.PlaceID.V); !ok {
+			return ErrNotFound
+		}
+	}
+	m.charges[vehicle][i].PlaceMark = mark
+	return nil
+}
+
 func costID(n int) string { return fmt.Sprintf("c0570000-0000-4000-8000-%012d", n) }
 
 // accountOf is the account of a vehicle.

@@ -46,6 +46,7 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `GET /api/v1/vehicles/{id}/charging` | the charge in progress, `null` when none: what it added so far, its power, its cost so far, and `read_at`, its latest reading; not an event of the list, which has it under the same `id` once over |
 | `GET /api/v1/vehicles/{id}/trips/{trip}/track` | the track of an imported trip, a GeoJSON `LineString`; `404` for a trip without one |
 | `PUT`, `DELETE /api/v1/vehicles/{id}/charges/{charge}/cost` | enter what a charge cost; delete it |
+| `PUT`, `DELETE /api/v1/vehicles/{id}/charges/{charge}/place` | set a charge's place by hand (`{"place": "<place ID>"}`, or `{"place": null}` outside every place), whatever its position; remove it, the position deciding again. The charge tells it with `place_origin`: `hand`, or `position` |
 | `GET /api/v1/vehicles/{id}/imports`, `DELETE …/imports/{source}` | the trips and charges imported from other apps, by source; delete one source's |
 | `POST /api/v1/vehicles/{id}/aximote-vehicles` | the vehicles of an Aximote account, the token in the body; the one with the vehicle's VIN marked |
 | `POST`, `GET /api/v1/vehicles/{id}/import-job` | import the vehicle's history from Aximote, in the background (`202`, `409` while one runs); its progress and report |

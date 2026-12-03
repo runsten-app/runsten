@@ -669,14 +669,15 @@ type chargeJSON struct {
 	Phases            *int                 `json:"phases" minimum:"1" doc:"The AC phases the charge drew on: those of its latest reading with a current, an assumption that it drew on as many throughout. null as max_current_a, and for a vehicle that tells no phases (Polestar)."`
 	OutsideTempC      *float64             `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the charge ran, for a vehicle that tells it (Tesla): the vehicle's own, which in a garage is not the weather. null for the others, a reconstructed or imported charge, and a charge derived before Runsten kept it: a rebuild of the derived data gives it."`
 	CapacityFields
-	Position null[positionJSON] `json:"position"`
-	Place    null[placeRefJSON] `json:"place" doc:"The place of the charge: the nearest one whose circle holds its position; without a position, the place that takes such charges, unless the charge is DC. null elsewhere."`
-	Address  *string            `json:"address" doc:"The street and town of position, from the instance's reverse geocoder, outside every place; for an imported charge, else the name the application gave. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one."`
-	Cost     null[costJSON]     `json:"cost" doc:"What the charge cost: entered by the user, or for an imported charge what the application says it cost in the account's currency; or else estimated from the tariff of its place. null when unknown: without the account's currency, outside every place without an entered or imported cost, without an energy to rest on (energy_grid_kwh, else energy_measured_kwh, else energy_soc_kwh, or energy_power_kwh for a rise of the state of charge below 2 points), or when the tariff has no version for a part of the charge's window."`
+	Position    null[positionJSON]    `json:"position"`
+	Place       null[placeRefJSON]    `json:"place" doc:"The place of the charge: the one the user set by hand (place_origin hand); else the nearest one whose circle holds its position; without a position, the place that takes such charges, unless the charge is DC. null elsewhere, and when the user set the charge outside every place."`
+	PlaceOrigin null[placeOriginJSON] `json:"place_origin" doc:"hand: the user set the place by hand (PUT /vehicles/{vehicle}/charges/{id}/place), which its position no longer decides; place may then be null, the user said the charge is outside every place. position: place was found from the charge's position, or is the place that takes the charges without one. null at no place and not set by hand."`
+	Address     *string               `json:"address" doc:"The street and town of position, from the instance's reverse geocoder, outside every place; for an imported charge, else the name the application gave. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one."`
+	Cost        null[costJSON]        `json:"cost" doc:"What the charge cost: entered by the user, or for an imported charge what the application says it cost in the account's currency; or else estimated from the tariff of its place. null when unknown: without the account's currency, outside every place without an entered or imported cost, without an energy to rest on (energy_grid_kwh, else energy_measured_kwh, else energy_soc_kwh, or energy_power_kwh for a rise of the state of charge below 2 points), or when the tariff has no version for a part of the charge's window."`
 }
 
 func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], book addressBook) chargeJSON {
-	place, _ := core.PlaceOf(c, places)
+	place, atPlace := core.PlaceOf(c, places)
 	ref := nullOf(core.Value[core.Place]{V: place, OK: place.ID != ""}, placeRefOf)
 	return chargeJSON{
 		EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
@@ -689,10 +690,20 @@ func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], bo
 		OutsideTempC:   opt(c.OutsideTempC, same),
 		CapacityFields: capacityOf(c.Capacity),
 		Position:       nullOf(c.Position, positionOf),
-		Address:        addressOr(book.of(c.Position), ref, c.Import.V.StartAddress),
+		Address:        chargeAddress(c, ref, book),
 		Place:          ref,
+		PlaceOrigin:    placeOriginOf(c, place, atPlace),
 		Cost:           nullOf(cost, costOf),
 	}
+}
+
+// chargeAddress is the address of a charge outside every place. A charge set at a place
+// by hand has none, though its position lies outside every place.
+func chargeAddress(c core.Charge, place null[placeRefJSON], book addressBook) *string {
+	if place.ok {
+		return nil
+	}
+	return addressOr(book.of(c.Position), place, c.Import.V.StartAddress)
 }
 
 // page is a page of a list, newest first (by start.after, then detected_at, then id).
@@ -880,7 +891,7 @@ type chargeListInput struct {
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	Cursor  string    `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
 	Limit   int       `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"The maximum number of events of the page."`
-	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (a position outside every place) or no_position (no position, and no place takes them). A place the account does not have keeps none. Without it, every charge." example:"outside"`
+	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (at no place, with a position or set outside every place by hand) or no_position (no position, no place takes them, and not set outside by hand). A place the account does not have keeps none. Without it, every charge." example:"outside"`
 }
 
 // chargesAt reads the place parameter, whose pattern the schema checks.

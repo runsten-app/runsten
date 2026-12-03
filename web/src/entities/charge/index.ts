@@ -15,6 +15,7 @@ export {
   previewReceiptImport,
   setChargeCost,
 } from './api/costApi'
+export { deleteChargePlace, setChargePlace } from './api/placeApi'
 export type {
   Charge,
   ChargeInProgress,
