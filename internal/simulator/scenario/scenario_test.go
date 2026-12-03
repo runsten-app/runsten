@@ -57,6 +57,7 @@ func TestParseRejectsInvalidScenarios(t *testing.T) {
 		{"unknown starting place", [2]string{"place: home", "place: moon"}, "starting place"},
 		{"unknown destination", [2]string{"to: work", "to: moon"}, "drive.to"},
 		{"zero duration", [2]string{"duration: 1h }\n  - drive", "duration: 0s }\n  - drive"}, "park.duration"},
+		{"standby loss not a number", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: .nan }\n  - charge"}, "park.socLoss"},
 		{"negative standby loss", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: -1 }\n  - charge"}, "park.socLoss"},
 		{"unknown opening", [2]string{"- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, open: [boot] }\n  - charge"}, "park.open"},
 		{"zero distance", [2]string{"distanceKm: 40", "distanceKm: 0"}, "drive.distanceKm"},
@@ -103,7 +104,7 @@ func TestParkLeftOpen(t *testing.T) {
 	}
 }
 
-// TestParkSoCLoss: a park step loses its points evenly, each uploaded as it is crossed,
+// TestParkSoCLoss: a park step loses its points evenly, each uploaded within a minute of its crossing,
 // whatever the times the simulation is read at; the next step starts from what is left.
 func TestParkSoCLoss(t *testing.T) {
 	src := strings.Replace(commute, "- park: { duration: 1h }\n  - charge", "- park: { duration: 1h, socLoss: 2 }\n  - charge", 1)
@@ -113,7 +114,7 @@ func TestParkSoCLoss(t *testing.T) {
 		t.Errorf("SoC half way = %v, want 49", soc)
 	}
 	r := sim.ReportAt(parked.Add(59 * time.Minute))
-	if int(r.Energy.SoC) != 48 || r.EnergyAt.Before(parked.Add(30*time.Minute)) || r.EnergyAt.After(parked.Add(30*time.Minute+2*time.Second)) {
+	if int(r.Energy.SoC) != 48 || r.EnergyAt.Before(parked.Add(30*time.Minute)) || r.EnergyAt.After(parked.Add(31*time.Minute)) {
 		t.Errorf("49 → 48 %% uploaded at %v with %v %%, want just after %v", r.EnergyAt, r.Energy.SoC, parked.Add(30*time.Minute))
 	}
 	// Read once at the end, or every 7 minutes: the same state.

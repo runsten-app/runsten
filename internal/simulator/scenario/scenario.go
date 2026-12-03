@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"time"
@@ -99,8 +100,9 @@ type Step struct {
 // Park keeps the vehicle parked for Duration. Unlocked leaves it unlocked, Open lists
 // what it leaves open (vehicle.Openings), until its next drive; without either, it stays
 // as the previous step left it, locked and closed after a drive. SoCLoss is the standby
-// loss over the step, in points of SoC, lost evenly: the energy is uploaded at each
-// point crossed, a reading the vehicle would not send otherwise while parked.
+// loss over the step, in points of SoC, lost evenly: the energy is uploaded within a
+// simulated minute of each point crossed, a reading the vehicle would not send otherwise
+// while parked.
 type Park struct {
 	Duration time.Duration `yaml:"duration"`
 	Unlocked bool          `yaml:"unlocked"`
@@ -263,7 +265,7 @@ func (s *Scenario) validateStep(st Step) error {
 		if st.Park.Duration <= 0 {
 			return errors.New("park.duration must be > 0")
 		}
-		if st.Park.SoCLoss < 0 || st.Park.SoCLoss > 100 {
+		if math.IsNaN(st.Park.SoCLoss) || st.Park.SoCLoss < 0 || st.Park.SoCLoss > 100 {
 			return errors.New("park.socLoss must be between 0 and 100")
 		}
 		for _, o := range st.Park.Open {
