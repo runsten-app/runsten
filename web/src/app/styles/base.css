@@ -141,6 +141,15 @@ a.text-primary:focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: 2px;
 }
+/* A field's ring is around the whole field, its suffix and icons included, not around
+   the bare input within it. */
+.v-field :is(input, textarea):focus-visible {
+  outline: none;
+}
+.v-field:has(:is(input, textarea):focus-visible) {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
 
 /* A tile within a tile (a tariff within its place) is an inset: a step apart. */
 .v-card .v-card {

@@ -233,6 +233,9 @@ type Config struct {
 	ChargePlaces ChargePlaces
 	// Marks are the purposes the user marked the trips with.
 	Marks TripMarks
+	// Meters are the readings of the places' meters, which the statement of the charges at
+	// a place states the energy of its period from; nil: none is entered nor stated.
+	Meters MeterReadings
 	// Notifications are the account's devices and notification preferences; Notifier
 	// tells the devices of the events, with an extension's PushSender (nil, or without
 	// one: the instance sends none).
@@ -425,6 +428,8 @@ func New(cfg Config) *Server {
 	s.registerStats(s.api)
 	s.registerParked(s.api)
 	s.registerTripMap(s.api)
+	s.registerChargeStatement(s.api)
+	s.registerMeterReadings(s.api)
 	s.registerBattery(s.api)
 	s.registerSoftware(s.api)
 	s.registerSeries(s.api)

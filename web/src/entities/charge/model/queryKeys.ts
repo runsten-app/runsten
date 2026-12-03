@@ -7,6 +7,12 @@ export const chargeKeys = {
   list: (vehicle: string, from?: string, to?: string, place?: string) =>
     ['charges', vehicle, from ?? null, to ?? null, place ?? null] as const,
   detail: (vehicle: string, id: string) => ['charge', vehicle, id] as const,
+  // A statement, under every charge (what changes them changes it), apart from the
+  // lists, whose pages the details read.
+  statement: (vehicle: string, place: string, from: string, to: string) =>
+    ['charges', 'statement', vehicle, place, from, to] as const,
+  // Every statement: what a reading of a place's meter changes.
+  statements: () => ['charges', 'statement'] as const,
   // The charge in progress, apart from the lists: it is no event of theirs.
   inProgress: (vehicle: string) => ['charge-in-progress', vehicle] as const,
   // The entered costs no charge takes.

@@ -1054,6 +1054,49 @@ components:
       required:
         - place
       type: object
+    ChargeStatement:
+      additionalProperties: false
+      properties:
+        charges:
+          description: "The charges at the place that started in the period (start.after within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."
+          items:
+            $ref: "#/components/schemas/StatementCharge"
+          type: array
+        energy_kwh:
+          description: "The sum of the charges' energy_kwh, as rounded: the total of the statement."
+          format: double
+          minimum: 0
+          type: number
+        energy_unknown:
+          description: The charges whose energy is unknown, left out of energy_kwh.
+          format: int64
+          minimum: 0
+          type: integer
+        from:
+          description: "The start of the period: the requested one, or the start of the history the account sees when it is later."
+          format: date-time
+          pattern: Z$
+          type: string
+        meter:
+          description: "The energy of the period from the place's meter: the readings closest to from and to, each at most 7 days away. null without two such readings, or on an instance that keeps none."
+          oneOf:
+            - $ref: "#/components/schemas/StatementMeter"
+            - type: "null"
+        place:
+          $ref: "#/components/schemas/PlaceRef"
+        to:
+          format: date-time
+          pattern: Z$
+          type: string
+      required:
+        - place
+        - from
+        - to
+        - charges
+        - energy_kwh
+        - energy_unknown
+        - meter
+      type: object
     ChargeStats:
       additionalProperties: false
       properties:
@@ -2238,6 +2281,8 @@ components:
             - too_many_webhooks
             - webhook_refused
             - webhook_disabled
+            - reading_taken
+            - too_many_readings
             - internal
           type: string
         message:
@@ -3062,6 +3107,55 @@ components:
       required:
         - url
         - attribution
+      type: object
+    MeterReading:
+      additionalProperties: false
+      properties:
+        id:
+          format: uuid
+          type: string
+        index_kwh:
+          description: The meter's index, in kWh, to the thousandth.
+          format: double
+          minimum: 0
+          type: number
+        read_at:
+          description: When the meter was read, to the second.
+          format: date-time
+          pattern: Z$
+          type: string
+      required:
+        - id
+        - read_at
+        - index_kwh
+      type: object
+    MeterReadingBodyBody:
+      additionalProperties: false
+      properties:
+        index_kwh:
+          description: The meter's index, in kWh; kept to the thousandth.
+          format: double
+          maximum: 999999999
+          minimum: 0
+          type: number
+        read_at:
+          description: When the meter was read; kept to the second.
+          format: date-time
+          type: string
+      required:
+        - read_at
+        - index_kwh
+      type: object
+    MeterReadingList:
+      additionalProperties: false
+      properties:
+        items:
+          description: The readings, the oldest first.
+          items:
+            $ref: "#/components/schemas/MeterReading"
+          type: array
+      required:
+        - items
       type: object
     Model:
       additionalProperties: false
@@ -6062,6 +6156,110 @@ components:
         - doors
         - windows
         - sleep
+      type: object
+    StatementCharge:
+      additionalProperties: false
+      properties:
+        detected_at:
+          description: The first reading that revealed the event; for an imported event, when it was last imported.
+          format: date-time
+          pattern: Z$
+          type: string
+        efficiency:
+          description: "The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for the maker's record, which none stands between, and without an energy."
+          exclusiveMinimum: 0
+          format: double
+          maximum: 1
+          type:
+            - number
+            - "null"
+        end:
+          $ref: "#/components/schemas/Bounds"
+          description: When the event ended.
+        energy_kwh:
+          description: "The energy drawn from the grid, losses included, to the hundredth of a kWh. Never a certified meter's reading: the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."
+          format: double
+          minimum: 0
+          type:
+            - number
+            - "null"
+        energy_source:
+          description: "maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."
+          oneOf:
+            - enum:
+                - maker
+                - estimate
+              type: string
+            - type: "null"
+        id:
+          description: "Identifies the event for its vehicle. A derived event's is its detection time, to the microsecond: unlike a row ID, it survives a rebuild of the derived data, as long as the same reading reveals the event. An imported event's is its source and its ID there, source:id. Treat it as opaque."
+          examples:
+            - "2026-09-28T07:01:00.000000Z"
+          type: string
+        imported:
+          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are imported."
+          type: boolean
+        reconstructed:
+          description: "The event was never seen, only revealed by the odometer or the state of charge: it lies somewhere within [start.after, end.before], and start and end are that same interval."
+          type: boolean
+        sources:
+          description: "Where the event comes from, sorted: the sources of the readings a derived event was derived from (volvo: the Volvo Cars API), or the application an imported one was imported from (aximote: Aximote; volvo_data_portal: the files of the Volvo Data Portal; teslamate: a TeslaMate backup; aaos_logging: the export of AAOS Logging). One vocabulary for both, which new sources extend."
+          examples:
+            - - volvo
+          items:
+            type: string
+          minItems: 1
+          type: array
+        start:
+          $ref: "#/components/schemas/Bounds"
+          description: When the event started. A derived event's bounds are never collapsed into a single time.
+        type:
+          oneOf:
+            - enum:
+                - AC
+                - DC
+              type: string
+            - type: "null"
+      required:
+        - type
+        - energy_kwh
+        - energy_source
+        - efficiency
+        - id
+        - detected_at
+        - reconstructed
+        - imported
+        - sources
+        - start
+        - end
+      type: object
+    StatementMeter:
+      additionalProperties: false
+      properties:
+        end:
+          $ref: "#/components/schemas/MeterReading"
+          description: The reading closest to the period's end.
+        energy_kwh:
+          description: "end's index less start's: the energy the meter counted between the two readings, every vehicle charged there included. What the refund is on, when the meter is the one the employer asks for. null when end's index is below start's: a meter replaced, or a reading mistyped."
+          format: double
+          minimum: 0
+          type:
+            - number
+            - "null"
+        gap_kwh:
+          description: "energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh."
+          format: double
+          type:
+            - number
+            - "null"
+        start:
+          $ref: "#/components/schemas/MeterReading"
+          description: The reading closest to the period's start.
+      required:
+        - start
+        - end
+        - energy_kwh
+        - gap_kwh
       type: object
     Stats:
       additionalProperties: false
@@ -10204,6 +10402,186 @@ paths:
       summary: Replace a place
       tags:
         - settings
+  /places/{place}/meter-readings:
+    get:
+      description: "The indexes of the place's meter (most often a MID-certified one: the home charger's, or a dedicated one) that the user entered. The statement of the charges at the place states the energy of a period from the readings closest to its bounds."
+      operationId: listMeterReadings
+      parameters:
+        - description: The place ID.
+          in: path
+          name: place
+          required: true
+          schema:
+            description: The place ID.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReadingList"
+          description: The readings, the oldest first.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such place in the account. Another account's place is not found either."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: The readings of a place's meter
+      tags:
+        - settings
+    post:
+      description: At most 1000 readings per place, one at a time.
+      operationId: addMeterReading
+      parameters:
+        - description: The place ID.
+          in: path
+          name: place
+          required: true
+          schema:
+            description: The place ID.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeterReadingBodyBody"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeterReading"
+          description: The reading, with its ID.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such place in the account. Another account's place is not found either."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`reading_taken`: the meter has a reading at that time already. `too_many_readings`: the meter has 1000 readings already."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Add a reading of a place's meter
+      tags:
+        - settings
+  /places/{place}/meter-readings/{reading}:
+    delete:
+      operationId: deleteMeterReading
+      parameters:
+        - description: The place ID.
+          in: path
+          name: place
+          required: true
+          schema:
+            description: The place ID.
+            type: string
+        - description: The reading's ID.
+          in: path
+          name: reading
+          required: true
+          schema:
+            description: The reading's ID.
+            type: string
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such place in the account, or no such reading of its meter."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Delete a reading of a place's meter
+      tags:
+        - settings
   /places/{place}/unpriced:
     get:
       description: "Those a tariff from an earlier day would give a cost: its versions apply from their day on, never before the first. Computed over the account's whole history, on each request."
@@ -10990,6 +11368,102 @@ paths:
       summary: The estimated battery capacity of a vehicle
       tags:
         - battery
+  /vehicles/{vehicle}/charge-statement:
+    get:
+      description: "The charges of a vehicle at one place over a month or a quarter, each with the energy drawn from the grid, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy is never a certified meter's reading: the vehicle's maker's record when it gives one, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."
+      operationId: getChargeStatement
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: "The place's ID: the charges whose place is this one, as the statistics' charges_by_place and the list's place parameter count them."
+          explode: false
+          in: query
+          name: place
+          required: true
+          schema:
+            description: "The place's ID: the charges whose place is this one, as the statistics' charges_by_place and the list's place parameter count them."
+            examples:
+              - 8d2f5a52-6f0c-4f0e-9a7b-3c1d2e4f5a6b
+            pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            type: string
+        - description: "The start of the period [from, to): a month or a quarter, as the user's time zone starts it."
+          explode: false
+          in: query
+          name: from
+          required: true
+          schema:
+            description: "The start of the period [from, to): a month or a quarter, as the user's time zone starts it."
+            examples:
+              - "2026-09-01T00:00:00+02:00"
+            format: date-time
+            type: string
+        - description: The end of the period, excluded; it must come after from, at most 93 days after.
+          explode: false
+          in: query
+          name: to
+          required: true
+          schema:
+            description: The end of the period, excluded; it must come after from, at most 93 days after.
+            examples:
+              - "2026-10-01T00:00:00+02:00"
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChargeStatement"
+          description: The statement.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_parameter`: `place`, `from` or `to`; the message names the parameter."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, or no such place."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: The statement of the charges at a place over a period
+      tags:
+        - events
   /vehicles/{vehicle}/charges:
     get:
       description: Newest first, by `start.after` then `detected_at`. Figures are `null` when the readings do not give them. The events derived from the readings and those imported from another application (`imported`) come in one list.

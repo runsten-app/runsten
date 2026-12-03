@@ -1,5 +1,5 @@
 import { api, downloadPath, unwrap } from '@/shared/api'
-import type { Charge, ChargeInProgress, ChargePage } from '../model/Charge'
+import type { Charge, ChargeInProgress, ChargePage, ChargeStatement } from '../model/Charge'
 
 // place keeps the charges of one group of the statistics' charges by place.
 export type PageQuery = { from?: string; to?: string; cursor?: string; place?: string }
@@ -27,4 +27,15 @@ export function chargesCsvPath(
   query: { from?: string; to?: string; place?: string } = {},
 ): string {
   return downloadPath(`/vehicles/${encodeURIComponent(vehicle)}/charges.csv`, query)
+}
+
+// fetchChargeStatement reads the statement of the charges at a place over a period: each
+// with the energy drawn from the grid, and their total.
+export function fetchChargeStatement(
+  vehicle: string,
+  query: { place: string; from: string; to: string },
+): Promise<ChargeStatement> {
+  return unwrap(
+    api.GET('/vehicles/{vehicle}/charge-statement', { params: { path: { vehicle }, query } }),
+  )
 }

@@ -25,6 +25,7 @@ export function testRouter(routes: RouteRecordRaw[] = []): Router {
       { path: '/vehicles/:vehicle/trips/report', name: 'trip-report', component: Empty },
       { path: '/vehicles/:vehicle/trips/:id', name: 'trip', component: Empty },
       { path: '/vehicles/:vehicle/charges', name: 'charges', component: Empty },
+      { path: '/vehicles/:vehicle/charges/statement', name: 'charge-statement', component: Empty },
       { path: '/vehicles/:vehicle/charges/:id', name: 'charge', component: Empty },
       { path: '/vehicles/:vehicle/stats', name: 'stats', component: Empty },
       { path: '/vehicles/:vehicle/battery', name: 'battery', component: Empty },

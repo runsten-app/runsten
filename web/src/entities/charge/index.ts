@@ -2,6 +2,7 @@ export {
   chargesCsvPath,
   fetchCharge,
   fetchChargeInProgress,
+  fetchChargeStatement,
   fetchCharges,
   type PageQuery,
 } from './api/chargeApi'
@@ -19,6 +20,7 @@ export type {
   Charge,
   ChargeInProgress,
   ChargePage,
+  ChargeStatement,
   ChargeType,
   Cost,
   EnteredCost,
@@ -32,6 +34,8 @@ export type {
   ReceiptMatchStatus,
   ReceiptPreview,
   ReceiptPreviewItem,
+  StatementCharge,
+  StatementMeter,
 } from './model/Charge'
 export { chargeAt } from './model/place'
 export { chargeKeys } from './model/queryKeys'

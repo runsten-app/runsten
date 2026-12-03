@@ -1,0 +1,34 @@
+{
+  "place": {
+    "id": "5e1f0000-0000-4000-8000-000000000001",
+    "name": "Maison de Tante Agathe"
+  },
+  "from": "2026-09-28T00:00:00Z",
+  "to": "2026-09-29T00:00:00Z",
+  "charges": [
+    {
+      "id": "2026-09-28T18:30:00.000000Z",
+      "detected_at": "2026-09-28T18:30:00Z",
+      "reconstructed": false,
+      "imported": false,
+      "sources": [
+        "volvo"
+      ],
+      "start": {
+        "after": "2026-09-28T18:20:00Z",
+        "before": "2026-09-28T18:30:00Z"
+      },
+      "end": {
+        "after": "2026-09-28T21:55:00Z",
+        "before": "2026-09-28T21:56:00Z"
+      },
+      "type": "AC",
+      "energy_kwh": 30,
+      "energy_source": "estimate",
+      "efficiency": 0.88
+    }
+  ],
+  "energy_kwh": 30,
+  "energy_unknown": 0,
+  "meter": null
+}

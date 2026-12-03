@@ -6,14 +6,23 @@ import { useRouter } from 'vue-router'
 import type { Place } from '@/entities/place'
 import { vehicleLabels } from '@/entities/vehicle'
 import { PlaceForm, usePlace } from '@/features/edit-place'
+import { MeterReadings } from '@/features/manage-meter-readings'
 import { useSettings } from '@/features/edit-settings'
 import { useVehicles } from '@/features/select-vehicle'
 import { isApiError } from '@/shared/api'
+import { SubNav } from '@/shared/ui'
 import { AppShell } from '@/widgets/app-shell'
 import VehiclePosition from './VehiclePosition.vue'
 
-// PlacePage edits a place, or creates one (place undefined), at lat and lon when given.
-const props = defineProps<{ place?: string; lat?: number; lon?: number }>()
+// PlacePage edits a place, or creates one (place undefined), at lat and lon when given. A
+// saved place has two areas, each a route, as a vehicle's settings: the place (its
+// position, its trips' rule, its tariff), and its meter's readings, entered at any time.
+const props = defineProps<{
+  place?: string
+  lat?: number
+  lon?: number
+  area?: 'place' | 'meter'
+}>()
 const { t } = useI18n()
 const router = useRouter()
 const { place: current, error } = usePlace(() => props.place)
@@ -33,6 +42,20 @@ async function saved(p: Place) {
   await router.replace({ name: 'place', params: { place: p.id }, query: {} })
 }
 const title = computed(() => current.value?.name ?? t('place.newTitle'))
+const areas = computed(() =>
+  current.value
+    ? [
+        {
+          to: { name: 'place', params: { place: current.value.id } },
+          label: t('place.area.place'),
+        },
+        {
+          to: { name: 'placeMeter', params: { place: current.value.id } },
+          label: t('place.area.meter'),
+        },
+      ]
+    : [],
+)
 </script>
 
 <template>
@@ -59,27 +82,39 @@ const title = computed(() => current.value?.name ?? t('place.newTitle'))
     />
     <template v-else>
       <h1 class="text-headline-small mb-4 title">{{ title }}</h1>
-      <PlaceForm
-        :key="formKey"
-        :place="current ?? null"
-        :currency="settings.currency"
-        :limits="settings.limits"
-        :default-efficiency="settings.default_efficiency"
-        :lat
-        :lon
-        @saved="saved"
-        @deleted="router.push(settingsRoute)"
-      >
-        <template #position="{ setPosition }">
-          <VehiclePosition
-            v-for="[id, label] in labels"
-            :key="id"
-            :vehicle="id"
-            :label
-            @pick="(p) => setPosition(p, label)"
-          />
-        </template>
-      </PlaceForm>
+      <div :class="{ areas: areas.length }">
+        <SubNav v-if="areas.length" :label="t('place.areas')" :items="areas" class="area-nav" />
+        <div class="area">
+          <v-card v-if="current && area === 'meter'" flat class="meter">
+            <v-card-text class="pt-5">
+              <MeterReadings :place="current.id" />
+            </v-card-text>
+          </v-card>
+          <template v-else>
+            <PlaceForm
+              :key="formKey"
+              :place="current ?? null"
+              :currency="settings.currency"
+              :limits="settings.limits"
+              :default-efficiency="settings.default_efficiency"
+              :lat
+              :lon
+              @saved="saved"
+              @deleted="router.push(settingsRoute)"
+            >
+              <template #position="{ setPosition }">
+                <VehiclePosition
+                  v-for="[id, label] in labels"
+                  :key="id"
+                  :vehicle="id"
+                  :label
+                  @pick="(p) => setPosition(p, label)"
+                />
+              </template>
+            </PlaceForm>
+          </template>
+        </div>
+      </div>
     </template>
   </AppShell>
 </template>
@@ -87,5 +122,29 @@ const title = computed(() => current.value?.name ?? t('place.newTitle'))
 <style scoped>
 .title {
   overflow-wrap: anywhere;
+}
+/* The areas beside the content from md up, as a vehicle's settings; above it on a phone. */
+.areas {
+  display: grid;
+  gap: 16px 32px;
+}
+@media (min-width: 960px) {
+  .areas {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.area {
+  min-width: 0;
+}
+/* The form's first heading on the line of the first link beside it, their centres level, as
+   a vehicle's settings; the meter's tile level with the link's top. */
+.areas :deep(#place-details-title) {
+  margin-top: 0;
+}
+@media (min-width: 960px) {
+  .areas :deep(#place-details-title) {
+    padding-top: 6px;
+  }
 }
 </style>

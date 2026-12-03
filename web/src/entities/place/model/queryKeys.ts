@@ -5,4 +5,5 @@ export const placeKeys = {
   // costs: every place's are refreshed at once.
   unpricedAll: () => ['unpriced-charges'] as const,
   unpriced: (place: string) => ['unpriced-charges', place] as const,
+  meterReadings: (place: string) => ['meter-readings', place] as const,
 }
