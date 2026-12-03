@@ -47,17 +47,6 @@ type releaser struct {
 	log     *slog.Logger
 }
 
-// tripCompleted and chargeCompleted are the data of the events.
-type tripCompleted struct {
-	VehicleID string          `json:"vehicle_id"`
-	Trip      json.RawMessage `json:"trip"`
-}
-
-type chargeCompleted struct {
-	VehicleID string          `json:"vehicle_id"`
-	Charge    json.RawMessage `json:"charge"`
-}
-
 // broker is an event for the account's broker: its kind and its data.
 type broker struct {
 	kind string
@@ -88,11 +77,11 @@ func (r releaser) Release(ctx context.Context, accountID, vehicleID string, with
 		}{
 			{api.EventTripCompleted, publish.KindTrip, settled.Trips, func(ctx context.Context, at time.Time) (any, error) {
 				o, err := r.objects.TripObject(ctx, accountID, vehicleID, at)
-				return tripCompleted{VehicleID: vehicleID, Trip: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
+				return api.TripCompleted{VehicleID: vehicleID, Trip: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
 			}},
 			{api.EventChargeCompleted, publish.KindCharge, settled.Charges, func(ctx context.Context, at time.Time) (any, error) {
 				o, err := r.objects.ChargeObject(ctx, accountID, vehicleID, at)
-				return chargeCompleted{VehicleID: vehicleID, Charge: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
+				return api.ChargeCompleted{VehicleID: vehicleID, Charge: o}, err //nolint:wrapcheck // wrapped by Release, ErrNotFound tested
 			}},
 		} {
 			wanted := settled.Wanted[kind.event]

@@ -31,7 +31,7 @@ Every delivery is a `POST` of a JSON object, with the same three fields:
 | `timestamp` | when the event was queued, in UTC |
 | `data` | the event's content |
 
-For a trip or a charge, `data` holds the vehicle's ID and **the object [the API](../reference/api.md) returns** for it, field for field (`GET /api/v1/vehicles/{vehicle}/trips`, `…/charges`): the same units, the same time bounds, with its cost when you set tariffs (`null` when it is not available), and a trip's purpose. The API's description, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml), is the reference for the fields; these examples are shortened.
+For a trip or a charge, `data` holds the vehicle's ID and **the object [the API](../reference/api.md) returns** for it, field for field (`GET /api/v1/vehicles/{vehicle}/trips`, `…/charges`): the same units, the same time bounds, with its cost when you set tariffs (`null` when it is not available), and a trip's purpose. The API's description, [`api/openapi.yaml`](https://github.com/runsten-app/runsten/blob/main/api/openapi.yaml), describes the events too, under `webhooks` (OpenAPI 3.1): each event's body is a schema of its own, `WebhookEventTripCompleted`, `WebhookEventChargeCompleted` and `WebhookEventTest`, whose `data` refers to the API's `Trip` and `Charge`. It is the reference for the fields, and a code generator can type your receiver from it; these examples are shortened.
 
 A trip:
 
