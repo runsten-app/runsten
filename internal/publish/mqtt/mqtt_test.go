@@ -128,6 +128,18 @@ func (b *testBroker) takeAtLeast(t *testing.T, n int) []string {
 	return got
 }
 
+// takeAll waits for each of want since the previous take, whatever else comes between:
+// a message published earlier may still be on its way, so counting messages would not
+// tell that those expected are in.
+func (b *testBroker) takeAll(t *testing.T, want ...string) {
+	t.Helper()
+	var got []string
+	eventually(t, fmt.Sprintf("%v", want), func() bool {
+		got = append(got, b.take()...)
+		return !slices.ContainsFunc(want, func(w string) bool { return !slices.Contains(got, w) })
+	})
+}
+
 // memStore holds the accounts' brokers and the statuses written.
 type memStore struct {
 	mu       sync.Mutex
@@ -1050,15 +1062,12 @@ func TestPublishEvent(t *testing.T) {
 	if err := p.PublishEvent(ctx, account, vehicle, publish.KindCharge, []byte(chargeEvt)); err != nil {
 		t.Fatal(err)
 	}
-	got := b.takeAtLeast(t, 4)
-	for _, want := range []string{
-		state + "trip=" + nextTrip, state + "events/trip_completed=" + nextTrip,
-		state + "charge=" + chargeEvt, state + "events/charge_completed=" + chargeEvt,
-	} {
-		if !slices.Contains(got, want) {
-			t.Errorf("not published: %s\ngot %v", want, got)
-		}
-	}
+	// The first trip's stream message may come late, or not at all: it was published only
+	// if the connection was already open. Each one expected is waited for.
+	b.takeAll(t,
+		state+"trip="+nextTrip, state+"events/trip_completed="+nextTrip,
+		state+"charge="+chargeEvt, state+"events/charge_completed="+chargeEvt,
+	)
 	r := b.retained()
 	if r[state+"trip"] != nextTrip || r[state+"charge"] != chargeEvt || r[state+"events/trip_completed"] != "" {
 		t.Errorf("retained: %v", r)
