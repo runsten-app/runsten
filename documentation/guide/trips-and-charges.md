@@ -25,6 +25,20 @@ A mark is yours, not derived: rebuilding the trips keeps it. Beside the period, 
 
 Beside the period, the **Charges** tab chooses a place: one of your places, **Elsewhere** (a position outside every place) or **No position**. The list, its totals, its chart and its CSV file then hold the charges of that place only: "at home, over the last three months, 412 kWh for €61.20 – €64.80". A charge without a position is at the place that takes those, if you marked one ([Places, tariffs and costs](./costs.md)), never a DC one. The place stays in the address of the page, with the period; in the statistics, selecting a place's bar opens the same list.
 
+## A statement of the charges at home
+
+An employer may refund the charging of a company car at home by the kWh, at a price it sets or the country publishes. **Refund statement**, above the **Charges** list, opens the charges of one place over a month or a quarter as a page to print, or to save as PDF from the browser: each charge with its date, its start and end, and the energy it drew from the grid, then the total. Enter the refund's **Price per kWh**, a different one for each period if it changes: the statement gives the amount, the total energy at that price, in your currency. It opens on the place chosen in the list and on the last month over; the place, the period and the price stay in the address of the page.
+
+A charge is in the period it started in, never in two. The place of each charge is the one the list and the statistics give it.
+
+The statement says what its energy is, as each charge does: it is **not read on a certified meter**. It is the energy the car's maker recorded as drawn from the grid when the maker records it (a BMW or a Mini), else an estimate: the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
+
+### A certified meter's readings
+
+Where your employer or your country asks for a certified (MID) meter's readings, the charger's or a dedicated one, enter the meter's index, in kWh, with the date and time you read it: at any time on the place's page, under **Meter** (**Settings**, the place, then **Meter**), or from the statement, under **Meter readings (optional)**. The statement needs one near the start of the period and one near its end, at most 7 days away. Runsten takes the reading closest to each bound, and the statement then gives the meter's two readings, the energy it counted between them, the charges' total beside it and the gap between the two; the amount is on the meter's energy. The readings are yours, as you typed them: the statement says so.
+
+The gap is expected to be small. The meter counts more when another vehicle charged at the place, when a charge was missed or its energy is unknown, or when the readings were taken a few days off the period's bounds; it counts less when an estimate's efficiency is too low. An index lower at the end than at the start (a meter replaced, a reading mistyped) gives no meter's energy, and the amount goes back to the charges' total. A reading is kept for the place, not for one period: the one at the end of a month is also the start of the next.
+
 ## Reading the times
 
 The car is read every few minutes, never continuously. So a time is the two readings around it:

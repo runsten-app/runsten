@@ -1,5 +1,5 @@
 import { api, unwrap } from '@/shared/api'
-import type { Place, PlaceFields, UnpricedCharges } from '../model/Place'
+import type { MeterReading, Place, PlaceFields, UnpricedCharges } from '../model/Place'
 
 export async function fetchPlaces(): Promise<Place[]> {
   return (await unwrap(api.GET('/places'))).items
@@ -23,4 +23,26 @@ export async function deletePlace(place: string): Promise<void> {
 
 export function fetchUnpricedCharges(place: string): Promise<UnpricedCharges> {
   return unwrap(api.GET('/places/{place}/unpriced', { params: { path: { place } } }))
+}
+
+export async function fetchMeterReadings(place: string): Promise<MeterReading[]> {
+  return (await unwrap(api.GET('/places/{place}/meter-readings', { params: { path: { place } } })))
+    .items
+}
+
+export function addMeterReading(
+  place: string,
+  reading: { read_at: string; index_kwh: number },
+): Promise<MeterReading> {
+  return unwrap(
+    api.POST('/places/{place}/meter-readings', { params: { path: { place } }, body: reading }),
+  )
+}
+
+export async function deleteMeterReading(place: string, reading: string): Promise<void> {
+  await unwrap(
+    api.DELETE('/places/{place}/meter-readings/{reading}', {
+      params: { path: { place, reading } },
+    }),
+  )
 }

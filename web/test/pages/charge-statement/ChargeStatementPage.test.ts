@@ -1,0 +1,118 @@
+import { flushPromises } from '@vue/test-utils'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ChargeStatementPage } from '@/pages/charge-statement'
+import statement from '@fixtures/charge-statement.json'
+import places from '@fixtures/places.json'
+import settings from '@fixtures/settings.json'
+import vehicles from '@fixtures/vehicles.json'
+import { mountWith, testRouter } from '@test/utils'
+
+const { fetchChargeStatement, fetchVehicle, fetchSettings, fetchPlaces, fetchMeterReadings } =
+  vi.hoisted(() => ({
+    fetchChargeStatement: vi.fn(),
+    fetchVehicle: vi.fn(),
+    fetchSettings: vi.fn(),
+    fetchPlaces: vi.fn(),
+    fetchMeterReadings: vi.fn(),
+  }))
+vi.mock('@/entities/charge', async (original) => ({
+  ...(await original<typeof import('@/entities/charge')>()),
+  fetchChargeStatement,
+}))
+vi.mock('@/entities/vehicle', async (original) => ({
+  ...(await original<typeof import('@/entities/vehicle')>()),
+  fetchVehicle,
+}))
+vi.mock('@/entities/settings', async (original) => ({
+  ...(await original<typeof import('@/entities/settings')>()),
+  fetchSettings,
+}))
+vi.mock('@/entities/place', async (original) => ({
+  ...(await original<typeof import('@/entities/place')>()),
+  fetchPlaces,
+  fetchMeterReadings,
+}))
+
+const place = statement.place.id
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-15T12:00:00Z'))
+  fetchChargeStatement.mockReset()
+  fetchChargeStatement.mockResolvedValue(statement)
+  fetchVehicle.mockResolvedValue(vehicles.items[0])
+  fetchSettings.mockResolvedValue(settings)
+  fetchPlaces.mockResolvedValue(places.items)
+  fetchMeterReadings.mockResolvedValue([])
+})
+
+async function at(url: string) {
+  const router = testRouter()
+  await router.push(url)
+  const { wrapper } = mountWith(ChargeStatementPage, { router, props: { vehicle: 'v1' } })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+describe('ChargeStatementPage', () => {
+  it('reads the place, the period and the price of the URL, leads back to the list, and prints', async () => {
+    const { wrapper } = await at(
+      `/vehicles/v1/charges/statement?place=${place.toUpperCase()}&period=2026-Q3&price=0,25`,
+    )
+    expect(fetchChargeStatement).toHaveBeenCalledWith('v1', {
+      place,
+      from: '2026-07-01T00:00:00.000Z',
+      to: '2026-10-01T00:00:00.000Z',
+    })
+    expect(wrapper.find('.amount').text()).toBe('€7.50')
+    expect(wrapper.find('.back').attributes('href')).toBe(`/vehicles/v1/charges?place=${place}`)
+    // The readings of the place's meter, folded away, off the paper.
+    const meter = wrapper.find('.no-print .meter')
+    expect(meter.text()).toContain('Meter readings (optional)')
+    await meter.find('.v-expansion-panel-title').trigger('click')
+    await flushPromises()
+    expect(fetchMeterReadings).toHaveBeenCalledWith(place)
+    expect(meter.find('.intro').text()).toContain('(1 Jul 2026) and the end (30 Sept 2026)')
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    await wrapper.find('.print').trigger('click')
+    expect(print).toHaveBeenCalled()
+  })
+
+  it('defaults to the last month over, and asks for a place first', async () => {
+    const { wrapper } = await at('/vehicles/v1/charges/statement?place=outside')
+    expect(wrapper.find('.choose-place').exists()).toBe(true)
+    expect(wrapper.find('.meter').exists()).toBe(false)
+    expect(fetchChargeStatement).not.toHaveBeenCalled()
+    expect(wrapper.find('.print').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.back').attributes('href')).toBe('/vehicles/v1/charges')
+  })
+
+  it('changes the place, the length, the period and the price in the URL', async () => {
+    const { wrapper, router } = await at(`/vehicles/v1/charges/statement?place=${place}`)
+    // October 2026, the last month over.
+    expect(fetchChargeStatement).toHaveBeenLastCalledWith('v1', {
+      place,
+      from: '2026-10-01T00:00:00.000Z',
+      to: '2026-11-01T00:00:00.000Z',
+    })
+    const buttons = wrapper.findAll('.statement-kind .v-btn')
+    expect(buttons.map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false'])
+    await buttons[1]?.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.period).toBe('2026-Q4'))
+    await flushPromises()
+    expect(fetchChargeStatement).toHaveBeenLastCalledWith('v1', {
+      place,
+      from: '2026-10-01T00:00:00.000Z',
+      to: '2027-01-01T00:00:00.000Z',
+    })
+
+    await wrapper.find('.statement-price input').setValue('0.2')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.price).toBe('0.2'))
+    await wrapper.find('.statement-price input').setValue('abc')
+    await vi.waitFor(() =>
+      expect(wrapper.find('.statement-price').text()).toContain('Enter a price such as 0.25'),
+    )
+    await wrapper.find('.statement-price input').setValue('')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.price).toBeUndefined())
+  })
+})

@@ -392,6 +392,15 @@ func (pr Pricing) Efficiency(c Charge) float64 {
 	return pr.efficiency(c, place)
 }
 
+// GridEnergy is the energy a charge drew from the grid, as a tariff would bill it at its
+// place, whether or not that place has a tariff: the one the vehicle's maker recorded,
+// eta unknown, else the charge's energy over the efficiency eta. Unknown without the
+// charge's energy.
+func (pr Pricing) GridEnergy(c Charge) (energy, eta Value[float64]) {
+	place, _ := PlaceOf(c, pr.Places)
+	return pr.billedEnergy(c, place)
+}
+
 // maxPower is the lowest known of the place's power and, unless the charge is DC (which
 // bypasses it), the vehicle's onboard charger.
 func (pr Pricing) maxPower(c Charge, place Place) Value[float64] {

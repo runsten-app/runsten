@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/vue-query'
 import { createRouter, type LocationQueryValue, type RouterHistory } from 'vue-router'
 import { fetchSession, sessionKeys } from '@/entities/session'
 import { ChargePage } from '@/pages/charge'
+import { ChargeStatementPage } from '@/pages/charge-statement'
 import { ChargesPage } from '@/pages/charges'
 import { HomePage } from '@/pages/home'
 import { LoginPage } from '@/pages/login'
@@ -53,6 +54,13 @@ export function createAppRouter(history: RouterHistory, queryClient: QueryClient
         path: '/vehicles/:vehicle/charges',
         children: [
           { path: '', name: 'charges', component: ChargesPage, props: true },
+          // Before :id, which it would match: no charge's ID is statement.
+          {
+            path: 'statement',
+            name: 'charge-statement',
+            component: ChargeStatementPage,
+            props: true,
+          },
           { path: ':id', name: 'charge', component: ChargePage, props: true },
         ],
       },
@@ -159,6 +167,13 @@ export function createAppRouter(history: RouterHistory, queryClient: QueryClient
           lat: coordinate(to.query.lat),
           lon: coordinate(to.query.lon),
         }),
+      },
+      // A saved place's meter readings, an area of its own beside the place: the same page.
+      {
+        path: '/settings/places/:place/meter',
+        name: 'placeMeter',
+        component: () => import('@/pages/place').then((m) => m.PlacePage),
+        props: (to) => ({ place: String(to.params.place), area: 'meter' }),
       },
       ...extensionRoutes,
       { path: '/:rest(.*)*', redirect: '/' },

@@ -115,6 +115,21 @@ describe('ChargesPage', () => {
     const tabs = wrapper.findAll('.v-tab').map((t) => t.attributes('href'))
     expect(tabs[2]).toBe(`/vehicles/${vehicle}/trips?to=2026-09-28`)
     expect(tabs[3]).toBe(`/vehicles/${vehicle}/charges?to=2026-09-28&place=outside`)
+    // A statement is of a place: outside every place, it asks for one.
+    expect(wrapper.find('.charge-statement-link').attributes('href')).toBe(
+      `/vehicles/${vehicle}/charges/statement`,
+    )
+  })
+
+  it('leads to the statement of the place of the URL', async () => {
+    const router = testRouter()
+    const place = '5e1f0000-0000-4000-8000-000000000001'
+    await router.push(`/vehicles/${vehicle}/charges?place=${place}`)
+    const { wrapper } = mountWith(ChargesPage, { router, props: { vehicle } })
+    await flushPromises()
+    expect(wrapper.find('.charge-statement-link').attributes('href')).toBe(
+      `/vehicles/${vehicle}/charges/statement?place=${place}`,
+    )
   })
 
   it('offers no CSV file to an account whose offer leaves it out', async () => {

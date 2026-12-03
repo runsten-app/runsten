@@ -47,6 +47,7 @@ var exportTables = []exportTable{
 	{name: "api_calls", orderBy: "hour, api"},
 	{name: "places", orderBy: "created_at, id"},
 	{name: "place_tariffs", orderBy: "place_id, valid_from"},
+	{name: "meter_readings", orderBy: "place_id, read_at"},
 	{name: "trips", orderBy: "vehicle_id, started_after, detected_at"},
 	{name: "charges", orderBy: "vehicle_id, started_after, detected_at"},
 	{name: "charge_costs", orderBy: "entered_at, id"},

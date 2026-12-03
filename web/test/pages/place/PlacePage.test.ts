@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   fetchPlace: vi.fn(),
   createPlace: vi.fn(),
   deletePlace: vi.fn(),
+  fetchMeterReadings: vi.fn(),
   fetchSettings: vi.fn(),
   fetchVehicles: vi.fn(),
   fetchVehicleState: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('@/entities/place', async (original) => ({
   fetchPlace: mocks.fetchPlace,
   createPlace: mocks.createPlace,
   deletePlace: mocks.deletePlace,
+  fetchMeterReadings: mocks.fetchMeterReadings,
 }))
 vi.mock('@/entities/settings', async (original) => ({
   ...(await original<typeof import('@/entities/settings')>()),
@@ -38,6 +40,7 @@ beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset())
   mocks.fetchSettings.mockResolvedValue(settings)
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
+  mocks.fetchMeterReadings.mockResolvedValue([])
   // The first vehicle has a position, the second none.
   mocks.fetchVehicleState.mockImplementation((v: string) =>
     Promise.resolve(v === vehicles.items[0]?.id ? state : unknown),
@@ -54,6 +57,12 @@ async function page(path: string) {
       props: (to) => ({
         place: to.params.place === 'new' ? undefined : String(to.params.place),
       }),
+    },
+    {
+      path: '/settings/places/:place/meter',
+      name: 'placeMeter',
+      component: PlacePage,
+      props: (to) => ({ place: String(to.params.place), area: 'meter' }),
     },
   ])
   await router.push(path)
@@ -73,6 +82,28 @@ describe('PlacePage', () => {
     )
     expect(wrapper.find('a.back').attributes('href')).toBe('/settings')
     wrapper.unmount()
+  })
+
+  // A saved place has two areas, as a vehicle's settings; its meter's readings are entered
+  // there at any time. A new place has neither.
+  it("enters a saved place's meter readings in an area of their own", async () => {
+    mocks.fetchPlace.mockResolvedValue(place)
+    const { wrapper, router } = await page(`/settings/places/${place.id}`)
+    const links = wrapper.findAll('.area-nav a')
+    expect(links.map((l) => l.text())).toEqual(['Place', 'Meter'])
+    expect(wrapper.find('.meter').exists()).toBe(false)
+    await router.push(String(links[1]?.attributes('href')))
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/settings/places/${place.id}/meter`)
+    expect(mocks.fetchMeterReadings).toHaveBeenCalledWith(place.id)
+    const meter = wrapper.find('.meter')
+    expect(meter.find('h2').text()).toBe("Readings of the place's meter")
+    expect(meter.find('.intro').text()).toMatch(/whenever you read it/)
+    expect(wrapper.find('#place-name').exists()).toBe(false)
+    wrapper.unmount()
+    const { wrapper: fresh } = await page('/settings/places/new')
+    expect(fresh.find('.area-nav').exists()).toBe(false)
+    fresh.unmount()
   })
 
   it('offers the position of each vehicle that has one', async () => {

@@ -597,3 +597,33 @@ func TestCurrencies(t *testing.T) {
 		t.Error("Currencies returns the list itself")
 	}
 }
+
+// TestGridEnergy: the maker's record as it is, else the charge's energy over the
+// efficiency of its place, its type's outside every place, whether a tariff prices it or
+// not.
+func TestGridEnergy(t *testing.T) {
+	pr := Pricing{Places: []Place{with(homePlace(), func(p *Place) { p.Tariff = nil })}, Params: DefaultCostParams()}
+	socket := Pricing{Places: []Place{with(homePlace(), func(p *Place) { p.Efficiency = val(0.8) })}, Params: DefaultCostParams()}
+	tests := []struct {
+		name        string
+		pr          Pricing
+		c           Charge
+		energy, eta Value[float64]
+	}{
+		{"estimate at a place without a tariff", pr, fixture(), val(30.0), val(0.88)},
+		{"the place's efficiency", socket, fixture(), val(33.0), val(0.8)},
+		{"the maker's record", pr, with(fixture(), func(c *Charge) { c.EnergyGridKWh = val(29.1) }), val(29.1), Value[float64]{}},
+		{"outside every place, DC", pr, with(fixture(), func(c *Charge) {
+			c.Position, c.Type, c.EnergySoCKWh = known(Position{Lat: 48.85, Lon: 2.35}), known(DC), val(47.5)
+		}), val(50.0), val(0.95)},
+		{"no energy", pr, with(fixture(), func(c *Charge) { c.EnergySoCKWh = Value[float64]{} }), Value[float64]{}, Value[float64]{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			energy, eta := tt.pr.GridEnergy(tt.c)
+			if energy.OK != tt.energy.OK || math.Abs(energy.V-tt.energy.V) > 1e-9 || eta != tt.eta {
+				t.Errorf("GridEnergy = %v, %v; want %v, %v", energy, eta, tt.energy, tt.eta)
+			}
+		})
+	}
+}

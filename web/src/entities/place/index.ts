@@ -1,6 +1,9 @@
 export {
+  addMeterReading,
   createPlace,
+  deleteMeterReading,
   deletePlace,
+  fetchMeterReadings,
   fetchPlace,
   fetchPlaces,
   fetchUnpricedCharges,
@@ -8,6 +11,7 @@ export {
 } from './api/placeApi'
 export {
   weekdays,
+  type MeterReading,
   type Place,
   type PlaceFields,
   type PriceWindow,
