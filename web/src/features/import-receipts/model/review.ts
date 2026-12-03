@@ -14,6 +14,7 @@ export interface ReviewRow {
   key: string
   item: ReceiptPreviewItem
   selected: boolean
+  excluded: boolean
   candidateKey: string | null
   replace: boolean
   // Optional target amount typed in the account's currency for a currency_mismatch row,
@@ -54,6 +55,7 @@ export function initReviewRows(items: ReceiptPreviewItem[]): ReviewRow[] {
       key: String(idx),
       item,
       selected: item.status === 'matched',
+      excluded: false,
       candidateKey:
         item.status === 'matched' ||
         item.status === 'conflict' ||

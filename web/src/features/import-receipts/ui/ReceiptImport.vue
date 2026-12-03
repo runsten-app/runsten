@@ -264,7 +264,13 @@ function onRateInput(code: string, value: string) {
   resetApplyError()
   if (!prevValid && nowValid) {
     for (const row of rows.value) {
-      if (row.item.status !== 'currency_mismatch' || row.item.line.currency_code !== code) continue
+      if (
+        row.excluded ||
+        row.item.status !== 'currency_mismatch' ||
+        row.item.line.currency_code !== code
+      ) {
+        continue
+      }
       const cand = chosenCandidate(row)
       if (
         cand &&
@@ -293,6 +299,7 @@ function onOverrideInput(row: ReviewRow, value: string) {
   const cand = chosenCandidate(row)
   const valid = value.trim() !== '' && rowConversion(row).minor !== null
   if (valid && cand && (cand.existing_cost === null || row.replace)) {
+    row.excluded = false
     row.selected = true
   } else if (rowConversion(row).minor === null) {
     row.selected = false
@@ -302,6 +309,7 @@ function onOverrideInput(row: ReviewRow, value: string) {
 function onCandidateChange(row: ReviewRow, key: string | null) {
   row.candidateKey = key
   row.replace = false
+  row.excluded = false
   resetApplyError()
   const cand = chosenCandidate(row)
   if (!cand) {
@@ -317,6 +325,7 @@ function onReplaceToggle(row: ReviewRow, value: boolean | null) {
   row.replace = checked
   resetApplyError()
   if (checked) {
+    row.excluded = false
     const hasAmount = rowConversion(row).minor !== null
     if (chosenCandidate(row) && hasAmount) row.selected = true
   } else {
@@ -328,6 +337,7 @@ function onReplaceToggle(row: ReviewRow, value: boolean | null) {
 function onSelectToggle(row: ReviewRow, value: boolean | null) {
   const checked = Boolean(value)
   row.selected = checked
+  row.excluded = !checked
   resetApplyError()
   if (!checked) row.replace = false
 }
@@ -539,6 +549,7 @@ async function submitApply() {
           :aria-invalid="rateError(code) ? 'true' : 'false'"
           inputmode="decimal"
           density="compact"
+          bg-color="surface"
           hide-details="auto"
           class="exchange-rate-input"
           @update:model-value="(v) => onRateInput(code, String(v ?? ''))"
@@ -791,6 +802,9 @@ async function submitApply() {
   margin: 0;
   padding: 0;
   min-width: 0;
+}
+.row-select {
+  flex: 0 0 auto;
 }
 .row-body {
   min-width: 0;

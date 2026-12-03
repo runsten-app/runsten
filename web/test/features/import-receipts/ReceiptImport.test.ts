@@ -290,4 +290,41 @@ describe('ReceiptImport', () => {
     await flushPromises()
     expect(w.find('.preview-panel').exists()).toBe(false)
   })
+
+  it('preserves explicit row exclusions when a batch exchange rate becomes valid', async () => {
+    const chfRowA = item3
+    const chfRowB = {
+      ...item3,
+      row: 6,
+      fingerprint: 'fp-chf-b',
+      candidates: [must(item1.candidates[0])],
+    }
+    api.previewReceiptImport.mockResolvedValueOnce({
+      currency: 'EUR',
+      invalid_rows: [],
+      items: [chfRowA, chfRowB],
+    })
+
+    const { w } = await mounted('EUR')
+    await upload(w, csvFile)
+
+    const overrides = w.findAll('.override-input input')
+    const checkboxes = w.findAll('.row-select input')
+
+    // Enter override on CHF row A (auto-selects A), then explicitly uncheck A.
+    await must(overrides[0]).setValue('16.20')
+    await flushPromises()
+    expect((must(checkboxes[0]).element as HTMLInputElement).checked).toBe(true)
+
+    await must(checkboxes[0]).setValue(false)
+    await flushPromises()
+    expect((must(checkboxes[0]).element as HTMLInputElement).checked).toBe(false)
+
+    // Enter a batch CHF exchange rate -> selects untouched row B, keeps excluded row A unchecked.
+    await w.find('.exchange-rate-box input').setValue('1.07')
+    await flushPromises()
+    expect((must(checkboxes[0]).element as HTMLInputElement).checked).toBe(false)
+    expect((must(checkboxes[1]).element as HTMLInputElement).checked).toBe(true)
+    expect(w.find('.apply-btn').text()).toBe('Apply 1 cost')
+  })
 })
