@@ -28,10 +28,10 @@ import {
   type ReviewRow,
 } from '../model/review'
 
-// ReceiptImport lets the driver upload one or more Runsten receipt CSV files under
-// Settings → Costs, review the account-wide matching preview (with optional manual
-// exchange-rate conversion for foreign-currency receipts), and apply the confirmed
-// entered costs atomically.
+// ReceiptImport lets the driver upload one or more charging receipt or monthly statement
+// files (Runsten CSV, or Factur-X / ZUGFeRD PDF or XML) under Settings → Costs, review
+// the account-wide matching preview (with optional manual exchange-rate conversion for
+// foreign-currency receipts), and apply the confirmed entered costs atomically.
 const props = defineProps<{
   currency: string | null
   vehicleLabels: Map<string, string>
@@ -470,7 +470,7 @@ async function submitApply() {
       ref="picker"
       type="file"
       multiple
-      accept=".csv,text/csv"
+      accept=".csv,text/csv,.xml,application/xml,text/xml,.pdf,application/pdf"
       class="picker d-none"
       tabindex="-1"
       aria-hidden="true"

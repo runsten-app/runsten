@@ -94,6 +94,19 @@ func TestReadCSVFormatErrors(t *testing.T) {
 			t.Fatalf("err = %v, want too-many-rows FormatError", err)
 		}
 	})
+
+	t.Run("exceeds max bytes mid-quote", func(t *testing.T) {
+		var b strings.Builder
+		b.WriteString("billing_period_start,gross_amount,currency_code,line_note\n")
+		b.WriteString("2026-09-28,10.00,EUR,\"")
+		b.WriteString(strings.Repeat("x", MaxCSVBytes+100))
+		b.WriteString("\"\n")
+		_, err := ReadCSV("oversized.csv", strings.NewReader(b.String()))
+		var fe *FormatError
+		if !errors.As(err, &fe) || !strings.Contains(fe.Error(), "exceeds") {
+			t.Fatalf("err = %v, want size-limit FormatError", err)
+		}
+	})
 }
 
 func TestReadCSVRowErrors(t *testing.T) {

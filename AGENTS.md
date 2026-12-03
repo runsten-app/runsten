@@ -138,7 +138,8 @@ internal/
                        of the tables asked for, their columns by name, TeslaMate's values as they are; a
                        custom-format archive refused with how to make the plain one; no PostgreSQL
   receipt/             charging receipts and provider statements read into core.ReceiptLine (Runsten's
-                       EN 16931 CSV, RFC 4180); pure parsing, no HTTP or database
+                       EN 16931 CSV, RFC 4180, and Factur-X / ZUGFeRD EN 16931 CII XML standalone or
+                       embedded in PDF/A-3); pure parsing, no HTTP or database
   picture/             the vendors' pictures of the vehicles, fetched from their CDNs (https, their hosts only,
                        an image only) and kept a day in memory, for the API to relay (Relay)
   release/             the latest release of Runsten on GitHub, read once a day when RUNSTEN_UPDATE_CHECK

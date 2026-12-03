@@ -41,16 +41,24 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 ## Importing receipts
 
-**Settings → Costs**, under **Charging receipts**, imports one or more Runsten CSV files of charging receipts or monthly statements and matches each line against the derived charges of every vehicle in the account before anything is saved.
+**Settings → Costs**, under **Charging receipts**, imports one or more charging receipts or monthly statements — **Runsten CSV** or **Factur-X / ZUGFeRD** (`.pdf` with embedded XML, or standalone `.xml`) — and matches each line against the derived charges of every vehicle in the account before anything is saved (up to 50 files, 32 MiB together, 2,000 rows; individual files up to 4 MiB for CSV/XML and 16 MiB for PDF).
 
 - **Matching:** Each line is matched by its time window (15-minute buffer for timestamps, ±2 hours around midnight for date-only lines in your browser's time zone) and its billed grid energy against each charge's grid-side energy (measured by the maker when recorded, else estimated over the charge's efficiency). When multiple charges fit, `delivery_location` breaks ties without rejecting charges that lack a position. Unmatched lines are skipped — a receipt never creates a charge.
 - **Review and conflicts:** Unique matches are pre-selected; ambiguous lines ask you to pick the charge; charges that already carry an entered cost ask for explicit confirmation to replace it.
 - **Foreign currencies:** When a line's currency differs from your account's currency, Runsten shows its matching charge(s) and asks for an exchange rate (or a converted amount per line) before it can be applied. The original foreign amount is appended to the note.
-- **Deduplication:** Each applied line records a fingerprint on its entered cost so re-uploading the same statement skips already imported lines. Deleting an entered cost frees its fingerprint.
+- **Deduplication:** Each applied line records a canonical fingerprint on its entered cost so re-uploading the same statement (including both the XML and PDF copies of a Factur-X / ZUGFeRD invoice, or a CSV with matching period, amount, energy, seller, and location) skips already imported lines. Deleting an entered cost frees its fingerprint.
+
+### Factur-X / ZUGFeRD (EN 16931 CII XML)
+
+Runsten reads European e-invoices following the EN 16931 CrossIndustryInvoice (CII) standard — **Factur-X 1.0**, **ZUGFeRD 2.x** (`MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED`), and **XRechnung CII** — either as a standalone `.xml` file or embedded inside an unencrypted PDF/A-3 `.pdf` file.
+
+- **Line totals and VAT:** Each line's net total (`BT-131`) is combined with its VAT rate (`BT-152`) using exact decimal arithmetic. For single-session invoices (or `MINIMUM` / `BASIC WL` invoices without line items), Runsten uses the invoice's grand total (`BT-112`) directly. Credit notes (`TypeCode 381`) are rejected.
+- **Split sessions:** When a statement splits one charging session into an energy line (`unitCode="KWH"`) and a fee line (such as a session fee or idle fee) sharing the same explicit billing period and delivery location, Runsten merges them into one session with the combined gross amount. Timestamped lines merge only when a single session matches; date-only lines merge only with an immediately preceding energy or fee line.
+- **Plain PDFs:** Standard PDFs without an embedded Factur-X/ZUGFeRD XML attachment are not parsed directly; convert them to Runsten CSV instead.
 
 ### Runsten CSV format
 
-UTF-8 (optional BOM), RFC 4180 comma-separated, decimal point `.`, header row matched by column name (aligned on EN 16931 business terms), one row per billed charging session (up to 50 files, 4 MiB together, 2,000 rows):
+UTF-8 (optional BOM), RFC 4180 comma-separated, decimal point `.`, header row matched by column name (aligned on EN 16931 business terms), one row per billed charging session:
 
 | Column | Required | Format / example | Description |
 |---|---|---|---|
@@ -63,9 +71,9 @@ UTF-8 (optional BOM), RFC 4180 comma-separated, decimal point `.`, header row ma
 | `delivery_location` | No | `Am Mantel, Bruchsal` | Station name, street, or city (used only to break ties). |
 | `line_note` | No | `DC fast charge` | Optional note (tariff, idle fee, session reference); combined with `seller_name`. |
 
-### Converting provider PDFs with an LLM
+### Converting plain provider PDFs with an LLM
 
-If your charging provider only supplies PDF receipts or monthly statements, you can attach the PDF to an LLM with this prompt to produce a Runsten CSV:
+If your charging provider only supplies plain PDF receipts without embedded Factur-X/ZUGFeRD XML, you can attach the PDF to an LLM with this prompt to produce a Runsten CSV:
 
 ```text
 Extract every EV charging session from the attached receipt or monthly statement as RFC 4180 CSV with UTF-8 encoding, comma separator, decimal point `.`, and this exact header row:

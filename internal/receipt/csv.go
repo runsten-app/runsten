@@ -1,7 +1,8 @@
 // Package receipt reads charging receipts and monthly provider statements into
 // core.ReceiptLine values for matching against derived charges. It holds the parsers of
-// the formats Runsten reads natively (starting with Runsten's documented EN 16931 CSV),
-// and knows neither HTTP nor the database.
+// the formats Runsten reads natively (Runsten's documented EN 16931 CSV, and Factur-X /
+// ZUGFeRD EN 16931 CII XML either standalone or embedded in a PDF/A-3 file), and knows
+// neither HTTP nor the database.
 package receipt
 
 import (
@@ -19,11 +20,14 @@ import (
 	"runsten/internal/core"
 )
 
-// Limits of a receipt CSV file.
+// Limits of a receipt file.
 const (
 	MaxRows        = 2000
 	MaxAmountMinor = 1_000_000_000
 	MaxEnergyKWh   = 500
+	MaxCSVBytes    = 4 << 20
+	MaxXMLBytes    = 4 << 20
+	MaxPDFBytes    = 16 << 20
 )
 
 // CSV column names, aligned on EN 16931 business terms.
@@ -40,21 +44,22 @@ const (
 
 var requiredColumns = []string{ColStart, ColAmount, ColCurrency}
 
-// FormatError reports that an uploaded file is not a valid Runsten receipt CSV (bad
-// syntax, missing required columns, duplicate headers, empty file, or too many rows).
+// FormatError reports that an uploaded file is not a valid Runsten receipt (bad syntax,
+// unsupported PDF/XML structure, missing required fields, empty file, or size/row limits
+// exceeded).
 type FormatError struct{ Reason string }
 
-func (e *FormatError) Error() string { return "invalid receipt CSV: " + e.Reason }
+func (e *FormatError) Error() string { return "invalid receipt: " + e.Reason }
 
-// RowError reports a single row in an otherwise valid receipt CSV whose values could not
-// be read.
+// RowError reports a single row or invoice line in an otherwise valid receipt whose
+// values could not be read.
 type RowError struct {
 	File    string
-	Row     int // 1-based CSV row number (header is row 1)
+	Row     int // 1-based row/line index in the source (CSV header is row 1; XML lines start at 1)
 	Message string
 }
 
-// Result is what ReadCSV read from a receipt CSV file.
+// Result is what a receipt parser read from a receipt file.
 type Result struct {
 	Lines  []core.ReceiptLine
 	Errors []RowError
@@ -65,7 +70,8 @@ type Result struct {
 // case or surrounding whitespace; unknown columns are ignored and completely blank rows
 // are skipped.
 func ReadCSV(file string, r io.Reader) (Result, error) {
-	br := bufio.NewReader(r)
+	lr := &io.LimitedReader{R: r, N: MaxCSVBytes + 1}
+	br := bufio.NewReader(lr)
 	// Strip an optional UTF-8 BOM, which spreadsheets often prepend.
 	if bom, err := br.Peek(3); err == nil && bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF {
 		_, _ = br.Discard(3)
@@ -79,6 +85,9 @@ func ReadCSV(file string, r io.Reader) (Result, error) {
 		return Result{}, &FormatError{Reason: prefix(file, "file is empty")}
 	}
 	if err != nil {
+		if lr.N == 0 {
+			return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("CSV exceeds %d MiB", MaxCSVBytes>>20))}
+		}
 		return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("header row: %v", err))}
 	}
 	cols := make(map[string]int, len(header))
@@ -116,6 +125,9 @@ func ReadCSV(file string, r io.Reader) (Result, error) {
 			break
 		}
 		if err != nil {
+			if lr.N == 0 {
+				return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("CSV exceeds %d MiB", MaxCSVBytes>>20))}
+			}
 			var pe *csv.ParseError
 			if errors.As(err, &pe) && pe.Line > 0 {
 				return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("row %d: %v", pe.Line, err))}
@@ -148,6 +160,9 @@ func ReadCSV(file string, r io.Reader) (Result, error) {
 			continue
 		}
 		out.Lines = append(out.Lines, line)
+	}
+	if lr.N == 0 {
+		return Result{}, &FormatError{Reason: prefix(file, fmt.Sprintf("CSV exceeds %d MiB", MaxCSVBytes>>20))}
 	}
 	if dataRows == 0 {
 		return Result{}, &FormatError{Reason: prefix(file, "no data rows")}

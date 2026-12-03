@@ -2,8 +2,10 @@ package api
 
 import (
 	"bytes"
+	"compress/zlib"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"strings"
@@ -446,4 +448,117 @@ func TestReceiptIdenticalFlatFeeLines(t *testing.T) {
 	if len(rePrev.Items) != 2 || rePrev.Items[0].Status != "already_imported" || rePrev.Items[1].Status != "already_imported" {
 		t.Errorf("re-preview = %+v, want both already_imported", rePrev.Items)
 	}
+}
+
+func TestReceiptPreviewFacturXXMLAndPDF(t *testing.T) {
+	e, c := readerEnv(t)
+	previewURL := e.api.URL + "/api/v1" + receiptPreviewPath
+	applyURL := e.api.URL + "/api/v1" + receiptApplyPath
+
+	xmlBody := `<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice
+  xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+  xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+  xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+  <rsm:ExchangedDocument>
+    <ram:ID>INV-99</ram:ID>
+    <ram:TypeCode>380</ram:TypeCode>
+    <ram:IssueDateTime><udt:DateTimeString format="102">20260930</udt:DateTimeString></ram:IssueDateTime>
+  </rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct><ram:Name>Evening top-up</ram:Name></ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="KWH">30.0</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:BillingSpecifiedPeriod>
+          <ram:StartDateTime><udt:DateTimeString>2026-09-28T18:30:00Z</udt:DateTimeString></ram:StartDateTime>
+          <ram:EndDateTime><udt:DateTimeString>2026-09-28T22:00:00Z</udt:DateTimeString></ram:EndDateTime>
+        </ram:BillingSpecifiedPeriod>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>5.46</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:SellerTradeParty><ram:Name>Home tariff</ram:Name></ram:SellerTradeParty>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:GrandTotalAmount>6.50</ram:GrandTotalAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>`
+
+	// 1. Standalone Factur-X XML matches car1's evening charge with row 1.
+	resp, body := postMultipart(t, previewURL, "files", map[string]string{"factur-x.xml": xmlBody}, nil, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("xml preview status = %d: %s", resp.status, body)
+	}
+	var preview struct {
+		Items []struct {
+			Row         int    `json:"row"`
+			Status      string `json:"status"`
+			Fingerprint string `json:"fingerprint"`
+			Line        struct {
+				GrossAmountMinor int64 `json:"gross_amount_minor"`
+			} `json:"line"`
+			Candidates []struct {
+				VehicleID string `json:"vehicle_id"`
+				ChargeID  string `json:"charge_id"`
+			} `json:"candidates"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal([]byte(body), &preview); err != nil {
+		t.Fatal(err)
+	}
+	if len(preview.Items) != 1 || preview.Items[0].Row != 1 || preview.Items[0].Status != "matched" || preview.Items[0].Line.GrossAmountMinor != 650 {
+		t.Fatalf("xml preview = %+v", preview.Items)
+	}
+
+	// Apply the XML line.
+	applyReq := fmt.Sprintf(`{"items":[{"vehicle_id":%q,"charge_id":%q,"amount_minor":650,"energy_kwh":30,"note":"Home tariff — Evening top-up","fingerprint":%q,"replace":false}]}`,
+		preview.Items[0].Candidates[0].VehicleID,
+		preview.Items[0].Candidates[0].ChargeID,
+		preview.Items[0].Fingerprint,
+	)
+	resp, body = do(t, noFollow(), http.MethodPost, applyURL, "application/json", applyReq, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"applied":1`) {
+		t.Fatalf("apply xml = %d %s", resp.status, body)
+	}
+
+	// 2. Uploading the same invoice wrapped in a PDF/A-3 deduplicates as already_imported.
+	var zbuf bytes.Buffer
+	zw := zlib.NewWriter(&zbuf)
+	if _, err := zw.Write([]byte(xmlBody)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n")
+	fmt.Fprintf(&pdf, "12 0 obj\n<< /Type /EmbeddedFile /Subtype /text#2Fxml /Filter /FlateDecode /Length %d >>\nstream\n", zbuf.Len())
+	pdf.Write(zbuf.Bytes())
+	pdf.WriteString("\nendstream\nendobj\n11 0 obj\n<< /Type /Filespec /F (factur-x.xml) /EF << /F 12 0 R >> >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n")
+
+	resp, body = postMultipart(t, previewURL, "files", map[string]string{"invoice.pdf": pdf.String()}, nil, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("pdf preview status = %d: %s", resp.status, body)
+	}
+	if err := json.Unmarshal([]byte(body), &preview); err != nil {
+		t.Fatal(err)
+	}
+	if len(preview.Items) != 1 || preview.Items[0].Status != "already_imported" {
+		t.Fatalf("pdf re-preview = %+v, want already_imported", preview.Items)
+	}
+
+	// 3. A plain PDF without embedded Factur-X XML returns 400 invalid_file.
+	plainPDF := "%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
+	resp, body = postMultipart(t, previewURL, "files", map[string]string{"plain.pdf": plainPDF}, nil, c)
+	if resp.status != http.StatusBadRequest {
+		t.Fatalf("plain pdf status = %d %s, want 400", resp.status, body)
+	}
+	wantError(t, body, codeInvalidFile)
 }

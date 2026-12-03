@@ -17,9 +17,9 @@ import (
 const (
 	receiptPreviewPath = "/charge-costs/receipts/preview"
 	receiptApplyPath   = "/charge-costs/receipts/apply"
-	// maxReceiptUpload bounds the total multipart upload of a receipt preview: a large
-	// statement of 2,000 CSV rows is a few hundred kilobytes.
-	maxReceiptUpload = 4 << 20
+	// maxReceiptUpload bounds the total multipart upload of a receipt preview: enough for
+	// multi-file Factur-X / ZUGFeRD PDFs as well as large CSV or XML statements.
+	maxReceiptUpload = 32 << 20
 	maxReceiptFiles  = 50
 )
 
@@ -38,7 +38,7 @@ func (receiptMatchStatusJSON) Schema(huma.Registry) *huma.Schema {
 }
 
 type receiptPreviewFiles struct {
-	Files []huma.FormFile `form:"files" required:"true" doc:"One or more Runsten receipt CSV files (RFC 4180, UTF-8, header named after the EN 16931 business terms: billing_period_start, billing_period_end, gross_amount, currency_code, billed_quantity_kwh, seller_name, delivery_location, line_note)."`
+	Files []huma.FormFile `form:"files" required:"true" doc:"One or more charging receipt or monthly statement files: Runsten EN 16931 CSV (RFC 4180, UTF-8), standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML."`
 }
 
 type receiptPreviewInput struct {
@@ -83,7 +83,7 @@ type receiptCandidateJSON struct {
 
 type receiptPreviewItemJSON struct {
 	File        string                 `json:"file" doc:"Name of the uploaded file the row came from."`
-	Row         int                    `json:"row" minimum:"2" doc:"1-based row number in the CSV file (the header is row 1)."`
+	Row         int                    `json:"row" minimum:"1" doc:"1-based row or line number in the uploaded file (CSV header is row 1; XML lines start at 1)."`
 	Status      receiptMatchStatusJSON `json:"status" doc:"matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."`
 	Fingerprint string                 `json:"fingerprint" minLength:"64" maxLength:"64" doc:"Deterministic deduplication fingerprint for this line, to send back on apply."`
 	Line        receiptLineJSON        `json:"line"`
@@ -92,14 +92,14 @@ type receiptPreviewItemJSON struct {
 
 type receiptInvalidRowJSON struct {
 	File    string `json:"file"`
-	Row     int    `json:"row" minimum:"2"`
+	Row     int    `json:"row" minimum:"1"`
 	Message string `json:"message" minLength:"1"`
 }
 
 type receiptPreviewJSON struct {
 	Currency    null[currencyCodeJSON]   `json:"currency" doc:"The account's currency; null until set."`
 	Items       []receiptPreviewItemJSON `json:"items" nullable:"false"`
-	InvalidRows []receiptInvalidRowJSON  `json:"invalid_rows" nullable:"false" doc:"Rows of an otherwise valid CSV whose values could not be parsed."`
+	InvalidRows []receiptInvalidRowJSON  `json:"invalid_rows" nullable:"false" doc:"Rows or lines of an otherwise valid receipt whose values could not be parsed."`
 }
 
 type receiptApplyItemJSON struct {
@@ -159,7 +159,7 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 	var lines []core.ReceiptLine
 	invalid := []receiptInvalidRowJSON{}
 	for fi, f := range files {
-		res, err := receipt.ReadCSV(f.Filename, f)
+		res, err := receipt.Read(f.Filename, f)
 		if err != nil {
 			var fe *receipt.FormatError
 			if errors.As(err, &fe) {
@@ -388,17 +388,18 @@ func (s *Server) registerReceipts(api huma.API) {
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "previewReceiptImport", Method: http.MethodPost, Path: receiptPreviewPath, Tags: []string{"costs"},
 		Summary: "Preview matching of charging receipts or statements",
-		Description: "Parses one or more Runsten receipt CSV files and matches each line against the derived charges " +
-			"of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side " +
-			"energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's efficiency). " +
-			"Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, " +
-			"`currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 4 MiB " +
+		Description: "Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone " +
+			"Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line " +
+			"against the derived charges of every vehicle in the account, without writing anything. Energy is checked against " +
+			"each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's " +
+			"efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, " +
+			"`currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB " +
 			"together, and 2,000 rows.",
 		Middlewares: huma.Middlewares{s.multipart(maxReceiptUpload, 0), s.requireCosts},
 	}, "The preview of the uploaded receipt lines.", map[int]string{
 		http.StatusBadRequest: "`invalid_parameter`: `tz` is not a valid IANA time zone. " +
-			"`invalid_body`: not a multipart form with `files`, unknown form field, more than 50 files or 4 MiB. " +
-			"`invalid_file`: a file is not a valid Runsten receipt CSV, is missing required columns, has no data rows, or exceeds 2,000 rows.",
+			"`invalid_body`: not a multipart form with `files`, unknown form field, more than 50 files or 32 MiB. " +
+			"`invalid_file`: a file is not a valid Runsten receipt CSV or Factur-X/ZUGFeRD XML/PDF, is encrypted, lacks an embedded Factur-X/ZUGFeRD XML invoice, has no data rows, or exceeds 2,000 rows.",
 		http.StatusUnauthorized:         errUnauthorized,
 		http.StatusForbidden:            forbidden,
 		http.StatusUnsupportedMediaType: "`unsupported_media_type`: the body is not `multipart/form-data`.",
