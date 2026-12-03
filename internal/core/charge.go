@@ -179,12 +179,25 @@ func (d *detector) startCharge(p point, prev state) {
 		DetectedAt: p.at,
 		Start:      Bounds{After: after, Before: d.narrow(p.at, after, s.Charging.At)},
 	}, counter: sessionBase(prev.snap)}
-	cb.c.startAt(prev.snap)
+	if !droveUnseen(prev.snap, s) {
+		cb.c.startAt(prev.snap)
+	}
 	if !cb.c.StartSoC.OK {
 		cb.c.startAt(s)
 	}
 	d.charge = cb
 	d.charging(cb, p)
+}
+
+// droveUnseen tells whether the vehicle drove between the reading before a charge and
+// the first one that shows it charging: its SoC lower, which a charge never makes it. A
+// vehicle that reports nothing while it drives (one that uploads as it parks or charges)
+// is seen first well into a fast charge, its previous reading from before the drive:
+// that level is not the charge's start, which then starts at the first reading charging,
+// the level it had before it unknown. The odometer does not tell it: one read during a
+// drive that was seen is older than the SoC read on arrival.
+func droveUnseen(prev, now Snapshot) bool {
+	return prev.SoC.OK && now.SoC.OK && now.SoC.V < prev.SoC.V
 }
 
 // onPlug is whether a rise of the SoC read at p may be a charge. A plug-in hybrid's
