@@ -406,6 +406,15 @@ func (v *Vehicle) LeaveOpen(at time.Time, unlocked bool, open []string) {
 	v.uploadStatus(at)
 }
 
+// Rest sets the parked vehicle's SoC as its standby loss leaves it, never higher than it
+// is: the energy is uploaded on every % change.
+func (v *Vehicle) Rest(at time.Time, soc float64) {
+	if v.state.Driving || v.state.Charging == Charging || soc >= v.state.SoC {
+		return
+	}
+	v.setSoC(at, soc)
+}
+
 // PlugIn plugs the vehicle in and starts charging up to targetSoC.
 func (v *Vehicle) PlugIn(at time.Time, typ ChargeType, powerW, targetSoC float64) {
 	v.state.PluggedIn = true
