@@ -146,4 +146,20 @@ describe('ChargePlaceEditor', () => {
     await flushPromises()
     expect(toggle().attributes('disabled')).toBeUndefined()
   })
+
+  it('offers no removal while a place is being saved', async () => {
+    let done: (value: unknown) => void = () => {}
+    api.setChargePlace.mockReturnValue(new Promise((r) => (done = r)))
+    await editor({ ...charge, place_origin: 'hand' })
+    await open()
+    await choose('Work')
+    await submit()
+    await choose('Outside any place') // a new choice while it saves
+    await w().find('.cancel').trigger('click')
+    await flushPromises()
+    expect(w().find('.remove-place').attributes('disabled')).toBeDefined()
+    done({ ...charge, place: work, place_origin: 'hand' })
+    await flushPromises()
+    expect(w().find('.remove-place').attributes('disabled')).toBeUndefined()
+  })
 })

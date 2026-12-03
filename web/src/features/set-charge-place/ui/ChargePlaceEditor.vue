@@ -33,9 +33,11 @@ const status = ref('')
 // The select's value outside every place: Vuetify shows no item for a null one.
 const outside = 'outside'
 const choice = ref<string>(outside)
+// A new choice clears the last error, never a save still running: the remove button
+// waits for it.
 watch(choice, () => {
   status.value = ''
-  reset()
+  if (!isPending.value) reset()
 })
 
 const items = computed(() => [
