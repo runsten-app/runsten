@@ -690,11 +690,20 @@ func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], bo
 		OutsideTempC:   opt(c.OutsideTempC, same),
 		CapacityFields: capacityOf(c.Capacity),
 		Position:       nullOf(c.Position, positionOf),
-		Address:        addressOr(book.of(c.Position), ref, c.Import.V.StartAddress),
+		Address:        chargeAddress(c, ref, book),
 		Place:          ref,
 		PlaceOrigin:    placeOriginOf(c, place, atPlace),
 		Cost:           nullOf(cost, costOf),
 	}
+}
+
+// chargeAddress is the address of a charge outside every place. A charge set at a place
+// by hand has none, though its position lies outside every place.
+func chargeAddress(c core.Charge, place null[placeRefJSON], book addressBook) *string {
+	if place.ok {
+		return nil
+	}
+	return addressOr(book.of(c.Position), place, c.Import.V.StartAddress)
 }
 
 // page is a page of a list, newest first (by start.after, then detected_at, then id).
