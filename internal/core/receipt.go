@@ -30,7 +30,7 @@ func (t ReceiptTime) String() string {
 }
 
 // ReceiptLine is one billed charging session read from a receipt or statement (Runsten
-// CSV, or Factur-X/ZUGFeRD in a later syntax), aligned on EN 16931 business terms.
+// CSV or Factur-X / ZUGFeRD EN 16931 CII XML), aligned on EN 16931 business terms.
 type ReceiptLine struct {
 	File      string // source filename, when known
 	FileIndex int    // 0-based index of the source file within an upload batch
