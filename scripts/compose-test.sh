@@ -386,16 +386,20 @@ echo "→ webhook: the scenario's trip and charge, settled, delivered and verifi
 # loss crosses a point 33 to 34 minutes after its start (the simulator at ×60): the trip
 # home settles, and with it the DC charge before it.
 deadline=$((started + 38 * 60))
-until received | jq -e '[.received[].type] | index("trip.completed") and index("charge.completed")' >/dev/null; do
-	[ "$SECONDS" -lt "$deadline" ] || fail "no trip.completed and charge.completed 38 minutes after the start: $(received)"
+# delivered: the API's trip home (not the way there, reconstructed, which may arrive
+# first) and DC charge, verified, for the vehicle.
+delivered() {
+	received | jq -e --arg v "$vehicle" --arg t "$trip_id" --arg c "$charge_id" '
+		[.received[] | select(.type | IN("trip.completed", "charge.completed")) | .event] as $events
+		| all($events[]; .data.vehicle_id == $v and (.timestamp | test("^[0-9-]{10}T[0-9:]{8}Z$")))
+		and any($events[]; .type == "trip.completed" and .data.trip.id == $t and (.data.trip.reconstructed | not))
+		and any($events[]; .type == "charge.completed" and .data.charge.id == $c and .data.charge.type == "DC")' >/dev/null
+}
+until delivered; do
+	[ "$SECONDS" -lt "$deadline" ] ||
+		fail "the trip home and the DC charge not delivered as the API has them 38 minutes after the start: $(received)"
 	sleep 5
 done
-received | jq -e --arg v "$vehicle" --arg t "$trip_id" --arg c "$charge_id" '
-	[.received[] | select(.type | IN("trip.completed", "charge.completed")) | .event] as $events
-	| all($events[]; .data.vehicle_id == $v and (.timestamp | test("^[0-9-]{10}T[0-9:]{8}Z$")))
-	and any($events[]; .type == "trip.completed" and .data.trip.id == $t and (.data.trip.reconstructed | not))
-	and any($events[]; .type == "charge.completed" and .data.charge.id == $c and .data.charge.type == "DC")' >/dev/null ||
-	fail "the settled trip and charge differ from the API's: $(received)"
 [ "$(status -b "$jar" -X DELETE "$api/api/v1/webhooks/$webhook_id")" = 204 ] || fail "webhook not removed"
 
 echo "→ sign out"
