@@ -882,7 +882,7 @@ type chargeListInput struct {
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	Cursor  string    `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
 	Limit   int       `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"The maximum number of events of the page."`
-	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (a position outside every place) or no_position (no position, and no place takes them). A place the account does not have keeps none. Without it, every charge." example:"outside"`
+	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (at no place, with a position or set outside every place by hand) or no_position (no position, no place takes them, and not set outside by hand). A place the account does not have keeps none. Without it, every charge." example:"outside"`
 }
 
 // chargesAt reads the place parameter, whose pattern the schema checks.

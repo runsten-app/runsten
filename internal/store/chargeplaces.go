@@ -32,6 +32,9 @@ var movedPlace = movedPlaceAs("m")
 // its detection time, else a moved one (movedPlace) that overlaps it alone among the
 // moved ones; an imported charge's by its source and its ID there.
 func markPlaces(ctx context.Context, tx pgx.Tx, vehicles []string, charges []core.Charge) error {
+	if len(charges) == 0 {
+		return nil
+	}
 	byVehicle := map[string][]int{}
 	for i, v := range vehicles {
 		byVehicle[v] = append(byVehicle[v], i)

@@ -1191,10 +1191,10 @@ components:
       properties:
         no_position:
           $ref: "#/components/schemas/PlaceStatsFields"
-          description: "The charges without a position that no place takes: the DC ones, or all of them without a place marked without_position."
+          description: "The charges without a position that no place takes, nor set outside every place by hand: the DC ones, or all of them without a place marked without_position."
         outside:
           $ref: "#/components/schemas/OutsideCharges"
-          description: The charges with a position outside every place, by type.
+          description: The charges at no place with a position, or set outside every place by hand (place_origin hand), by type.
         places:
           description: The account's places that hold a charge of the period, in the order they were created.
           items:
@@ -11040,12 +11040,12 @@ paths:
             maximum: 200
             minimum: 1
             type: integer
-        - description: "Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (a position outside every place) or no_position (no position, and no place takes them). A place the account does not have keeps none. Without it, every charge."
+        - description: "Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (at no place, with a position or set outside every place by hand) or no_position (no position, no place takes them, and not set outside by hand). A place the account does not have keeps none. Without it, every charge."
           explode: false
           in: query
           name: place
           schema:
-            description: "Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (a position outside every place) or no_position (no position, and no place takes them). A place the account does not have keeps none. Without it, every charge."
+            description: "Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (at no place, with a position or set outside every place by hand) or no_position (no position, no place takes them, and not set outside by hand). A place the account does not have keeps none. Without it, every charge."
             examples:
               - outside
             pattern: ^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$
