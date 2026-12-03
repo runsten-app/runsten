@@ -543,6 +543,8 @@
     "saved": "Stedet er lagret.",
     "removed": "Det valgte stedet er fjernet.",
     "remove": "Fjern det valgte stedet",
+    "placesError": "Kunne ikke lese stedene dine.",
+    "retry": "Prøv igjen",
     "error": {
       "notFound": "Denne ladingen eller dette stedet finnes ikke lenger. Gå tilbake til listen.",
       "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",

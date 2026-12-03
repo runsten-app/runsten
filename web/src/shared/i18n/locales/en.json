@@ -543,6 +543,8 @@
     "saved": "Place saved.",
     "removed": "Chosen place removed.",
     "remove": "Remove the chosen place",
+    "placesError": "Your places could not be read.",
+    "retry": "Try again",
     "error": {
       "notFound": "This charge or this place no longer exists. Go back to the list.",
       "unavailable": "Runsten cannot be reached. Try again in a moment.",

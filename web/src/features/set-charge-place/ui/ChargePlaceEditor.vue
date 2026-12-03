@@ -13,10 +13,11 @@ import { useSetChargePlace } from '../composables/useSetChargePlace'
 // its cost and the statistics by place follow. The form opens under its button; saved or
 // cancelled, it closes, the focus goes back to its button, and a status region says what
 // happened. A place set by hand can be removed: the charge takes the place Runsten finds
-// for it again, which the card then shows.
+// for it again, which the card then shows. A save and a removal never run together: the
+// later could undo the earlier. The places unread, it says so and offers to read them again.
 const props = defineProps<{ vehicle: string; charge: Charge }>()
 const { t, locale } = useI18n()
-const { places } = usePlaces()
+const { places, isError: placesFailed, refetch: readPlaces } = usePlaces()
 const { setChargePlace, isPending, error, reset } = useSetChargePlace()
 const {
   deleteChargePlace,
@@ -114,6 +115,7 @@ async function removePlace() {
         :aria-controls="open ? 'charge-place-form' : undefined"
         variant="tonal"
         color="primary"
+        :disabled="deletePending"
         class="toggle"
         @click="open ? close() : openForm()"
       >
@@ -123,6 +125,7 @@ async function removePlace() {
         v-if="byHand && !open"
         :prepend-icon="mdiMapMarkerRemove"
         :loading="deletePending"
+        :disabled="isPending"
         variant="text"
         color="primary"
         class="remove-place"
@@ -140,6 +143,14 @@ async function removePlace() {
       @submit.prevent="submit"
     >
       <p class="text-body-medium mb-3">{{ t('chargePlace.help') }}</p>
+      <v-alert v-if="placesFailed" type="warning" variant="tonal" class="places-error mb-3">
+        {{ t('chargePlace.placesError') }}
+        <template #append>
+          <v-btn variant="text" class="read-places" @click="readPlaces()">
+            {{ t('chargePlace.retry') }}
+          </v-btn>
+        </template>
+      </v-alert>
       <v-select
         :id="selectId"
         v-model="choice"

@@ -543,6 +543,8 @@
     "saved": "Lieu enregistré.",
     "removed": "Lieu choisi retiré.",
     "remove": "Retirer le lieu choisi",
+    "placesError": "Vos lieux n'ont pas pu être lus.",
+    "retry": "Réessayer",
     "error": {
       "notFound": "Cette charge ou ce lieu n'existe plus. Revenez à la liste.",
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",

@@ -122,4 +122,28 @@ describe('ChargePlaceEditor', () => {
     )
     expect(w().find('form').exists()).toBe(true)
   })
+
+  it('says the places were not read, and reads them again', async () => {
+    fetchPlaces.mockRejectedValueOnce(new ApiError(503, 'unavailable', 'down'))
+    await editor()
+    await open()
+    expect(w().find('.places-error').text()).toContain('Your places could not be read.')
+    expect(await options()).toEqual(['Outside any place'])
+    await w().find('.read-places').trigger('click')
+    await flushPromises()
+    expect(w().find('.places-error').exists()).toBe(false)
+    expect(await options()).toEqual([home?.name, 'Work', 'Outside any place'])
+  })
+
+  it('opens no form while the chosen place is being removed', async () => {
+    let done = () => {}
+    api.deleteChargePlace.mockReturnValue(new Promise<void>((r) => (done = r)))
+    await editor({ ...charge, place_origin: 'hand' })
+    await w().find('.remove-place').trigger('click')
+    await flushPromises()
+    expect(toggle().attributes('disabled')).toBeDefined()
+    done()
+    await flushPromises()
+    expect(toggle().attributes('disabled')).toBeUndefined()
+  })
 })

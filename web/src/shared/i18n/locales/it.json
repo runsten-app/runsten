@@ -543,6 +543,8 @@
     "saved": "Luogo salvato.",
     "removed": "Luogo scelto rimosso.",
     "remove": "Rimuovi il luogo scelto",
+    "placesError": "Non è stato possibile leggere i Suoi luoghi.",
+    "retry": "Riprova",
     "error": {
       "notFound": "Questa ricarica o questo luogo non esiste più. Torni all’elenco.",
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",

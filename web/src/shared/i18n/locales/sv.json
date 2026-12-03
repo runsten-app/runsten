@@ -543,6 +543,8 @@
     "saved": "Platsen har sparats.",
     "removed": "Den valda platsen har tagits bort.",
     "remove": "Ta bort den valda platsen",
+    "placesError": "Dina platser kunde inte läsas.",
+    "retry": "Försök igen",
     "error": {
       "notFound": "Den här laddningen eller platsen finns inte längre. Gå tillbaka till listan.",
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",

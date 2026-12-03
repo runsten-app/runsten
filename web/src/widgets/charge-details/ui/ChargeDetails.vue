@@ -330,7 +330,7 @@ const costNotes = computed(() => {
                 {{ t('charge.cost.createPlace') }}
               </v-btn>
             </div>
-            <ChargePlaceEditor :vehicle :charge class="mt-4" />
+            <ChargePlaceEditor :key="charge.id" :vehicle :charge class="mt-4" />
             <ChargeCostEditor
               v-if="settings && currency && !noCosts && !charge.imported"
               :vehicle

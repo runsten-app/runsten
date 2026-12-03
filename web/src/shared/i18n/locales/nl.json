@@ -543,6 +543,8 @@
     "saved": "Locatie opgeslagen.",
     "removed": "Gekozen locatie verwijderd.",
     "remove": "Gekozen locatie verwijderen",
+    "placesError": "Je locaties konden niet worden geladen.",
+    "retry": "Opnieuw proberen",
     "error": {
       "notFound": "Deze laadsessie of deze locatie bestaat niet meer. Ga terug naar de lijst.",
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",

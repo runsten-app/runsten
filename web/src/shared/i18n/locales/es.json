@@ -543,6 +543,8 @@
     "saved": "Lugar guardado.",
     "removed": "Lugar elegido quitado.",
     "remove": "Quitar el lugar elegido",
+    "placesError": "No se han podido leer sus lugares.",
+    "retry": "Reintentar",
     "error": {
       "notFound": "Esta carga o este lugar ya no existe. Vuelva a la lista.",
       "unavailable": "No se puede acceder a Runsten. Inténtelo de nuevo en un momento.",

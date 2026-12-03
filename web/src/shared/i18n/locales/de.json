@@ -543,6 +543,8 @@
     "saved": "Ort gespeichert.",
     "removed": "Gewählter Ort entfernt.",
     "remove": "Gewählten Ort entfernen",
+    "placesError": "Ihre Orte konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
     "error": {
       "notFound": "Diesen Ladevorgang oder diesen Ort gibt es nicht mehr. Kehren Sie zur Liste zurück.",
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
