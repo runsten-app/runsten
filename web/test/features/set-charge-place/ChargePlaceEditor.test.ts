@@ -158,6 +158,10 @@ describe('ChargePlaceEditor', () => {
     await w().find('.cancel').trigger('click')
     await flushPromises()
     expect(w().find('.remove-place').attributes('disabled')).toBeDefined()
+    await open() // reopened and closed again while it saves
+    await w().find('.cancel').trigger('click')
+    await flushPromises()
+    expect(w().find('.remove-place').attributes('disabled')).toBeDefined()
     done({ ...charge, place: work, place_origin: 'hand' })
     await flushPromises()
     expect(w().find('.remove-place').attributes('disabled')).toBeUndefined()

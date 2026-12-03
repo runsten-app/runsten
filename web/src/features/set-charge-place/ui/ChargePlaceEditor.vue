@@ -13,18 +13,17 @@ import { useSetChargePlace } from '../composables/useSetChargePlace'
 // its cost and the statistics by place follow. The form opens under its button; saved or
 // cancelled, it closes, the focus goes back to its button, and a status region says what
 // happened. A place set by hand can be removed: the charge takes the place Runsten finds
-// for it again, which the card then shows. A save and a removal never run together: the
-// later could undo the earlier. The places unread, it says so and offers to read them again.
+// for it again, which the card then shows. A save and a removal never run together. The
+// places unread, it says so and offers to read them again.
 const props = defineProps<{ vehicle: string; charge: Charge }>()
 const { t, locale } = useI18n()
 const { places, isError: placesFailed, refetch: readPlaces } = usePlaces()
-const { setChargePlace, isPending, error, reset } = useSetChargePlace()
-const {
-  deleteChargePlace,
-  isPending: deletePending,
-  error: deleteError,
-  reset: resetDelete,
-} = useDeleteChargePlace()
+const { setChargePlace, error, reset } = useSetChargePlace()
+const { deleteChargePlace, error: deleteError, reset: resetDelete } = useDeleteChargePlace()
+// A save and a removal never run together: the later could undo the earlier. Followed
+// here, not by the mutations' isPending, which their reset clears while they run.
+const saving = ref(false)
+const removing = ref(false)
 
 const byHand = computed(() => props.charge.place_origin === 'hand')
 const open = ref(false)
@@ -33,11 +32,9 @@ const status = ref('')
 // The select's value outside every place: Vuetify shows no item for a null one.
 const outside = 'outside'
 const choice = ref<string>(outside)
-// A new choice clears the last error, never a save still running: the remove button
-// waits for it.
 watch(choice, () => {
   status.value = ''
-  if (!isPending.value) reset()
+  reset()
 })
 
 const items = computed(() => [
@@ -81,6 +78,7 @@ async function close(said = '') {
 }
 
 async function submit() {
+  saving.value = true
   try {
     await setChargePlace({
       vehicle: props.vehicle,
@@ -90,12 +88,15 @@ async function submit() {
     await close(t('chargePlace.saved'))
   } catch {
     // Shown from the error, under the form.
+  } finally {
+    saving.value = false
   }
 }
 
 async function removePlace() {
   status.value = ''
   reset()
+  removing.value = true
   try {
     await deleteChargePlace({ vehicle: props.vehicle, id: props.charge.id })
     open.value = false
@@ -103,6 +104,8 @@ async function removePlace() {
     status.value = t('chargePlace.removed')
   } catch {
     // Shown from the error.
+  } finally {
+    removing.value = false
   }
 }
 </script>
@@ -117,7 +120,7 @@ async function removePlace() {
         :aria-controls="open ? 'charge-place-form' : undefined"
         variant="tonal"
         color="primary"
-        :disabled="deletePending"
+        :disabled="removing"
         class="toggle"
         @click="open ? close() : openForm()"
       >
@@ -126,8 +129,8 @@ async function removePlace() {
       <v-btn
         v-if="byHand && !open"
         :prepend-icon="mdiMapMarkerRemove"
-        :loading="deletePending"
-        :disabled="isPending"
+        :loading="removing"
+        :disabled="saving"
         variant="text"
         color="primary"
         class="remove-place"
@@ -166,7 +169,7 @@ async function removePlace() {
           type="submit"
           color="primary"
           :prepend-icon="mdiContentSave"
-          :loading="isPending"
+          :loading="saving"
           class="save"
         >
           {{ t('chargePlace.save') }}
