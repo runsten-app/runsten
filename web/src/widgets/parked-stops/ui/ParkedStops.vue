@@ -11,7 +11,10 @@ import { useFormat } from '@/shared/lib'
 // stands for, the share of it asleep and the outside temperature, with the events around
 // it. As TeslaMate's vampire drain, the stops long enough for the rate only, unless all
 // is asked (the page's toggle, beside its period): a shorter one counts in the period's total, not in the rate per day, since
-// just after a drive a car is still awake and its state of charge settles.
+// just after a drive a car is still awake and its state of charge settles. So is a long
+// one during which the climate was seen running (climate_on): a night in the car loses far
+// more than the standby. How many of those the period holds is told below the table,
+// shown or not.
 const props = defineProps<{ vehicle: string; from?: string; to?: string; all: boolean }>()
 const { t, locale } = useI18n()
 const f = useFormat()
@@ -36,7 +39,13 @@ function lasted(s: number): string {
   }).format(days ? s / 86400 : s / 3600)
 }
 const minStop = computed(() => seconds(parked.value?.min_stop_s ?? 0))
-const short = computed(() => stops.value.some((s) => !s.rated))
+const short = computed(() => stops.value.some((s) => !s.rated && !s.climate_on))
+// Those left out of the rate for their climate, as the tile counts them: a stop whose loss
+// is unknown was in no rate anyway.
+const climate = computed(
+  () => every.value.filter((s) => s.climate_on && s.soc_loss_pct !== null).length,
+)
+const margin = computed(() => seconds(parked.value?.climate_margin_s ?? 0))
 const title = computed(() =>
   props.all
     ? t('parked.stops', stops.value.length)
@@ -111,7 +120,8 @@ const errorMessage = computed(() =>
               </th>
               <td class="num duration">
                 {{ lasted(s.time_s) }}
-                <span v-if="!s.rated" class="when d-block">{{ t('parked.notRated') }}</span>
+                <span v-if="s.climate_on" class="when d-block">{{ t('parked.climateOn') }}</span>
+                <span v-else-if="!s.rated" class="when d-block">{{ t('parked.notRated') }}</span>
               </td>
               <td class="num loss">
                 {{ loss(s) }}
@@ -125,6 +135,9 @@ const errorMessage = computed(() =>
         </table>
       </div>
       <p v-if="short" class="note mt-3 mb-0">{{ t('parked.shortNote', { min: minStop }) }}</p>
+      <p v-if="climate" class="note climate mt-3 mb-0">
+        {{ t('parked.climateNote', { n: climate, margin }, climate) }}
+      </p>
       <p class="note mt-1 mb-0">{{ t('parked.estimate') }}</p>
     </v-card-text>
   </v-card>

@@ -604,6 +604,7 @@
       "perDay": "{value} per dag",
       "parkedNote": "Laddningsnivån som förloras vid parkeringar på 6 timmar eller mer: meningsfull över veckor, inte över en natt",
       "parkedUnknown": "okänd för {n} intervall | okänd för {n} intervall",
+      "parkedClimate": "{n} parkering med klimatet på räknas inte i takten | {n} parkeringar med klimatet på räknas inte i takten",
       "parkedPower": "{value} förlorat i genomsnitt",
       "parkedAsleep": "sovande {value} av den avlästa tiden",
       "parkedStops": "Se detaljerna, parkering för parkering",
@@ -733,7 +734,8 @@
         "summary": "Förlust vid parkering efter utetemperatur: {list}.",
         "none": "Ingen känd förlust vid parkering under perioden.",
         "hint": "En parkering får temperaturen från resorna och laddningarna runt den: en sovande bil läses inte, och att väcka den skulle tömma den. Peka på ett intervall för förlorad effekt och tid i viloläge, där fordonet anger dem.",
-        "leftOut": "{n} parkering utelämnad: utan utetemperatur runt den. | {n} parkeringar utelämnade: utan utetemperatur runt dem."
+        "leftOut": "{n} parkering utelämnad: utan utetemperatur runt den. | {n} parkeringar utelämnade: utan utetemperatur runt dem.",
+        "climateLeftOut": "{n} parkering med klimatet på utelämnad ur förlusten per dag: den drar mycket mer än viloläget. | {n} parkeringar med klimatet på utelämnade ur förlusten per dag: de drar mycket mer än viloläget."
       },
       "chargesByTemperature": {
         "title": "Laddeffekt efter utetemperatur (uppskattad)",
@@ -2428,11 +2430,14 @@
       "charge": "före en laddning"
     },
     "notRated": "inte i takten",
+    "climateOn": "klimat på, inte i takten",
     "shortNote": "En parkering under {min} räknas i periodens förlust, inte i takten per dag: direkt efter en körning är bilen fortfarande vaken och dess laddning stabiliseras.",
+    "climateNote": "{n} parkering där klimatet var på (en natt i bilen, ett husdjur kvar i bilen) räknas i periodens förlust, inte i takten per dag: den drar mycket mer än viloläget. Inom {margin} från början eller slutet räknas klimatet inte: direkt efter en körning, eller vid förkonditionering före nästa. | {n} parkeringar där klimatet var på (en natt i bilen, ett husdjur kvar i bilen) räknas i periodens förlust, inte i takten per dag: de drar mycket mer än viloläget. Inom {margin} från början eller slutet räknas klimatet inte: direkt efter en körning, eller vid förkonditionering före nästa.",
     "estimate": "Uppskattat från laddningsnivån, på en procentenhet när: en parkering på några timmar kan visa en mer eller mindre.",
     "none": "Ingen parkering under perioden.",
     "noneRated": "Ingen parkering på {min} eller mer under perioden.",
     "includeShort": "Ta med parkeringen under {min} | Ta med de {n} parkeringarna under {min}",
+    "includeLeftOut": "Ta med parkeringen utanför takten | Ta med de {n} parkeringarna utanför takten",
     "loading": "Laddar parkeringarna",
     "error": "Parkeringarna kunde inte laddas.",
     "summary": {

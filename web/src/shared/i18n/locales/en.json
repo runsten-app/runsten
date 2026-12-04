@@ -604,6 +604,7 @@
       "perDay": "{value} per day",
       "parkedNote": "The state of charge lost over stops of 6 hours or more: meaningful over weeks, not over a night",
       "parkedUnknown": "unknown for {n} interval | unknown for {n} intervals",
+      "parkedClimate": "{n} stop with the climate on left out of the rate | {n} stops with the climate on left out of the rate",
       "parkedPower": "{value} lost on average",
       "parkedAsleep": "asleep {value} of the time read",
       "parkedStops": "See the detail, stop by stop",
@@ -733,7 +734,8 @@
         "summary": "Loss while parked by outside temperature: {list}.",
         "none": "No loss while parked known in this period.",
         "hint": "An interval takes the temperature of the trips and charges around it: a car asleep is not read, and waking it would drain it. Point at a band for the power lost and the time asleep, where the vehicle tells them.",
-        "leftOut": "{n} interval left out: without an outside temperature around it. | {n} intervals left out: without an outside temperature around them."
+        "leftOut": "{n} interval left out: without an outside temperature around it. | {n} intervals left out: without an outside temperature around them.",
+        "climateLeftOut": "{n} stop with the climate on left out of the loss per day: it uses far more than the standby. | {n} stops with the climate on left out of the loss per day: they use far more than the standby."
       },
       "chargesByTemperature": {
         "title": "Charging power by outside temperature (estimated)",
@@ -2428,11 +2430,14 @@
       "charge": "before a charge"
     },
     "notRated": "not in the rate",
+    "climateOn": "climate on, not in the rate",
     "shortNote": "A stop under {min} counts in the period's loss, not in the rate per day: just after a drive the car is still awake and its charge settles.",
+    "climateNote": "{n} stop with the climate seen running (a night in the car, a pet left inside) counts in the period's loss, not in the rate per day: it uses far more than the standby. Within {margin} of either end the climate does not count: just after a drive, or preconditioning before the next. | {n} stops with the climate seen running (a night in the car, a pet left inside) count in the period's loss, not in the rate per day: they use far more than the standby. Within {margin} of either end the climate does not count: just after a drive, or preconditioning before the next.",
     "estimate": "Estimated from the state of charge, to a point: a stop of a few hours may read one more or less.",
     "none": "No stop in this period.",
     "noneRated": "No stop of {min} or more in this period.",
     "includeShort": "Include the stop under {min} | Include the {n} stops under {min}",
+    "includeLeftOut": "Include the stop left out of the rate | Include the {n} stops left out of the rate",
     "loading": "Loading the stops",
     "error": "The stops could not be loaded.",
     "summary": {

@@ -94,6 +94,31 @@ describe('ParkedStops', () => {
     expect(none.find('.none').text()).toBe('No stop of 3 hrs or more in this period.')
   })
 
+  it('tells a long stop with the climate running, out of the rate, and how many', async () => {
+    // The oldest stop, its loss known, and the newest, whose loss is unknown: in no rate
+    // anyway, not counted, as the tile does not.
+    const p = structuredClone(parked) as Parked
+    for (const s of [p.items[3], p.items[0]]) {
+      if (!s) continue
+      s.climate_on = true
+      s.rated = false
+    }
+    // Hidden with the short ones, but counted below the table.
+    const w = await stops(p)
+    expect(w.findAll('tbody tr')).toHaveLength(2)
+    expect(plain(w.find('.note.climate').text())).toBe(
+      "1 stop with the climate seen running (a night in the car, a pet left inside) counts in the period's loss, " +
+        'not in the rate per day: it uses far more than the standby. Within 1 hr of either end the climate ' +
+        'does not count: just after a drive, or preconditioning before the next.',
+    )
+    const all = await stops(p, true)
+    const row = all.findAll('tbody tr')[3]
+    expect(row?.classes()).toContain('short')
+    expect(row?.find('.duration').text()).toContain('climate on, not in the rate')
+    // A short stop's note is for the short ones only.
+    expect(all.text()).not.toContain('A stop under')
+  })
+
   it('says when there is no stop, or when they could not be read', async () => {
     const none = await stops({ ...(parked as Parked), items: [] })
     expect(none.find('.none').text()).toBe('No stop in this period.')

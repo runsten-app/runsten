@@ -77,6 +77,13 @@ type Params struct {
 	// rate would read well above the loss in standby. TeslaMate's vampire drain leaves out
 	// the short stops for the same reason. 0: every interval.
 	MinParkedStop time.Duration
+	// ParkedClimateMargin is how far inside a parked interval of at least MinParkedStop a
+	// reading must see the climate running (Climate.On or Preconditioning) for its loss to
+	// leave the rate and the power: a night with the climate kept on loses far more than
+	// the standby. Near the edges a car still runs it just after a drive, or preconditions
+	// before the next one, which a stop of every day would otherwise lose. Assumption: a
+	// preconditioning lasts under an hour.
+	ParkedClimateMargin time.Duration
 }
 
 // DefaultParams returns the parameters used without explicit configuration.
@@ -96,6 +103,7 @@ func DefaultParams() Params {
 		Capacity:            CapacityCatalogNet,
 		MinParkedForRate:    12 * time.Hour,
 		MinParkedStop:       6 * time.Hour,
+		ParkedClimateMargin: time.Hour,
 	}
 }
 

@@ -241,9 +241,12 @@ const parkedByTemperature = computed(() => {
     ? t('stats.chart.parkedByTemperature.summary', { list: known.join('; ') })
     : t('stats.chart.parkedByTemperature.none')
   const leftOut = stats.value?.parked_by_temperature.left_out ?? 0
+  // The stops with the climate running, out of each band's rate.
+  const climate = parkedBands.value.reduce((n, b) => n + b.climate_left_out, 0)
   const hint = [
     t('stats.chart.parkedByTemperature.hint'),
     ...(leftOut ? [t('stats.chart.parkedByTemperature.leftOut', leftOut)] : []),
+    ...(climate ? [t('stats.chart.parkedByTemperature.climateLeftOut', climate)] : []),
   ].join(' ')
   const empty = known.length ? undefined : summary
   return { series: [lossSeries], tableSeries, details, summary, hint, perDay, empty }

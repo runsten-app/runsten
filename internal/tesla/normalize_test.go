@@ -173,6 +173,10 @@ func TestNormalizerKinds(t *testing.T) {
 	if got, want := n.SleepKinds(), []core.Kind{{Source: Source, Endpoint: "vehicle"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("sleep: %v", got)
 	}
+	// The climate from the data read awake, never the cache of a car asleep.
+	if got, want := n.ClimateKinds(), []core.Kind{{Source: Source, Endpoint: "vehicle_data"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("climate: %v", got)
+	}
 	// The cache of a car asleep refreshes the current state, and is no reading the derivation
 	// or the capacities may read.
 	if got, want := n.StateKinds(), []core.Kind{{Source: Source, Endpoint: "vehicle_data_cached"}}; !reflect.DeepEqual(got, want) {

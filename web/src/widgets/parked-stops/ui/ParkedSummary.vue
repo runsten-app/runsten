@@ -33,6 +33,7 @@ const figure = computed(() => {
   if (!pk) return null
   // The time asleep needs no rate: a single stop of 8 hours tells it.
   const notes: string[] = []
+  if (pk.climate_left_out) notes.push(t('stats.tile.parkedClimate', pk.climate_left_out))
   if (pk.power_w !== null)
     notes.push(t('stats.tile.parkedPower', { value: f.quantity(pk.power_w, 'W') }))
   if (pk.asleep_share !== null)

@@ -114,6 +114,8 @@ const tiles = computed<Tile[]>(() => {
       notes: [
         t('stats.tile.parkedNote'),
         ...note(pk.soc_loss_unknown, t('stats.tile.parkedUnknown', pk.soc_loss_unknown)),
+        // The stops with the climate running, out of the rate as the short ones.
+        ...note(pk.climate_left_out, t('stats.tile.parkedClimate', pk.climate_left_out)),
         // The power needs the battery's capacity, the time asleep a vehicle that tells it.
         ...note(
           pk.power_w !== null,

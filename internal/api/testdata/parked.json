@@ -2,6 +2,7 @@
   "from": "2026-09-28T01:00:00Z",
   "to": "2026-09-28T23:00:00Z",
   "min_stop_s": 0,
+  "climate_margin_s": 3600,
   "items": [
     {
       "from": "2026-09-28T17:25:00Z",
@@ -16,6 +17,7 @@
       "asleep_s": 0,
       "asleep_share": 0,
       "outside_temp_c": 6.5,
+      "climate_on": false,
       "rated": true,
       "before": {
         "kind": "trip",
@@ -39,6 +41,7 @@
       "asleep_s": 10800,
       "asleep_share": 1,
       "outside_temp_c": null,
+      "climate_on": false,
       "rated": true,
       "before": {
         "kind": "trip",
@@ -62,6 +65,7 @@
       "asleep_s": 13500,
       "asleep_share": 1,
       "outside_temp_c": 8.5,
+      "climate_on": false,
       "rated": true,
       "before": {
         "kind": "trip",
@@ -85,6 +89,7 @@
       "asleep_s": 0,
       "asleep_share": null,
       "outside_temp_c": 8.5,
+      "climate_on": false,
       "rated": true,
       "before": {
         "kind": "charge",

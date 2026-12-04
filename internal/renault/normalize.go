@@ -47,6 +47,9 @@ func (Normalizer) HealthKinds() []core.Kind { return nil }
 // SleepKinds returns none: Kamereon does not tell whether the car sleeps.
 func (Normalizer) SleepKinds() []core.Kind { return nil }
 
+// ClimateKinds returns the climate's response.
+func (Normalizer) ClimateKinds() []core.Kind { return kinds(HVACStatus) }
+
 // NormalizeHealth reads nothing: HealthKinds is empty.
 func (Normalizer) NormalizeHealth(k core.Kind, _ []byte) (core.Health, error) {
 	return core.Health{}, fmt.Errorf("normalize health: %s tells no health (%s)", Source, k.Endpoint)

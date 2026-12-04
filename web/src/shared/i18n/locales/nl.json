@@ -604,6 +604,7 @@
       "perDay": "{value} per dag",
       "parkedNote": "Het laadniveau dat verloren gaat bij stilstand van 6 uur of meer: zinvol over weken, niet over één nacht",
       "parkedUnknown": "onbekend voor {n} interval | onbekend voor {n} intervallen",
+      "parkedClimate": "{n} stilstand met de klimaatregeling aan niet in het tempo | {n} stilstanden met de klimaatregeling aan niet in het tempo",
       "parkedPower": "gemiddeld {value} verloren",
       "parkedAsleep": "{value} van de uitgelezen tijd in slaap",
       "parkedStops": "Bekijk het detail, stilstand per stilstand",
@@ -733,7 +734,8 @@
         "summary": "Verlies bij stilstand naar buitentemperatuur: {list}.",
         "none": "Geen verlies bij stilstand bekend in deze periode.",
         "hint": "Een interval krijgt de temperatuur van de ritten en laadsessies eromheen: een slapende auto wordt niet uitgelezen, en hem wekken zou de batterij leegtrekken. Wijs een klasse aan voor het verloren vermogen en de tijd in slaap, als het voertuig die meldt.",
-        "leftOut": "{n} interval weggelaten: zonder buitentemperatuur eromheen. | {n} intervallen weggelaten: zonder buitentemperatuur eromheen."
+        "leftOut": "{n} interval weggelaten: zonder buitentemperatuur eromheen. | {n} intervallen weggelaten: zonder buitentemperatuur eromheen.",
+        "climateLeftOut": "{n} stilstand met de klimaatregeling aan weggelaten uit het verlies per dag: die verbruikt veel meer dan stand-by. | {n} stilstanden met de klimaatregeling aan weggelaten uit het verlies per dag: die verbruiken veel meer dan stand-by."
       },
       "chargesByTemperature": {
         "title": "Laadvermogen naar buitentemperatuur (geschat)",
@@ -2428,11 +2430,14 @@
       "charge": "voor een laadsessie"
     },
     "notRated": "niet in het tempo",
+    "climateOn": "klimaatregeling aan, niet in het tempo",
     "shortNote": "Een stilstand korter dan {min} telt mee in het verlies van de periode, niet in het tempo per dag: vlak na een rit is de auto nog wakker en stabiliseert zijn laadniveau.",
+    "climateNote": "{n} stilstand waarin de klimaatregeling aan stond (een nacht in de auto, een huisdier achtergelaten) telt mee in het verlies van de periode, niet in het tempo per dag: die verbruikt veel meer dan stand-by. Binnen {margin} na het begin of voor het einde telt de klimaatregeling niet: vlak na een rit, of bij voorklimatiseren voor de volgende. | {n} stilstanden waarin de klimaatregeling aan stond (een nacht in de auto, een huisdier achtergelaten) tellen mee in het verlies van de periode, niet in het tempo per dag: die verbruiken veel meer dan stand-by. Binnen {margin} na het begin of voor het einde telt de klimaatregeling niet: vlak na een rit, of bij voorklimatiseren voor de volgende.",
     "estimate": "Geschat uit het laadniveau, op één procentpunt nauwkeurig: een stilstand van enkele uren kan er één meer of minder tonen.",
     "none": "Geen stilstand in deze periode.",
     "noneRated": "Geen stilstand van {min} of meer in deze periode.",
     "includeShort": "De stilstand korter dan {min} meenemen | De {n} stilstanden korter dan {min} meenemen",
+    "includeLeftOut": "De stilstand buiten het tempo meenemen | De {n} stilstanden buiten het tempo meenemen",
     "loading": "Stilstanden laden",
     "error": "De stilstanden konden niet worden geladen.",
     "summary": {

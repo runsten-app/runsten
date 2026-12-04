@@ -177,7 +177,7 @@ func TestSummarizeTripCosts(t *testing.T) {
 	}
 	cost := func(lo, hi int64) Value[TripCost] { return known(TripCost{Currency: eur.V, Min: lo, Max: hi}) }
 	costs := Costs{Trips: []Value[TripCost]{cost(300, 330), cost(160, 170), cost(20, 20), {}}}
-	s, err := Summarize(trips, nil, costs, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, costs, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}

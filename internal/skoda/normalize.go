@@ -49,6 +49,9 @@ func (Normalizer) HealthKinds() []core.Kind { return nil }
 // SleepKinds returns none: the API does not tell whether the car sleeps.
 func (Normalizer) SleepKinds() []core.Kind { return nil }
 
+// ClimateKinds returns the vehicle's response, which tells its air conditioning.
+func (Normalizer) ClimateKinds() []core.Kind { return kinds(Vehicle) }
+
 // Normalize reads a stored response of kind k.
 func (Normalizer) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
 	if k.Source != Source {

@@ -604,6 +604,7 @@
       "perDay": "{value} par jour",
       "parkedNote": "L'état de charge perdu sur les arrêts de 6 heures ou plus : significatif sur des semaines, pas sur une nuit",
       "parkedUnknown": "inconnue pour {n} intervalle | inconnue pour {n} intervalles",
+      "parkedClimate": "{n} arrêt avec la climatisation en marche, écarté du taux | {n} arrêts avec la climatisation en marche, écartés du taux",
       "parkedPower": "{value} perdus en moyenne",
       "parkedAsleep": "en veille {value} du temps relevé",
       "parkedStops": "Voir le détail, arrêt par arrêt",
@@ -733,7 +734,8 @@
         "summary": "Perte à l’arrêt selon la température extérieure : {list}.",
         "none": "Aucune perte à l’arrêt connue sur cette période.",
         "hint": "Un arrêt prend la température des trajets et recharges qui l’entourent : une voiture endormie n’est pas lue, et la réveiller la viderait. Survolez une tranche pour la puissance perdue et le temps en veille, quand le véhicule les donne.",
-        "leftOut": "{n} arrêt écarté : sans température extérieure autour. | {n} arrêts écartés : sans température extérieure autour."
+        "leftOut": "{n} arrêt écarté : sans température extérieure autour. | {n} arrêts écartés : sans température extérieure autour.",
+        "climateLeftOut": "{n} arrêt avec la climatisation en marche écarté de la perte par jour : il consomme bien plus que la veille. | {n} arrêts avec la climatisation en marche écartés de la perte par jour : ils consomment bien plus que la veille."
       },
       "chargesByTemperature": {
         "title": "Puissance de recharge selon la température extérieure (estimée)",
@@ -2428,11 +2430,14 @@
       "charge": "avant une charge"
     },
     "notRated": "hors du taux",
+    "climateOn": "climatisation en marche, hors du taux",
     "shortNote": "Un arrêt de moins de {min} compte dans la perte de la période, pas dans le taux par jour : juste après un trajet, la voiture est encore éveillée et sa charge se stabilise.",
+    "climateNote": "{n} arrêt où la climatisation a été vue en marche (une nuit dans la voiture, un animal resté à bord) compte dans la perte de la période, pas dans le taux par jour : il consomme bien plus que la veille. À moins de {margin} du début ou de la fin, la climatisation ne compte pas : juste après un trajet, ou un préconditionnement avant le suivant. | {n} arrêts où la climatisation a été vue en marche (une nuit dans la voiture, un animal resté à bord) comptent dans la perte de la période, pas dans le taux par jour : ils consomment bien plus que la veille. À moins de {margin} du début ou de la fin, la climatisation ne compte pas : juste après un trajet, ou un préconditionnement avant le suivant.",
     "estimate": "Estimé d'après l'état de charge, à un point près : un arrêt de quelques heures peut en compter un de plus ou de moins.",
     "none": "Aucun arrêt sur la période.",
     "noneRated": "Aucun arrêt de {min} ou plus sur la période.",
     "includeShort": "Inclure l'arrêt de moins de {min} | Inclure les {n} arrêts de moins de {min}",
+    "includeLeftOut": "Inclure l'arrêt écarté du taux | Inclure les {n} arrêts écartés du taux",
     "loading": "Chargement des arrêts",
     "error": "Les arrêts n'ont pas pu être chargés.",
     "summary": {

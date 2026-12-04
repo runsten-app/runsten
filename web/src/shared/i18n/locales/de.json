@@ -604,6 +604,7 @@
       "perDay": "{value} pro Tag",
       "parkedNote": "Der Ladezustand, der bei Standzeiten ab 6 Stunden verloren geht: aussagekräftig über Wochen, nicht über eine Nacht",
       "parkedUnknown": "unbekannt für {n} Intervall | unbekannt für {n} Intervalle",
+      "parkedClimate": "{n} Standzeit mit laufender Klimatisierung nicht in der Rate | {n} Standzeiten mit laufender Klimatisierung nicht in der Rate",
       "parkedPower": "durchschnittlich {value} Verlust",
       "parkedAsleep": "{value} der gelesenen Zeit im Ruhezustand",
       "parkedStops": "Details ansehen, Standzeit für Standzeit",
@@ -733,7 +734,8 @@
         "summary": "Verlust im Stand nach Außentemperatur: {list}.",
         "none": "Kein bekannter Verlust im Stand in diesem Zeitraum.",
         "hint": "Ein Intervall übernimmt die Temperatur der Fahrten und Ladevorgänge um es herum: Ein schlafendes Auto wird nicht gelesen, und es zu wecken, würde die Batterie belasten. Zeigen Sie auf einen Bereich, um die Verlustleistung und die Zeit im Ruhezustand zu sehen, sofern das Fahrzeug sie angibt.",
-        "leftOut": "{n} Intervall nicht berücksichtigt: ohne Außentemperatur davor oder danach. | {n} Intervalle nicht berücksichtigt: ohne Außentemperatur davor oder danach."
+        "leftOut": "{n} Intervall nicht berücksichtigt: ohne Außentemperatur davor oder danach. | {n} Intervalle nicht berücksichtigt: ohne Außentemperatur davor oder danach.",
+        "climateLeftOut": "{n} Standzeit mit laufender Klimatisierung nicht im Verlust pro Tag: Sie verbraucht weit mehr als der Ruhezustand. | {n} Standzeiten mit laufender Klimatisierung nicht im Verlust pro Tag: Sie verbrauchen weit mehr als der Ruhezustand."
       },
       "chargesByTemperature": {
         "title": "Ladeleistung nach Außentemperatur (geschätzt)",
@@ -2428,11 +2430,14 @@
       "charge": "vor einer Ladung"
     },
     "notRated": "nicht in der Rate",
+    "climateOn": "Klimatisierung an, nicht in der Rate",
     "shortNote": "Eine Standzeit unter {min} zählt zum Verlust des Zeitraums, nicht zur Rate pro Tag: Direkt nach einer Fahrt ist das Auto noch wach und sein Ladestand pendelt sich ein.",
+    "climateNote": "{n} Standzeit, in der die Klimatisierung lief (eine Nacht im Auto, ein Tier im Wagen gelassen), zählt zum Verlust des Zeitraums, nicht zur Rate pro Tag: Sie verbraucht weit mehr als der Ruhezustand. Weniger als {margin} vor dem Ende oder nach dem Beginn zählt die Klimatisierung nicht: direkt nach einer Fahrt oder beim Vorklimatisieren vor der nächsten. | {n} Standzeiten, in denen die Klimatisierung lief (eine Nacht im Auto, ein Tier im Wagen gelassen), zählen zum Verlust des Zeitraums, nicht zur Rate pro Tag: Sie verbrauchen weit mehr als der Ruhezustand. Weniger als {margin} vor dem Ende oder nach dem Beginn zählt die Klimatisierung nicht: direkt nach einer Fahrt oder beim Vorklimatisieren vor der nächsten.",
     "estimate": "Aus dem Ladezustand geschätzt, auf einen Punkt genau: Eine Standzeit von wenigen Stunden kann einen mehr oder weniger zeigen.",
     "none": "Keine Standzeit in diesem Zeitraum.",
     "noneRated": "Keine Standzeit ab {min} in diesem Zeitraum.",
     "includeShort": "Die Standzeit unter {min} einbeziehen | Die {n} Standzeiten unter {min} einbeziehen",
+    "includeLeftOut": "Die Standzeit außerhalb der Rate einbeziehen | Die {n} Standzeiten außerhalb der Rate einbeziehen",
     "loading": "Standzeiten werden geladen",
     "error": "Die Standzeiten konnten nicht geladen werden.",
     "summary": {

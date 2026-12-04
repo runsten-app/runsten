@@ -248,6 +248,50 @@ func TestSnapshotsBetween(t *testing.T) {
 	}
 }
 
+func TestSnapshotsWithin(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, v := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, vb := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	save := func(acc, vehicle string, ep volvo.Endpoint, at time.Time, raw string) {
+		t.Helper()
+		h, _ := volvo.Fingerprint([]byte(raw))
+		if _, err := s.SaveSnapshot(ctx, collector.Snapshot{AccountID: acc, VehicleID: vehicle, Source: volvo.Source, Endpoint: collector.Endpoint(ep), FetchedAt: at, Payload: []byte(raw), Hash: h}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := func(m int) time.Time { return t0.Add(time.Duration(m) * time.Minute) }
+	save(a, v, volvo.EnergyState, at(10), `{"v":1}`) // before the first interval
+	save(a, v, volvo.EnergyState, at(31), `{"v":2}`)
+	save(a, v, volvo.EnergyState, at(35), `{"v":3}`) // in the same step as 2: left out
+	save(a, v, volvo.EnergyState, at(46), `{"v":4}`) // the next step
+	save(a, v, volvo.EnergyState, at(70), `{"v":5}`) // between the two
+	save(a, v, volvo.EnergyState, at(100), `{"v":6}`)
+	save(a, v, volvo.Odometer, at(50), `{"v":1}`)
+	save(b, vb, volvo.EnergyState, at(50), `{"v":9}`)
+	energy := []core.Kind{volvoKind(volvo.EnergyState)}
+	ivs := []core.Interval{{From: at(30), To: at(60)}, {From: at(90), To: at(120)}}
+
+	got, err := s.SnapshotsWithin(ctx, a, v, energy, ivs, 15*time.Minute, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payloads []string
+	for _, sn := range got {
+		payloads = append(payloads, string(sn.Payload))
+	}
+	if want := []string{`{"v": 2}`, `{"v": 4}`, `{"v": 6}`}; !reflect.DeepEqual(payloads, want) {
+		t.Errorf("got %q, want %q", payloads, want)
+	}
+	if got, _ := s.SnapshotsWithin(ctx, a, v, energy, ivs, 15*time.Minute, 2); len(got) != 2 {
+		t.Errorf("limit 2: %+v", got)
+	}
+	// Another account's vehicle reads nothing, even by its ID.
+	if got, err := s.SnapshotsWithin(ctx, a, vb, energy, ivs, 15*time.Minute, 10); err != nil || len(got) != 0 {
+		t.Errorf("account A read B's snapshots: %+v, %v", got, err)
+	}
+}
+
 func TestSnapshotsIn(t *testing.T) {
 	s, _ := testStore(t)
 	ctx := context.Background()
