@@ -215,6 +215,34 @@ func TestUnseenDriveBetweenTwoCharges(t *testing.T) {
 	}
 }
 
+// Stamps on another clock than the reads (a simulator's, days behind): the new one
+// before the old one was even fetched, which a source returning the last upload would
+// have returned then, tells nothing; the checks bound the drive.
+func TestUnseenDriveStampedOnAnotherClock(t *testing.T) {
+	behind := func(s Snapshot) Snapshot {
+		const d = -3 * 24 * time.Hour
+		s.OdometerKm.At, s.Engine.At, s.SoC.At = s.OdometerKm.At.Add(d), s.Engine.At.Add(d), s.SoC.At.Add(d)
+		s.RangeKm.At, s.Charging.At = s.RangeKm.At.Add(d), s.Charging.At.Add(d)
+		return s
+	}
+	for _, freeze := range []bool{false, true} {
+		records := []Record{
+			rec(0, 0, capacity(64)),
+			rec(0, 120, behind(stale(0, 1000, 77, ChargingIdle))),
+			rec(130, 135, behind(stale(62, 1143, 50, ChargingActive))),
+			rec(140, 145, behind(stale(140, 1143, 67, ChargingActive))),
+			rec(150, 160, behind(stale(150, 1143, 76, ChargingDone))),
+		}
+		for i := range records {
+			records[i].MayFreeze = freeze
+		}
+		res := derived(t, records, Cursor{}, DefaultParams(), nil)
+		if len(res.Trips) != 1 || res.Trips[0].Start.After != m(120) {
+			t.Errorf("may freeze %v: trips %+v, want one started after %v", freeze, res.Trips, m(120))
+		}
+	}
+}
+
 // checkUnseenDrive derives the unseen drive and the charge after it: the trip within
 // want, its distance known, its SoC at the end unknown.
 func checkUnseenDrive(t *testing.T, records []Record, params func(*Params), want Bounds) {

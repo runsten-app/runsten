@@ -184,11 +184,13 @@ func (d *detector) reconstructTrip(p point, prev state) {
 // vehicle uploading as it parks or charges), or may have (a source that may freeze,
 // Record.MayFreeze, whatever its checks: the vehicle drives without uploading): its
 // readings of the old one then tell nothing of the vehicle, and the trip started after
-// the vehicle recorded it.
+// the vehicle recorded it. A new one stamped before the old one was even fetched, which
+// the source would have returned then, is on another clock than the reads (a
+// simulator's): the stamps tell nothing.
 func (d *detector) unseenSince(prev state) time.Time {
 	checked, old, now := prev.seenAt(FieldOdometer), prev.snap.OdometerKm.At, d.st.snap.OdometerKm.At
 	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
-		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
+		!now.Before(prev.rowAt(FieldOdometer)) && (now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
 		return old
 	}
 	return checked
