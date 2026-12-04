@@ -350,9 +350,15 @@ func (s *state) rowAt(f Field) time.Time  { return s.row[f.index()] }
 type energyRun struct {
 	soc, rng Value[float64]
 	frozen   bool
+	// fell: the vehicle was read charging first, at a lower SoC than the run's lowest,
+	// which a charge never makes it: it drove on unseen before charging, and the run's
+	// lowest is not where the drive ended.
+	fell bool
 }
 
-func (r *energyRun) reset(s Snapshot) { r.soc, r.rng, r.frozen = s.SoC, s.RangeKm, false }
+func (r *energyRun) reset(s Snapshot) {
+	r.soc, r.rng, r.frozen, r.fell = s.SoC, s.RangeKm, false, false
+}
 
 func (r *energyRun) observe(s Snapshot, minRise float64) {
 	if r.frozen || !s.SoC.OK {
@@ -360,7 +366,7 @@ func (r *energyRun) observe(s Snapshot, minRise float64) {
 	}
 	switch {
 	case s.Charging.OK && s.Charging.V == ChargingActive:
-		r.frozen = true
+		r.frozen, r.fell = true, r.soc.OK && s.SoC.V < r.soc.V
 	case !r.soc.OK || s.SoC.V <= r.soc.V:
 		r.soc, r.rng = s.SoC, s.RangeKm
 	case s.SoC.V >= r.soc.V+minRise:
