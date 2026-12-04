@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -19,6 +20,8 @@ import (
 	"runsten/internal/archive"
 	"runsten/internal/bmw"
 	"runsten/internal/flags"
+	"runsten/internal/geocode/nominatim"
+	"runsten/internal/geocode/opencage"
 	"runsten/internal/platform/health"
 	"runsten/internal/platform/maptiles"
 	"runsten/internal/polestar"
@@ -68,6 +71,42 @@ func TestLoadConfigDefaults(t *testing.T) {
 		cfg.appURL != "" || !cfg.secureCookies || cfg.updateCheck || len(cfg.flags) != 0 || cfg.unknownFlags != nil ||
 		cfg.mapTiles != nil || mapTilesOf(cfg.mapTiles) != nil {
 		t.Errorf("config = %+v", cfg)
+	}
+}
+
+// The reverse geocoder speaks Nominatim's API by default, OpenCage's when told; OpenCage
+// needs its key in the URL, never told back in an error.
+func TestLoadConfigGeocoder(t *testing.T) {
+	for _, tt := range []struct {
+		name, api, url string
+		want           any // the geocoder's type; nil: none
+		err            string
+	}{
+		{"none", "", "", nil, ""},
+		{"nominatim by default", "", "https://nominatim.example", &nominatim.Client{}, ""},
+		{"nominatim", "nominatim", "https://nominatim.example", &nominatim.Client{}, ""},
+		{"opencage", "opencage", "https://api.opencagedata.com?key=oc-key", &opencage.Client{}, ""},
+		{"opencage without a URL", "opencage", "", nil, "RUNSTEN_GEOCODER_URL"},
+		{"opencage without a key", "opencage", "https://api.opencagedata.com", nil, "RUNSTEN_GEOCODER_URL"},
+		{"another API", "google", "https://maps.example?key=oc-key", nil, "RUNSTEN_GEOCODER_API"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := base()
+			m["RUNSTEN_GEOCODER_API"], m["RUNSTEN_GEOCODER_URL"] = tt.api, tt.url
+			cfg, err := loadConfig(env(m))
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) || strings.Contains(err.Error(), "oc-key") {
+					t.Errorf("error %v, want one about %s, without the key", err, tt.err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fmt.Sprintf("%T", cfg.geocoder) != fmt.Sprintf("%T", tt.want) {
+				t.Errorf("geocoder %T, want %T", cfg.geocoder, tt.want)
+			}
+		})
 	}
 }
 

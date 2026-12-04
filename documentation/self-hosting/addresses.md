@@ -1,0 +1,40 @@
+---
+description: "Name the positions outside your places with a street and a town: choose a reverse geocoder in .env, Nominatim or OpenCage."
+---
+
+# Addresses
+
+Runsten names a position outside your places (a trip's start and end, a charge's position) with its street and town, once the instance names a reverse geocoder. Without one, the position stays its coordinates, and no position leaves the instance.
+
+With one, `runsten-api` sends the geocoder each position to name, rounded to about ten meters, one request per `RUNSTEN_GEOCODER_INTERVAL` (one second by default), and keeps each answer within the account: a position is asked for once. Neither the account nor the vehicle is sent.
+
+## Turning them on
+
+In `.env`, set `RUNSTEN_GEOCODER_URL` and, for OpenCage, `RUNSTEN_GEOCODER_API`, then run `docker compose up -d`. A wrong value stops `runsten-api` at startup, with the variable named.
+
+### Nominatim
+
+`RUNSTEN_GEOCODER_API` left empty (or `nominatim`): the URL speaks [Nominatim's API](https://nominatim.org/release-docs/latest/api/Reverse/), as OpenStreetMap's own, a hosted provider's (LocationIQ, with its key in the URL's query) or a Nominatim of your own.
+
+```sh
+RUNSTEN_GEOCODER_URL=https://nominatim.openstreetmap.org
+```
+
+OpenStreetMap's own suits a personal instance, within its [usage policy](https://operations.osmfoundation.org/policies/nominatim/): one request per second at most, and no heavy use. For more users, take a provider or run your own.
+
+### OpenCage
+
+[OpenCage](https://opencagedata.com/) is a commercial geocoder whose terms allow keeping its answers, which Runsten does. Create an API key in its dashboard, then:
+
+```sh
+RUNSTEN_GEOCODER_API=opencage
+RUNSTEN_GEOCODER_URL=https://api.opencagedata.com?key=your-key
+```
+
+Runsten asks it not to log the requests (`no_record=1`), and for one result without annotations. Its free trial allows 2,500 requests a day and one per second, the default interval; a paid plan, more. When the day's quota is spent (402) or the requests come too fast (429), the positions wait: Runsten tries again every 15 minutes, or after the wait OpenCage asks for, without counting it against the position.
+
+OpenCage's answers are built from OpenStreetMap's data, under the [Open Database License](https://www.openstreetmap.org/copyright): where you show or share the addresses, credit "© OpenStreetMap contributors" and OpenCage ([its attribution guidelines](https://opencagedata.com/credits)).
+
+## Turning them off
+
+Empty `RUNSTEN_GEOCODER_URL` and run `docker compose up -d` again: no position is sent, and the positions show as coordinates. The addresses already known are kept, and shown again if a geocoder is named later.

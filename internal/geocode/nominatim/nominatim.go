@@ -16,10 +16,11 @@ import (
 	"strings"
 
 	"runsten/internal/core"
+	"runsten/internal/geocode"
 )
 
 // UserAgent identifies Runsten, as Nominatim's usage policy requires.
-const UserAgent = "Runsten (+https://github.com/runsten-app/runsten)"
+const UserAgent = geocode.UserAgent
 
 // maxBody bounds a response: an address is a few kilobytes.
 const maxBody = 1 << 20
@@ -47,8 +48,9 @@ type response struct {
 	Address     map[string]string `json:"address"`
 }
 
-// Reverse implements geocode.Geocoder: the street and the town of the position, empty
-// when Nominatim knows none (at sea). Errors never tell the position.
+// Reverse implements geocode.Geocoder: the street and the town of the position
+// (geocode.Address), empty when Nominatim knows none (at sea). Errors never tell the
+// position; 402 and 429 are a *geocode.QuotaError.
 func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	u := *c.base
 	u.Path = strings.TrimSuffix(u.Path, "/") + "/reverse"
@@ -75,7 +77,7 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("reverse geocoding: status %d", resp.StatusCode)
+		return "", fmt.Errorf("reverse geocoding: %w", geocode.StatusError(resp.StatusCode, resp.Header.Get("Retry-After")))
 	}
 	var r response
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&r); err != nil {
@@ -84,36 +86,5 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	if r.Error != "" {
 		return "", nil // "Unable to geocode": nothing there
 	}
-	return format(r), nil
-}
-
-// format is the street and the town: no house number, which a position read within
-// meters cannot tell, and whose place before or after the street depends on the country.
-func format(r response) string {
-	first := func(keys ...string) string {
-		for _, k := range keys {
-			if v := strings.TrimSpace(r.Address[k]); v != "" {
-				return v
-			}
-		}
-		return ""
-	}
-	parts := []string{}
-	for _, v := range []string{
-		first("road", "pedestrian", "footway", "square", "place", "neighbourhood", "quarter", "suburb", "hamlet"),
-		first("city", "town", "village", "municipality", "county"),
-	} {
-		if v != "" && (len(parts) == 0 || parts[len(parts)-1] != v) {
-			parts = append(parts, v)
-		}
-	}
-	if len(parts) > 0 {
-		return strings.Join(parts, ", ")
-	}
-	// Without address details: the first two parts of the full name.
-	names := strings.Split(r.DisplayName, ",")
-	for i := range names {
-		names[i] = strings.TrimSpace(names[i])
-	}
-	return strings.Join(names[:min(2, len(names))], ", ")
+	return geocode.Address(r.Address, r.DisplayName), nil
 }

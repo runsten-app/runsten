@@ -87,6 +87,32 @@ func TestGeocoding(t *testing.T) {
 		t.Errorf("claimed after %d attempts: %+v", attempts, c)
 	}
 
+	// A cell given back (the geocoder's quota spent) is claimed again at once, its
+	// attempt not counted; given back in B's account, A's cell stays claimed.
+	far := core.GeoCell{LatE4: 458000, LonE4: 49000}
+	addresses(a, far)
+	cf, ok := claim(at)
+	if !ok || cf != (geocode.Claim{AccountID: a, Cell: far}) {
+		t.Fatalf("claim of the new cell: %+v, %v", cf, ok)
+	}
+	if err := s.ReleaseGeocoding(ctx, geocode.Claim{AccountID: b, Cell: far}); err != nil {
+		t.Fatal(err)
+	}
+	if c, ok := claim(at); ok {
+		t.Errorf("claimed after another account gave it back: %+v", c)
+	}
+	for range attempts + 1 {
+		if err := s.ReleaseGeocoding(ctx, cf); err != nil {
+			t.Fatal(err)
+		}
+		if c, ok := claim(at); !ok || c != cf {
+			t.Fatalf("claimed again after giving back: %+v, %v", c, ok)
+		}
+	}
+	if err := s.ResolveAddress(ctx, cf, "Rue de Lyon, Villeurbanne", at); err != nil {
+		t.Fatal(err)
+	}
+
 	// Isolation: each account sees its own cells.
 	count := func(account string) int {
 		t.Helper()
@@ -98,7 +124,7 @@ func TestGeocoding(t *testing.T) {
 		}
 		return n
 	}
-	if count(a) != 2 || count(b) != 1 {
+	if count(a) != 3 || count(b) != 1 {
 		t.Errorf("visible cells: A %d, B %d", count(a), count(b))
 	}
 }

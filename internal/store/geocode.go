@@ -80,3 +80,20 @@ func (s *Store) ResolveAddress(ctx context.Context, c geocode.Claim, address str
 	}
 	return nil
 }
+
+// ReleaseGeocoding implements geocode.Store, within the claim's account: the cell is
+// claimable again at once, the attempt its claim counted taken back.
+func (s *Store) ReleaseGeocoding(ctx context.Context, c geocode.Claim) error {
+	err := s.inAccount(ctx, c.AccountID, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `
+			UPDATE geocoded_positions SET claimed_at = NULL, attempts = greatest(attempts - 1, 0)
+			WHERE account_id = runsten_current_account() AND lat_e4 = $1 AND lon_e4 = $2
+			  AND resolved_at IS NULL AND claimed_at IS NOT NULL`,
+			c.Cell.LatE4, c.Cell.LonE4)
+		return err //nolint:wrapcheck // wrapped by inAccount
+	})
+	if err != nil {
+		return fmt.Errorf("giving back a position to geocode: %w", err)
+	}
+	return nil
+}
