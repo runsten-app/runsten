@@ -141,6 +141,47 @@ func TestTripEndedOutOfReach(t *testing.T) {
 	}
 }
 
+// A trip bounded at its first reading out of reach stops following the state of charge;
+// driven on before it reached a new position, it follows it again to its real end.
+func TestTripResumedAfterAStopOutOfReach(t *testing.T) {
+	// No position on the way: the reading parked tells no arrival, and the drive may resume.
+	engine := func(e EngineState, km, soc float64, st ChargingStatus) Snapshot {
+		return joined(Snapshot{
+			Covers:     FieldEngine | FieldOdometer,
+			Engine:     Some(e, time.Time{}),
+			OdometerKm: Some(km, time.Time{}),
+		}, nrg(soc, st))
+	}
+	records := []Record{
+		rec(0, 0, capacity(75)),
+		rec(0, 0, joined(read(EngineStopped, 1000, home, m(0)), nrg(80, ChargingIdle))),
+		rec(10, 10, engine(EngineRunning, 1010, 78, ChargingIdle)),
+		rec(30, 30, engine(EngineRunning, 1020, 75, ChargingIdle)),
+		rec(32, 38, sleep(Offline)),
+		// Parked where it was last read running: the trip ended out of reach, at 75%.
+		rec(40, 40, engine(EngineStopped, 1020, 74, ChargingIdle)),
+		// Then driven on: the run follows the state of charge again.
+		rec(42, 42, engine(EngineRunning, 1021, 73, ChargingIdle)),
+		rec(50, 50, engine(EngineRunning, 1040, 70, ChargingIdle)),
+		rec(60, 60, joined(read(EngineStopped, 1040, work, m(60)), nrg(70, ChargingIdle))),
+		rec(90, 90, joined(read(EngineStopped, 1040, work, m(60)), nrg(70, ChargingIdle))),
+	}
+	res := derived(t, records, Cursor{}, DefaultParams(), nil)
+	if len(res.Trips) != 1 {
+		t.Fatalf("trips %+v", res.Trips)
+	}
+	tr := res.Trips[0]
+	if want := (Bounds{After: m(50), Before: m(60)}); tr.End != want {
+		t.Errorf("trip ends in %v, want %v", tr.End, want)
+	}
+	if !tr.EndSoC.OK || tr.EndSoC.V != 70 || !tr.EnergyKWh.OK || tr.EnergyKWh.V != (80-70)*0.75 {
+		t.Errorf("end SoC %+v, energy %+v, want 70%%", tr.EndSoC, tr.EnergyKWh)
+	}
+	if trips, _ := deriveIncrementally(t, records, DefaultParams()); !reflect.DeepEqual(trips, res.Trips) {
+		t.Errorf("incremental:\n%+v\nrebuild:\n%+v", trips, res.Trips)
+	}
+}
+
 // stale is a reading of a source that returns the car's last upload, stamped by the
 // car at minute at: its odometer, its engine and its energy.
 func stale(at int, km, soc float64, st ChargingStatus) Snapshot {
