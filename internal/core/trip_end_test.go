@@ -48,6 +48,7 @@ func TestTripEndedOutOfReach(t *testing.T) {
 		woken      []Record
 		end        Bounds
 		distanceKm float64
+		endSoC     float64
 	}{
 		{
 			name:       "asleep",
@@ -55,6 +56,7 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			woken:      woken(1020, 300),
 			end:        Bounds{After: m(30), Before: m(32)},
 			distanceKm: 20,
+			endSoC:     75,
 		},
 		{
 			name:       "offline, the odometer where it was",
@@ -62,6 +64,17 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			woken:      woken(1020, 300),
 			end:        Bounds{After: m(30), Before: m(32)},
 			distanceKm: 20,
+			endSoC:     75,
+		},
+		{
+			// Read parked lower when it wakes: what it lost parked, after the trip's end.
+			name:    "offline, then read parked lower",
+			between: []Record{rec(32, 200, sleep(Offline))},
+			woken: append([]Record{rec(290, 295, joined(read(EngineStopped, 1020, work, m(290)), nrg(70, ChargingIdle)))},
+				woken(1020, 300)...),
+			end:        Bounds{After: m(30), Before: m(32)},
+			distanceKm: 20,
+			endSoC:     75,
 		},
 		{
 			// Out of reach on the way (no network): it went on driving, and was read
@@ -71,6 +84,7 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			woken:      woken(1050, 300),
 			end:        Bounds{After: m(30), Before: m(300)},
 			distanceKm: 50,
+			endSoC:     75,
 		},
 		{
 			name: "offline, then driving again",
@@ -82,6 +96,7 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			woken:      woken(1045, 50),
 			end:        Bounds{After: m(42), Before: m(50)},
 			distanceKm: 45,
+			endSoC:     70,
 		},
 	}
 	for _, tt := range tests {
@@ -97,6 +112,11 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			}
 			if tr.DistanceKm != val(tt.distanceKm) {
 				t.Errorf("distance %+v, want %v", tr.DistanceKm, tt.distanceKm)
+			}
+			// The SoC it ended at, and its energy over the same span: what it lost parked
+			// after it was read no more is no part of it.
+			if !tr.EndSoC.OK || tr.EndSoC.V != tt.endSoC || !tr.EnergyKWh.OK || tr.EnergyKWh.V != (80-tt.endSoC)*0.75 {
+				t.Errorf("end SoC %+v, energy %+v, want %v", tr.EndSoC, tr.EnergyKWh, tt.endSoC)
 			}
 			if tr.To.V != work {
 				t.Errorf("arrival %+v, want work", tr.To)
@@ -240,6 +260,30 @@ func TestUnseenDriveStampedOnAnotherClock(t *testing.T) {
 		if len(res.Trips) != 1 || res.Trips[0].Start.After != m(120) {
 			t.Errorf("may freeze %v: trips %+v, want one started after %v", freeze, res.Trips, m(120))
 		}
+	}
+}
+
+// The old reading stamped after the one that reveals the drive was fetched: a vehicle
+// clock ahead of the reads', which tells nothing; the checks bound the drive, which
+// never starts after it ends.
+func TestUnseenDriveStampedAhead(t *testing.T) {
+	ahead := func(s Snapshot) Snapshot {
+		const d = 3 * time.Hour
+		s.OdometerKm.At, s.Engine.At, s.SoC.At = s.OdometerKm.At.Add(d), s.Engine.At.Add(d), s.SoC.At.Add(d)
+		s.RangeKm.At, s.Charging.At = s.RangeKm.At.Add(d), s.Charging.At.Add(d)
+		return s
+	}
+	records := []Record{
+		rec(0, 0, capacity(64)),
+		rec(0, 120, ahead(stale(0, 1000, 77, ChargingIdle))),
+		rec(130, 135, ahead(stale(125, 1143, 50, ChargingActive))),
+	}
+	for i := range records {
+		records[i].MayFreeze = true
+	}
+	res := derived(t, records, Cursor{}, DefaultParams(), nil)
+	if len(res.Trips) != 1 || res.Trips[0].Start.After != m(120) || res.Trips[0].End.Before.Before(res.Trips[0].Start.After) {
+		t.Errorf("trips %+v, want one started after %v", res.Trips, m(120))
 	}
 }
 

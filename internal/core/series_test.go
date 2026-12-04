@@ -90,6 +90,15 @@ func TestRuns(t *testing.T) {
 			[][]Reading{{read(0, 50, none)}},
 		},
 		{
+			// A drive within a response, the next read soon after it: the line breaks
+			// across the drive all the same, never joining the levels on either side.
+			"a short drive within a frozen response",
+			[]Record{frozen(energy(0, 60, 50, none)), frozen(energy(65, 65, 45, none)), frozen(energy(70, 70, 45, none))},
+			0, 600,
+			[]Interval{{From: at(30), To: at(60)}},
+			[][]Reading{{read(0, 50, none), readOf(30, 0, 50, none)}, {read(65, 45, none), read(70, 45, none)}},
+		},
+		{
 			// A source that does not freeze holds its value across a drive: read again,
 			// it tells the vehicle unchanged.
 			"a drive on a source that does not freeze",

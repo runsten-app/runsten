@@ -24,6 +24,9 @@ type tripBuilder struct {
 	departureRow time.Time   // FetchedAt of the departure position
 	arrived      bool
 	run          energyRun
+	// outOfRun: the run stopped following the SoC at the trip's end, bounded out of reach
+	// (stop); it follows it again if the trip resumes.
+	outOfRun bool
 }
 
 // stepTrip runs the trip machine.
@@ -93,9 +96,13 @@ func (d *detector) stepTrip(p point, prev state) {
 }
 
 // stop ends the driving: over between the last reading of it running and limit, its
-// end narrowed by hint, the vehicle's timestamp of what ended it.
+// end narrowed by hint, the vehicle's timestamp of what ended it. A limit before p (the
+// vehicle read out of reach since): the SoC of p and after it is past the trip's end, a
+// loss parked, and the trip's run follows it no more.
 func (tb *tripBuilder) stop(d *detector, p point, limit, hint time.Time) {
 	tb.phase, tb.stopAt = tripEnding, p.at
+	tb.outOfRun = !tb.run.frozen && limit.Before(p.at)
+	tb.run.frozen = tb.run.frozen || tb.outOfRun
 	tb.t.Capacity = d.capacity()
 	tb.t.End.After, tb.endLimit = tb.lastRunning, limit
 	tb.hints = []time.Time{hint}
@@ -185,12 +192,14 @@ func (d *detector) reconstructTrip(p point, prev state) {
 // Record.MayFreeze, whatever its checks: the vehicle drives without uploading): its
 // readings of the old one then tell nothing of the vehicle, and the trip started after
 // the vehicle recorded it. A new one stamped before the old one was even fetched, which
-// the source would have returned then, is on another clock than the reads (a
-// simulator's): the stamps tell nothing.
+// the source would have returned then, or an old one stamped after it was fetched, is on
+// another clock than the reads (a simulator's, a vehicle's ahead): the stamps tell
+// nothing.
 func (d *detector) unseenSince(prev state) time.Time {
 	checked, old, now := prev.seenAt(FieldOdometer), prev.snap.OdometerKm.At, d.st.snap.OdometerKm.At
 	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
-		!now.Before(prev.rowAt(FieldOdometer)) && (now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
+		!now.Before(prev.rowAt(FieldOdometer)) && !old.After(prev.rowAt(FieldOdometer)) &&
+		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
 		return old
 	}
 	return checked
@@ -207,6 +216,7 @@ func (d *detector) resumeTrip(tb *tripBuilder, p point) {
 	}
 	tb.phase, tb.lastRunning, tb.runningOdo, tb.outOfReach = tripDriving, p.at, d.st.snap.OdometerKm, time.Time{}
 	tb.stopAt, tb.endLimit, tb.hints = time.Time{}, time.Time{}, nil
+	tb.run.frozen, tb.outOfRun = tb.run.frozen && !tb.outOfRun, false
 	tb.t.End, tb.t.Capacity = Bounds{}, Value[Capacity]{}
 }
 
