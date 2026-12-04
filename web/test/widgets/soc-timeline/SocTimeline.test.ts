@@ -230,7 +230,10 @@ describe('SocTimeline', () => {
     const points = soc?.data as Point[]
     const from = points.findIndex((p) => p.x === Date.parse('2026-09-28T12:20:00Z'))
     expect(points[from]).toMatchObject({ y: 30, gap: true })
-    expect(points[from + 1]?.tip).toEqual(['28 Sept 2026, 12:20 – 13:30', '30% → 20%, not followed'])
+    expect(points[from + 1]?.tip).toEqual([
+      '28 Sept 2026, 12:20 – 13:30',
+      '30% → 20%, not followed',
+    ])
     expect(points[from + 2]).toEqual({ x: Date.parse('2026-09-28T13:30:00Z'), y: 20 })
   })
 
