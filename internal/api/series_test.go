@@ -185,6 +185,37 @@ func TestSeriesJSON(t *testing.T) {
 			t.Errorf("7 days: %d %s", resp.status, body)
 		}
 	})
+	t.Run("a source that may freeze", func(t *testing.T) {
+		frozen := func(r core.Record) core.Record { r.MayFreeze = true; return r }
+		// Parked from 08:00, read again unchanged until 10:00; read again until 13:00
+		// across a drive the vehicle did not send, which may have begun at 11:00, and the
+		// drive before from cuts nothing in the window's first response.
+		e.reader.current[chosen] = []core.Record{
+			frozen(energyAt(h(8, 0), h(10, 0), 60, 0, 240)),
+			frozen(energyAt(h(10, 30), h(13, 0), 58, 0, 232)),
+			frozen(energyAt(h(13, 15), h(13, 15), 41, 0, 164)),
+		}
+		e.reader.trips[chosen] = []core.Trip{{
+			DetectedAt: h(13, 15),
+			Start:      core.Bounds{After: h(11, 0), Before: h(13, 0)},
+			End:        core.Bounds{After: h(11, 0), Before: h(13, 15)},
+		}}
+		defer func() { e.reader.current[chosen], e.reader.trips[chosen] = nil, nil }()
+		u := e.api.URL + "/api/v1/vehicles/" + chosen + "/series?from=2026-09-28T07:00:00Z&to=2026-09-28T14:00:00Z"
+		s := read(t, u)
+		var at []time.Time
+		for _, run := range s.Runs {
+			for _, r := range run.Readings {
+				at = append(at, r.At)
+			}
+			at = append(at, time.Time{}) // a run's end
+		}
+		// One run (10:30 is 30 minutes after 10:00), then the reading after the drive.
+		want := []time.Time{h(8, 0), h(10, 0), h(10, 30), h(11, 0), {}, h(13, 15), {}}
+		if !slices.EqualFunc(at, want, time.Time.Equal) {
+			t.Errorf("readings at %v, want %v", at, want)
+		}
+	})
 	t.Run("too many responses", func(t *testing.T) {
 		many := make([]core.Record, maxSeriesResponses+1)
 		for i := range many {

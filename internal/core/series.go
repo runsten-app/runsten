@@ -22,17 +22,20 @@ type Reading struct {
 // instead. Only the records reporting the state of charge count: those of the energy
 // state. Nothing is interpolated: every value is one the vehicle gave.
 //
-// A record whose source may freeze (Record.MayFreeze) gives its FetchedAt reading only:
-// the vehicle may have driven on unseen while the source kept returning it, and its value
-// stretched up to CheckedAt would draw a level the vehicle left long before. The gap then
-// counts from its FetchedAt.
-func Runs(records []Record, from, to time.Time, gap time.Duration) [][]Reading {
+// A record whose source may freeze (Record.MayFreeze) holds its value up to where one of
+// the drives, the spans the vehicle may have driven in (its trips, from their earliest
+// start to their latest end), may have begun, not beyond: the vehicle drove on unseen
+// while the source kept returning it, and its value stretched up to CheckedAt would draw
+// a level the vehicle left long before. A drive that may have begun before its FetchedAt
+// leaves it that reading only. The gap then counts from there. With no drive across it,
+// the vehicle stayed parked, and it holds up to CheckedAt as on any source.
+func Runs(records []Record, from, to time.Time, gap time.Duration, drives []Interval) [][]Reading {
 	var spans []readSpan
 	for i, r := range records {
 		if r.Snapshot.Covers&FieldSoC != 0 {
 			checked := r.CheckedAt
 			if r.MayFreeze {
-				checked = r.FetchedAt
+				checked = heldUntil(r.FetchedAt, r.CheckedAt, drives)
 			}
 			spans = append(spans, readSpan{fetched: r.FetchedAt, checked: checked, i: i})
 		}
@@ -41,6 +44,18 @@ func Runs(records []Record, from, to time.Time, gap time.Duration) [][]Reading {
 		s := records[i].Snapshot
 		return Reading{At: at, SoC: s.SoC, RangeKm: s.RangeKm, PowerW: s.PowerW}
 	})
+}
+
+// heldUntil is how far a response of a source that may freeze, fetched then read again
+// unchanged up to checked, tells the vehicle's value: up to the earliest start of the
+// drives across (fetched, checked), not before fetched.
+func heldUntil(fetched, checked time.Time, drives []Interval) time.Time {
+	for _, d := range drives {
+		if d.From.Before(checked) && d.To.After(fetched) {
+			checked = later(fetched, d.From)
+		}
+	}
+	return checked
 }
 
 // readSpan is a record's two readings, at its FetchedAt and its CheckedAt; i identifies it.
