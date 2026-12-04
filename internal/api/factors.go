@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"time"
 
@@ -72,7 +73,7 @@ type consumptionFactorsJSON struct {
 	// usual + Σ effects + rest = actual.
 	UsualKWhPer100km   *float64            `json:"usual_kwh_per_100km" doc:"The vehicle's consumption in its usual conditions: that of the fit's trips, their energy over their distance. null unless status is ok."`
 	ActualKWhPer100km  *float64            `json:"actual_kwh_per_100km" doc:"The period's: its usable trips' energy over their distance; it may differ a little from the statistics', which count every trip. null unless status is ok."`
-	RestKWhPer100km    *float64            `json:"rest_kwh_per_100km" doc:"What the factors do not tell (the driving, the load, the wind, the climbs, a factor not told or without enough variety): usual_kwh_per_100km plus the factors' effects plus the rest is actual_kwh_per_100km. null unless status is ok."`
+	RestKWhPer100km    *float64            `json:"rest_kwh_per_100km" doc:"What the factors do not tell (the driving, the load, the wind, the climbs, a factor not told or without enough variety): usual_kwh_per_100km plus the factors' effects plus the rest is actual_kwh_per_100km, each rounded to the thousandth. null unless status is ok."`
 	Factors            []factorJSON        `json:"factors" nullable:"false" doc:"Every factor, in a fixed order (cold, heat, trip_length, speed), each with its status. Fitted together, each effect is the factor's own, the others held."`
 	TripLengthAndSpeed null[factorSumJSON] `json:"trip_length_and_speed" doc:"trip_length and speed together, which move together (short trips are slow) and may offset each other; null unless both have an effect."`
 }
@@ -146,14 +147,14 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 			},
 		},
 		Period: factorsPeriodJSON{
-			Trips: f.PeriodTrips, TripsTotal: f.PeriodTripsTotal, DistanceKm: f.PeriodDistanceKm,
+			Trips: f.PeriodTrips, TripsTotal: f.PeriodTripsTotal, DistanceKm: round2(f.PeriodDistanceKm),
 			MinTrips: p.PeriodMinTrips, MinKm: p.PeriodMinKm,
 		},
-		UsualKWhPer100km: opt(f.Usual, same), ActualKWhPer100km: opt(f.Actual, same), RestKWhPer100km: opt(f.Rest, same),
+		UsualKWhPer100km: opt(f.Usual, round3), ActualKWhPer100km: opt(f.Actual, round3),
 		Factors: []factorJSON{},
 		TripLengthAndSpeed: nullOf(f.LengthAndSpeed, func(s core.FactorSum) factorSumJSON {
 			return factorSumJSON{
-				EffectKWhPer100km: s.Effect, LowKWhPer100km: s.Low, HighKWhPer100km: s.High,
+				EffectKWhPer100km: round3(s.Effect), LowKWhPer100km: round3(s.Low), HighKWhPer100km: round3(s.High),
 				Significant: s.Significant, Offset: s.Offset,
 			}
 		}),
@@ -161,13 +162,30 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 	for _, w := range f.Factors {
 		out.Factors = append(out.Factors, factorJSON{
 			Factor: string(w.Factor), Status: string(w.Status),
-			EffectKWhPer100km: opt(w.Effect, same), LowKWhPer100km: opt(w.Low, same), HighKWhPer100km: opt(w.High, same),
-			Significant: w.Significant, PeriodMean: opt(w.PeriodMean, same), UsualMean: opt(w.UsualMean, same),
+			EffectKWhPer100km: opt(w.Effect, round3), LowKWhPer100km: opt(w.Low, round3), HighKWhPer100km: opt(w.High, round3),
+			Significant: w.Significant, PeriodMean: opt(w.PeriodMean, round2), UsualMean: opt(w.UsualMean, round2),
 			Unit: factorUnits[w.Factor],
 		})
 	}
+	// The rest from the figures as rounded, so that they still add up.
+	if f.Rest.OK {
+		rest := *out.ActualKWhPer100km - *out.UsualKWhPer100km
+		for _, x := range out.Factors {
+			if x.EffectKWhPer100km != nil {
+				rest -= *x.EffectKWhPer100km
+			}
+		}
+		rest = round3(rest)
+		out.RestKWhPer100km = &rest
+	}
 	return respond(out), nil
 }
+
+// round3 and round2 keep the figures to what they mean, a thousandth of a kWh/100 km at
+// most: their last digits would differ between processors (a fused multiply-add).
+func round3(v float64) float64 { return math.Round(v*1000) / 1000 }
+
+func round2(v float64) float64 { return math.Round(v*100) / 100 }
 
 // registerConsumptionFactors registers what weighed on a vehicle's consumption.
 func (s *Server) registerConsumptionFactors(api huma.API) {

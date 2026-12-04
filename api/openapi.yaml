@@ -1748,7 +1748,7 @@ components:
           $ref: "#/components/schemas/FactorsPeriod"
           description: The period's trips.
         rest_kwh_per_100km:
-          description: "What the factors do not tell (the driving, the load, the wind, the climbs, a factor not told or without enough variety): usual_kwh_per_100km plus the factors' effects plus the rest is actual_kwh_per_100km. null unless status is ok."
+          description: "What the factors do not tell (the driving, the load, the wind, the climbs, a factor not told or without enough variety): usual_kwh_per_100km plus the factors' effects plus the rest is actual_kwh_per_100km, each rounded to the thousandth. null unless status is ok."
           format: double
           type:
             - number
