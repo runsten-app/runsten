@@ -1,5 +1,13 @@
 // A point of a series over a linear x axis; y is null where the value is unknown.
-export type Point = { x: number; y: number | null }
+export type Point = {
+  x: number
+  y: number | null
+  // gap: the line from this point to the next was not read, only joins two readings (a
+  // trip the vehicle was not followed on): drawn dashed, and not filled.
+  gap?: boolean
+  // What the pointer at this point tells instead of its value, the first line as the title.
+  tip?: string[]
+}
 
 // Series is one set of values of a chart, an interval each; null is unknown, a hole
 // never a zero. A series over a linear axis gives its points as {x, y}.

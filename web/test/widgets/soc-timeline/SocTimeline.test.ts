@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Band, Series } from '@/shared/ui/chart'
+import type { Band, Point, Series } from '@/shared/ui/chart'
 import { SocTimeline } from '@/widgets/soc-timeline'
 import charges from '@fixtures/charges.json'
 import series from '@fixtures/series.json'
@@ -165,6 +165,58 @@ describe('SocTimeline', () => {
     expect(w.findAll('.d-sr-only li').map((li) => plain(li.text()))).toContain(
       'Charging, 28 Sept 2026, 18:20–18:30 – 21:56, 3 hrs, 25 mins – 3 hrs, 36 mins, Maison de Tante Agathe, AC · 47% → 80% · 26.4 kWh, €5.24 – €5.79',
     )
+  })
+
+  it('joins the readings around a trip it was not followed on with a dashed line telling both ends', async () => {
+    // The reconstructed trip lies within 12:00–13:00: read at 30% before it, 20% after.
+    mocks.fetchSeries.mockResolvedValue({
+      ...series,
+      runs: [
+        {
+          readings: [
+            { at: '2026-09-28T11:00:00Z', soc_pct: 31, power_w: 0, range_km: 120 },
+            { at: '2026-09-28T11:30:00Z', soc_pct: 30, power_w: 0, range_km: 118 },
+          ],
+        },
+        {
+          readings: [
+            { at: '2026-09-28T13:30:00Z', soc_pct: 20, power_w: 0, range_km: 80 },
+            { at: '2026-09-28T14:00:00Z', soc_pct: 20, power_w: 0, range_km: 80 },
+          ],
+        },
+        ...series.runs,
+      ],
+    })
+    const w = await mounted()
+    const [soc] = w.findComponent({ name: 'ChartFrame' }).props('series') as Series[]
+    const points = soc?.data as Point[]
+    const at = (iso: string) => points.findIndex((p) => p.x === Date.parse(iso))
+    const before = at('2026-09-28T11:30:00Z')
+    // Solid up to the last reading before it; from it, dashed to the first after, through a
+    // middle that tells both ends; no break between them.
+    expect(points[before - 1]?.gap).toBeUndefined()
+    expect(points[before]).toMatchObject({ y: 30, gap: true })
+    expect(points[before + 1]).toMatchObject({
+      x: Date.parse('2026-09-28T12:30:00Z'),
+      y: 25,
+      gap: true,
+      tip: ['28 Sept 2026, 11:30 – 13:30', '30% → 20%, not followed'],
+    })
+    expect(points[before + 2]).toEqual({ x: Date.parse('2026-09-28T13:30:00Z'), y: 20 })
+    // The followed trip's readings, broken across it as before, stay solid.
+    expect(points.filter((p) => p.gap)).toHaveLength(2)
+    expect(points.some((p) => p.x === Date.parse('2026-09-28T17:26:00Z') - 1 && p.y === null)).toBe(
+      true,
+    )
+    // The trip's band stays, pale: sure of nothing.
+    const bands = w.findComponent({ name: 'ChartFrame' }).props('bands') as Band[]
+    expect(bands.find((b) => b.from === Date.parse('2026-09-28T12:00:00Z'))?.sure).toBeUndefined()
+  })
+
+  it('draws no dashed line where a trip not followed has no reading on one side', async () => {
+    const w = await mounted()
+    const [soc] = w.findComponent({ name: 'ChartFrame' }).props('series') as Series[]
+    expect((soc?.data as Point[]).some((p) => p.gap)).toBe(false)
   })
 
   it('tells asleep where the source told so, and parked where it was awake, outside the events', async () => {

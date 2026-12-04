@@ -1037,7 +1037,7 @@
     "offline": "Hors ligne : endormi ou sans réseau",
     "update": "Mise à jour",
     "version": "Version {version}",
-    "hint": "Sous la courbe, ce que faisait le véhicule : plus pâle là où ce n'est pas sûr, vide là où rien n'a été lu.",
+    "hint": "Sous la courbe, ce que faisait le véhicule : plus pâle là où ce n'est pas sûr, vide là où rien n'a été lu. La courbe est en pointillés sur un trajet qui n'a pas été suivi.",
     "summary": "{over}, de {first} à {last}, entre {min} et {max} ; {trips} et {charges}.",
     "over": {
       "day": "Sur les dernières 24 heures",
@@ -1055,6 +1055,7 @@
     "trips": "Trajets commencés",
     "charges": "Recharges commencées",
     "averagePower": "{power} en moyenne",
+    "unseen": "{change}, non suivi",
     "window": {
       "label": "Période affichée",
       "day": "24 h",

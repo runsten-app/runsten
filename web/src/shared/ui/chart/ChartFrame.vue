@@ -160,6 +160,11 @@ function isolated(data: Series['data'], i: number): boolean {
   }
   return y(i) !== null && y(i - 1) === null && y(i + 1) === null
 }
+// gapFrom tells a point the line leaves for a stretch that was not read.
+function gapFrom(data: Series['data'], i: number): boolean {
+  const v = data[i]
+  return typeof v === 'object' && v !== null && v.gap === true
+}
 
 const data = computed(() => ({
   labels: props.labels,
@@ -191,6 +196,15 @@ const data = computed(() => ({
       // Chart.js draws the higher order first, under the others.
       order: s.wide ? 1 : 0,
       borderDash: s.dashed ? [6, 4] : undefined,
+      // A stretch not read is dashed and left unfilled: the line only joins its ends.
+      segment: line
+        ? {
+            borderDash: (c: { p0DataIndex: number }) =>
+              gapFrom(s.data, c.p0DataIndex) ? [6, 4] : undefined,
+            backgroundColor: (c: { p0DataIndex: number }) =>
+              gapFrom(s.data, c.p0DataIndex) ? 'transparent' : undefined,
+          }
+        : undefined,
       fill: s.band ? ('-1' as const) : s.area ? ('origin' as const) : false,
       // A line breaks where a value is unknown: a gap, never a zero.
       spanGaps: false,
@@ -394,11 +408,15 @@ const options = computed(() => {
           // reader's format.
           ...(props.formatX
             ? {
-                title: (items: { parsed: { x: number } }[]) =>
-                  (props.formatPoint ?? props.formatX)?.(items[0]?.parsed.x ?? 0) ?? '',
+                title: (items: { parsed: { x: number }; raw: unknown }[]) =>
+                  pointTip(items[0]?.raw)?.[0] ??
+                  (props.formatPoint ?? props.formatX)?.(items[0]?.parsed.x ?? 0) ??
+                  '',
               }
             : {}),
           label: (c: { dataset: { label?: string }; datasetIndex: number; raw: unknown }) => {
+            const tip = pointTip(c.raw)
+            if (tip) return tip.slice(1)
             const v = typeof c.raw === 'number' ? c.raw : pointY(c.raw)
             const format = props.series[c.datasetIndex]?.format ?? props.format
             return `${c.dataset.label ?? ''}: ${format(v)}`
@@ -460,6 +478,12 @@ function pointY(raw: unknown): number | null {
   return typeof raw === 'object' && raw !== null && 'y' in raw
     ? ((raw as { y?: unknown }).y as number | null)
     : null
+}
+// pointTip reads what a point tells instead of its value, if it does.
+function pointTip(raw: unknown): string[] | undefined {
+  return typeof raw === 'object' && raw !== null && 'tip' in raw
+    ? ((raw as { tip?: string[] }).tip ?? undefined)
+    : undefined
 }
 </script>
 

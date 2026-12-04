@@ -1037,7 +1037,7 @@
     "offline": "Offline: im Ruhezustand oder ohne Netz",
     "update": "Update",
     "version": "Version {version}",
-    "hint": "Unter der Linie, was das Fahrzeug gerade tat: blasser, wo es nicht sicher ist, leer, wo nichts gelesen wurde.",
+    "hint": "Unter der Linie, was das Fahrzeug gerade tat: blasser, wo es nicht sicher ist, leer, wo nichts gelesen wurde. Über einer Fahrt, die nicht verfolgt wurde, ist die Linie gestrichelt.",
     "summary": "{over} von {first} bis {last}, zwischen {min} und {max}; {trips} und {charges}.",
     "over": {
       "day": "In den letzten 24 Stunden",
@@ -1055,6 +1055,7 @@
     "trips": "Begonnene Fahrten",
     "charges": "Begonnene Ladevorgänge",
     "averagePower": "{power} im Durchschnitt",
+    "unseen": "{change}, nicht verfolgt",
     "window": {
       "label": "Angezeigter Zeitraum",
       "day": "24 Std.",

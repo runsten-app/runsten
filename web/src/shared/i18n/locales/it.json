@@ -1037,7 +1037,7 @@
     "offline": "Offline: in sospensione o senza rete",
     "update": "Aggiornamento",
     "version": "Versione {version}",
-    "hint": "Sotto la linea, che cosa faceva il veicolo: più chiaro dove non è certo, vuoto dove non è stato letto nulla.",
+    "hint": "Sotto la linea, che cosa faceva il veicolo: più chiaro dove non è certo, vuoto dove non è stato letto nulla. Su un viaggio non seguito, la linea è tratteggiata.",
     "summary": "{over}, da {first} a {last}, tra {min} e {max}; {trips} e {charges}.",
     "over": {
       "day": "Nelle ultime 24 ore",
@@ -1055,6 +1055,7 @@
     "trips": "Viaggi iniziati",
     "charges": "Ricariche iniziate",
     "averagePower": "{power} in media",
+    "unseen": "{change}, non seguito",
     "window": {
       "label": "Periodo mostrato",
       "day": "24 h",
