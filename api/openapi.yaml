@@ -2272,6 +2272,7 @@ components:
             - rate_limited
             - not_tesla
             - no_matching_car
+            - no_history
             - authorization_pending
             - scope_missing
             - key_expired
@@ -12704,6 +12705,91 @@ paths:
         - session: []
         - sessionSecure: []
       summary: Import the files of the Volvo Data Portal
+      tags:
+        - events
+  /vehicles/{vehicle}/imports/vw_data_act:
+    post:
+      description: "The charging sessions the Volkswagen group's backend recorded for a car (Volkswagen, Audi, Cupra, SEAT, Škoda), from the one-time export of historical data its owner asks for on the group's EU Data Act portal (eu-data-act.vwgroup-datahub.com): the ZIP the portal gives, or the JSON file it holds. Each session's charging, from its start to its stop, with its levels, its energy, its average power and whether it is AC or DC. The export holds no position, and no trip is read from it. Written at once: only what starts before the vehicle's first reading; a session imported before, the same identifier, is replaced, so that a later export adds its new sessions to the earlier one's. At most 32 MiB as sent, 2 GiB once unzipped."
+      operationId: importVWDataAct
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            encoding:
+              export:
+                contentType: application/octet-stream
+            schema:
+              additionalProperties: false
+              properties:
+                export:
+                  contentEncoding: binary
+                  contentMediaType: application/octet-stream
+                  description: "The one-time export of historical data, as downloaded from the portal: its ZIP, or the JSON file it holds."
+                  format: binary
+                  type: string
+              required:
+                - export
+              type: object
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FileImport"
+          description: What was imported.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a multipart form with the export, or more than 32 MiB. `invalid_file`: not the portal's export (neither a ZIP nor its JSON file, a file cut short, more than 2 GiB once unzipped); the message tells why. `no_history`: the export holds no charging session: the incomplete first delivery the portal often makes, to be requested again, or a car its backend records none for."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: this operation requires a session, never an access token."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`no_matching_car`: the export is another car's than the vehicle; the message names its VIN. Nothing is imported."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `multipart/form-data`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Import the export of the Volkswagen group's EU Data Act portal
       tags:
         - events
   /vehicles/{vehicle}/imports/{source}:
