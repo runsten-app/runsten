@@ -4,6 +4,7 @@
 [![release](https://img.shields.io/github/v/release/runsten-app/runsten?include_prereleases&sort=semver)](https://github.com/runsten-app/runsten/releases)
 [![licence](https://img.shields.io/github/license/runsten-app/runsten)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/runstenapp)
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/runsten-app)
 
 > Open source data logger for electric cars: Volvo, Polestar, Tesla, BMW and Mini, with more makes to come.
 
@@ -48,7 +49,7 @@ task unit            # format, lint, tests and build, before a pull request
 
 ## Support
 
-Runsten is free software. If it is useful to you, you can [buy us a coffee on Ko-fi](https://ko-fi.com/runstenapp): it helps keep the self-hosted version free and pays for the work on new makes.
+Runsten is free software. If it is useful to you, you can support it on [GitHub Sponsors](https://github.com/sponsors/runsten-app) or [buy us a coffee on Ko-fi](https://ko-fi.com/runstenapp): it helps keep the self-hosted version free and pays for the work on new makes.
 
 ## Licence
 
