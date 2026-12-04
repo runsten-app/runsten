@@ -119,12 +119,13 @@ func TestReadJoinsCurvesBySession(t *testing.T) {
 		rec("powerCurve.[y].sessionId", "c"), rec("chargingSession.[2].startChargingTimestamp", "yesterday"),
 		rec("chargingSession.[2].stopChargingTimestamp", "2026-03-02 21:58:40"), rec("chargingSession.[2].startSoc", "high"),
 		`{"dataFieldName":"chargingSession.[2].endSoc"}`, `{"dataFieldName":"chargingSession.[2].deltaSoc","value":12}`,
+		`{"dataFieldName":null,"value":"x"}`, `{"dataFieldName":7,"value":"x"}`,
 	}, ",") + `],"vin":null,"userId":{"id":1},"extra":[1,2]}`
 	exp, err := read([]byte(doc))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if exp.VIN != "" || exp.Records != 18 || len(exp.Sessions) != 2 {
+	if exp.VIN != "" || exp.Records != 20 || len(exp.Sessions) != 2 {
 		t.Fatalf("%+v", exp)
 	}
 	a, b := exp.Sessions[0], exp.Sessions[1]
@@ -176,9 +177,13 @@ func TestReadRefuses(t *testing.T) {
 		"cut short in a key":     {[]byte(`{"vin":"X",`), "cut short or corrupt"},
 		"a ZIP without the JSON": {zipped(t, map[string][]byte{"data.csv": []byte("a;b\n")}), "no JSON file in the ZIP"},
 		"a ZIP cut short":        {zipped(t, map[string][]byte{"a.json": []byte(`{"Data":[]}`)})[:40], "the ZIP is unreadable"},
-		"too many files":         {zipped(t, many), "more than 100 files in the ZIP"},
-		"too many sessions":      {[]byte(sessions.String()), "more than 100000 charging sessions"},
-		"too many curves":        {[]byte(curves), "more than 100000 power curves"},
+		"the exports of two cars": {
+			zipped(t, map[string][]byte{"a.json": []byte(`{"vin":"A","Data":[]}`), "b.json": []byte(`{"vin":"B","Data":[]}`)}),
+			"the ZIP holds the exports of several cars",
+		},
+		"too many files":    {zipped(t, many), "more than 100 files in the ZIP"},
+		"too many sessions": {[]byte(sessions.String()), "more than 100000 charging sessions"},
+		"too many curves":   {[]byte(curves), "more than 100000 power curves"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := read(tc.upload)
@@ -241,6 +246,8 @@ func TestInstant(t *testing.T) {
 		"2026-09-09T17:10:46+02:00": "2026-09-09T15:10:46Z",
 		"2026-09-08T00:00Z":         "2026-09-08T00:00:00Z",
 		"2026-09-17 18:19:01":       "2026-09-17T18:19:01Z",
+		"2026-09-10T10:26:00":       "2026-09-10T10:26:00Z",
+		"2026-09-10T10:26:00.5":     "2026-09-10T10:26:00.5Z",
 	} {
 		if got := instant(value); !got.Equal(at(want)) || got.Location() != time.UTC {
 			t.Errorf("%q: %v", value, got)

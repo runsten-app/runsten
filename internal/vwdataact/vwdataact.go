@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"path"
 	"slices"
 	"strconv"
@@ -65,14 +66,14 @@ func (e *FormatError) Error() string {
 func formatErr(format string, a ...any) error { return &FormatError{Reason: fmt.Sprintf(format, a...)} }
 
 // The bounds of what is read. An export is read as a stream, only its sessions kept: a
-// car's is up to a few hundred megabytes of JSON, some twenty times less zipped.
+// car's is up to a few hundred megabytes of JSON (270 MB is the largest reported), some twenty times less zipped.
 const (
 	maxMembers  = 100
 	maxSessions = 100_000
 )
 
 // maxInflated is a variable for the tests alone.
-var maxInflated int64 = 2 << 30
+var maxInflated int64 = 512 << 20
 
 // Read reads an export, the ZIP the portal gives or the JSON file it holds, r of size
 // bytes. An upload that is neither, or a ZIP without the export's JSON, returns a
@@ -153,12 +154,13 @@ func (r *reader) bounded(rd io.Reader) error {
 	return err
 }
 
-// record is a record of the export. Its value is a string; a record may have none.
+// record is a record of the export. Its name and its value are strings; a record may
+// have no value, and one whose name is none is passed over, not refused.
 // Its timestampUtc is not read: on a session's records it is the session's end in
 // seconds taken for milliseconds, a date of January 1970, the real times being values.
 type record struct {
-	Name  string `json:"dataFieldName"`
-	Value any    `json:"value"`
+	Name  any `json:"dataFieldName"`
+	Value any `json:"value"`
 }
 
 // file reads one JSON file: {"vin", "userId", "Data": [record…]}, in any order. The
@@ -185,8 +187,13 @@ func (r *reader) file(rd io.Reader) error {
 			if err := dec.Decode(&vin); err != nil {
 				return formatErr("the JSON is cut short or corrupt: %v", err)
 			}
-			if s, ok := vin.(string); ok && r.out.VIN == "" {
-				r.out.VIN = strings.TrimSpace(s)
+			// A ZIP of several files is one car's: its sessions go to one vehicle.
+			if s, ok := vin.(string); ok && strings.TrimSpace(s) != "" {
+				s = strings.TrimSpace(s)
+				if r.out.VIN != "" && !strings.EqualFold(r.out.VIN, s) {
+					return formatErr("the ZIP holds the exports of several cars")
+				}
+				r.out.VIN = s
 			}
 		case "Data":
 			if tok, err := dec.Token(); err != nil || tok != json.Delim('[') {
@@ -242,12 +249,13 @@ const (
 // record reads a record of a session or of a power curve; any other is passed over, and
 // so is one without a value.
 func (f *file) record(rec record) error {
+	name, named := rec.Name.(string)
 	value, ok := rec.Value.(string)
-	if !ok {
+	if !named || !ok {
 		return nil
 	}
 	value = strings.TrimSpace(value)
-	if rest, ok := strings.CutPrefix(rec.Name, sessionPrefix); ok {
+	if rest, ok := strings.CutPrefix(name, sessionPrefix); ok {
 		i, field, ok := indexed(rest)
 		if !ok {
 			return nil
@@ -263,7 +271,7 @@ func (f *file) record(rec record) error {
 		s.set(field, value)
 		return nil
 	}
-	if rest, ok := strings.CutPrefix(rec.Name, curvePrefix); ok {
+	if rest, ok := strings.CutPrefix(name, curvePrefix); ok {
 		i, field, ok := indexed(rest)
 		if !ok {
 			return nil
@@ -359,7 +367,7 @@ func (f *file) joined() []Session {
 
 // The times of a session's values: UTC to the second, as the portal writes them; and
 // the forms it uses elsewhere, in case a later export writes a session's so.
-var layouts = []string{time.RFC3339Nano, "2006-01-02T15:04Z07:00", "2006-01-02 15:04:05"}
+var layouts = []string{time.RFC3339Nano, "2006-01-02T15:04Z07:00", "2006-01-02T15:04:05", "2006-01-02 15:04:05"}
 
 // instant is the time a value tells, zero when it tells none; one without a zone is UTC.
 func instant(value string) time.Time {
@@ -376,7 +384,7 @@ func instant(value string) time.Time {
 func number(value string) *float64 {
 	word, _, _ := strings.Cut(value, " ")
 	v, err := strconv.ParseFloat(word, 64)
-	if err != nil || v != v || v-v != 0 { // NaN, or an infinity
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
 		return nil
 	}
 	return &v

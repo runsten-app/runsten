@@ -219,12 +219,12 @@ func (s *Server) registerFileImports(api huma.API) {
 			"charging, from its start to its stop, with its levels, its energy, its average power and whether it is AC " +
 			"or DC. The export holds no position, and no trip is read from it. Written at once: only what starts " +
 			"before the vehicle's first reading; a session imported before, the same identifier, is replaced, so that a " +
-			"later export adds its new sessions to the earlier one's. At most 32 MiB as sent, 2 GiB once unzipped.",
+			"later export adds its new sessions to the earlier one's. At most 32 MiB as sent, 512 MiB once unzipped.",
 		Middlewares: huma.Middlewares{s.requireMultipart},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 32 MiB. " +
 			"`invalid_file`: not the portal's export (neither a ZIP nor its JSON file, a file cut short, more than " +
-			"2 GiB once unzipped); the message tells why. `no_history`: the export holds no charging session: the " +
+			"512 MiB once unzipped, the exports of several cars in one ZIP); the message tells why. `no_history`: the export holds no charging session: the " +
 			"incomplete first delivery the portal often makes, to be requested again, or a car its backend records " +
 			"none for.",
 		http.StatusForbidden: errCrossOrigin + " " + errSessionOnly,
