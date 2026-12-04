@@ -293,6 +293,7 @@
       "other": "Import uit {source}",
       "teslamate": "Import uit TeslaMate",
       "aaosLogging": "Import uit AAOS Logging",
+      "vwDataAct": "Import uit het dataportaal van de Volkswagen-groep",
       "bmw": "Import uit BMW CarData"
     },
     "importedHelp": "Geïmporteerd uit een andere app of van de fabrikant, van vóór Runsten het voertuig uitlas: de tijden en cijfers zijn die van die bron.",
@@ -2231,6 +2232,37 @@
         "required": "Kies het ZIP-bestand van de map van de auto.",
         "file": "Dit is geen export van AAOS Logging, of hij is onvolledig: download in Google Drive de map van de auto, in AAOSLogging, zodra de app heeft gesynchroniseerd, en kies het ZIP-bestand zoals het is.",
         "tooLarge": "De export is te groot: hoogstens 512 MB.",
+        "network": "Runsten was niet bereikbaar. Probeer het zo meteen opnieuw.",
+        "internal": "De export kon niet worden geïmporteerd. Probeer het zo meteen opnieuw."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importeren uit het dataportaal van de Volkswagen-groep",
+      "beta": "Bèta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT en Škoda stellen de gegevens van elke auto beschikbaar aan de eigenaar in het EU Data Act-portaal van de groep. Log daar in met het account van uw merk, open het voertuig en vraag de eenmalige export van de historische gegevens aan. Download het ZIP-bestand zodra het klaarstaat, want het verloopt na enkele dagen, en kies het hier. Alleen de laadsessies van vóór de eerste uitlezing van het voertuig worden geïmporteerd: hun tijden, laadniveau, energie en of er met AC of DC is geladen. De export bevat geen posities, en er worden geen ritten geïmporteerd. Een latere export voegt zijn nieuwe laadsessies toe aan de al geïmporteerde.",
+      "open": "Export kiezen",
+      "link": "Het EU Data Act-portaal van de Volkswagen-groep",
+      "newTab": "(opent in een nieuw tabblad)",
+      "file": {
+        "label": "De export (ZIP)",
+        "hint": "Het ZIP-bestand dat het portaal geeft voor de eenmalige export van de historische gegevens, of het JSON-bestand daarin."
+      },
+      "clear": "Verwijderen: {file}",
+      "start": "Importeren",
+      "cancel": "Annuleren",
+      "done": "Import voltooid",
+      "report": {
+        "imported": "Geen laadsessie geïmporteerd. | Eén laadsessie geïmporteerd. | {n} laadsessies geïmporteerd.",
+        "skipped": "Eén overgeslagen: die begint na de eerste uitlezing van het voertuig ({date}). | {n} overgeslagen: die beginnen na de eerste uitlezing van het voertuig ({date}).",
+        "invalid": "Eén laadsessie overgeslagen, onvolledig of buiten de grenzen. | {n} laadsessies overgeslagen, onvolledig of buiten de grenzen."
+      },
+      "error": {
+        "summary": "De export is niet geïmporteerd",
+        "required": "Kies het ZIP-bestand van de export.",
+        "file": "Dit is geen export van het portaal: kies het ZIP-bestand van de eenmalige export van de historische gegevens, zoals het is gedownload.",
+        "noHistory": "Deze export bevat geen laadsessie. Het portaal levert de eerste keer vaak een onvolledige export: vraag hem opnieuw aan en importeer de nieuwe. Bevat ook die er geen, dan bewaart het portaal geen laadgeschiedenis voor deze auto.",
+        "otherCar": "Deze export is van een andere auto: de VIN is niet die van dit voertuig.",
+        "tooLarge": "De export is te groot: hoogstens 32 MB. Kies het ZIP-bestand zoals het is gedownload in plaats van het JSON-bestand daarin.",
         "network": "Runsten was niet bereikbaar. Probeer het zo meteen opnieuw.",
         "internal": "De export kon niet worden geïmporteerd. Probeer het zo meteen opnieuw."
       }

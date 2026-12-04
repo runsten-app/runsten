@@ -94,6 +94,15 @@ describe('VehicleSettingsPage', () => {
     const w = await page(v?.id ?? '', 'history')
     expect(w.find('.aximote-import').exists()).toBe(true)
     expect(w.find('.portal-import').exists()).toBe(portal)
+    expect(w.find('.vw-import').exists()).toBe(false)
+  })
+
+  it("offers the export of the Volkswagen group's portal to a Škoda", async () => {
+    const skoda = { ...ex30, connection: { ...ex30?.connection, provider: 'skoda' } }
+    mocks.fetchVehicle.mockResolvedValue(skoda)
+    const w = await page(ex30?.id ?? '', 'history')
+    expect(w.find('.vw-import').exists()).toBe(true)
+    expect(w.find('.portal-import').exists()).toBe(false)
   })
 
   it.each([

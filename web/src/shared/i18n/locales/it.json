@@ -293,6 +293,7 @@
       "other": "Importato da {source}",
       "teslamate": "Importato da TeslaMate",
       "aaosLogging": "Importato da AAOS Logging",
+      "vwDataAct": "Importato dal portale dati del gruppo Volkswagen",
       "bmw": "Importato da BMW CarData"
     },
     "importedHelp": "Importato da un’altra app o dal costruttore, da prima che Runsten leggesse il veicolo: orari e valori sono quelli di quella fonte.",
@@ -2231,6 +2232,37 @@
         "required": "Scelga lo ZIP della cartella dell’auto.",
         "file": "Questa non è un’esportazione di AAOS Logging, oppure è incompleta: in Google Drive, scarichi la cartella dell’auto, dentro AAOSLogging, dopo che l’app ha sincronizzato, e scelga lo ZIP così com’è.",
         "tooLarge": "L’esportazione è troppo grande: al massimo 512 MB.",
+        "network": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
+        "internal": "Impossibile importare l’esportazione. Riprovi tra qualche istante."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importa dal portale dati del gruppo Volkswagen",
+      "beta": "Beta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT e Škoda mettono i dati di ogni auto a disposizione del proprietario sul portale EU Data Act del gruppo. Acceda con l’account della Sua marca, apra il veicolo e richieda l’esportazione una tantum dei dati storici. Appena è pronta, scarichi il file ZIP senza attendere, perché scade dopo pochi giorni, e lo scelga qui. Vengono importate solo le ricariche precedenti alla prima lettura del veicolo: orari, livello di carica, energia e se in AC o in DC. L’esportazione non contiene posizioni, e nessun viaggio viene importato. Un’esportazione successiva aggiunge le sue nuove ricariche a quelle già importate.",
+      "open": "Scegli l’esportazione",
+      "link": "Il portale EU Data Act del gruppo Volkswagen",
+      "newTab": "(si apre in una nuova scheda)",
+      "file": {
+        "label": "L’esportazione (ZIP)",
+        "hint": "Lo ZIP che il portale fornisce per l’esportazione una tantum dei dati storici, oppure il file JSON che contiene."
+      },
+      "clear": "Rimuovi: {file}",
+      "start": "Importa",
+      "cancel": "Annulla",
+      "done": "Importazione completata",
+      "report": {
+        "imported": "Nessuna ricarica importata. | Una ricarica importata. | {n} ricariche importate.",
+        "skipped": "Una esclusa: inizia dopo la prima lettura del veicolo ({date}). | {n} escluse: iniziano dopo la prima lettura del veicolo ({date}).",
+        "invalid": "Una ricarica esclusa, incompleta o fuori dai limiti. | {n} ricariche escluse, incomplete o fuori dai limiti."
+      },
+      "error": {
+        "summary": "L’esportazione non è stata importata",
+        "required": "Scelga il file ZIP dell’esportazione.",
+        "file": "Questa non è l’esportazione del portale: scelga lo ZIP dell’esportazione una tantum dei dati storici, così come è stato scaricato.",
+        "noHistory": "Questa esportazione non contiene alcuna ricarica. Il portale consegna spesso una prima esportazione incompleta: la richieda di nuovo e importi quella nuova. Se nemmeno questa ne contiene, il portale non conserva lo storico delle ricariche di quest’auto.",
+        "otherCar": "Questa esportazione è di un’altra auto: il suo VIN non è quello di questo veicolo.",
+        "tooLarge": "L’esportazione è troppo grande: al massimo 32 MB. Scelga lo ZIP così come è stato scaricato anziché il file JSON che contiene.",
         "network": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
         "internal": "Impossibile importare l’esportazione. Riprovi tra qualche istante."
       }

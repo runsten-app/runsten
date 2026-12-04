@@ -293,6 +293,7 @@
       "other": "Aus {source} importiert",
       "teslamate": "Aus TeslaMate importiert",
       "aaosLogging": "Aus AAOS Logging importiert",
+      "vwDataAct": "Aus dem Datenportal des Volkswagen-Konzerns importiert",
       "bmw": "Aus BMW CarData importiert"
     },
     "importedHelp": "Aus einer anderen App oder vom Hersteller importiert, aus der Zeit, bevor Runsten das Fahrzeug gelesen hat: Zeiten und Zahlen stammen von dieser Quelle.",
@@ -2231,6 +2232,37 @@
         "required": "Wählen Sie die ZIP-Datei mit dem Ordner des Autos.",
         "file": "Das ist kein Export von AAOS Logging, oder er ist unvollständig: Laden Sie in Google Drive den Ordner des Autos in AAOSLogging herunter, sobald die App synchronisiert hat, und wählen Sie die ZIP-Datei unverändert aus.",
         "tooLarge": "Der Export ist zu groß: höchstens 512 MB.",
+        "network": "Runsten war nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+        "internal": "Der Export konnte nicht importiert werden. Versuchen Sie es gleich noch einmal."
+      }
+    },
+    "vwDataAct": {
+      "title": "Aus dem Datenportal des Volkswagen-Konzerns importieren",
+      "beta": "Beta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT und Škoda stellen jedem Halter die Daten seines Autos im EU-Data-Act-Portal des Konzerns bereit. Melden Sie sich dort mit dem Konto Ihrer Marke an, öffnen Sie das Fahrzeug und fordern Sie den einmaligen Export der historischen Daten an. Laden Sie die ZIP-Datei herunter, sobald sie bereitsteht, denn sie verfällt nach wenigen Tagen, und wählen Sie sie hier aus. Importiert werden nur die Ladevorgänge aus der Zeit vor dem ersten Messwert des Fahrzeugs: ihre Zeiten, der Ladestand, die Energie und ob AC oder DC geladen wurde. Der Export enthält keine Positionen, und Fahrten werden nicht importiert. Ein späterer Export ergänzt die bereits importierten Ladevorgänge um seine neuen.",
+      "open": "Export auswählen",
+      "link": "Das EU-Data-Act-Portal des Volkswagen-Konzerns",
+      "newTab": "(öffnet in einem neuen Tab)",
+      "file": {
+        "label": "Der Export (ZIP)",
+        "hint": "Die ZIP-Datei, die das Portal für den einmaligen Export der historischen Daten bereitstellt, oder die darin enthaltene JSON-Datei."
+      },
+      "clear": "Entfernen: {file}",
+      "start": "Importieren",
+      "cancel": "Abbrechen",
+      "done": "Import abgeschlossen",
+      "report": {
+        "imported": "Kein Ladevorgang importiert. | Ein Ladevorgang importiert. | {n} Ladevorgänge importiert.",
+        "skipped": "Einer ausgelassen: Er beginnt nach dem ersten Messwert des Fahrzeugs ({date}). | {n} ausgelassen: Sie beginnen nach dem ersten Messwert des Fahrzeugs ({date}).",
+        "invalid": "Ein Ladevorgang ausgelassen, unvollständig oder außerhalb der Grenzen. | {n} Ladevorgänge ausgelassen, unvollständig oder außerhalb der Grenzen."
+      },
+      "error": {
+        "summary": "Der Export wurde nicht importiert",
+        "required": "Wählen Sie die ZIP-Datei des Exports.",
+        "file": "Das ist kein Export des Portals: Wählen Sie die ZIP-Datei des einmaligen Exports der historischen Daten, so wie sie heruntergeladen wurde.",
+        "noHistory": "Dieser Export enthält keinen Ladevorgang. Das Portal liefert beim ersten Mal oft einen unvollständigen Export: Fordern Sie ihn erneut an und importieren Sie den neuen. Enthält auch dieser keinen, speichert das Portal für dieses Auto keinen Ladeverlauf.",
+        "otherCar": "Dieser Export gehört zu einem anderen Auto: Seine FIN ist nicht die dieses Fahrzeugs.",
+        "tooLarge": "Der Export ist zu groß: höchstens 32 MB. Wählen Sie die heruntergeladene ZIP-Datei statt der darin enthaltenen JSON-Datei.",
         "network": "Runsten war nicht erreichbar. Versuchen Sie es gleich noch einmal.",
         "internal": "Der Export konnte nicht importiert werden. Versuchen Sie es gleich noch einmal."
       }

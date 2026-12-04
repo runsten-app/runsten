@@ -7,6 +7,7 @@ export {
   importAAOSLogging,
   importTeslaMate,
   importVolvoDataPortal,
+  importVWDataAct,
   startAximoteImport,
 } from './api/importApi'
 export {

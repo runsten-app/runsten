@@ -5,6 +5,7 @@ import {
   fetchAximoteVehicles,
   fetchImportJob,
   importAAOSLogging,
+  importVWDataAct,
   importKeys,
   importTeslaMate,
   importVolvoDataPortal,
@@ -68,6 +69,17 @@ export function useImportAAOSLogging(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
     mutationFn: (exported: File) => importAAOSLogging(toValue(vehicle), exported),
+    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+  })
+  return { importExport: mutateAsync, isPending, error, reset }
+}
+
+// useImportVWDataAct imports the export of the Volkswagen group's EU Data Act portal;
+// once written, what it imported is read again everywhere.
+export function useImportVWDataAct(vehicle: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  const { mutateAsync, isPending, error, reset } = useMutation({
+    mutationFn: (exported: File) => importVWDataAct(toValue(vehicle), exported),
     onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
   })
   return { importExport: mutateAsync, isPending, error, reset }

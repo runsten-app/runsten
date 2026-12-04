@@ -5,6 +5,7 @@ import {
   fetchImports,
   gzipped,
   importAAOSLogging,
+  importVWDataAct,
   importKeys,
   importTeslaMate,
   importVolvoDataPortal,
@@ -12,6 +13,7 @@ import {
 import imports from '@fixtures/imports.json'
 import portalReport from '@fixtures/import-volvo-data-portal.json'
 import aaosReport from '@fixtures/import-aaos-logging.json'
+import vwReport from '@fixtures/import-vw-data-act.json'
 import teslaMateReport from '@fixtures/import-teslamate.json'
 import { api } from '@/shared/api'
 import { apiError, json, stubFetch } from '@test/http'
@@ -81,6 +83,25 @@ describe('import of AAOS Logging', () => {
     expect(await importAAOSLogging(vehicle, exported)).toEqual(aaosReport)
     const [path, init] = spy.mock.calls[0] as unknown as PostCall
     expect(path).toBe('/vehicles/{vehicle}/imports/aaos_logging')
+    expect(init.params).toEqual({ path: { vehicle } })
+    const form = init.bodySerializer(init.body) as FormData
+    expect(form).toBeInstanceOf(FormData)
+    expect(form.get('export')).toBe(exported)
+    expect([...form.keys()]).toEqual(['export'])
+  })
+})
+
+describe("import of the Volkswagen group's portal's export", () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('sends the export as a multipart form, and reads the report', async () => {
+    const spy = vi
+      .spyOn(api, 'POST')
+      .mockResolvedValue({ data: vwReport, response: json(vwReport) })
+    const exported = new File(['PK'], 'export.zip', { type: 'application/zip' })
+    expect(await importVWDataAct(vehicle, exported)).toEqual(vwReport)
+    const [path, init] = spy.mock.calls[0] as unknown as PostCall
+    expect(path).toBe('/vehicles/{vehicle}/imports/vw_data_act')
     expect(init.params).toEqual({ path: { vehicle } })
     const form = init.bodySerializer(init.body) as FormData
     expect(form).toBeInstanceOf(FormData)

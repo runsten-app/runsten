@@ -293,6 +293,7 @@
       "other": "Importado desde {source}",
       "teslamate": "Importado desde TeslaMate",
       "aaosLogging": "Importado desde AAOS Logging",
+      "vwDataAct": "Importado desde el portal de datos del grupo Volkswagen",
       "bmw": "Importado desde BMW CarData"
     },
     "importedHelp": "Importado de otra aplicación o del fabricante, de antes de que Runsten leyera el vehículo: sus horas y cifras son las de esa fuente.",
@@ -2231,6 +2232,37 @@
         "required": "Elija el ZIP de la carpeta del vehículo.",
         "file": "Esta no es una exportación de AAOS Logging, o está incompleta: en Google Drive, descargue la carpeta del vehículo, dentro de AAOSLogging, una vez que la aplicación haya sincronizado, y elija el ZIP tal cual.",
         "tooLarge": "La exportación es demasiado grande: 512 MB como máximo.",
+        "network": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
+        "internal": "No se pudo importar la exportación. Inténtelo de nuevo en un momento."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importar desde el portal de datos del grupo Volkswagen",
+      "beta": "Beta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT y Škoda ponen los datos de cada vehículo a disposición de su propietario en el portal EU Data Act del grupo. Inicie sesión allí con la cuenta de su marca, abra el vehículo y solicite la exportación única de sus datos históricos. En cuanto esté lista, descargue el archivo ZIP sin esperar, porque caduca a los pocos días, y elíjalo aquí. Solo se importan las cargas anteriores a la primera lectura del vehículo: sus horas, su nivel de carga, su energía y si fueron en AC o en DC. La exportación no contiene ninguna posición, y no se importa ningún viaje. Una exportación posterior añade sus cargas nuevas a las ya importadas.",
+      "open": "Elegir la exportación",
+      "link": "El portal EU Data Act del grupo Volkswagen",
+      "newTab": "(se abre en una pestaña nueva)",
+      "file": {
+        "label": "La exportación (ZIP)",
+        "hint": "El ZIP que da el portal para la exportación única de los datos históricos, o el archivo JSON que contiene."
+      },
+      "clear": "Quitar: {file}",
+      "start": "Importar",
+      "cancel": "Cancelar",
+      "done": "Importación terminada",
+      "report": {
+        "imported": "No se importó ninguna carga. | Se importó una carga. | Se importaron {n} cargas.",
+        "skipped": "Una omitida: empieza después de la primera lectura del vehículo ({date}). | {n} omitidas: empiezan después de la primera lectura del vehículo ({date}).",
+        "invalid": "Una carga omitida, incompleta o fuera de los límites. | {n} cargas omitidas, incompletas o fuera de los límites."
+      },
+      "error": {
+        "summary": "No se importó la exportación",
+        "required": "Elija el archivo ZIP de la exportación.",
+        "file": "Esta no es la exportación del portal: elija el ZIP de la exportación única de los datos históricos, tal como se descargó.",
+        "noHistory": "Esta exportación no contiene ninguna carga. El portal suele entregar primero una exportación incompleta: solicítela de nuevo e importe la nueva. Si tampoco contiene ninguna, el portal no guarda historial de carga de este vehículo.",
+        "otherCar": "Esta exportación es de otro vehículo: su VIN no es el de este.",
+        "tooLarge": "La exportación es demasiado grande: 32 MB como máximo. Elija el ZIP tal como se descargó en lugar del archivo JSON que contiene.",
         "network": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
         "internal": "No se pudo importar la exportación. Inténtelo de nuevo en un momento."
       }

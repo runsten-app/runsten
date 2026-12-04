@@ -293,6 +293,7 @@
       "other": "Importert fra {source}",
       "teslamate": "Importert fra TeslaMate",
       "aaosLogging": "Importert fra AAOS Logging",
+      "vwDataAct": "Importert fra Volkswagen-konsernets dataportal",
       "bmw": "Importert fra BMW CarData"
     },
     "importedHelp": "Importert fra en annen app eller fra bilprodusenten, fra før Runsten leste bilen: tidspunktene og tallene er kildens egne.",
@@ -2231,6 +2232,37 @@
         "required": "Velg ZIP-filen med bilens mappe.",
         "file": "Dette er ikke en eksport fra AAOS Logging, eller den er ufullstendig: last ned bilens mappe i AAOSLogging fra Google Disk når appen har synkronisert, og velg ZIP-filen slik den er.",
         "tooLarge": "Eksporten er for stor: høyst 512 MB.",
+        "network": "Fikk ikke kontakt med Runsten. Prøv igjen om litt.",
+        "internal": "Eksporten kunne ikke importeres. Prøv igjen om litt."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importer fra Volkswagen-konsernets dataportal",
+      "beta": "Beta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT og Škoda gir hver eier bilens data i konsernets EU Data Act-portal. Logg inn der med kontoen hos bilmerket ditt, åpne bilen og be om engangseksporten av de historiske dataene. Last ned ZIP-filen så snart den er klar, for den utløper etter noen dager, og velg den her. Bare ladingene fra før bilens første avlesning importeres: tidspunkter, ladenivå, energi og om det var AC eller DC. Eksporten inneholder ingen posisjoner, og ingen turer importeres. En senere eksport legger de nye ladingene til dem som allerede er importert.",
+      "open": "Velg eksporten",
+      "link": "Volkswagen-konsernets EU Data Act-portal",
+      "newTab": "(åpnes i en ny fane)",
+      "file": {
+        "label": "Eksporten (ZIP)",
+        "hint": "ZIP-filen portalen lager for engangseksporten av historiske data, eller JSON-filen i den."
+      },
+      "clear": "Fjern: {file}",
+      "start": "Importer",
+      "cancel": "Avbryt",
+      "done": "Importen er ferdig",
+      "report": {
+        "imported": "Ingen lading importert. | Én lading importert. | {n} ladinger importert.",
+        "skipped": "Én utelatt: den starter etter bilens første avlesning ({date}). | {n} utelatt: de starter etter bilens første avlesning ({date}).",
+        "invalid": "Én lading utelatt, ufullstendig eller utenfor grensene. | {n} ladinger utelatt, ufullstendige eller utenfor grensene."
+      },
+      "error": {
+        "summary": "Eksporten ble ikke importert",
+        "required": "Velg ZIP-filen med eksporten.",
+        "file": "Dette er ikke eksporten fra portalen: velg ZIP-filen med engangseksporten av historiske data, slik den ble lastet ned.",
+        "noHistory": "Denne eksporten inneholder ingen lading. Portalen leverer ofte en ufullstendig eksport første gang: be om den på nytt, og importer den nye. Inneholder heller ikke den noen, lagrer ikke portalen ladehistorikk for denne bilen.",
+        "otherCar": "Denne eksporten gjelder en annen bil: VIN-en er ikke denne bilens.",
+        "tooLarge": "Eksporten er for stor: høyst 32 MB. Velg ZIP-filen slik den ble lastet ned, ikke JSON-filen i den.",
         "network": "Fikk ikke kontakt med Runsten. Prøv igjen om litt.",
         "internal": "Eksporten kunne ikke importeres. Prøv igjen om litt."
       }
