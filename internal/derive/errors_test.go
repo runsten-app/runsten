@@ -30,7 +30,7 @@ func (s *scriptedStore) SnapshotsBetween(context.Context, string, string, time.T
 	return s.snaps, s.snapErr
 }
 
-func (s *scriptedStore) SnapshotsWithin(context.Context, string, string, []core.Kind, []core.Interval, int) ([]Snapshot, error) {
+func (s *scriptedStore) SnapshotsWithin(context.Context, string, string, []core.Kind, []core.Interval, time.Duration, int) ([]Snapshot, error) {
 	return s.snaps, s.snapErr
 }
 

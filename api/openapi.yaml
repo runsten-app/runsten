@@ -3688,7 +3688,7 @@ components:
             - number
             - "null"
         climate_left_out:
-          description: "The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
+          description: "The intervals of at least 6 hours, their loss known, during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
           format: int64
           minimum: 0
           type: integer
@@ -3785,7 +3785,7 @@ components:
             - number
             - "null"
         climate_left_out:
-          description: "The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
+          description: "The intervals of at least 6 hours, their loss known, during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
           format: int64
           minimum: 0
           type: integer

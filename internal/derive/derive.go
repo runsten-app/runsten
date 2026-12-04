@@ -41,9 +41,9 @@ type Store interface {
 	// key, never the vehicle's whole history.
 	SnapshotsIn(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]Snapshot, error)
 	// SnapshotsWithin returns, oldest first and at most limit of them, the snapshots of the
-	// kinds read within any of the intervals, as SnapshotsBetween reads them within one.
-	// One read within two of them may be returned twice.
-	SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, limit int) ([]Snapshot, error)
+	// kinds fetched within the intervals (after From, until To): in each interval, the
+	// first of each kind in each step from its start.
+	SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, step time.Duration, limit int) ([]Snapshot, error)
 	// SaveDerivation replaces the events detected after the given time with those of res
 	// and records res.Cursor, atomically.
 	SaveDerivation(ctx context.Context, accountID, vehicleID string, after time.Time, res core.Result) error
@@ -323,15 +323,20 @@ func (d *Deriver) SleepReadings(ctx context.Context, accountID, vehicleID string
 	return d.normalize(vehicleID, snaps), nil
 }
 
+// climateStep is the time between two responses telling the climate that ClimateReadings
+// reads: a Tesla awake is read every minute, and a climate kept on for hours is seen in any
+// of them. Assumption: a climate that runs less than this is no night spent in the car.
+const climateStep = 15 * time.Minute
+
 // ClimateReadings returns, oldest first and at most limit of them, the responses telling
-// whether the climate runs read within the intervals, each valid from its FetchedAt to its
-// CheckedAt; none for a source that does not tell it.
+// whether the climate runs fetched within the intervals, one of each kind every
+// climateStep; none for a source that does not tell it.
 func (d *Deriver) ClimateReadings(ctx context.Context, accountID, vehicleID string, intervals []core.Interval, limit int) ([]core.Record, error) {
 	kinds := d.norm.ClimateKinds()
 	if len(kinds) == 0 || len(intervals) == 0 {
 		return nil, nil
 	}
-	snaps, err := d.st.SnapshotsWithin(ctx, accountID, vehicleID, kinds, intervals, limit)
+	snaps, err := d.st.SnapshotsWithin(ctx, accountID, vehicleID, kinds, intervals, climateStep, limit)
 	if err != nil {
 		return nil, fmt.Errorf("snapshots: %w", err)
 	}

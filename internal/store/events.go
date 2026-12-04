@@ -122,9 +122,9 @@ func (s *Store) SnapshotsIn(ctx context.Context, accountID, vehicleID string, ki
 	return out, err
 }
 
-// SnapshotsWithin implements derive.Store: SnapshotsBetween's two halves for each
-// interval, on the primary key. Two intervals both holding a response return it twice.
-func (s *Store) SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, limit int) ([]derive.Snapshot, error) {
+// SnapshotsWithin implements derive.Store: within each interval, the first response of
+// each kind fetched in each step from its start, on the primary key.
+func (s *Store) SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, step time.Duration, limit int) ([]derive.Snapshot, error) {
 	sources, endpoints := kindColumns(kinds)
 	from, to := make([]time.Time, len(intervals)), make([]time.Time, len(intervals))
 	for i, iv := range intervals {
@@ -134,23 +134,16 @@ func (s *Store) SnapshotsWithin(ctx context.Context, accountID, vehicleID string
 	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
 			SELECT source, endpoint, fetched_at, checked_at, payload FROM (
-				SELECT s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
-				FROM unnest($2::timestamptz[], $3::timestamptz[]) AS i(f, t)
-				CROSS JOIN unnest($4::text[], $5::text[]) AS k(source, endpoint)
-				CROSS JOIN LATERAL (
-					SELECT source, endpoint, fetched_at, checked_at, payload FROM snapshots
-					WHERE vehicle_id = $1 AND source = k.source AND endpoint = k.endpoint AND fetched_at <= i.f
-					ORDER BY fetched_at DESC LIMIT 1) s
-				WHERE s.checked_at >= i.f
-				UNION ALL
-				SELECT s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
-				FROM unnest($2::timestamptz[], $3::timestamptz[]) AS i(f, t)
+				SELECT DISTINCT ON (i.n, s.source, s.endpoint, floor(extract(epoch FROM s.fetched_at - i.f) / $6))
+					s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
+				FROM unnest($2::timestamptz[], $3::timestamptz[]) WITH ORDINALITY AS i(f, t, n)
 				CROSS JOIN unnest($4::text[], $5::text[]) AS k(source, endpoint)
 				JOIN snapshots s ON s.vehicle_id = $1 AND s.source = k.source AND s.endpoint = k.endpoint
 					AND s.fetched_at > i.f AND s.fetched_at <= i.t
+				ORDER BY i.n, s.source, s.endpoint, floor(extract(epoch FROM s.fetched_at - i.f) / $6), s.fetched_at
 			) w
 			ORDER BY fetched_at, source, endpoint
-			LIMIT $6`, vehicleID, from, to, sources, endpoints, limit)
+			LIMIT $7`, vehicleID, from, to, sources, endpoints, max(step, time.Second).Seconds(), limit)
 		if err != nil {
 			return err //nolint:wrapcheck // wrapped by inAccount
 		}

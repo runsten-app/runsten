@@ -25,11 +25,14 @@ func TestClimateSpans(t *testing.T) {
 		rec("2026-06-01 04:20", "2026-06-01 04:30", cl(Climate{})),
 		rec("2026-06-01 04:40", "2026-06-01 04:50", Value[Climate]{}),
 		uncovered,
+		// Dated by the vehicle: the instant it was measured, however long it is read again.
+		rec("2026-06-01 06:00", "2026-06-01 12:00", cl(Climate{On: Some(true, pt("2026-06-01 05:55"))})),
 	})
 	want := []Interval{
 		{From: pt("2026-06-01 02:00"), To: pt("2026-06-01 03:00")},
 		{From: pt("2026-06-01 03:00"), To: pt("2026-06-01 03:30")},
 		{From: pt("2026-06-01 05:00"), To: pt("2026-06-01 05:00")},
+		{From: pt("2026-06-01 05:55"), To: pt("2026-06-01 05:55")},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("spans\n got %+v\nwant %+v", got, want)
@@ -81,8 +84,9 @@ func TestSummarizeParkedClimate(t *testing.T) {
 	if want := []bool{true, false, false, true, false, true}; !reflect.DeepEqual(flags, want) {
 		t.Errorf("climate, rated = %v, want %v", flags, want)
 	}
-	if got := LongStops(trips, nil, from, to, DefaultParams()); len(got) != 3 ||
-		got[0] != (Interval{From: pt("2026-06-01 06:15"), To: pt("2026-06-01 19:15")}) {
-		t.Errorf("long stops = %+v", got)
+	// The readings checked: each stop but its first and last hour.
+	if got := ClimateWindows(trips, nil, from, to, DefaultParams()); len(got) != 3 ||
+		got[0] != (Interval{From: pt("2026-06-01 07:15"), To: pt("2026-06-01 18:15")}) {
+		t.Errorf("windows = %+v", got)
 	}
 }

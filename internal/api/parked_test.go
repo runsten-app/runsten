@@ -58,15 +58,16 @@ func TestParkedJSON(t *testing.T) {
 		t.Errorf("stops %d, %d s, %g %%, %d unknown, %d s asleep; stats %+v", len(p.Items), timeS, loss, unknown, asleep, sp)
 	}
 
-	// A reading of the climate running within the stop of 13:00 → 16:35, further than an
-	// hour from its ends, leaves it out of the rate; one 10 minutes into the stop of 07:40
-	// does not (just after a drive).
+	// A reading of the climate running within the stops of 04:00 → 06:55 and 13:00 → 16:35,
+	// further than an hour from their ends, leaves them out of the rate; one 10 minutes into
+	// the stop of 07:40 does not (just after a drive). The stop of 13:00, whose loss is
+	// unknown, was in no rate: the statistics count the other only.
 	climate := func(at time.Time) core.Record {
 		return core.Record{FetchedAt: at, CheckedAt: at, Snapshot: core.Snapshot{
 			Covers: core.FieldClimate, Climate: core.Some(core.Climate{On: core.Some(true, at)}, at),
 		}}
 	}
-	e.reader.climate[car] = []core.Record{climate(h(14, 30)), climate(h(7, 50))}
+	e.reader.climate[car] = []core.Record{climate(h(5, 30)), climate(h(14, 30)), climate(h(7, 50))}
 	_, body = get(t, noFollow(), base+car+"/parked", c)
 	var withClimate parkedJSON
 	if err := json.Unmarshal([]byte(body), &withClimate); err != nil {
@@ -81,7 +82,7 @@ func TestParkedJSON(t *testing.T) {
 			}
 		}
 	}
-	if len(on) != 1 || !on[0].Equal(h(13, 0)) || withClimate.ClimateMarginS != 3600 {
+	if len(on) != 2 || !on[0].Equal(h(13, 0)) || !on[1].Equal(h(4, 0)) || withClimate.ClimateMarginS != 3600 {
 		t.Errorf("climate on in %v, margin %d s", on, withClimate.ClimateMarginS)
 	}
 	_, sb = get(t, noFollow(), base+car+"/stats", c)

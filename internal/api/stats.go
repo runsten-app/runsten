@@ -131,7 +131,7 @@ type ParkedStatsFields struct {
 	TimeS          int64   `json:"time_s" minimum:"0" doc:"Their sure duration, from the latest end of an event to the earliest start of the next."`
 	SoCLossPct     float64 `json:"soc_loss_pct" minimum:"0" doc:"The state of charge lost while parked, in points. A rise below the noise threshold counts as 0."`
 	SoCLossUnknown int     `json:"soc_loss_unknown" minimum:"0" doc:"The intervals whose loss is unknown: no state of charge at one end, or a rise that only a charge explains."`
-	ClimateLeftOut int     `json:"climate_left_out" minimum:"0" doc:"The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."`
+	ClimateLeftOut int     `json:"climate_left_out" minimum:"0" doc:"The intervals of at least 6 hours, their loss known, during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."`
 	// An average: null over nothing.
 	SoCLossPctPerDay *float64 `json:"soc_loss_pct_per_day" doc:"The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. Those with the climate seen running are left out (climate_left_out). The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."`
 	// An average: null over nothing.
@@ -585,16 +585,16 @@ func (s *Server) sleepOf(ctx context.Context, vehicleID string, p Period, to tim
 }
 
 // maxClimateResponses bounds the responses telling whether the climate ran that the
-// statistics read, within the stops long enough to count in the rate: a Tesla awake is
-// read every minute, so a night with the climate on is some 600 of them. Beyond, no stop
-// is left out for its climate rather than the statistics being slow to read.
+// statistics read, within the stops long enough to count in the rate, one every 15 minutes
+// of each kind: a year of nights awake is some 15,000 of them. Beyond, no stop is left out
+// for its climate rather than the statistics being slow to read.
 const maxClimateResponses = 20_000
 
 // climateOf reads the stretches the vehicle's readings saw the climate running within the
-// stops of p long enough to count in the rate (core.LongStops) whose next event starts in
-// [from, to).
+// parts of the stops of p whose next event starts in [from, to) where it leaves them out of
+// the rate (core.ClimateWindows).
 func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from, to time.Time) ([]core.Interval, error) {
-	stops := core.LongStops(p.Trips, p.Charges, from, to, s.Params)
+	stops := core.ClimateWindows(p.Trips, p.Charges, from, to, s.Params)
 	if len(stops) == 0 {
 		return nil, nil
 	}

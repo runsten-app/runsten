@@ -118,9 +118,9 @@ type ParkedStats struct {
 
 	SoCLossPct     float64
 	SoCLossUnknown int // intervals without a SoC at both ends, or with a charge between
-	// ClimateLeftOut counts the intervals of at least Params.MinParkedStop during which a
-	// reading saw the climate running (Params.ParkedClimateMargin): left out of the rate
-	// and the power, as the shorter ones, but still in the totals.
+	// ClimateLeftOut counts the intervals of at least Params.MinParkedStop with a known
+	// loss during which a reading saw the climate running (Params.ParkedClimateMargin): left
+	// out of the rate and the power, as the shorter ones, but still in the totals.
 	ClimateLeftOut int
 	// SoCLossPctPerDay is the loss of the rated intervals (at least Params.MinParkedStop,
 	// the climate not seen running) with a known loss, over their time: unknown when that
@@ -922,7 +922,9 @@ func parkedOf(prev, next event, sleep []SleepSpan, climate []Interval, p Params)
 	from := prev.end.Before
 	iv := parkedInterval{time: max(0, next.start.After.Sub(from))}
 	if iv.time >= p.MinParkedStop {
-		iv.climate = climateWithin(climate, from.Add(p.ParkedClimateMargin), next.start.After.Add(-p.ParkedClimateMargin))
+		if w, ok := climateWindow(from, next.start.After, p); ok {
+			iv.climate = climateWithin(climate, w)
+		}
 		iv.rated = !iv.climate
 	}
 	if loss := prev.endSoC.V - next.startSoC.V; prev.endSoC.OK && next.startSoC.OK && loss > -p.MinChargeSoC {
@@ -1039,12 +1041,12 @@ func (a *acc) parked(iv parkedInterval) {
 	s.Time += iv.time
 	s.SleepRead += iv.sleepRead
 	s.Asleep += iv.asleep
-	if iv.climate {
-		s.ClimateLeftOut++
-	}
 	if !iv.lossPct.OK {
 		s.SoCLossUnknown++
 		return
+	}
+	if iv.climate {
+		s.ClimateLeftOut++
 	}
 	s.SoCLossPct += iv.lossPct.V
 	if !iv.rated {
