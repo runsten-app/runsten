@@ -147,7 +147,7 @@ func New(store Store, geocoder Geocoder, clk clock.Clock, params Params, log *sl
 }
 
 // PausedUntil is when the worker claims again after a geocoder's quota was spent; zero
-// or past: it does not wait.
+// or past: it does not wait. Read it from the goroutine that runs the worker only.
 func (w *Worker) PausedUntil() time.Time { return w.paused }
 
 // Once resolves one cell, if one is to be: false when there was none, or while paused. A
@@ -163,7 +163,11 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 	}
 	address, err := w.geocoder.Reverse(ctx, c.Cell.Center())
 	if q := (*QuotaError)(nil); errors.As(err, &q) {
-		w.paused = w.clk.Now().Add(max(w.params.QuotaPause, q.RetryAfter))
+		pause := w.params.QuotaPause
+		if pause <= 0 {
+			pause = DefaultParams().QuotaPause // never a request per Interval against a spent quota
+		}
+		w.paused = w.clk.Now().Add(max(pause, q.RetryAfter))
 		w.log.WarnContext(ctx, "reverse geocoding quota spent, paused", "error", err, "until", w.paused)
 		if err := w.store.ReleaseGeocoding(ctx, c); err != nil {
 			return true, fmt.Errorf("giving a cell back: %w", err)
@@ -194,13 +198,13 @@ func (w *Worker) Run(ctx context.Context) {
 		}
 		next := w.params.Interval
 		worked, err := w.Once(ctx)
+		if err != nil && ctx.Err() == nil {
+			w.log.ErrorContext(ctx, "geocoding", "error", err)
+		}
 		switch {
 		case w.clk.Now().Before(w.paused):
 			next = w.paused.Sub(w.clk.Now())
-		case err != nil && ctx.Err() == nil:
-			w.log.ErrorContext(ctx, "geocoding", "error", err)
-			next = w.params.Idle
-		case !worked:
+		case err != nil || !worked:
 			next = w.params.Idle
 		}
 		t.Reset(next)

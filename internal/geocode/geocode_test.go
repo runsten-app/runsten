@@ -151,6 +151,24 @@ func TestQuota(t *testing.T) {
 	}
 }
 
+// TestQuotaNoPause: Params without QuotaPause, and no Retry-After: the default pause,
+// never a request per Interval against a spent quota.
+func TestQuotaNoPause(t *testing.T) {
+	clk := clock.NewManual(time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC))
+	home := Claim{AccountID: "a", Cell: core.GeoCell{LatE4: 457640, LonE4: 48357}}
+	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]string{}}
+	g := &fakeGeocoder{err: &QuotaError{Status: 402}}
+	params := DefaultParams()
+	params.QuotaPause = 0
+	w := New(s, g, clk, params, slog.New(slog.DiscardHandler))
+	if _, err := w.Once(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.PausedUntil(); !got.Equal(clk.Now().Add(DefaultParams().QuotaPause)) {
+		t.Errorf("paused until %v, want the default pause", got)
+	}
+}
+
 func TestStatusError(t *testing.T) {
 	for _, tt := range []struct {
 		status     int
