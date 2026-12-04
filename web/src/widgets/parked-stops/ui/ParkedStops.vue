@@ -40,7 +40,11 @@ function lasted(s: number): string {
 }
 const minStop = computed(() => seconds(parked.value?.min_stop_s ?? 0))
 const short = computed(() => stops.value.some((s) => !s.rated && !s.climate_on))
-const climate = computed(() => every.value.filter((s) => s.climate_on).length)
+// Those left out of the rate for their climate, as the tile counts them: a stop whose loss
+// is unknown was in no rate anyway.
+const climate = computed(
+  () => every.value.filter((s) => s.climate_on && s.soc_loss_pct !== null).length,
+)
 const margin = computed(() => seconds(parked.value?.climate_margin_s ?? 0))
 const title = computed(() =>
   props.all
