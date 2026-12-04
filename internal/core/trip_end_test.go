@@ -77,6 +77,16 @@ func TestTripEndedOutOfReach(t *testing.T) {
 			endSoC:     75,
 		},
 		{
+			// Its SoC read alone on waking, before the response that tells it parked
+			// (a Tesla's charge_state without its drive_state): a loss parked all the same.
+			name:       "offline, then its SoC alone lower",
+			between:    []Record{rec(32, 200, sleep(Offline)), rec(290, 290, nrg(70, ChargingIdle))},
+			woken:      woken(1020, 300),
+			end:        Bounds{After: m(30), Before: m(32)},
+			distanceKm: 20,
+			endSoC:     75,
+		},
+		{
 			// Out of reach on the way (no network): it went on driving, and was read
 			// parked further.
 			name:       "offline, the odometer further",

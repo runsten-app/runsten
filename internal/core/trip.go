@@ -24,8 +24,11 @@ type tripBuilder struct {
 	departureRow time.Time   // FetchedAt of the departure position
 	arrived      bool
 	run          energyRun
-	// outOfRun: the run stopped following the SoC at the trip's end, bounded out of reach
-	// (stop); it follows it again if the trip resumes.
+	// reachRun is the run as of outOfReach: the SoC read after it, the vehicle found not
+	// to have moved, is a loss parked. outOfRun: the run is back to it and stopped
+	// following the SoC at the trip's end, bounded out of reach (stop); it follows it
+	// again if the trip resumes.
+	reachRun energyRun
 	outOfRun bool
 }
 
@@ -65,7 +68,7 @@ func (d *detector) stepTrip(p point, prev state) {
 			// A car asleep drives no more, whether or not it was read parked first.
 			tb.stop(d, p, p.at, s.Sleep.At)
 		case sleep && s.Sleep.V == Offline && tb.outOfReach.IsZero():
-			tb.outOfReach = p.at
+			tb.outOfReach, tb.reachRun = p.at, tb.run
 		}
 	case running:
 		if tb.arrived || !d.p.ResumeBeforeArrival {
@@ -97,12 +100,16 @@ func (d *detector) stepTrip(p point, prev state) {
 
 // stop ends the driving: over between the last reading of it running and limit, its
 // end narrowed by hint, the vehicle's timestamp of what ended it. A limit before p (the
-// vehicle read out of reach since): the SoC of p and after it is past the trip's end, a
-// loss parked, and the trip's run follows it no more.
+// vehicle read out of reach since, outOfReachEnd): the SoC read since is past the trip's
+// end, a loss parked, and the trip's run goes back to where it was then and follows it
+// no more.
 func (tb *tripBuilder) stop(d *detector, p point, limit, hint time.Time) {
 	tb.phase, tb.stopAt = tripEnding, p.at
-	tb.outOfRun = !tb.run.frozen && limit.Before(p.at)
-	tb.run.frozen = tb.run.frozen || tb.outOfRun
+	if limit.Before(p.at) {
+		tb.run = tb.reachRun
+		tb.outOfRun = !tb.run.frozen
+		tb.run.frozen = true
+	}
 	tb.t.Capacity = d.capacity()
 	tb.t.End.After, tb.endLimit = tb.lastRunning, limit
 	tb.hints = []time.Time{hint}
