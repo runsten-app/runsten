@@ -268,6 +268,7 @@ var goldenRequests = map[string]string{
 	"stats.json":                        "GET /api/v1/vehicles/" + car + "/stats",
 	"stats-totals.json":                 "GET /api/v1/vehicles/" + car + "/stats",
 	"parked.json":                       "GET /api/v1/vehicles/" + car + "/parked",
+	"consumption-factors.json":          "GET /api/v1/vehicles/" + chosen + "/consumption-factors",
 	"stats-empty.json":                  "GET /api/v1/vehicles/" + parked + "/stats",
 	"trip-map.json":                     "GET /api/v1/vehicles/" + car + "/trip-map",
 	"charge-statement.json":             "GET /api/v1/vehicles/" + car + "/charge-statement?place=" + placeID(1) + statementDay,

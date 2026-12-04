@@ -427,6 +427,7 @@ func New(cfg Config) *Server {
 	s.registerDeletion(s.api)
 	s.registerStats(s.api)
 	s.registerParked(s.api)
+	s.registerConsumptionFactors(s.api)
 	s.registerTripMap(s.api)
 	s.registerChargeStatement(s.api)
 	s.registerMeterReadings(s.api)

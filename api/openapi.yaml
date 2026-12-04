@@ -1723,6 +1723,71 @@ components:
         - ford_application
         - demo
       type: object
+    ConsumptionFactors:
+      additionalProperties: false
+      properties:
+        actual_kwh_per_100km:
+          description: "The period's: its usable trips' energy over their distance; it may differ a little from the statistics', which count every trip. null unless status is ok."
+          format: double
+          type:
+            - number
+            - "null"
+        factors:
+          description: Every factor, in a fixed order (cold, heat, trip_length, speed), each with its status. Fitted together, each effect is the factor's own, the others held.
+          items:
+            $ref: "#/components/schemas/Factor"
+          type: array
+        fit:
+          $ref: "#/components/schemas/FactorsFit"
+          description: The trips the vehicle's usual conditions and the factors' weights are fitted on.
+        from:
+          description: "The start of the period: from, else the fit's window's; the history the account does not see is left out."
+          format: date-time
+          type: string
+        period:
+          $ref: "#/components/schemas/FactorsPeriod"
+          description: The period's trips.
+        rest_kwh_per_100km:
+          description: "What the factors do not tell (the driving, the load, the wind, the climbs, a factor not told or without enough variety): usual_kwh_per_100km plus the factors' effects plus the rest is actual_kwh_per_100km. null unless status is ok."
+          format: double
+          type:
+            - number
+            - "null"
+        status:
+          description: "ok: the consumption is explained. not_enough_trips: the fit has fewer usable trips than fit.min_trips. not_enough_trips_in_period: the period has fewer than period.min_trips, or they cover less than period.min_km. no_consumption: a plug-in hybrid (the vehicle's model.powertrain), whose trips' energy is the battery's only, as in the statistics."
+          enum:
+            - ok
+            - not_enough_trips
+            - not_enough_trips_in_period
+            - no_consumption
+          type: string
+        to:
+          description: The end of the period, excluded.
+          format: date-time
+          type: string
+        trip_length_and_speed:
+          description: trip_length and speed together, which move together (short trips are slow) and may offset each other; null unless both have an effect.
+          oneOf:
+            - $ref: "#/components/schemas/FactorSum"
+            - type: "null"
+        usual_kwh_per_100km:
+          description: "The vehicle's consumption in its usual conditions: that of the fit's trips, their energy over their distance. null unless status is ok."
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - from
+        - to
+        - status
+        - fit
+        - period
+        - usual_kwh_per_100km
+        - actual_kwh_per_100km
+        - rest_kwh_per_100km
+        - factors
+        - trip_length_and_speed
+      type: object
     Cost:
       additionalProperties: false
       properties:
@@ -2359,6 +2424,216 @@ components:
       required:
         - name
         - rows
+      type: object
+    Factor:
+      additionalProperties: false
+      properties:
+        effect_kwh_per_100km:
+          description: "What the factor added to the period's consumption (negative: took off), against the vehicle's usual conditions, all else equal. null unless status and the response's status are ok."
+          format: double
+          type:
+            - number
+            - "null"
+        factor:
+          description: "cold: the outside temperature below 15 °C, by degree (and what comes with the season: winter tyres, wet roads). heat: above 25 °C (the air conditioning). trip_length: the fixed cost of a trip, warming the cabin and the battery, over its distance. speed: the trip's average speed, squared (the air's drag)."
+          enum:
+            - cold
+            - heat
+            - trip_length
+            - speed
+          type: string
+        high_kwh_per_100km:
+          description: Its high end; null as the effect.
+          format: double
+          type:
+            - number
+            - "null"
+        low_kwh_per_100km:
+          description: The low end of its 90 % interval (heteroskedasticity-consistent, HC3); null as the effect.
+          format: double
+          type:
+            - number
+            - "null"
+        period_mean:
+          description: "The factor's condition over the period's usable trips, by distance, in unit: the mean outside temperature (cold and heat), the mean trip length (its harmonic mean by distance, which is what the fixed cost sees), the mean speed of the trips whose speed is known. null without a trip that tells it, and for a factor not told."
+          format: double
+          type:
+            - number
+            - "null"
+        significant:
+          description: "The interval leaves out zero: the effect can be told from none. false without an effect."
+          type: boolean
+        status:
+          description: "ok: its weight is told. not_told: the vehicle does not tell what it rests on (the outside temperature, for most makes), or fewer than 80 % of its trips do. not_enough_variety: its trips do not vary enough in it to tell its weight: 20 trips at least on each side of the threshold (below and above 15 °C, above and below 25 °C, shorter than 10 km and longer than 20 km), speeds whose interquartile range is 15 km/h at least."
+          enum:
+            - ok
+            - not_told
+            - not_enough_variety
+          type: string
+        unit:
+          description: The unit of period_mean and usual_mean.
+          enum:
+            - celsius
+            - km
+            - km_per_h
+          type: string
+        usual_mean:
+          description: "The same over the fit's trips: the vehicle's usual condition."
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - factor
+        - status
+        - effect_kwh_per_100km
+        - low_kwh_per_100km
+        - high_kwh_per_100km
+        - significant
+        - period_mean
+        - usual_mean
+        - unit
+      type: object
+    FactorSum:
+      additionalProperties: false
+      properties:
+        effect_kwh_per_100km:
+          description: trip_length's effect plus speed's.
+          format: double
+          type: number
+        high_kwh_per_100km:
+          description: Its high end.
+          format: double
+          type: number
+        low_kwh_per_100km:
+          description: "The low end of the sum's 90 % interval, from their joint uncertainty: narrower than the two intervals added when they offset each other."
+          format: double
+          type: number
+        offset:
+          description: "The two effects have opposite signs: short trips that are slow (a cost and a gain), or long ones fast."
+          type: boolean
+        significant:
+          description: The interval leaves out zero.
+          type: boolean
+      required:
+        - effect_kwh_per_100km
+        - low_kwh_per_100km
+        - high_kwh_per_100km
+        - significant
+        - offset
+      type: object
+    FactorsFit:
+      additionalProperties: false
+      properties:
+        from:
+          description: "The start of the fit's window: 24 months before to, or the start of the history the account sees when later."
+          format: date-time
+          type: string
+        left_out:
+          $ref: "#/components/schemas/FactorsLeftOut"
+          description: The window's trips left out, each by the first reason that applies, in the order of the fields.
+        min_trips:
+          description: The fewest usable trips the fit needs (status not_enough_trips below).
+          format: int64
+          minimum: 0
+          type: integer
+        to:
+          description: "Its end, excluded: the period's."
+          format: date-time
+          type: string
+        trips:
+          description: "The usable trips that started in the window: the vehicle's usual conditions."
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - from
+        - to
+        - trips
+        - min_trips
+        - left_out
+      type: object
+    FactorsLeftOut:
+      additionalProperties: false
+      properties:
+        charged:
+          description: "A charge in the middle of it: its energy is not the drive's."
+          format: int64
+          minimum: 0
+          type: integer
+        energy_unknown:
+          description: Its energy or its distance unknown, or no distance.
+          format: int64
+          minimum: 0
+          type: integer
+        imported:
+          description: Imported from another application, whose energy is another estimate.
+          format: int64
+          minimum: 0
+          type: integer
+        outlier:
+          description: "10 km or more at a consumption below 3 or above 60 kWh/100 km: a wrong reading. A shorter trip is kept whatever its consumption (a cold start)."
+          format: int64
+          minimum: 0
+          type: integer
+        reconstructed:
+          description: "Never seen driving: no duration nor temperature, and maybe several trips."
+          format: int64
+          minimum: 0
+          type: integer
+        short:
+          description: "Shorter than 2 km: its consumption would be the rounding of the state of charge."
+          format: int64
+          minimum: 0
+          type: integer
+        temperature_unknown:
+          description: Without an outside temperature, while most trips tell it and it is a factor.
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - reconstructed
+        - imported
+        - energy_unknown
+        - short
+        - charged
+        - outlier
+        - temperature_unknown
+      type: object
+    FactorsPeriod:
+      additionalProperties: false
+      properties:
+        distance_km:
+          description: The distance of the usable trips.
+          format: double
+          minimum: 0
+          type: number
+        min_km:
+          description: The least distance they need to cover, as min_trips.
+          format: double
+          minimum: 0
+          type: number
+        min_trips:
+          description: The fewest usable trips the period needs (status not_enough_trips_in_period below).
+          format: int64
+          minimum: 0
+          type: integer
+        trips:
+          description: "The period's usable trips, by the same rules as the fit's: the consumption explained is theirs."
+          format: int64
+          minimum: 0
+          type: integer
+        trips_total:
+          description: The trips that started in the period, whatever their kind.
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - trips
+        - trips_total
+        - distance_km
+        - min_trips
+        - min_km
       type: object
     Failure:
       additionalProperties: false
@@ -12090,6 +12365,89 @@ paths:
       summary: The charge in progress of a vehicle
       tags:
         - events
+  /vehicles/{vehicle}/consumption-factors:
+    get:
+      description: "Each factor's weight on the consumption of the period, in kWh/100 km, against the vehicle's usual conditions: the cold, the heat, the length of the trips and their speed. A weighted least squares fit of the consumption of the vehicle's own trips that started in the 24 months before `to` (within the history the account sees), each weighted by its distance, on the four factors together: observed trips only, of 2 km at least, without a charge in their middle; a trip's speed is its distance over the middle of its duration's bounds, unknown when they are more than 1.5 apart or below 5 km/h (it then weighs nothing). The usual consumption, plus the factors' effects, plus the rest, is the period's consumption, exactly. An estimate on an estimate: a trip's energy is its change of the state of charge times the battery's capacity, and the factors are what two readings a trip can tell: no regeneration, no acceleration, no climb along the way. Computed on each request from the trips, nothing stored: a rebuild of the derived data changes it as it changes the statistics."
+      operationId: getVehicleConsumptionFactors
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The start of the period [from, to) whose consumption is explained. Without it, the fit's window.
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: The start of the period [from, to) whose consumption is explained. Without it, the fit's window.
+            examples:
+              - "2026-11-01T00:00:00+01:00"
+            format: date-time
+            type: string
+        - description: The end of the period, excluded; it must come after from. Without it, now.
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: The end of the period, excluded; it must come after from. Without it, now.
+            examples:
+              - "2026-12-01T00:00:00+01:00"
+            format: date-time
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumptionFactors"
+          description: What weighed on the consumption.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_parameter`: `from` or `to`; the message names the parameter."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: What weighed on a vehicle's consumption over a period
+      tags:
+        - stats
   /vehicles/{vehicle}/health:
     get:
       description: "The latest the vehicle told of its tyres (their pressures and warnings, and the recommended pressures), its next service, and its warnings (fluids, low voltage battery, exterior lights). What is told depends on the vehicle's source: a Volvo reports a warning per tyre and no pressure; a Polestar's credential reads the health only when it was granted its domain. Read every hour."
