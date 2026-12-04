@@ -1,5 +1,5 @@
 ---
-description: "Import your car's trips and charges from before Runsten read it: a Tesla's from a TeslaMate backup, a Volvo's from the files of the Volvo Data Portal (EU Data Act), a BMW's or a Mini's last 30 days of charges at the connection, any car's from Aximote, a car with Google built-in's from AAOS Logging."
+description: "Import your car's trips and charges from before Runsten read it: a Tesla's from a TeslaMate backup, a Volvo's from the files of the Volvo Data Portal (EU Data Act), a BMW's or a Mini's last 30 days of charges at the connection, a Škoda's charges from the export of the Volkswagen group's EU Data Act portal, any car's from Aximote, a car with Google built-in's from AAOS Logging."
 ---
 
 # Importing your history
@@ -11,6 +11,7 @@ Runsten reads your car from the day you connect it. What came before may be in a
 | Tesla | [From TeslaMate](#from-teslamate), a backup of its database | drives with their tracks, charges |
 | Volvo | [From the Volvo Data Portal](#from-the-volvo-data-portal) (EU), its files | trips with their tracks, no charges |
 | BMW, Mini | [From BMW's charging history](#from-bmw-s-charging-history), by itself at the connection | the last 30 days' charges, no trips |
+| Škoda | [From the Volkswagen group's data portal](#from-the-volkswagen-group-s-data-portal) (EU), its one-time export | charges, no trips |
 | Any brand | [From Aximote](#from-aximote), with a personal access token of its Pro offer | trips with their tracks, charges |
 | Any brand with Google built-in | [From AAOS Logging](#from-aaos-logging), its export on Google Drive | trips with their tracks, no charges |
 
@@ -99,6 +100,36 @@ BMW keeps the charging sessions of the last 30 days. When you [connect your BMW 
 - **Not imported**: AC or DC, and what a session cost, which BMW does not tell; trips, which BMW does not keep.
 
 A session still running at Runsten's first reading is left to the charge Runsten reads from it. The import is made once: deleting it is final, as BMW's sessions already read are not imported again.
+
+## Škoda
+
+### From the Volkswagen group's data portal
+
+Under the EU Data Act, the Volkswagen group (Volkswagen, Audi, Cupra, SEAT, Škoda) gives each owner their car's data on [its portal](https://eu-data-act.vwgroup-datahub.com/). Beside the data it sends continuously, the portal makes a **one-time export of historical data**: a ZIP file to download, which Runsten reads. It holds the charging sessions the group's backend recorded, back to several months before.
+
+1. On the portal, sign in with your brand's account, as the car's primary user, and open the vehicle.
+2. Ask for the one-time export of its data (**Get your data**). The portal says it is generally ready within 24 hours, and tells you by email; it is downloaded from the portal, never sent.
+3. Download the ZIP as soon as it is ready, and leave it as it is: the portal keeps it a few days only.
+4. In the vehicle's settings, under **Import**, then **Import from the Volkswagen group's data portal**, press **Choose the export**, choose the ZIP, then **Import**.
+
+The import runs at once. A ZIP of 32 MiB at most, 2 GiB once unzipped; the JSON file the ZIP holds is accepted too, within the same 32 MiB. The export names its car: one of another VIN than the vehicle's is refused.
+
+The import follows the format of real exports their owners published, and has not yet been tried on many: tell us if yours is refused.
+
+#### What is imported
+
+- **Charges**: each session's charging, from its start to its stop (not the time the cable stayed plugged), the state of charge at both ends, the energy, the average power, and whether it was AC or DC. The energy is the backend's count, in steps of 0.5 kWh; the portal does not say whether it is metered at the charger or at the battery.
+- **No trips**: the export holds no list of trips. Where it holds the odometer over time, it is for a few days or weeks only; Runsten does not rebuild trips from it.
+- **No positions**: the export tells where neither a charge nor the car was. An imported charge has no place until you [set it by hand](./costs.md#the-place-of-a-charge).
+- **Left out**: a session that added nothing (a wallbox waiting for solar power, a full battery), uncounted; a session without its start or its stop, or with a figure out of bounds, counted as left out.
+
+A session keeps the identifier the group's backend gave it. **A later export adds to an earlier one**: its new sessions are imported, those already there are replaced by themselves, and none is removed, even once the portal no longer lists it. Asking for an export every few months keeps the history whole.
+
+#### When it fails
+
+- **The export holds no charge**: the portal often delivers an incomplete export first, a file of a few kilobytes with the car's current state alone. Ask for it again and import the new one. When that one holds none either, the group's backend records no charging session for your car: this is the case of cars with a combustion engine, and of some electric models.
+- **The export never comes**: a request may stay pending for days, or disappear from the portal without a file. Ask again; this is on the portal's side.
+- **This is not the portal's export**: the ZIPs the portal makes every 15 minutes for the continuous data hold the car's state at that moment, no history. Choose the one-time export.
 
 ## Any brand
 
