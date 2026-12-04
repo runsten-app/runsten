@@ -3641,6 +3641,11 @@ components:
     Parked:
       additionalProperties: false
       properties:
+        climate_margin_s:
+          description: "How far from a stop's ends the climate must be seen running for the stop to leave the rate (climate_on): it may still run just after a drive, or precondition the cabin before the next."
+          format: int64
+          minimum: 0
+          type: integer
         from:
           description: "The start of the period: from, else the vehicle's first event; the history the account does not see is left out."
           format: date-time
@@ -3663,6 +3668,7 @@ components:
         - from
         - to
         - min_stop_s
+        - climate_margin_s
         - items
       type: object
     ParkedBand:
@@ -3681,6 +3687,11 @@ components:
           type:
             - number
             - "null"
+        climate_left_out:
+          description: "The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
+          format: int64
+          minimum: 0
+          type: integer
         intervals:
           description: The intervals between two consecutive events (trips and charges), counted where the second one starts.
           format: int64
@@ -3695,7 +3706,7 @@ components:
           format: double
           type: number
         power_w:
-          description: "The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known. An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."
+          description: "The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known, those with the climate seen running left out (climate_left_out). An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."
           format: double
           type:
             - number
@@ -3711,7 +3722,7 @@ components:
           minimum: 0
           type: number
         soc_loss_pct_per_day:
-          description: "The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."
+          description: "The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. Those with the climate seen running are left out (climate_left_out). The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."
           format: double
           type:
             - number
@@ -3733,6 +3744,7 @@ components:
         - time_s
         - soc_loss_pct
         - soc_loss_unknown
+        - climate_left_out
         - soc_loss_pct_per_day
         - power_w
         - sleep_read_s
@@ -3772,13 +3784,18 @@ components:
           type:
             - number
             - "null"
+        climate_left_out:
+          description: "The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
+          format: int64
+          minimum: 0
+          type: integer
         intervals:
           description: The intervals between two consecutive events (trips and charges), counted where the second one starts.
           format: int64
           minimum: 0
           type: integer
         power_w:
-          description: "The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known. An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."
+          description: "The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known, those with the climate seen running left out (climate_left_out). An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."
           format: double
           type:
             - number
@@ -3794,7 +3811,7 @@ components:
           minimum: 0
           type: number
         soc_loss_pct_per_day:
-          description: "The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."
+          description: "The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. Those with the climate seen running are left out (climate_left_out). The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."
           format: double
           type:
             - number
@@ -3814,6 +3831,7 @@ components:
         - time_s
         - soc_loss_pct
         - soc_loss_unknown
+        - climate_left_out
         - soc_loss_pct_per_day
         - power_w
         - sleep_read_s
@@ -3842,6 +3860,9 @@ components:
         before:
           $ref: "#/components/schemas/EventRef"
           description: The event before the stop.
+        climate_on:
+          description: "The stop lasts at least min_stop_s, but a response read within it, more than climate_margin_s from its ends, saw the climate running (the cabin's, or a preconditioning): a night spent in the car, a pet left in it. Its loss is left out of the rate, as the statistics' parked.climate_left_out counts. Always false for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."
+          type: boolean
         end_soc_pct:
           description: The state of charge at the start of the next event; null when it did not tell it.
           format: double
@@ -3866,7 +3887,7 @@ components:
             - number
             - "null"
         rated:
-          description: "The stop lasts at least min_stop_s: its loss counts in the statistics' soc_loss_pct_per_day and power_w."
+          description: "The stop lasts at least min_stop_s and the climate was not seen running (climate_on false): its loss counts in the statistics' soc_loss_pct_per_day and power_w."
           type: boolean
         sleep_read_s:
           description: The part of time_s the vehicle's responses told whether it slept over, as in the statistics; 0 for a vehicle that does not tell it.
@@ -3915,6 +3936,7 @@ components:
         - asleep_s
         - asleep_share
         - outside_temp_c
+        - climate_on
         - rated
         - before
         - after
@@ -12807,7 +12829,7 @@ paths:
         - vehicles
   /vehicles/{vehicle}/parked:
     get:
-      description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it asleep, its outside temperature, and the events around it. The loss is an estimate from the state of charge."
+      description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it asleep, its outside temperature, whether the climate was seen running in it, and the events around it. The loss is an estimate from the state of charge."
       operationId: getVehicleParked
       parameters:
         - description: The vehicle ID.

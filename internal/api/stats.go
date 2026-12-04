@@ -131,10 +131,11 @@ type ParkedStatsFields struct {
 	TimeS          int64   `json:"time_s" minimum:"0" doc:"Their sure duration, from the latest end of an event to the earliest start of the next."`
 	SoCLossPct     float64 `json:"soc_loss_pct" minimum:"0" doc:"The state of charge lost while parked, in points. A rise below the noise threshold counts as 0."`
 	SoCLossUnknown int     `json:"soc_loss_unknown" minimum:"0" doc:"The intervals whose loss is unknown: no state of charge at one end, or a rise that only a charge explains."`
+	ClimateLeftOut int     `json:"climate_left_out" minimum:"0" doc:"The intervals of at least 6 hours during which a response saw the climate running (the cabin's, or a preconditioning), more than an hour from their ends: a night spent in the car, a pet left in it. They lose far more than the standby, so they are left out of soc_loss_pct_per_day and power_w, as the shorter ones; their loss still counts in soc_loss_pct. Only the responses read while the car was awake tell it, as it is through such a night; 0 for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."`
 	// An average: null over nothing.
-	SoCLossPctPerDay *float64 `json:"soc_loss_pct_per_day" doc:"The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."`
+	SoCLossPctPerDay *float64 `json:"soc_loss_pct_per_day" doc:"The loss of the intervals of at least 6 hours whose loss is known, over their time, per day: just after a drive a car stays awake a while and its state of charge settles, which the shorter stops would count as drain. Those with the climate seen running are left out (climate_left_out). The state of charge has a resolution of one point: meaningful over weeks, not over a night. null when that time is under 12 hours."`
 	// An average: null over nothing.
-	PowerW      *float64 `json:"power_w" doc:"The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known. An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."`
+	PowerW      *float64 `json:"power_w" doc:"The mean power lost while parked, in W: the energy of the state of charge lost (the loss × the battery capacity of the event before, else after, as its capacity_kwh) over the time of the intervals of at least 6 hours whose loss and capacity are both known, those with the climate seen running left out (climate_left_out). An estimate, as soc_loss_pct_per_day. null when that time is under 12 hours."`
 	SleepReadS  int64    `json:"sleep_read_s" minimum:"0" doc:"The part of time_s the vehicle's responses told whether it slept over, from the fetch of each to its latest confirmation (a Tesla's state, read without waking it); 0 for a vehicle that does not tell it (Volvo, Polestar)."`
 	AsleepS     int64    `json:"asleep_s" minimum:"0" doc:"The part of sleep_read_s they told it asleep or out of reach."`
 	AsleepShare *float64 `json:"asleep_share" minimum:"0" maximum:"1" doc:"asleep_s over sleep_read_s: the share of the parked time the vehicle slept, as far as it was read. null without sleep_read_s."`
@@ -406,7 +407,7 @@ func chargeStatsOf(s core.ChargeStats) chargeStatsJSON {
 func parkedStatsOf(s core.ParkedStats) ParkedStatsFields {
 	return ParkedStatsFields{
 		Intervals: s.Intervals, TimeS: int64(s.Time / time.Second),
-		SoCLossPct: s.SoCLossPct, SoCLossUnknown: s.SoCLossUnknown,
+		SoCLossPct: s.SoCLossPct, SoCLossUnknown: s.SoCLossUnknown, ClimateLeftOut: s.ClimateLeftOut,
 		SoCLossPctPerDay: opt(s.SoCLossPctPerDay, same), PowerW: opt(s.PowerW, same),
 		SleepReadS: int64(s.SleepRead / time.Second), AsleepS: int64(s.Asleep / time.Second),
 		AsleepShare: opt(s.AsleepShare, same),
@@ -525,7 +526,11 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if err != nil {
 		return nil, err
 	}
-	sum, err := core.Summarize(p.Trips, p.Charges, costs, p.Places, sleep, from, to, loc, core.Bucket(in.Bucket), chargesAt(in.Place), s.Params)
+	climate, err := s.climateOf(ctx, v.ID, p, from, to)
+	if err != nil {
+		return nil, err
+	}
+	sum, err := core.Summarize(p.Trips, p.Charges, costs, p.Places, sleep, climate, from, to, loc, core.Bucket(in.Bucket), chargesAt(in.Place), s.Params)
 	switch {
 	case errors.Is(err, core.ErrTooManyBuckets):
 		return nil, apiError(http.StatusBadRequest, codeInvalidParameter, "bucket: the period would have more than 400 intervals")
@@ -577,6 +582,30 @@ func (s *Server) sleepOf(ctx context.Context, vehicleID string, p Period, to tim
 		return nil, nil
 	}
 	return core.SleepSpans(records), nil
+}
+
+// maxClimateResponses bounds the responses telling whether the climate ran that the
+// statistics read, within the stops long enough to count in the rate: a Tesla awake is
+// read every minute, so a night with the climate on is some 600 of them. Beyond, no stop
+// is left out for its climate rather than the statistics being slow to read.
+const maxClimateResponses = 20_000
+
+// climateOf reads the stretches the vehicle's readings saw the climate running within the
+// stops of p long enough to count in the rate (core.LongStops) whose next event starts in
+// [from, to).
+func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from, to time.Time) ([]core.Interval, error) {
+	stops := core.LongStops(p.Trips, p.Charges, from, to, s.Params)
+	if len(stops) == 0 {
+		return nil, nil
+	}
+	records, err := s.Readings.ClimateReadings(ctx, sessionFrom(ctx).AccountID, vehicleID, stops, maxClimateResponses+1)
+	if err != nil {
+		return nil, s.internal("climate states not read", err)
+	}
+	if len(records) > maxClimateResponses {
+		return nil, nil
+	}
+	return core.ClimateSpans(records), nil
 }
 
 // firstStart is the earliest start of the events, or to without any.

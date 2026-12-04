@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"runsten/internal/core"
 )
 
 func TestParkedJSON(t *testing.T) {
@@ -55,6 +57,46 @@ func TestParkedJSON(t *testing.T) {
 		loss != sp.SoCLossPct || unknown != sp.SoCLossUnknown || asleep != sp.AsleepS {
 		t.Errorf("stops %d, %d s, %g %%, %d unknown, %d s asleep; stats %+v", len(p.Items), timeS, loss, unknown, asleep, sp)
 	}
+
+	// A reading of the climate running within the stop of 13:00 → 16:35, further than an
+	// hour from its ends, leaves it out of the rate; one 10 minutes into the stop of 07:40
+	// does not (just after a drive).
+	climate := func(at time.Time) core.Record {
+		return core.Record{FetchedAt: at, CheckedAt: at, Snapshot: core.Snapshot{
+			Covers: core.FieldClimate, Climate: core.Some(core.Climate{On: core.Some(true, at)}, at),
+		}}
+	}
+	e.reader.climate[car] = []core.Record{climate(h(14, 30)), climate(h(7, 50))}
+	_, body = get(t, noFollow(), base+car+"/parked", c)
+	var withClimate parkedJSON
+	if err := json.Unmarshal([]byte(body), &withClimate); err != nil {
+		t.Fatal(err)
+	}
+	var on []time.Time
+	for _, it := range withClimate.Items {
+		if it.ClimateOn {
+			on = append(on, it.From)
+			if it.Rated {
+				t.Errorf("rated with the climate on: %+v", it)
+			}
+		}
+	}
+	if len(on) != 1 || !on[0].Equal(h(13, 0)) || withClimate.ClimateMarginS != 3600 {
+		t.Errorf("climate on in %v, margin %d s", on, withClimate.ClimateMarginS)
+	}
+	_, sb = get(t, noFollow(), base+car+"/stats", c)
+	var sc struct {
+		Totals struct {
+			Parked ParkedStatsFields `json:"parked"`
+		} `json:"totals"`
+	}
+	if err := json.Unmarshal([]byte(sb), &sc); err != nil {
+		t.Fatal(err)
+	}
+	if p := sc.Totals.Parked; p.ClimateLeftOut != 1 || p.Intervals != s.Totals.Parked.Intervals || p.SoCLossPct != s.Totals.Parked.SoCLossPct {
+		t.Errorf("stats with the climate on: %+v", p)
+	}
+	delete(e.reader.climate, car)
 
 	// A period without an event, and a vehicle without any.
 	for _, target := range []string{

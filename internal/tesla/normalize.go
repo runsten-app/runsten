@@ -50,6 +50,10 @@ func (Normalizer) HealthKinds() []core.Kind { return kinds(VehicleData) }
 // SleepKinds returns the vehicle's state, the only response telling whether it sleeps.
 func (Normalizer) SleepKinds() []core.Kind { return kinds(VehicleState) }
 
+// ClimateKinds returns the vehicle's data, read awake: its climate state. The cached
+// data is left out: read while the car sleeps, it repeats what it last read awake.
+func (Normalizer) ClimateKinds() []core.Kind { return kinds(VehicleData) }
+
 // Normalize reads a stored response of kind k.
 func (Normalizer) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
 	if k.Source != Source {

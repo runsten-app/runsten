@@ -54,6 +54,7 @@ type memReader struct {
 	tracks   map[string][][2]float64 // of the imported trips, by source:id
 	current  map[string][]core.Record
 	sleep    map[string][]core.Record // the responses telling whether it sleeps
+	climate  map[string][]core.Record // the responses telling whether the climate runs
 	health   map[string][]core.HealthRecord
 	versions map[string][]core.SoftwareVersion
 	open     map[string]core.ChargeInProgress // the charges in progress, by vehicle
@@ -74,7 +75,8 @@ func newMemReader(settings *memSettings) *memReader {
 	return &memReader{
 		vehicles: map[string][]Vehicle{}, trips: map[string][]core.Trip{},
 		charges: map[string][]core.Charge{}, current: map[string][]core.Record{}, sleep: map[string][]core.Record{},
-		marks: map[string]core.Value[core.TripMark]{}, settings: settings,
+		climate: map[string][]core.Record{},
+		marks:   map[string]core.Value[core.TripMark]{}, settings: settings,
 	}
 }
 

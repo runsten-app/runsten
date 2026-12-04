@@ -36,16 +36,20 @@ type parkedStopJSON struct {
 	AsleepS     int64        `json:"asleep_s" minimum:"0" doc:"The part of sleep_read_s they told it asleep or out of reach."`
 	AsleepShare *float64     `json:"asleep_share" minimum:"0" maximum:"1" doc:"asleep_s over sleep_read_s; null without sleep_read_s."`
 	OutsideC    *float64     `json:"outside_temp_c" doc:"The mean of the outside temperatures of the observed events around it, as parked_by_temperature takes it; null without one."`
-	Rated       bool         `json:"rated" doc:"The stop lasts at least min_stop_s: its loss counts in the statistics' soc_loss_pct_per_day and power_w."`
+	ClimateOn   bool         `json:"climate_on" doc:"The stop lasts at least min_stop_s, but a response read within it, more than climate_margin_s from its ends, saw the climate running (the cabin's, or a preconditioning): a night spent in the car, a pet left in it. Its loss is left out of the rate, as the statistics' parked.climate_left_out counts. Always false for a vehicle that does not tell its climate (Volvo, Polestar, Ford)."`
+	Rated       bool         `json:"rated" doc:"The stop lasts at least min_stop_s and the climate was not seen running (climate_on false): its loss counts in the statistics' soc_loss_pct_per_day and power_w."`
 	Before      eventRefJSON `json:"before" doc:"The event before the stop."`
 	After       eventRefJSON `json:"after" doc:"The event after it."`
 }
 
 type parkedJSON struct {
-	From     time.Time        `json:"from" doc:"The start of the period: from, else the vehicle's first event; the history the account does not see is left out."`
-	To       time.Time        `json:"to" doc:"The end of the period, excluded."`
-	MinStopS int64            `json:"min_stop_s" minimum:"0" doc:"The time from which a stop counts in the rate of the loss while parked (rated)."`
-	Items    []parkedStopJSON `json:"items" nullable:"false" doc:"The stops whose next event starts in the period, as the statistics count them (parked.intervals), newest first; but a stop after an event before the history the account sees, which is not shown."`
+	From     time.Time `json:"from" doc:"The start of the period: from, else the vehicle's first event; the history the account does not see is left out."`
+	To       time.Time `json:"to" doc:"The end of the period, excluded."`
+	MinStopS int64     `json:"min_stop_s" minimum:"0" doc:"The time from which a stop counts in the rate of the loss while parked (rated)."`
+	// The climate seen near a stop's ends is not counted: just after a drive, or a
+	// preconditioning before the next.
+	ClimateMarginS int64            `json:"climate_margin_s" minimum:"0" doc:"How far from a stop's ends the climate must be seen running for the stop to leave the rate (climate_on): it may still run just after a drive, or precondition the cabin before the next."`
+	Items          []parkedStopJSON `json:"items" nullable:"false" doc:"The stops whose next event starts in the period, as the statistics count them (parked.intervals), newest first; but a stop after an event before the history the account sees, which is not shown."`
 }
 
 // getParked lists the parked intervals of a period, those the statistics sum.
@@ -69,7 +73,10 @@ func (s *Server) getParked(ctx context.Context, in *parkedInput) (*body[parkedJS
 	if h := l.HistoryFrom; !h.IsZero() && (!fromSet || from.Before(h)) {
 		from, fromSet = h, true
 	}
-	out := parkedJSON{From: from, To: to, MinStopS: int64(s.Params.MinParkedStop / time.Second), Items: []parkedStopJSON{}}
+	out := parkedJSON{
+		From: from, To: to, MinStopS: int64(s.Params.MinParkedStop / time.Second),
+		ClimateMarginS: int64(s.Params.ParkedClimateMargin / time.Second), Items: []parkedStopJSON{},
+	}
 	if fromSet && !from.Before(to) {
 		return respond(out), nil
 	}
@@ -81,6 +88,10 @@ func (s *Server) getParked(ctx context.Context, in *parkedInput) (*body[parkedJS
 		out.From = firstStart(p.Trips, p.Charges, to)
 	}
 	sleep, err := s.sleepOf(ctx, v.ID, p, to)
+	if err != nil {
+		return nil, err
+	}
+	climate, err := s.climateOf(ctx, v.ID, p, out.From, to)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +109,7 @@ func (s *Server) getParked(ctx context.Context, in *parkedInput) (*body[parkedJS
 		}
 		return p.Trips[r.Index].End
 	}
-	for _, st := range core.ParkedStops(p.Trips, p.Charges, sleep, out.From, to, s.Params) {
+	for _, st := range core.ParkedStops(p.Trips, p.Charges, sleep, climate, out.From, to, s.Params) {
 		// The event before the period opens its first stop, but one before the history
 		// the account sees is not shown: neither its ID nor its end. The statistics count
 		// that stop's loss, never the event.
@@ -114,7 +125,7 @@ func (s *Server) getParked(ctx context.Context, in *parkedInput) (*body[parkedJS
 			StartSoCPct: opt(st.StartSoC, same), EndSoCPct: opt(st.EndSoC, same),
 			SoCLossPct: opt(st.LossPct, same), SoCLossKWh: opt(st.LossKWh, same), PowerW: opt(st.PowerW, same),
 			SleepReadS: int64(st.SleepRead / time.Second), AsleepS: int64(st.Asleep / time.Second),
-			AsleepShare: opt(share, same), OutsideC: opt(st.TempC, same), Rated: st.Rated,
+			AsleepShare: opt(share, same), OutsideC: opt(st.TempC, same), ClimateOn: st.Climate, Rated: st.Rated,
 			Before: ref(st.Before), After: ref(st.After),
 		})
 	}
@@ -130,7 +141,8 @@ func (s *Server) registerParked(api huma.API) {
 		Description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the " +
 			"period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. " +
 			"Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it " +
-			"asleep, its outside temperature, and the events around it. The loss is an estimate from the state of charge.",
+			"asleep, its outside temperature, whether the climate was seen running in it, and the events around it. The loss is an " +
+			"estimate from the state of charge.",
 	}, "The stops.", map[int]string{
 		http.StatusBadRequest:   "`invalid_parameter`: `from` or `to`; the message names the parameter.",
 		http.StatusUnauthorized: errUnauthorized,

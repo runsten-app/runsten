@@ -40,6 +40,10 @@ type Store interface {
 	// The result has one slice per interval, oldest first; each interval walks the primary
 	// key, never the vehicle's whole history.
 	SnapshotsIn(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]Snapshot, error)
+	// SnapshotsWithin returns, oldest first and at most limit of them, the snapshots of the
+	// kinds read within any of the intervals, as SnapshotsBetween reads them within one.
+	// One read within two of them may be returned twice.
+	SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, limit int) ([]Snapshot, error)
 	// SaveDerivation replaces the events detected after the given time with those of res
 	// and records res.Cursor, atomically.
 	SaveDerivation(ctx context.Context, accountID, vehicleID string, after time.Time, res core.Result) error
@@ -77,6 +81,10 @@ type Normalizer interface {
 	// SleepKinds returns the kinds of response telling whether the vehicle sleeps
 	// (core.FieldSleep), read by Normalize; none for a source that does not tell it.
 	SleepKinds() []core.Kind
+	// ClimateKinds returns the kinds of response telling whether the climate runs
+	// (core.Climate's On or Preconditioning), read by Normalize; none for a source that
+	// does not tell it.
+	ClimateKinds() []core.Kind
 }
 
 // SessionNormalizer is a Normalizer of a source whose maker records the charging
@@ -118,6 +126,8 @@ func (s sources) StateKinds() []core.Kind { return s.kinds(Normalizer.StateKinds
 func (s sources) HealthKinds() []core.Kind { return s.kinds(Normalizer.HealthKinds) }
 
 func (s sources) SleepKinds() []core.Kind { return s.kinds(Normalizer.SleepKinds) }
+
+func (s sources) ClimateKinds() []core.Kind { return s.kinds(Normalizer.ClimateKinds) }
 
 func (s sources) SessionKinds() []core.Kind { return s.kinds(sessionKinds) }
 
@@ -307,6 +317,21 @@ func (d *Deriver) SleepReadings(ctx context.Context, accountID, vehicleID string
 		return nil, nil
 	}
 	snaps, err := d.st.SnapshotsBetween(ctx, accountID, vehicleID, from, to, kinds, limit)
+	if err != nil {
+		return nil, fmt.Errorf("snapshots: %w", err)
+	}
+	return d.normalize(vehicleID, snaps), nil
+}
+
+// ClimateReadings returns, oldest first and at most limit of them, the responses telling
+// whether the climate runs read within the intervals, each valid from its FetchedAt to its
+// CheckedAt; none for a source that does not tell it.
+func (d *Deriver) ClimateReadings(ctx context.Context, accountID, vehicleID string, intervals []core.Interval, limit int) ([]core.Record, error) {
+	kinds := d.norm.ClimateKinds()
+	if len(kinds) == 0 || len(intervals) == 0 {
+		return nil, nil
+	}
+	snaps, err := d.st.SnapshotsWithin(ctx, accountID, vehicleID, kinds, intervals, limit)
 	if err != nil {
 		return nil, fmt.Errorf("snapshots: %w", err)
 	}

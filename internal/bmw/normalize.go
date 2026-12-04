@@ -33,6 +33,10 @@ func (Normalizer) HealthKinds() []core.Kind { return kinds(Stream, TelematicData
 // it never wakes the car.
 func (Normalizer) SleepKinds() []core.Kind { return nil }
 
+// ClimateKinds returns those holding the values: the preconditioning, the only climate
+// CarData tells.
+func (Normalizer) ClimateKinds() []core.Kind { return kinds(Stream, TelematicData) }
+
 // Normalize reads a stored response of kind k.
 func (Normalizer) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
 	if k.Source != Source {

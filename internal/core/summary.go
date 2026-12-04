@@ -118,14 +118,18 @@ type ParkedStats struct {
 
 	SoCLossPct     float64
 	SoCLossUnknown int // intervals without a SoC at both ends, or with a charge between
-	// SoCLossPctPerDay is the loss of the intervals with a known loss of at least
-	// Params.MinParkedStop, over their time: unknown when that time is under
-	// Params.MinParkedForRate.
+	// ClimateLeftOut counts the intervals of at least Params.MinParkedStop during which a
+	// reading saw the climate running (Params.ParkedClimateMargin): left out of the rate
+	// and the power, as the shorter ones, but still in the totals.
+	ClimateLeftOut int
+	// SoCLossPctPerDay is the loss of the rated intervals (at least Params.MinParkedStop,
+	// the climate not seen running) with a known loss, over their time: unknown when that
+	// time is under Params.MinParkedForRate.
 	SoCLossPctPerDay Value[float64]
 	// PowerW is the mean power lost, in W: the energy of the SoC lost (the loss × the
-	// battery capacity of the event before, else after) over the time of the intervals
-	// of at least Params.MinParkedStop whose loss and capacity are both known. Unknown when
-	// that time is under Params.MinParkedForRate.
+	// battery capacity of the event before, else after) over the time of the rated
+	// intervals whose loss and capacity are both known. Unknown when that time is under
+	// Params.MinParkedForRate.
 	PowerW Value[float64]
 	// SleepRead is the part of Time the readings told the vehicle's sleep state over
 	// (SleepSpans), and Asleep the part of it they told it asleep or out of reach: none
@@ -375,8 +379,9 @@ func (s Summary) WithoutConsumption() Summary {
 // their odometer, as the trips do.
 //
 // sleep are the vehicle's sleep states over the parked intervals (SleepSpans), nil for a
-// source that does not tell them.
-func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, sleep []SleepSpan, from, to time.Time, loc *time.Location, bucket Bucket, at ChargesAt, p Params) (Summary, error) {
+// source that does not tell them; climate the stretches its readings saw the climate
+// running (ClimateSpans), nil for a source that does not tell it.
+func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, sleep []SleepSpan, climate []Interval, from, to time.Time, loc *time.Location, bucket Bucket, at ChargesAt, p Params) (Summary, error) {
 	if !from.Before(to) {
 		return Summary{}, ErrEmptyPeriod
 	}
@@ -458,7 +463,7 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)
 	for i := 1; i < len(evs); i++ {
-		iv := parkedOf(evs[i-1], evs[i], sleep, p.MinChargeSoC, p.MinParkedStop)
+		iv := parkedOf(evs[i-1], evs[i], sleep, climate, p)
 		add(evs[i].start.After, func(a *acc) { a.parked(iv) })
 		if in(evs[i].start.After, from, to) {
 			parkedTemp.add(iv)
@@ -843,15 +848,19 @@ type ParkedStop struct {
 	LossPct, LossKWh, PowerW Value[float64]
 	SleepRead, Asleep        time.Duration
 	TempC                    Value[float64]
-	// Rated: at least Params.MinParkedStop, its loss counts in the rate and the power.
+	// Climate: at least Params.MinParkedStop, but a reading saw the climate running
+	// (Params.ParkedClimateMargin).
+	Climate bool
+	// Rated: at least Params.MinParkedStop, the climate not seen running: its loss counts
+	// in the rate and the power.
 	Rated         bool
 	Before, After EventRef
 }
 
 // ParkedStops are the parked intervals Summarize counts over [from, to): those whose
 // next event starts in it, in their order. trips and charges are given as to Summarize,
-// the latest event before from included; sleep as well.
-func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, from, to time.Time, p Params) []ParkedStop {
+// the latest event before from included; sleep and climate as well.
+func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, climate []Interval, from, to time.Time, p Params) []ParkedStop {
 	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)
 	var out []ParkedStop
@@ -860,12 +869,12 @@ func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, from, to tim
 		if !in(next.start.After, from, to) {
 			continue
 		}
-		iv := parkedOf(prev, next, sleep, p.MinChargeSoC, p.MinParkedStop)
+		iv := parkedOf(prev, next, sleep, climate, p)
 		st := ParkedStop{
 			From: prev.end.Before, To: next.start.After, Time: iv.time,
 			StartSoC: prev.endSoC, EndSoC: next.startSoC,
 			LossPct: iv.lossPct, LossKWh: iv.lossKWh,
-			SleepRead: iv.sleepRead, Asleep: iv.asleep, TempC: iv.tempC, Rated: iv.rated,
+			SleepRead: iv.sleepRead, Asleep: iv.asleep, TempC: iv.tempC, Climate: iv.climate, Rated: iv.rated,
 			Before: prev.ref, After: next.ref,
 		}
 		if iv.lossKWh.OK && iv.time > 0 {
@@ -898,17 +907,25 @@ type parkedInterval struct {
 	sleepRead, asleep time.Duration
 	// tempC is the mean of the events' outside temperatures, those known.
 	tempC Value[float64]
-	// rated: the interval is long enough for its loss to count in the rate and the power.
+	// climate: long enough, but a reading saw the climate running within it.
+	climate bool
+	// rated: long enough, the climate not seen running: its loss counts in the rate and
+	// the power.
 	rated bool
 }
 
-// parkedOf is the interval between prev and next. A rise of the SoC below minRise is
-// noise, counted as no loss; an interval shorter than minStop counts in no rate.
-func parkedOf(prev, next event, sleep []SleepSpan, minRise float64, minStop time.Duration) parkedInterval {
+// parkedOf is the interval between prev and next. A rise of the SoC below
+// p.MinChargeSoC is noise, counted as no loss; an interval shorter than p.MinParkedStop,
+// or one during which climate tells the climate running further than
+// p.ParkedClimateMargin from its edges, counts in no rate.
+func parkedOf(prev, next event, sleep []SleepSpan, climate []Interval, p Params) parkedInterval {
 	from := prev.end.Before
 	iv := parkedInterval{time: max(0, next.start.After.Sub(from))}
-	iv.rated = iv.time >= minStop
-	if loss := prev.endSoC.V - next.startSoC.V; prev.endSoC.OK && next.startSoC.OK && loss > -minRise {
+	if iv.time >= p.MinParkedStop {
+		iv.climate = climateWithin(climate, from.Add(p.ParkedClimateMargin), next.start.After.Add(-p.ParkedClimateMargin))
+		iv.rated = !iv.climate
+	}
+	if loss := prev.endSoC.V - next.startSoC.V; prev.endSoC.OK && next.startSoC.OK && loss > -p.MinChargeSoC {
 		iv.lossPct = Value[float64]{V: max(0, loss), OK: true}
 		c := prev.capacity
 		if !c.OK {
@@ -1022,6 +1039,9 @@ func (a *acc) parked(iv parkedInterval) {
 	s.Time += iv.time
 	s.SleepRead += iv.sleepRead
 	s.Asleep += iv.asleep
+	if iv.climate {
+		s.ClimateLeftOut++
+	}
 	if !iv.lossPct.OK {
 		s.SoCLossUnknown++
 		return

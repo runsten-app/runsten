@@ -20,6 +20,10 @@ type Readings interface {
 	// [from, to], oldest first, at most limit of them: none for a source that does not
 	// tell it.
 	SleepReadings(ctx context.Context, accountID, vehicleID string, from, to time.Time, limit int) ([]core.Record, error)
+	// ClimateReadings returns the records telling whether the climate runs read within
+	// the intervals, oldest first, at most limit of them: none for a source that does not
+	// tell it.
+	ClimateReadings(ctx context.Context, accountID, vehicleID string, intervals []core.Interval, limit int) ([]core.Record, error)
 	// CurrentIn returns, for each interval, the vehicle's latest known values within it:
 	// from the latest response of each endpoint read in it.
 	CurrentIn(ctx context.Context, accountID, vehicleID string, intervals []core.Interval) ([]core.Current, error)

@@ -188,7 +188,7 @@ func TestSummarizeIntervals(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := Summarize(nil, nil, Costs{}, nil, nil, tt.from, tt.to, tt.loc, tt.bucket, ChargesAt{}, DefaultParams())
+			s, err := Summarize(nil, nil, Costs{}, nil, nil, nil, tt.from, tt.to, tt.loc, tt.bucket, ChargesAt{}, DefaultParams())
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("error = %v, want %v", err, tt.wantErr)
 			}
@@ -221,7 +221,7 @@ func TestSummarizeAttachment(t *testing.T) {
 		drive(pt("2026-06-03 23:59"), pt("2026-06-04 00:30"), 5, 1, 75, 74),  // last minute of 3 June
 		drive(pt("2026-06-04 00:00"), pt("2026-06-04 00:30"), 7, 1, 74, 73),  // at to: out
 	}
-	s, err := Summarize(trips, nil, Costs{}, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,7 +319,7 @@ func TestSummarizeTrips(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := Summarize(tt.trips, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+			s, err := Summarize(tt.trips, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -351,7 +351,7 @@ func TestSummarizeTripsByDistance(t *testing.T) {
 		},
 		noDistance,
 	}
-	s, err := Summarize(trips, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -396,7 +396,7 @@ func TestSummarizeTripsByTemperature(t *testing.T) {
 		},
 		noDistance,
 	}
-	s, err := Summarize(trips, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -424,7 +424,7 @@ func TestSummarizeTripsByTemperature(t *testing.T) {
 // no time has no upper bound.
 func TestSummarizeTripsByTemperatureEdges(t *testing.T) {
 	t1 := pt("2026-06-01 08:00")
-	s, err := Summarize([]Trip{drive(t1, t1.Add(time.Hour), 10, 2, 80, 78)}, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize([]Trip{drive(t1, t1.Add(time.Hour), 10, 2, 80, 78)}, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -437,7 +437,7 @@ func TestSummarizeTripsByTemperatureEdges(t *testing.T) {
 		DetectedAt: t1.Add(10 * time.Minute), Start: Bounds{t1, t1.Add(10 * time.Minute)}, End: Bounds{t1, t1.Add(10 * time.Minute)},
 		DistanceKm: val(5), OutsideTempC: val(-0.5),
 	}
-	s, err = Summarize([]Trip{short}, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err = Summarize([]Trip{short}, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func TestSummarizeTripsByTemperatureEdges(t *testing.T) {
 	// The odometer unchanged over a trip: a known speed of 0, not an unknown one.
 	still := drive(t1, t1.Add(time.Hour), 0, 0.2, 80, 80)
 	still.OutsideTempC = val(3.0)
-	s, err = Summarize([]Trip{still}, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err = Summarize([]Trip{still}, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,7 +464,7 @@ func TestSummarizeTripsByTemperatureEdges(t *testing.T) {
 	trips[1].OutsideTempC = val(1e6)
 	trips[2].OutsideTempC = val(-60.5)
 	trips[3].OutsideTempC = val(math.NaN())
-	s, err = Summarize(trips, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err = Summarize(trips, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -479,7 +479,7 @@ func TestSummaryWithoutConsumption(t *testing.T) {
 	t1 := pt("2026-06-01 08:00")
 	trips := []Trip{drive(t1, t1.Add(time.Hour), 41, 1.3, 60, 55), drive(t1.Add(3*time.Hour), t1.Add(4*time.Hour), 12, 2, 55, 47)}
 	trips[0].OutsideTempC = val(4.0)
-	s, err := Summarize(trips, nil, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -530,7 +530,7 @@ func TestSummarizeChargesBySoC(t *testing.T) {
 		},
 		noEnd,
 	}
-	s, err := Summarize(nil, charges, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(nil, charges, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -582,7 +582,7 @@ func TestSummarizeChargesByPlace(t *testing.T) {
 		{},
 		{},
 	}}
-	s, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -603,7 +603,7 @@ func TestSummarizeChargesByPlace(t *testing.T) {
 	// Each group, picked, is the period's charges: the same sums, the orphans left out,
 	// the parked intervals those of every event.
 	costs.Orphans = []EnteredCost{{WindowAfter: h(1), AmountMinor: 900}}
-	all, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	all, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -620,7 +620,7 @@ func TestSummarizeChargesByPlace(t *testing.T) {
 		}},
 		{ChargesAt{Group: PlaceGroupNoPosition}, want.NoPosition},
 	} {
-		s, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, tt.at, DefaultParams())
+		s, err := Summarize(nil, charges, costs, []Place{home, empty, work}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, tt.at, DefaultParams())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -638,7 +638,7 @@ func TestSummarizeChargesByPlace(t *testing.T) {
 	}
 
 	// Without places, every charge is outside, or without a position.
-	s, err = Summarize(nil, charges, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err = Summarize(nil, charges, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -714,7 +714,7 @@ func TestSummarizeCharges(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := Summarize(nil, tt.charges, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+			s, err := Summarize(nil, tt.charges, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -753,7 +753,7 @@ func TestSummarizeCosts(t *testing.T) {
 			{WindowAfter: to, AmountMinor: 6},                     // after it
 		},
 	}
-	s, err := Summarize(nil, charges, costs, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
+	s, err := Summarize(nil, charges, costs, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -789,7 +789,7 @@ func TestSummarizeCosts(t *testing.T) {
 	}
 
 	// Fewer costs than charges: the others are unknown.
-	s, err = Summarize(nil, charges, Costs{Charges: costs.Charges[:2]}, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err = Summarize(nil, charges, Costs{Charges: costs.Charges[:2]}, nil, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -961,7 +961,7 @@ func TestSummarizeParked(t *testing.T) {
 			if tt.params != nil {
 				tt.params(&p)
 			}
-			s, err := Summarize(tt.trips, tt.charges, Costs{}, nil, nil, from, to, paris, BucketDay, ChargesAt{}, p)
+			s, err := Summarize(tt.trips, tt.charges, Costs{}, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, p)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1053,7 +1053,7 @@ func TestSummarizeOdometer(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := Summarize(tt.trips, tt.charges, Costs{}, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
+			s, err := Summarize(tt.trips, tt.charges, Costs{}, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1141,7 +1141,7 @@ func TestSummarizeTotalsAreSums(t *testing.T) {
 	from, to := pt("2026-03-01 00:00"), pt("2026-11-01 00:00")
 	for seed := range uint64(4) {
 		trips, charges, costs := history(seed)
-		none, err := Summarize(trips, charges, costs, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
+		none, err := Summarize(trips, charges, costs, nil, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1150,7 +1150,7 @@ func TestSummarizeTotalsAreSums(t *testing.T) {
 			t.Fatalf("seed %d: empty history %+v", seed, none.Totals)
 		}
 		for _, bucket := range []Bucket{BucketDay, BucketWeek, BucketMonth} {
-			s, err := Summarize(trips, charges, costs, nil, nil, from, to, paris, bucket, ChargesAt{}, DefaultParams())
+			s, err := Summarize(trips, charges, costs, nil, nil, nil, from, to, paris, bucket, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1262,7 +1262,7 @@ func TestSummarizeParkedPowerAndSleep(t *testing.T) {
 				withCap(drive(evening.Add(-time.Hour), evening, 10, 2, 80, 72), tt.before),
 				withCap(drive(morning, morning.Add(time.Hour), 10, 2, 69, 67), tt.next),
 			}
-			s, err := Summarize(trips, nil, Costs{}, nil, tt.sleep, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
+			s, err := Summarize(trips, nil, Costs{}, nil, tt.sleep, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1280,7 +1280,7 @@ func TestSummarizeParkedPowerAndSleep(t *testing.T) {
 		withCap(drive(evening.Add(-time.Hour), evening, 10, 2, 80, 72), cap75),
 		withCap(drive(morning, morning.Add(time.Hour), 10, 2, 90, 88), cap75),
 	}
-	s, err := Summarize(trips, nil, Costs{}, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1347,7 +1347,7 @@ func TestSummarizeParkedMinStop(t *testing.T) {
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			s, err := Summarize(trips(tt.stops...), nil, Costs{}, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
+			s, err := Summarize(trips(tt.stops...), nil, Costs{}, nil, nil, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1372,7 +1372,7 @@ func TestParkedStops(t *testing.T) {
 	trips, charges := []Trip{after, morning, before}, []Charge{charge}
 	sleep := []SleepSpan{{From: pt("2026-05-31 20:00"), To: pt("2026-06-01 06:00"), Asleep: true}}
 
-	got := ParkedStops(trips, charges, sleep, from, to, DefaultParams())
+	got := ParkedStops(trips, charges, sleep, nil, from, to, DefaultParams())
 	night := 13*time.Hour + 55*time.Minute // 18:05 → 08:00
 	want := []ParkedStop{
 		{
@@ -1392,7 +1392,7 @@ func TestParkedStops(t *testing.T) {
 		t.Errorf("stops\n got %+v\nwant %+v", got, want)
 	}
 	// The same intervals as the statistics count.
-	s, err := Summarize(trips, charges, Costs{}, nil, sleep, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, charges, Costs{}, nil, sleep, nil, from, to, paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1417,7 +1417,7 @@ func TestSummarizeParkedByTemperature(t *testing.T) {
 		drive(h(6), h(7), 10, 2, 75, 74),           // after one of -1 alone
 		reconstructed,                              // after one without a temperature
 	}
-	s, err := Summarize(trips, []Charge{charge}, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(trips, []Charge{charge}, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1455,7 +1455,7 @@ func TestSummarizeChargesByTemperature(t *testing.T) {
 		reconstructed,
 		plug(h(12), h(13), AC, 5, 5, 60, 70), // a vehicle that tells no temperature
 	}
-	s, err := Summarize(nil, charges, Costs{}, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
+	s, err := Summarize(nil, charges, Costs{}, nil, nil, nil, pt("2026-06-01 00:00"), pt("2026-06-02 00:00"), paris, BucketNone, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}

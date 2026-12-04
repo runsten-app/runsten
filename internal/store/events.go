@@ -122,6 +122,44 @@ func (s *Store) SnapshotsIn(ctx context.Context, accountID, vehicleID string, ki
 	return out, err
 }
 
+// SnapshotsWithin implements derive.Store: SnapshotsBetween's two halves for each
+// interval, on the primary key. Two intervals both holding a response return it twice.
+func (s *Store) SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, limit int) ([]derive.Snapshot, error) {
+	sources, endpoints := kindColumns(kinds)
+	from, to := make([]time.Time, len(intervals)), make([]time.Time, len(intervals))
+	for i, iv := range intervals {
+		from[i], to[i] = iv.From, iv.To
+	}
+	var out []derive.Snapshot
+	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+			SELECT source, endpoint, fetched_at, checked_at, payload FROM (
+				SELECT s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
+				FROM unnest($2::timestamptz[], $3::timestamptz[]) AS i(f, t)
+				CROSS JOIN unnest($4::text[], $5::text[]) AS k(source, endpoint)
+				CROSS JOIN LATERAL (
+					SELECT source, endpoint, fetched_at, checked_at, payload FROM snapshots
+					WHERE vehicle_id = $1 AND source = k.source AND endpoint = k.endpoint AND fetched_at <= i.f
+					ORDER BY fetched_at DESC LIMIT 1) s
+				WHERE s.checked_at >= i.f
+				UNION ALL
+				SELECT s.source, s.endpoint, s.fetched_at, s.checked_at, s.payload
+				FROM unnest($2::timestamptz[], $3::timestamptz[]) AS i(f, t)
+				CROSS JOIN unnest($4::text[], $5::text[]) AS k(source, endpoint)
+				JOIN snapshots s ON s.vehicle_id = $1 AND s.source = k.source AND s.endpoint = k.endpoint
+					AND s.fetched_at > i.f AND s.fetched_at <= i.t
+			) w
+			ORDER BY fetched_at, source, endpoint
+			LIMIT $6`, vehicleID, from, to, sources, endpoints, limit)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}
+		out, err = scanSnapshots(rows)
+		return err
+	})
+	return out, err
+}
+
 // kindColumns splits kinds into their sources and endpoints, for unnest.
 func kindColumns(kinds []core.Kind) (sources, endpoints []string) {
 	sources, endpoints = make([]string, len(kinds)), make([]string, len(kinds))

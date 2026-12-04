@@ -122,6 +122,16 @@ func (m *memStore) SnapshotsBetween(_ context.Context, _, vehicleID string, from
 	return out[:min(limit, len(out))], nil
 }
 
+func (m *memStore) SnapshotsWithin(ctx context.Context, accountID, vehicleID string, kinds []core.Kind, intervals []core.Interval, limit int) ([]Snapshot, error) {
+	var out []Snapshot
+	for _, iv := range intervals {
+		in, _ := m.SnapshotsBetween(ctx, accountID, vehicleID, iv.From, iv.To, kinds, limit)
+		out = append(out, in...)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].FetchedAt.Before(out[j].FetchedAt) })
+	return out[:min(limit, len(out))], nil
+}
+
 func (m *memStore) SnapshotsIn(_ context.Context, _, vehicleID string, kinds []core.Kind, intervals []core.Interval) ([][]Snapshot, error) {
 	out := make([][]Snapshot, len(intervals))
 	for i, iv := range intervals {

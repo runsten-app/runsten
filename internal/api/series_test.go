@@ -38,6 +38,21 @@ func (m *memReader) SleepReadings(_ context.Context, _, vehicle string, from, to
 	return out[:min(limit, len(out))], m.err
 }
 
+// ClimateReadings reads the records telling whether the climate runs, as Readings, within
+// any of the intervals.
+func (m *memReader) ClimateReadings(_ context.Context, _, vehicle string, intervals []core.Interval, limit int) ([]core.Record, error) {
+	var out []core.Record
+	for _, r := range m.climate[vehicle] {
+		if slices.ContainsFunc(intervals, func(iv core.Interval) bool {
+			return !r.CheckedAt.Before(iv.From) && !r.FetchedAt.After(iv.To)
+		}) {
+			out = append(out, r)
+		}
+	}
+	slices.SortFunc(out, func(a, b core.Record) int { return a.FetchedAt.Compare(b.FetchedAt) })
+	return out[:min(limit, len(out))], m.err
+}
+
 // CurrentIn reads the records read within each interval, as the store's endpoint does.
 func (m *memReader) CurrentIn(_ context.Context, _, vehicle string, intervals []core.Interval) ([]core.Current, error) {
 	out := make([]core.Current, len(intervals))
@@ -64,6 +79,10 @@ func (failingReadings) Readings(context.Context, string, string, time.Time, time
 }
 
 func (failingReadings) SleepReadings(context.Context, string, string, time.Time, time.Time, int) ([]core.Record, error) {
+	return nil, errEvents
+}
+
+func (failingReadings) ClimateReadings(context.Context, string, string, []core.Interval, int) ([]core.Record, error) {
 	return nil, errEvents
 }
 
