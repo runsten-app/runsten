@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +19,7 @@ type fakeStore struct {
 	pending  []Claim
 	claims   []time.Time
 	resolved map[Claim]string
+	released []Claim
 	failSave error
 }
 
@@ -38,6 +41,11 @@ func (s *fakeStore) ResolveAddress(_ context.Context, c Claim, address string, _
 		return s.failSave
 	}
 	s.resolved[c] = address
+	return nil
+}
+
+func (s *fakeStore) ReleaseGeocoding(_ context.Context, c Claim) error {
+	s.released = append(s.released, c)
 	return nil
 }
 
@@ -104,6 +112,88 @@ func TestOnce(t *testing.T) {
 	}
 }
 
+// TestQuota: the geocoder's quota is spent. The cell is given back without counting the
+// attempt, and nothing is claimed until the pause is over: QuotaPause, or the provider's
+// Retry-After when longer.
+func TestQuota(t *testing.T) {
+	ctx := context.Background()
+	clk := clock.NewManual(time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC))
+	home := Claim{AccountID: "a", Cell: core.GeoCell{LatE4: 457640, LonE4: 48357}}
+	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]string{}}
+	g := &fakeGeocoder{err: fmt.Errorf("reverse geocoding: %w", &QuotaError{Status: 402})}
+	w := New(s, g, clk, DefaultParams(), slog.New(slog.DiscardHandler))
+	if worked, err := w.Once(ctx); !worked || err != nil {
+		t.Fatalf("once = %v, %v", worked, err)
+	}
+	if len(s.released) != 1 || s.released[0] != home || len(s.resolved) != 0 {
+		t.Fatalf("released %v, resolved %v: the cell given back", s.released, s.resolved)
+	}
+	if got := w.PausedUntil(); !got.Equal(clk.Now().Add(DefaultParams().QuotaPause)) {
+		t.Errorf("paused until %v", got)
+	}
+	s.pending, g.err = []Claim{home}, nil
+	clk.Advance(DefaultParams().QuotaPause - time.Second)
+	if worked, err := w.Once(ctx); worked || err != nil || len(s.claims) != 1 {
+		t.Errorf("paused: once = %v, %v, %d claims", worked, err, len(s.claims))
+	}
+	clk.Advance(time.Second)
+	if worked, err := w.Once(ctx); !worked || err != nil || s.resolved[home] == "" {
+		t.Errorf("after the pause: once = %v, %v, resolved %v", worked, err, s.resolved)
+	}
+
+	// A Retry-After longer than the pause holds.
+	s.pending, g.err = []Claim{home}, &QuotaError{Status: 429, RetryAfter: 2 * time.Hour}
+	if _, err := w.Once(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.PausedUntil(); !got.Equal(clk.Now().Add(2 * time.Hour)) {
+		t.Errorf("paused until %v, want Retry-After's 2 hours", got)
+	}
+}
+
+func TestStatusError(t *testing.T) {
+	for _, tt := range []struct {
+		status     int
+		retryAfter string
+		quota      bool
+		wait       time.Duration
+	}{
+		{402, "", true, 0},
+		{429, "120", true, 2 * time.Minute},
+		{429, "soon", true, 0},
+		{503, "", false, 0},
+		{401, "", false, 0},
+	} {
+		err := StatusError(tt.status, tt.retryAfter)
+		var q *QuotaError
+		if errors.As(err, &q) != tt.quota || (tt.quota && (q.Status != tt.status || q.RetryAfter != tt.wait)) {
+			t.Errorf("%d %q: %v", tt.status, tt.retryAfter, err)
+		}
+		if !strings.Contains(err.Error(), strconv.Itoa(tt.status)) {
+			t.Errorf("%d: %q does not tell the status", tt.status, err)
+		}
+	}
+}
+
+func TestAddress(t *testing.T) {
+	for _, tt := range []struct {
+		name       string
+		components map[string]string
+		full, want string
+	}{
+		{"street and city", map[string]string{"house_number": "12", "road": "Rue de la République", "suburb": "2e Arrondissement", "city": "Lyon", "country": "France"}, "", "Rue de la République, Lyon"},
+		{"a village", map[string]string{"road": "Route de Genas", "village": "Chassieu"}, "", "Route de Genas, Chassieu"},
+		{"no street", map[string]string{"suburb": "Croix-Luizet", "city": "Villeurbanne"}, "", "Croix-Luizet, Villeurbanne"},
+		{"the same twice", map[string]string{"place": "Lyon", "city": "Lyon"}, "", "Lyon"},
+		{"no details", nil, "Parc de la Tête d'Or, Lyon, Métropole de Lyon, France", "Parc de la Tête d'Or, Lyon"},
+		{"nothing", nil, "", ""},
+	} {
+		if got := Address(tt.components, tt.full); got != tt.want {
+			t.Errorf("%s: %q, want %q", tt.name, got, tt.want)
+		}
+	}
+}
+
 // claimSignal tells each claim on a channel, for Run's goroutine.
 type claimSignal struct{ claimed chan struct{} }
 
@@ -116,6 +206,8 @@ func (s claimSignal) ClaimGeocoding(context.Context, time.Time, time.Duration, i
 }
 
 func (claimSignal) ResolveAddress(context.Context, Claim, string, time.Time) error { return nil }
+
+func (claimSignal) ReleaseGeocoding(context.Context, Claim) error { return nil }
 
 func TestRunStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())

@@ -2,12 +2,14 @@ package nominatim
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"runsten/internal/core"
+	"runsten/internal/geocode"
 )
 
 var lyon = core.Position{Lat: 45.764, Lon: 4.8357}
@@ -57,12 +59,21 @@ func TestReverse(t *testing.T) {
 	}
 }
 
+func TestReverseQuota(t *testing.T) {
+	for _, status := range []int{http.StatusPaymentRequired, http.StatusTooManyRequests} {
+		c, _ := serve(t, status, "")
+		_, err := c.Reverse(context.Background(), lyon)
+		if q := (*geocode.QuotaError)(nil); !errors.As(err, &q) || q.Status != status {
+			t.Errorf("%d: %v, want a quota error", status, err)
+		}
+	}
+}
+
 func TestReverseFailures(t *testing.T) {
 	for name, tt := range map[string]struct {
 		status int
 		body   string
 	}{
-		"rate limited":  {http.StatusTooManyRequests, ""},
 		"not json":      {http.StatusOK, "<html>"},
 		"server broken": {http.StatusBadGateway, ""},
 	} {
