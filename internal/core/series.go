@@ -21,11 +21,20 @@ type Reading struct {
 // held from one to the other, and a record across from or to gives it at that edge
 // instead. Only the records reporting the state of charge count: those of the energy
 // state. Nothing is interpolated: every value is one the vehicle gave.
+//
+// A record whose source may freeze (Record.MayFreeze) gives its FetchedAt reading only:
+// the vehicle may have driven on unseen while the source kept returning it, and its value
+// stretched up to CheckedAt would draw a level the vehicle left long before. The gap then
+// counts from its FetchedAt.
 func Runs(records []Record, from, to time.Time, gap time.Duration) [][]Reading {
 	var spans []readSpan
 	for i, r := range records {
 		if r.Snapshot.Covers&FieldSoC != 0 {
-			spans = append(spans, readSpan{fetched: r.FetchedAt, checked: r.CheckedAt, i: i})
+			checked := r.CheckedAt
+			if r.MayFreeze {
+				checked = r.FetchedAt
+			}
+			spans = append(spans, readSpan{fetched: r.FetchedAt, checked: checked, i: i})
 		}
 	}
 	return layOut(spans, from, to, gap, func(i int, at time.Time) Reading {

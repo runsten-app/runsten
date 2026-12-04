@@ -45,7 +45,7 @@ type seriesInput struct {
 
 // seriesReadingJSON is the energy state as one response gave it, at one instant.
 type seriesReadingJSON struct {
-	At     time.Time `json:"at" pattern:"Z$" doc:"When it was read: the response's fetched_at, or the latest time it was read again unchanged; a response read before from or again after to gives its value at that edge, which it held all along."`
+	At     time.Time `json:"at" pattern:"Z$" doc:"When it was read: the response's fetched_at, or the latest time it was read again unchanged; a response read before from or again after to gives its value at that edge, which it held all along. A source that may keep returning the vehicle's last send while it drives unseen (Pleos: Hyundai, Kia, Genesis) gives its fetched_at only: read again, it tells nothing of the vehicle."`
 	SoCPct *float64  `json:"soc_pct" doc:"State of charge, in %; null when the response lacked it."`
 	PowerW *float64  `json:"power_w" doc:"Charging power, in W; null when the response lacked it."`
 	// The vehicle's own forecast, as in the state.

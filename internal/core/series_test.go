@@ -25,6 +25,7 @@ func TestRuns(t *testing.T) {
 	}
 	none := Value[float64]{}
 	kw := func(w float64) Value[float64] { return Value[float64]{V: w, OK: true} }
+	frozen := func(r Record) Record { r.MayFreeze = true; return r }
 	odometer := Record{FetchedAt: at(15), CheckedAt: at(15), Snapshot: Snapshot{Covers: FieldOdometer, OdometerKm: Some(12400.0, at(15))}}
 
 	tests := []struct {
@@ -65,6 +66,15 @@ func TestRuns(t *testing.T) {
 			[][]Reading{{readOf(100, 0, 50, none), readOf(200, 0, 50, none)}},
 		},
 		{"to included", []Record{energy(60, 60, 50, none)}, 0, 60, [][]Reading{{read(60, 50, none)}}},
+		{
+			// A source that may freeze returns the vehicle's last send while it drives
+			// unseen: a response read again tells nothing of the vehicle, so its value is
+			// read once, and the gap counts from it. One read before from gives none.
+			"a source that may freeze",
+			[]Record{frozen(energy(-10, 40, 52, none)), frozen(energy(0, 300, 50, none)), frozen(energy(60, 80, 49, none)), frozen(energy(320, 320, 40, kw(7400)))},
+			0, 600,
+			[][]Reading{{read(0, 50, none), read(60, 49, none)}, {read(320, 40, kw(7400))}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

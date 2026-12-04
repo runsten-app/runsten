@@ -486,4 +486,9 @@ type Record struct {
 	FetchedAt time.Time
 	CheckedAt time.Time
 	Snapshot  Snapshot
+	// MayFreeze: its source may keep returning the vehicle's last send while the vehicle
+	// drives without sending (it sends as it parks or charges). Read again unchanged, the
+	// response tells the source unchanged, not the vehicle: its values held at FetchedAt,
+	// not up to CheckedAt. The source declares it, as its normalizer reads the record.
+	MayFreeze bool
 }
