@@ -5,6 +5,18 @@ html {
   font-variant-numeric: tabular-nums;
   /* The ground under a short page too; Vuetify sets the theme's variables on :root. */
   background: rgb(var(--v-theme-background));
+  /* Keep the vertical scrollbar's space on short pages too, so centered views do not
+     shift sideways when moving between pages or settings areas of different heights. */
+  scrollbar-gutter: stable;
+}
+
+/* Vuetify's scroll-lock (v-dialog) adds padding-inline-end equal to the scrollbar width
+   unless overflow-y is scroll; with a stable gutter that space is already reserved, so
+   the extra offset would shift the page and app bar sideways when a dialog opens. */
+@supports (scrollbar-gutter: stable) {
+  html.v-overlay-scroll-blocked {
+    --v-scrollbar-offset: 0px !important;
+  }
 }
 
 .v-application {
