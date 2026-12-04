@@ -1,0 +1,525 @@
+{
+ "vin": "WAUZZZGF0TA000001",
+ "userId": "00000000-0000-4000-8000-000000000000",
+ "Data": [
+  {
+   "key": "f09e68f1-f0ec-3753-97c5-90a92a7023db",
+   "dataFieldName": "aggregation.month.[1].date",
+   "value": "2026-03-01T00:00Z",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "872a6fcd-77d0-3a6d-9051-ccd8356bab56",
+   "dataFieldName": "chargingSession.[1].deltaSoc",
+   "value": "39",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "127cba6d-8845-3f53-b830-a0f1c321db3b",
+   "dataFieldName": "chargingSession.[2].peakChargePower",
+   "value": "183.4",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "36301b86-250b-39a0-9a49-eb179d5129a6",
+   "dataFieldName": "chargingSession.[1].startChargingTimestamp",
+   "value": "2026-03-02T17:43:05Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "6bfc1511-785e-34e7-9b97-175a9f187fd1",
+   "dataFieldName": "powerCurve.[1].sessionId",
+   "value": "0b6f2c1e-5a43-4d8e-9c77-21f0a4e5b301",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "8070699a-1c6e-3fcf-886a-776d7a871553",
+   "dataFieldName": "chargingSession.[3].sessionId",
+   "value": "e2c85d37-91ab-4f60-b3d4-5a7e06c9d803",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "893b3e18-654e-3991-87cb-f19a597a0bfa",
+   "dataFieldName": "chargingSession.[2].activeChargingTime",
+   "value": "1545",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "2c571b47-cdba-35c0-a4e2-fb4c6cab42a5",
+   "dataFieldName": "aggregation.day.[1].date",
+   "value": "2026-03-02T00:00Z",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "b2ff5b94-b9cc-3abb-8d26-1a7f6e3dab4b",
+   "dataFieldName": "aggregation.day.[1].chargedEnergy",
+   "value": "32.5",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "b2ff5b94-b9cc-3abb-8d26-1a7f6e3dab4b",
+   "dataFieldName": "aggregation.day.[4].chargedEnergy",
+   "value": "7.0",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[1].timeCurve.[3].timestamp",
+   "value": "2026-03-02T19:50:12Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[1].timeCurve.[1].chargePower",
+   "value": "0.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[3].timeCurve.[3].deltaChargeEnergy",
+   "value": "7.0",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000006",
+   "dataFieldName": "vehiclePlatform",
+   "value": "UNKNOWN",
+   "timestampUtc": "N/A"
+  },
+  {
+   "key": "127cba6d-8845-3f53-b830-a0f1c321db3b",
+   "dataFieldName": "chargingSession.[1].peakChargePower",
+   "value": "11.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000001",
+   "dataFieldName": "batteryStatus.currentSOC_pct",
+   "value": "60",
+   "timestampUtc": "2026-03-12T05:42:25.217Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[3].timeCurve.[1].timestamp",
+   "value": "2026-03-09T20:58:31Z",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[1].timeCurve.[2].chargePower",
+   "value": "10.899999618530273",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "fa653e29-aadd-3af0-aae2-5e6ce2c6ccc8",
+   "dataFieldName": "chargingSession.[3].chargeType",
+   "value": "AC",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "2c571b47-cdba-35c0-a4e2-fb4c6cab42a5",
+   "dataFieldName": "aggregation.day.[4].date",
+   "value": "2026-03-10T00:00Z",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000004",
+   "dataFieldName": "mileage_info.value",
+   "value": "4127",
+   "timestampUtc": "2026-03-11 18:19:01"
+  },
+  {
+   "key": "b2ff5b94-b9cc-3abb-8d26-1a7f6e3dab4b",
+   "dataFieldName": "aggregation.day.[3].chargedEnergy",
+   "value": "7.0",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[1].timeCurve.[1].soc",
+   "value": "41",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[1].timeCurve.[1].timestamp",
+   "value": "2026-03-02T17:42:05Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "893b3e18-654e-3991-87cb-f19a597a0bfa",
+   "dataFieldName": "chargingSession.[1].activeChargingTime",
+   "value": "15335",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[3].timeCurve.[3].timestamp",
+   "value": "2026-03-10T03:15:10Z",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[1].timeCurve.[4].chargePower",
+   "value": "4.29998779296875",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "8070699a-1c6e-3fcf-886a-776d7a871553",
+   "dataFieldName": "chargingSession.[2].sessionId",
+   "value": "7d41a9f0-3c2b-4e16-8a5d-c0932be1f702",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "2617ccfd-84bf-3e99-90d5-af341a79190d",
+   "dataFieldName": "aggregation.month.[1].chargedEnergy",
+   "value": "97.0",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[1].timeCurve.[1].deltaChargeEnergy",
+   "value": "0.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000005",
+   "dataFieldName": "plugStatusItem.isConnected",
+   "value": "false"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[1].timeCurve.[3].soc",
+   "value": "61",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "127cba6d-8845-3f53-b830-a0f1c321db3b",
+   "dataFieldName": "chargingSession.[3].peakChargePower",
+   "value": "4.6",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "2c571b47-cdba-35c0-a4e2-fb4c6cab42a5",
+   "dataFieldName": "aggregation.day.[3].date",
+   "value": "2026-03-09T00:00Z",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "8c687441-380f-361f-9381-37d1f4a59a71",
+   "dataFieldName": "chargingSession.[1].stopChargingTimestamp",
+   "value": "2026-03-02T21:58:40Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000007",
+   "dataFieldName": "Ignition.[0].ignitionOn",
+   "timestampUtc": "2026-03-11 07:02:44"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[3].timeCurve.[3].chargePower",
+   "value": "2.200000047683716",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000002",
+   "dataFieldName": "ChargingEvent.[0].ChargingStatus.[0].chargeType",
+   "value": "ac",
+   "timestampUtc": "2026-03-12T05:42:10Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[1].timeCurve.[4].deltaChargeEnergy",
+   "value": "16.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "cbdece6b-408b-3b5e-b446-cb742fc7481d",
+   "dataFieldName": "chargingSession.[2].connectionTimestamp",
+   "value": "2026-03-07T10:15:20Z",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "fa653e29-aadd-3af0-aae2-5e6ce2c6ccc8",
+   "dataFieldName": "chargingSession.[1].chargeType",
+   "value": "AC",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "8070699a-1c6e-3fcf-886a-776d7a871553",
+   "dataFieldName": "chargingSession.[1].sessionId",
+   "value": "0b6f2c1e-5a43-4d8e-9c77-21f0a4e5b301",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[1].timeCurve.[2].soc",
+   "value": "41",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "893b3e18-654e-3991-87cb-f19a597a0bfa",
+   "dataFieldName": "chargingSession.[3].activeChargingTime",
+   "value": "22479",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "cbdece6b-408b-3b5e-b446-cb742fc7481d",
+   "dataFieldName": "chargingSession.[1].connectionTimestamp",
+   "value": "2026-03-02T17:42:10Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "e1f84261-bdd2-3527-a75e-5d29ddffd0d8",
+   "dataFieldName": "chargingSession.[2].startSoc",
+   "value": "18",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "8c687441-380f-361f-9381-37d1f4a59a71",
+   "dataFieldName": "chargingSession.[3].stopChargingTimestamp",
+   "value": "2026-03-10T03:15:10Z",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "fa653e29-aadd-3af0-aae2-5e6ce2c6ccc8",
+   "dataFieldName": "chargingSession.[2].chargeType",
+   "value": "DC",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "6bfc1511-785e-34e7-9b97-175a9f187fd1",
+   "dataFieldName": "powerCurve.[3].sessionId",
+   "value": "e2c85d37-91ab-4f60-b3d4-5a7e06c9d803",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "2eb82c1f-a894-3b5a-b4b4-87a913f052d6",
+   "dataFieldName": "chargingSession.[3].endSoc",
+   "value": "60",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "738b4751-04fe-3576-8d77-c182b38bde63",
+   "dataFieldName": "chargingSession.[3].chargeMode.[1]",
+   "value": "immediatelyStopped",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[1].timeCurve.[4].soc",
+   "value": "80",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "738b4751-04fe-3576-8d77-c182b38bde63",
+   "dataFieldName": "chargingSession.[1].chargeMode.[1]",
+   "value": "immediatelyDefault",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[3].timeCurve.[2].soc",
+   "value": "45",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000007",
+   "dataFieldName": "Ignition.[0].ignitionOn",
+   "timestampUtc": "2026-03-11 18:19:01"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[3].timeCurve.[2].timestamp",
+   "value": "2026-03-09T23:59:58Z",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000003",
+   "dataFieldName": "ChargingProfileStatus.[0].carCapturedTimeStamp",
+   "value": "1773294145",
+   "timestampUtc": "2026-03-12T05:42:25.2160379Z"
+  },
+  {
+   "key": "872a6fcd-77d0-3a6d-9051-ccd8356bab56",
+   "dataFieldName": "chargingSession.[2].deltaSoc",
+   "value": "61",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[3].timeCurve.[3].soc",
+   "value": "60",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "872a6fcd-77d0-3a6d-9051-ccd8356bab56",
+   "dataFieldName": "chargingSession.[3].deltaSoc",
+   "value": "29",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "2eb82c1f-a894-3b5a-b4b4-87a913f052d6",
+   "dataFieldName": "chargingSession.[1].endSoc",
+   "value": "80",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "738b4751-04fe-3576-8d77-c182b38bde63",
+   "dataFieldName": "chargingSession.[2].chargeMode.[1]",
+   "value": "immediatelyDefault",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[1].timeCurve.[2].timestamp",
+   "value": "2026-03-02T17:43:35Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[1].timeCurve.[2].deltaChargeEnergy",
+   "value": "0.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "2c571b47-cdba-35c0-a4e2-fb4c6cab42a5",
+   "dataFieldName": "aggregation.day.[2].date",
+   "value": "2026-03-07T00:00Z",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[3].timeCurve.[2].deltaChargeEnergy",
+   "value": "7.0",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "aae1c6db-b93f-3a5b-8f64-d67a639f85a4",
+   "dataFieldName": "powerCurve.[3].timeCurve.[1].soc",
+   "value": "31",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "77956441-7be5-348c-a122-24141d738322",
+   "dataFieldName": "chargingSession.[2].disconnectionTimestamp",
+   "value": "2026-03-07T10:42:30Z",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "00000000-0000-3000-8000-000000000008",
+   "dataFieldName": "serviceActivation.timestamp",
+   "value": "1773294145000",
+   "timestampUtc": "+58165-07-21T11:43:07Z"
+  },
+  {
+   "key": "df1e16f7-1ced-3004-b1bb-1f59f2c27e32",
+   "dataFieldName": "chargingSession.[2].totalEnergyCharged",
+   "value": "50.5",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[1].timeCurve.[3].chargePower",
+   "value": "11.0",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "36301b86-250b-39a0-9a49-eb179d5129a6",
+   "dataFieldName": "chargingSession.[2].startChargingTimestamp",
+   "value": "2026-03-07T10:16:02Z",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "77956441-7be5-348c-a122-24141d738322",
+   "dataFieldName": "chargingSession.[1].disconnectionTimestamp",
+   "value": "2026-03-03T06:12:31Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[3].timeCurve.[1].deltaChargeEnergy",
+   "value": "0.0",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "df1e16f7-1ced-3004-b1bb-1f59f2c27e32",
+   "dataFieldName": "chargingSession.[1].totalEnergyCharged",
+   "value": "32.5",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "2eb82c1f-a894-3b5a-b4b4-87a913f052d6",
+   "dataFieldName": "chargingSession.[2].endSoc",
+   "value": "79",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[3].timeCurve.[1].chargePower",
+   "value": "0.0",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "93402ef3-db06-39ac-9ad2-9273c79a6984",
+   "dataFieldName": "powerCurve.[1].timeCurve.[4].timestamp",
+   "value": "2026-03-02T21:58:40Z",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "b2ff5b94-b9cc-3abb-8d26-1a7f6e3dab4b",
+   "dataFieldName": "aggregation.day.[2].chargedEnergy",
+   "value": "50.5",
+   "timestampUtc": "2026-03-12T05:44:25.997Z"
+  },
+  {
+   "key": "36301b86-250b-39a0-9a49-eb179d5129a6",
+   "dataFieldName": "chargingSession.[3].startChargingTimestamp",
+   "value": "2026-03-09T20:59:31Z",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "738b4751-04fe-3576-8d77-c182b38bde63",
+   "dataFieldName": "chargingSession.[3].chargeMode.[2]",
+   "value": "immediatelyDefault",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "a7470e05-15ce-377c-9285-10e7f3c93530",
+   "dataFieldName": "powerCurve.[1].timeCurve.[3].deltaChargeEnergy",
+   "value": "16.5",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "63d98e41-7535-3f7b-aea6-a03693849b03",
+   "dataFieldName": "powerCurve.[3].timeCurve.[2].chargePower",
+   "value": "4.599999904632568",
+   "timestampUtc": "1970-01-21T12:31:52.510Z"
+  },
+  {
+   "key": "fb93d032-00b0-3c42-b8a8-0fa38ff5a166",
+   "dataFieldName": "chargingSession.[2].averageChargePower",
+   "value": "117.6",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "8c687441-380f-361f-9381-37d1f4a59a71",
+   "dataFieldName": "chargingSession.[2].stopChargingTimestamp",
+   "value": "2026-03-07T10:41:47Z",
+   "timestampUtc": "1970-01-21T12:28:00.150Z"
+  },
+  {
+   "key": "fb93d032-00b0-3c42-b8a8-0fa38ff5a166",
+   "dataFieldName": "chargingSession.[1].averageChargePower",
+   "value": "7.6",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  },
+  {
+   "key": "e1f84261-bdd2-3527-a75e-5d29ddffd0d8",
+   "dataFieldName": "chargingSession.[1].startSoc",
+   "value": "41",
+   "timestampUtc": "1970-01-21T12:21:58.351Z"
+  }
+ ]
+}
