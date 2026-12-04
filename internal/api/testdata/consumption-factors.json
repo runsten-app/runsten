@@ -3,7 +3,7 @@
   "to": "2026-02-01T00:00:00Z",
   "status": "ok",
   "fit": {
-    "from": "2024-02-02T00:00:00Z",
+    "from": "2024-02-01T00:00:00Z",
     "to": "2026-02-01T00:00:00Z",
     "trips": 269,
     "min_trips": 100,
@@ -74,7 +74,7 @@
     }
   ],
   "trip_length_and_speed": {
-    "effect_kwh_per_100km": 0.127,
+    "effect_kwh_per_100km": 0.126,
     "low_kwh_per_100km": 0.104,
     "high_kwh_per_100km": 0.15,
     "significant": true,

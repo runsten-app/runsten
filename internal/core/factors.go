@@ -3,7 +3,6 @@ package core
 import (
 	"math"
 	"slices"
-	"time"
 )
 
 // What weighed on a vehicle's consumption over a period, factor by factor: a weighted
@@ -65,9 +64,9 @@ const (
 
 // FactorParams are the thresholds of the fit.
 type FactorParams struct {
-	// Window is how far before the period's end the fit reads: it follows the battery's
-	// ageing and a change of tyres.
-	Window time.Duration
+	// WindowMonths is how many calendar months before the period's end the fit reads: it
+	// follows the battery's ageing and a change of tyres.
+	WindowMonths int
 	// MinTrips is the fit's least number of usable trips.
 	MinTrips int
 	// MinDistanceKm: shorter, a trip's consumption is the state of charge's rounding.
@@ -103,8 +102,8 @@ type FactorParams struct {
 // DefaultFactorParams returns the thresholds Runsten uses.
 func DefaultFactorParams() FactorParams {
 	return FactorParams{
-		Window:   730 * 24 * time.Hour, // 24 months
-		MinTrips: 100, MinDistanceKm: 2,
+		WindowMonths: 24,
+		MinTrips:     100, MinDistanceKm: 2,
 		BoundedFromKm: 10, MinKWhPer100km: 3, MaxKWhPer100km: 60,
 		MaxDurationRatio: 1.5, MinSpeedKmh: 5,
 		ColdBelowC: 15, HeatAboveC: 25, MinTold: 0.8,

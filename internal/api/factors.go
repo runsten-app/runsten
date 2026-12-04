@@ -95,6 +95,9 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 		to = s.Clock.Now().UTC()
 	}
 	if !in.From.IsZero() && !from.Before(to) {
+		if in.To.IsZero() {
+			return nil, apiError(http.StatusBadRequest, codeInvalidParameter, "from must be before to, now when to is omitted")
+		}
 		return nil, apiError(http.StatusBadRequest, codeInvalidParameter, "from must be before to")
 	}
 	l, err := s.limitsOf(ctx, sessionFrom(ctx).AccountID)
@@ -103,7 +106,7 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 	}
 	p := core.DefaultFactorParams()
 	// Neither the fit nor the period reads the history the account does not see.
-	fit := core.Interval{From: to.Add(-p.Window), To: to}
+	fit := core.Interval{From: to.AddDate(0, -p.WindowMonths, 0), To: to}
 	if h := l.HistoryFrom; !h.IsZero() && fit.From.Before(h) {
 		fit.From = h
 	}
@@ -112,6 +115,14 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 	}
 	if h := l.HistoryFrom; !h.IsZero() && from.Before(h) {
 		from = h
+	}
+	model, err := s.modelNow(ctx, v)
+	if err != nil {
+		return nil, s.internal("vehicle model not read", err)
+	}
+	if model.Powertrain.V == core.PlugInHybrid {
+		// Its trips' energy is the battery's only: nothing to fit, nothing read.
+		return respond(noConsumption(from, to, fit, p)), nil
 	}
 	readFrom := minTime(fit.From, from)
 	var trips []core.Trip
@@ -123,19 +134,8 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 		}
 		trips, charges = ev.Trips, ev.Charges
 	}
-	model, err := s.modelNow(ctx, v)
-	if err != nil {
-		return nil, s.internal("vehicle model not read", err)
-	}
 	f := core.ExplainConsumption(trips, charges, fit, core.Interval{From: from, To: to}, p)
 	status := string(f.Status)
-	if model.Powertrain.V == core.PlugInHybrid {
-		status = "no_consumption"
-		f.Usual, f.Actual, f.Rest, f.LengthAndSpeed = core.Value[float64]{}, core.Value[float64]{}, core.Value[float64]{}, core.Value[core.FactorSum]{}
-		for i := range f.Factors {
-			f.Factors[i].Effect, f.Factors[i].Low, f.Factors[i].High, f.Factors[i].Significant = core.Value[float64]{}, core.Value[float64]{}, core.Value[float64]{}, false
-		}
-	}
 	lo := f.LeftOut
 	out := consumptionFactorsJSON{
 		From: from, To: to, Status: status,
@@ -154,8 +154,7 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 		Factors: []factorJSON{},
 		TripLengthAndSpeed: nullOf(f.LengthAndSpeed, func(s core.FactorSum) factorSumJSON {
 			return factorSumJSON{
-				EffectKWhPer100km: round3(s.Effect), LowKWhPer100km: round3(s.Low), HighKWhPer100km: round3(s.High),
-				Significant: s.Significant, Offset: s.Offset,
+				LowKWhPer100km: round3(s.Low), HighKWhPer100km: round3(s.High), Significant: s.Significant, Offset: s.Offset,
 			}
 		}),
 	}
@@ -167,7 +166,16 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 			Unit: factorUnits[w.Factor],
 		})
 	}
-	// The rest from the figures as rounded, so that they still add up.
+	// The sum and the rest from the figures as rounded, so that they still add up.
+	if out.TripLengthAndSpeed.ok {
+		var sum float64
+		for _, x := range out.Factors {
+			if (x.Factor == string(core.FactorTripLength) || x.Factor == string(core.FactorSpeed)) && x.EffectKWhPer100km != nil {
+				sum += *x.EffectKWhPer100km
+			}
+		}
+		out.TripLengthAndSpeed.v.EffectKWhPer100km = round3(sum)
+	}
 	if f.Rest.OK {
 		rest := *out.ActualKWhPer100km - *out.UsualKWhPer100km
 		for _, x := range out.Factors {
@@ -179,6 +187,19 @@ func (s *Server) getConsumptionFactors(ctx context.Context, in *factorsInput) (*
 		out.RestKWhPer100km = &rest
 	}
 	return respond(out), nil
+}
+
+// noConsumption is the answer for a plug-in hybrid: no fit, every factor not told.
+func noConsumption(from, to time.Time, fit core.Interval, p core.FactorParams) consumptionFactorsJSON {
+	out := consumptionFactorsJSON{
+		From: from, To: to, Status: "no_consumption",
+		Fit:    factorsFitJSON{From: fit.From, To: fit.To, MinTrips: p.MinTrips},
+		Period: factorsPeriodJSON{MinTrips: p.PeriodMinTrips, MinKm: p.PeriodMinKm},
+	}
+	for _, f := range core.Factors {
+		out.Factors = append(out.Factors, factorJSON{Factor: string(f), Status: string(core.FactorNotTold), Unit: factorUnits[f]})
+	}
+	return out
 }
 
 // round3 and round2 keep the figures to what they mean, a thousandth of a kWh/100 km at

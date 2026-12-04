@@ -48,7 +48,7 @@ func TestConsumptionFactorsJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The fit's window is the 24 months before to; January was cold, and it adds up.
-	if f.Status != "ok" || !f.Fit.From.Equal(time.Date(2024, 2, 2, 0, 0, 0, 0, time.UTC)) || f.Fit.Trips == 0 || len(f.Factors) != 4 {
+	if f.Status != "ok" || !f.Fit.From.Equal(time.Date(2024, 2, 1, 0, 0, 0, 0, time.UTC)) || f.Fit.Trips == 0 || len(f.Factors) != 4 {
 		t.Fatalf("%+v", f)
 	}
 	sum := *f.UsualKWhPer100km + *f.RestKWhPer100km
@@ -90,7 +90,8 @@ func TestConsumptionFactorsJSON(t *testing.T) {
 	_, body = get(t, noFollow(), base+chosen+"/consumption-factors"+period, c)
 	var hybrid consumptionFactorsJSON
 	if err := json.Unmarshal([]byte(body), &hybrid); err != nil || hybrid.Status != "no_consumption" || hybrid.ActualKWhPer100km != nil ||
-		hybrid.Factors[0].EffectKWhPer100km != nil || hybrid.Factors[0].Significant {
+		len(hybrid.Factors) != 4 || hybrid.Factors[0].EffectKWhPer100km != nil || hybrid.Factors[0].Significant ||
+		hybrid.Factors[0].Status != "not_told" || hybrid.Factors[0].PeriodMean != nil || hybrid.Fit.Trips != 0 {
 		t.Errorf("plug-in hybrid: %s", body)
 	}
 
@@ -105,7 +106,8 @@ func TestConsumptionFactorsJSON(t *testing.T) {
 	}
 	e.server.Reader = &failingEvents{memReader: e.reader}
 	defer func() { e.server.Reader = e.reader }()
-	if resp, body := get(t, noFollow(), base+chosen+"/consumption-factors", c); resp.status != http.StatusInternalServerError {
+	// A car (not the plug-in hybrid, whose events are never read).
+	if resp, body := get(t, noFollow(), base+car+"/consumption-factors", c); resp.status != http.StatusInternalServerError {
 		t.Errorf("events not read: %d %s", resp.status, body)
 	}
 }
