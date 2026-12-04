@@ -13,6 +13,7 @@
         "link": "/docs/self-hosting/reverse-proxy"
       },
       { "text": "Maps", "link": "/docs/self-hosting/maps" },
+      { "text": "Addresses", "link": "/docs/self-hosting/addresses" },
       { "text": "Backup and restore", "link": "/docs/self-hosting/backup" },
       { "text": "Updating", "link": "/docs/self-hosting/updating" },
       { "text": "Feature flags", "link": "/docs/self-hosting/flags" },

@@ -62,11 +62,15 @@
 //	                             proxy (container port published on the host loopback):
 //	                             a non-loopback address is then expected, and not warned
 //	                             about (default false)
-//	RUNSTEN_GEOCODER_URL         a reverse geocoder speaking Nominatim's API, as
-//	                             https://nominatim.openstreetmap.org (default none: no
+//	RUNSTEN_GEOCODER_URL         a reverse geocoder speaking RUNSTEN_GEOCODER_API's API, as
+//	                             https://nominatim.openstreetmap.org, or
+//	                             https://api.opencagedata.com?key=… (default none: no
 //	                             address, no position leaves the instance). It is sent
 //	                             the positions outside the places, one per
 //	                             RUNSTEN_GEOCODER_INTERVAL (default 1s)
+//	RUNSTEN_GEOCODER_API         the API RUNSTEN_GEOCODER_URL speaks: nominatim (the
+//	                             default; LocationIQ, a Nominatim of one's own) or
+//	                             opencage (its key in the URL's query)
 //	RUNSTEN_PLEOS_API_URL        the Pleos Vehicle Data API, which checks a key and reads
 //	                             the Hyundais, Kias and Genesises when the flag source.pleos
 //	                             is on (default https://api.pleos.ai)
@@ -176,6 +180,7 @@ import (
 	"runsten/internal/ford"
 	"runsten/internal/geocode"
 	"runsten/internal/geocode/nominatim"
+	"runsten/internal/geocode/opencage"
 	"runsten/internal/importer"
 	"runsten/internal/notify"
 	"runsten/internal/oauth"
@@ -245,8 +250,8 @@ type config struct {
 	addr          string
 	restricted    bool
 	logLevel      slog.Level
-	// geocoder is a Nominatim-compatible reverse geocoder; nil: no address.
-	geocoder *nominatim.Client
+	// geocoder is the reverse geocoder, Nominatim's or OpenCage's; nil: no address.
+	geocoder geocode.Geocoder
 	geocode  geocode.Params
 	// healthToken guards the health report; empty: no report.
 	healthToken string
@@ -713,11 +718,9 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 	}
 	cfg.geocode = geocode.DefaultParams()
-	if v := getenv("RUNSTEN_GEOCODER_URL"); v != "" {
-		g, err := nominatim.New(v, &http.Client{Timeout: 15 * time.Second})
-		if err != nil {
-			errs = append(errs, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err))
-		}
+	if g, err := geocoder(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL")); err != nil {
+		errs = append(errs, err)
+	} else if g != nil {
 		cfg.geocoder = g
 	}
 	if v := getenv("RUNSTEN_GEOCODER_INTERVAL"); v != "" {
@@ -1172,4 +1175,31 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 		return def, deprecated, fmt.Errorf("%s %q: true or false expected", name, v)
 	}
 	return b, deprecated, nil
+}
+
+// geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or
+// opencage); nil without url, unless the API needs one.
+func geocoder(api, url string) (geocode.Geocoder, error) {
+	hc := &http.Client{Timeout: 15 * time.Second}
+	switch api {
+	case "", "nominatim":
+		if url == "" {
+			return nil, nil
+		}
+		g, err := nominatim.New(url, hc)
+		if err != nil {
+			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+		}
+		return g, nil
+	case "opencage":
+		if url == "" {
+			return nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=opencage: https://api.opencagedata.com?key=…")
+		}
+		g, err := opencage.New(url, hc)
+		if err != nil {
+			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+		}
+		return g, nil
+	}
+	return nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim or opencage expected", api)
 }
