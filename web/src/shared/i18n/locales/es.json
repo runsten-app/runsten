@@ -604,6 +604,7 @@
       "perDay": "{value} por día",
       "parkedNote": "El nivel de carga perdido en las paradas de 6 horas o más: significativo a lo largo de semanas, no de una noche",
       "parkedUnknown": "desconocida en {n} intervalo | desconocida en {n} intervalos",
+      "parkedClimate": "{n} parada con la climatización activada, fuera de la tasa | {n} paradas con la climatización activada, fuera de la tasa",
       "parkedPower": "{value} perdidos en promedio",
       "parkedAsleep": "en reposo el {value} del tiempo leído",
       "parkedStops": "Ver el detalle, parada a parada",
@@ -733,7 +734,8 @@
         "summary": "Pérdida en estacionamiento según la temperatura exterior: {list}.",
         "none": "Ninguna pérdida en estacionamiento conocida en este período.",
         "hint": "Un intervalo toma la temperatura de los viajes y las cargas que lo rodean: un vehículo en reposo no se lee, y despertarlo lo descargaría. Pase el cursor sobre un tramo para ver la potencia perdida y el tiempo en reposo, cuando el vehículo los indica.",
-        "leftOut": "{n} intervalo omitido: sin temperatura exterior a su alrededor. | {n} intervalos omitidos: sin temperatura exterior a su alrededor."
+        "leftOut": "{n} intervalo omitido: sin temperatura exterior a su alrededor. | {n} intervalos omitidos: sin temperatura exterior a su alrededor.",
+        "climateLeftOut": "{n} parada con la climatización activada omitida de la pérdida por día: consume mucho más que el reposo. | {n} paradas con la climatización activada omitidas de la pérdida por día: consumen mucho más que el reposo."
       },
       "chargesByTemperature": {
         "title": "Potencia de carga según la temperatura exterior (estimada)",
@@ -2428,11 +2430,14 @@
       "charge": "antes de una carga"
     },
     "notRated": "fuera de la tasa",
+    "climateOn": "climatización activada, fuera de la tasa",
     "shortNote": "Una parada de menos de {min} cuenta en la pérdida del periodo, no en la tasa por día: justo después de conducir, el coche sigue despierto y su carga se estabiliza.",
+    "climateNote": "{n} parada en la que se vio la climatización en marcha (una noche en el coche, una mascota dentro) cuenta en la pérdida del periodo, no en la tasa por día: consume mucho más que el reposo. A menos de {margin} del inicio o del final, la climatización no cuenta: justo después de conducir, o al preacondicionar antes del siguiente trayecto. | {n} paradas en las que se vio la climatización en marcha (una noche en el coche, una mascota dentro) cuentan en la pérdida del periodo, no en la tasa por día: consumen mucho más que el reposo. A menos de {margin} del inicio o del final, la climatización no cuenta: justo después de conducir, o al preacondicionar antes del siguiente trayecto.",
     "estimate": "Estimado a partir del nivel de carga, con un punto de precisión: una parada de pocas horas puede marcar uno más o uno menos.",
     "none": "Ninguna parada en este periodo.",
     "noneRated": "Ninguna parada de {min} o más en este periodo.",
     "includeShort": "Incluir la parada de menos de {min} | Incluir las {n} paradas de menos de {min}",
+    "includeLeftOut": "Incluir la parada fuera de la tasa | Incluir las {n} paradas fuera de la tasa",
     "loading": "Cargando las paradas",
     "error": "No se pudieron cargar las paradas.",
     "summary": {

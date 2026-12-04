@@ -46,7 +46,14 @@ const { parked } = useParked(
   () => (period.value.valid ? period.value.to : undefined),
   shown,
 )
+// The stops out of the rate: the short ones, and the long ones with the climate running.
 const shortCount = computed(() => parked.value?.items.filter((s) => !s.rated).length ?? 0)
+const climateCount = computed(() => parked.value?.items.filter((s) => s.climate_on).length ?? 0)
+const toggleLabel = computed(() =>
+  climateCount.value
+    ? t('parked.includeLeftOut', { n: shortCount.value }, shortCount.value)
+    : t('parked.includeShort', { n: shortCount.value, min: minStop.value }, shortCount.value),
+)
 const minStop = computed(() => {
   const s = parked.value?.min_stop_s ?? 0
   return f.totalDuration({ min: s, max: s })
@@ -77,7 +84,7 @@ const rate = computed(() => {
         <v-switch
           v-if="shown && shortCount"
           :model-value="allShown"
-          :label="t('parked.includeShort', { n: shortCount, min: minStop }, shortCount)"
+          :label="toggleLabel"
           color="primary"
           density="compact"
           hide-details

@@ -604,6 +604,7 @@
       "perDay": "{value} per dag",
       "parkedNote": "Ladenivået som går tapt ved parkeringer på 6 timer eller mer: meningsfullt over uker, ikke over en natt",
       "parkedUnknown": "ukjent for {n} intervall | ukjent for {n} intervaller",
+      "parkedClimate": "{n} parkering med klimaet på holdt utenfor raten | {n} parkeringer med klimaet på holdt utenfor raten",
       "parkedPower": "{value} tapt i snitt",
       "parkedAsleep": "i dvale {value} av den leste tiden",
       "parkedStops": "Se detaljene, parkering for parkering",
@@ -733,7 +734,8 @@
         "summary": "Tap mens parkert etter utetemperatur: {list}.",
         "none": "Ikke noe kjent tap mens parkert i denne perioden.",
         "hint": "Et intervall får temperaturen fra turene og ladingene rundt det: en bil i dvale leses ikke, og å vekke den ville tappe den. Pek på et temperaturområde for å se tapt effekt og tid i dvale, der bilen oppgir dem.",
-        "leftOut": "{n} intervall utelatt: uten utetemperatur rundt det. | {n} intervaller utelatt: uten utetemperatur rundt dem."
+        "leftOut": "{n} intervall utelatt: uten utetemperatur rundt det. | {n} intervaller utelatt: uten utetemperatur rundt dem.",
+        "climateLeftOut": "{n} parkering med klimaet på utelatt fra tapet per dag: den bruker langt mer enn hvilemodus. | {n} parkeringer med klimaet på utelatt fra tapet per dag: de bruker langt mer enn hvilemodus."
       },
       "chargesByTemperature": {
         "title": "Ladeeffekt etter utetemperatur (anslått)",
@@ -2428,11 +2430,14 @@
       "charge": "før en lading"
     },
     "notRated": "ikke i raten",
+    "climateOn": "klima på, ikke i raten",
     "shortNote": "En parkering under {min} teller i periodens tap, ikke i raten per dag: rett etter en kjøretur er bilen fortsatt våken, og ladenivået stabiliserer seg.",
+    "climateNote": "{n} parkering der klimaet var på (en natt i bilen, et kjæledyr igjen i bilen) teller i periodens tap, ikke i raten per dag: den bruker langt mer enn hvilemodus. Innenfor {margin} fra start eller slutt teller ikke klimaet: rett etter en kjøretur, eller ved forhåndsklimatisering før neste. | {n} parkeringer der klimaet var på (en natt i bilen, et kjæledyr igjen i bilen) teller i periodens tap, ikke i raten per dag: de bruker langt mer enn hvilemodus. Innenfor {margin} fra start eller slutt teller ikke klimaet: rett etter en kjøretur, eller ved forhåndsklimatisering før neste.",
     "estimate": "Anslått ut fra ladenivået, på ett prosentpoeng nær: en parkering på noen timer kan vise ett mer eller mindre.",
     "none": "Ingen parkering i denne perioden.",
     "noneRated": "Ingen parkering på {min} eller mer i denne perioden.",
     "includeShort": "Ta med parkeringen under {min} | Ta med de {n} parkeringene under {min}",
+    "includeLeftOut": "Ta med parkeringen utenfor raten | Ta med de {n} parkeringene utenfor raten",
     "loading": "Laster parkeringene",
     "error": "Parkeringene kunne ikke lastes.",
     "summary": {

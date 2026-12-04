@@ -604,6 +604,7 @@
       "perDay": "{value} al giorno",
       "parkedNote": "Lo stato di carica perso nelle soste di 6 ore o più: significativo su più settimane, non su una notte",
       "parkedUnknown": "sconosciuta per {n} intervallo | sconosciuta per {n} intervalli",
+      "parkedClimate": "{n} sosta con la climatizzazione attiva fuori dal tasso | {n} soste con la climatizzazione attiva fuori dal tasso",
       "parkedPower": "{value} persi in media",
       "parkedAsleep": "in sospensione per {value} del tempo letto",
       "parkedStops": "Vedi il dettaglio, sosta per sosta",
@@ -733,7 +734,8 @@
         "summary": "Perdita in sosta per temperatura esterna: {list}.",
         "none": "Nessuna perdita in sosta nota in questo periodo.",
         "hint": "Un intervallo prende la temperatura dei viaggi e delle ricariche che lo circondano: un’auto in sospensione non viene letta, e svegliarla la scaricherebbe. Punti una fascia per vedere la potenza persa e il tempo in sospensione, quando il veicolo li indica.",
-        "leftOut": "{n} intervallo escluso: senza temperatura esterna intorno. | {n} intervalli esclusi: senza temperatura esterna intorno."
+        "leftOut": "{n} intervallo escluso: senza temperatura esterna intorno. | {n} intervalli esclusi: senza temperatura esterna intorno.",
+        "climateLeftOut": "{n} sosta con la climatizzazione attiva esclusa dalla perdita al giorno: consuma molto più dello standby. | {n} soste con la climatizzazione attiva escluse dalla perdita al giorno: consumano molto più dello standby."
       },
       "chargesByTemperature": {
         "title": "Potenza di ricarica per temperatura esterna (stimata)",
@@ -2428,11 +2430,14 @@
       "charge": "prima di una ricarica"
     },
     "notRated": "fuori dal tasso",
+    "climateOn": "climatizzazione attiva, fuori dal tasso",
     "shortNote": "Una sosta inferiore a {min} conta nella perdita del periodo, non nel tasso al giorno: subito dopo la guida l'auto è ancora sveglia e la sua carica si assesta.",
+    "climateNote": "{n} sosta in cui la climatizzazione risultava attiva (una notte in auto, un animale lasciato a bordo) conta nella perdita del periodo, non nel tasso al giorno: consuma molto più dello standby. Entro {margin} dall'inizio o dalla fine la climatizzazione non conta: subito dopo la guida, o durante il precondizionamento prima della partenza successiva. | {n} soste in cui la climatizzazione risultava attiva (una notte in auto, un animale lasciato a bordo) contano nella perdita del periodo, non nel tasso al giorno: consumano molto più dello standby. Entro {margin} dall'inizio o dalla fine la climatizzazione non conta: subito dopo la guida, o durante il precondizionamento prima della partenza successiva.",
     "estimate": "Stimato dallo stato di carica, con la precisione di un punto: una sosta di poche ore può segnarne uno in più o in meno.",
     "none": "Nessuna sosta in questo periodo.",
     "noneRated": "Nessuna sosta di {min} o più in questo periodo.",
     "includeShort": "Includi la sosta inferiore a {min} | Includi le {n} soste inferiori a {min}",
+    "includeLeftOut": "Includi la sosta fuori dal tasso | Includi le {n} soste fuori dal tasso",
     "loading": "Caricamento delle soste",
     "error": "Impossibile caricare le soste.",
     "summary": {
