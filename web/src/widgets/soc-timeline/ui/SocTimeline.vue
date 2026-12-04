@@ -257,22 +257,25 @@ const strip = computed<Band[]>(() => {
 const bands = computed<Band[]>(() => [...strip.value, ...events.value, ...updates.value])
 
 // The trips the vehicle was not followed on (reconstructed), each between the last
-// state of charge read before it and the first after: the line joins them, dashed, with
-// nothing read between. A trip with no reading on either side in the window has none.
+// state of charge read before its latest end and the first read from it: the line joins
+// them, dashed. The last before may lie within the trip's bounds: a source that returns
+// the vehicle's last send reads it after the trip may have begun, and it is still the
+// level the trip started from, the odometer not having moved. A trip with no reading on
+// either side in the window has none.
 type Bridge = { from: { x: number; y: number }; to: { x: number; y: number } }
 const bridges = computed<Bridge[]>(() =>
   trips.trips.value.flatMap((trip) => {
     if (!trip.reconstructed) return []
-    const start = Date.parse(trip.start.after)
     const end = Date.parse(trip.end.before)
-    const before = known.value.findLast((r) => Date.parse(r.at) <= start)
+    const before = known.value.findLast((r) => Date.parse(r.at) < end)
     const after = known.value.find((r) => Date.parse(r.at) >= end)
     if (!before || !after) return []
-    const from = { x: Date.parse(before.at), y: before.soc_pct }
-    const to = { x: Date.parse(after.at), y: after.soc_pct }
-    // Another reading between them: the trip is not the only thing there.
-    if (known.value.some((r) => Date.parse(r.at) > from.x && Date.parse(r.at) < to.x)) return []
-    return to.x > from.x ? [{ from, to }] : []
+    return [
+      {
+        from: { x: Date.parse(before.at), y: before.soc_pct },
+        to: { x: Date.parse(after.at), y: after.soc_pct },
+      },
+    ]
   }),
 )
 // socLine is the line of the readings, each bridge's stretch replaced by a dashed one,

@@ -213,6 +213,27 @@ describe('SocTimeline', () => {
     expect(bands.find((b) => b.from === Date.parse('2026-09-28T12:00:00Z'))?.sure).toBeUndefined()
   })
 
+  it('starts the dashed line at a reading the source returned after the trip may have begun', async () => {
+    // A source that returns the vehicle's last send: the send stamped 11:50, where the trip
+    // may begin, is read at 12:20 only, inside the trip's bounds (12:00–13:00).
+    mocks.fetchSeries.mockResolvedValue({
+      ...series,
+      runs: [
+        { readings: [{ at: '2026-09-28T11:00:00Z', soc_pct: 31, power_w: 0, range_km: 120 }] },
+        { readings: [{ at: '2026-09-28T12:20:00Z', soc_pct: 30, power_w: 0, range_km: 118 }] },
+        { readings: [{ at: '2026-09-28T13:30:00Z', soc_pct: 20, power_w: 0, range_km: 80 }] },
+        ...series.runs,
+      ],
+    })
+    const w = await mounted()
+    const [soc] = w.findComponent({ name: 'ChartFrame' }).props('series') as Series[]
+    const points = soc?.data as Point[]
+    const from = points.findIndex((p) => p.x === Date.parse('2026-09-28T12:20:00Z'))
+    expect(points[from]).toMatchObject({ y: 30, gap: true })
+    expect(points[from + 1]?.tip).toEqual(['28 Sept 2026, 12:20 – 13:30', '30% → 20%, not followed'])
+    expect(points[from + 2]).toEqual({ x: Date.parse('2026-09-28T13:30:00Z'), y: 20 })
+  })
+
   it('draws no dashed line where a trip not followed has no reading on one side', async () => {
     const w = await mounted()
     const [soc] = w.findComponent({ name: 'ChartFrame' }).props('series') as Series[]
