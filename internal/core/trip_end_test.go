@@ -162,6 +162,59 @@ func TestUnseenDriveOnAStaleSource(t *testing.T) {
 	}
 }
 
+// A source that may freeze returns the car's last upload until it uploads again: a check
+// before the new upload's stamp tells nothing of the car either, and the drive started
+// after the car recorded the old one. A source that does not freeze tells the car parked
+// until its last check.
+func TestUnseenDriveUploadedAfterTheLastCheck(t *testing.T) {
+	records := func(freeze bool) []Record {
+		rs := []Record{
+			rec(0, 0, capacity(64)),
+			rec(0, 120, stale(0, 1000, 77, ChargingIdle)),
+			// Driven from minute 10 to 124, charging from 125: first read at 130.
+			rec(130, 135, stale(125, 1143, 50, ChargingActive)),
+			rec(140, 145, stale(140, 1143, 67, ChargingActive)),
+			rec(150, 160, stale(150, 1143, 76, ChargingDone)),
+		}
+		for i := range rs {
+			rs[i].MayFreeze = freeze
+		}
+		return rs
+	}
+	tests := []struct {
+		name   string
+		freeze bool
+		p      func(*Params)
+		trip   Bounds
+	}{
+		{name: "a source that may freeze", freeze: true, p: func(*Params) {}, trip: Bounds{After: m(0), Before: m(125)}},
+		{name: "a source that does not freeze", p: func(*Params) {}, trip: Bounds{After: m(120), Before: m(125)}},
+		{name: "polling alone", freeze: true, p: func(p *Params) { p.VehicleTimestamps = false }, trip: Bounds{After: m(120), Before: m(130)}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			checkUnseenDrive(t, records(tt.freeze), tt.p, tt.trip)
+		})
+	}
+}
+
+// The car last read already charging, then charging again lower after a drive it did not
+// send: the SoC the drive ended at was never read either.
+func TestUnseenDriveBetweenTwoCharges(t *testing.T) {
+	res := derived(t, []Record{
+		rec(0, 0, capacity(64)),
+		rec(0, 120, stale(0, 1000, 77, ChargingActive)),
+		rec(130, 135, stale(62, 1143, 50, ChargingActive)),
+		rec(140, 145, stale(140, 1143, 67, ChargingActive)),
+	}, Cursor{}, DefaultParams(), nil)
+	if len(res.Trips) != 1 || !res.Trips[0].Reconstructed {
+		t.Fatalf("trips %+v", res.Trips)
+	}
+	if tr := res.Trips[0]; tr.EndSoC.OK || tr.EnergyKWh.OK {
+		t.Errorf("trip's SoC %+v to %+v, energy %+v: want 77 to unknown", tr.StartSoC, tr.EndSoC, tr.EnergyKWh)
+	}
+}
+
 // checkUnseenDrive derives the unseen drive and the charge after it: the trip within
 // want, its distance known, its SoC at the end unknown.
 func checkUnseenDrive(t *testing.T, records []Record, params func(*Params), want Bounds) {

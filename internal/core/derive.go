@@ -300,6 +300,7 @@ type point struct {
 	confirm bool
 	source  string
 	snap    Snapshot
+	freeze  bool // Record.MayFreeze
 }
 
 func points(records []Record) []point {
@@ -309,9 +310,9 @@ func points(records []Record) []point {
 			continue
 		}
 		f, c := r.FetchedAt.UTC(), r.CheckedAt.UTC()
-		ps = append(ps, point{at: f, row: f, source: r.Source, snap: r.Snapshot})
+		ps = append(ps, point{at: f, row: f, source: r.Source, snap: r.Snapshot, freeze: r.MayFreeze})
 		if c.After(f) {
-			ps = append(ps, point{at: c, row: f, confirm: true, source: r.Source, snap: r.Snapshot})
+			ps = append(ps, point{at: c, row: f, confirm: true, source: r.Source, snap: r.Snapshot, freeze: r.MayFreeze})
 		}
 	}
 	sort.SliceStable(ps, func(i, j int) bool {
@@ -332,17 +333,20 @@ type state struct {
 	snap Snapshot
 	seen [fieldCount]time.Time // last reading of each field
 	row  [fieldCount]time.Time // FetchedAt of the record holding each field
+	// freeze: the record holding each field is of a source that may freeze.
+	freeze [fieldCount]bool
 }
 
 func (s *state) apply(p point) {
 	s.snap.merge(p.snap)
 	for c := p.snap.Covers; c != 0; c &= c - 1 {
 		i := c.index()
-		s.seen[i], s.row[i] = p.at, p.row
+		s.seen[i], s.row[i], s.freeze[i] = p.at, p.row, p.freeze
 	}
 }
 
 func (s *state) seenAt(f Field) time.Time { return s.seen[f.index()] }
+func (s *state) mayFreeze(f Field) bool   { return s.freeze[f.index()] }
 func (s *state) rowAt(f Field) time.Time  { return s.row[f.index()] }
 
 // energyRun follows the SoC down to the end of a trip: it keeps the lowest reading
@@ -361,11 +365,18 @@ func (r *energyRun) reset(s Snapshot) {
 }
 
 func (r *energyRun) observe(s Snapshot, minRise float64) {
-	if r.frozen || !s.SoC.OK {
+	if !s.SoC.OK {
+		return
+	}
+	charging := s.Charging.OK && s.Charging.V == ChargingActive
+	// Frozen by a charge or a rise, the run's lowest is the level before it: read charging
+	// below it, the vehicle drove unseen in between all the same.
+	if r.frozen {
+		r.fell = r.fell || charging && r.soc.OK && s.SoC.V < r.soc.V
 		return
 	}
 	switch {
-	case s.Charging.OK && s.Charging.V == ChargingActive:
+	case charging:
 		r.frozen, r.fell = true, r.soc.OK && s.SoC.V < r.soc.V
 	case !r.soc.OK || s.SoC.V <= r.soc.V:
 		r.soc, r.rng = s.SoC, s.RangeKm

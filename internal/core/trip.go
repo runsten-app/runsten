@@ -181,11 +181,14 @@ func (d *detector) reconstructTrip(p point, prev state) {
 // unseenSince returns when the trip the odometer reveals started at the earliest: after
 // the previous odometer reading was last read. Unless the source kept returning it after
 // the vehicle recorded the new one (a source that returns the vehicle's last upload, the
-// vehicle uploading as it parks or charges): its readings of the old one then tell
-// nothing of the vehicle, and the trip started after the vehicle recorded it.
+// vehicle uploading as it parks or charges), or may have (a source that may freeze,
+// Record.MayFreeze, whatever its checks: the vehicle drives without uploading): its
+// readings of the old one then tell nothing of the vehicle, and the trip started after
+// the vehicle recorded it.
 func (d *detector) unseenSince(prev state) time.Time {
 	checked, old, now := prev.seenAt(FieldOdometer), prev.snap.OdometerKm.At, d.st.snap.OdometerKm.At
-	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && now.Before(checked) && old.Before(now) {
+	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
+		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
 		return old
 	}
 	return checked
