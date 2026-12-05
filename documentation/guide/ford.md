@@ -89,7 +89,7 @@ Runsten reads, in one call, the battery level and the range, whether the car cha
 - **Every minute** while the car drives or charges, **every 5 minutes** while it is parked.
 - Reading does not wake the car: Ford returns the last values the car sent, each dated by the car. Reading more often than the car sends gives nothing more.
 - Ford publishes **no limit of calls**. Other clients report that two calls close together are refused: Runsten never makes two calls for a car within 20 seconds, and makes **2,000 calls a day at most**. When Ford limits the calls all the same, Runsten waits as long as Ford says, or 5 minutes, by itself.
-- That limit is shared with **every other application** that reads the car with the same sign-in to Ford, such as evcc or Home Assistant. To keep the car in Home Assistant, you can let Runsten **republish the car to your MQTT broker** rather than have Home Assistant read it too ([Home Assistant and MQTT](./mqtt.md)).
+- That limit is shared with **every other application** that reads the car with the same sign-in to Ford, such as evcc or Home Assistant. To keep the car in Home Assistant, you can let Runsten **republish the car to your MQTT broker** rather than have Home Assistant read it too ([MQTT](./mqtt.md)).
 
 **The battery's capacity is not read.** Ford's API tells one, but not what it counts: the gross capacity, the usable one, or what the pack holds today. Runsten counts a trip's and a charge's energy from the battery levels on the net capacity of the car's variant, from its catalog. Several variants of a model often fit: **choose yours** in the vehicle's settings. Until you do, its trips and charges have no energy ([Vehicle models](./vehicle-models.md)).
 

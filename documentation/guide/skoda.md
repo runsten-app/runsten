@@ -62,7 +62,7 @@ Runsten reads, in one call, the battery level, the range, whether the car charge
 The API has **no ignition and no speed**: a trip is told by the car's parking position, which reads *in motion* while it drives, and by the odometer. A short trip between two reads may be missed, or two trips close together joined: a real car will tell how well this holds.
 
 - Škoda allows **20 calls an hour per car**, a limit it says is not final; every response tells what is left of it, and Runsten keeps to that. Parked, Runsten reads the car every 20 minutes; while it drives or charges, every 5 minutes; at the end of a trip or a charge, and at the start of a charge, at once. That leaves a margin.
-- The quota is the **car's**, shared by every application that reads it, whatever their key: evcc or Home Assistant reading the same car leave Runsten fewer calls. When the hour's calls run out, Runsten waits for the next hour, by itself, and nothing is shown as an error. To keep the car in Home Assistant, you can let Runsten **republish the car to your MQTT broker** rather than have Home Assistant read it too ([Home Assistant and MQTT](./mqtt.md)).
+- The quota is the **car's**, shared by every application that reads it, whatever their key: evcc or Home Assistant reading the same car leave Runsten fewer calls. When the hour's calls run out, Runsten waits for the next hour, by itself, and nothing is shown as an error. To keep the car in Home Assistant, you can let Runsten **republish the car to your MQTT broker** rather than have Home Assistant read it too ([MQTT](./mqtt.md)).
 - The car sends at its own pace, and the API cannot wake it: reading more often than the car sends gives nothing more. Each value keeps the time the car measured it.
 
 ## When it is not read
