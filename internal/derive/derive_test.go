@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -523,6 +524,36 @@ func TestReadings(t *testing.T) {
 	}
 	if few, _ := d.Readings(context.Background(), "a", "v", c.Start.After, c.End.Before, 3); len(few) != 3 {
 		t.Errorf("limit 3: %d readings", len(few))
+	}
+}
+
+// TestLowSince: walking back in windows of the energy kinds finds the start that
+// core.LowSince finds in the whole history, at every hour of a day and every threshold.
+func TestLowSince(t *testing.T) {
+	_, d, day := play(t, "commute.yaml", 24*time.Hour)
+	ctx := context.Background()
+	from := day.Add(-time.Hour)
+	lows := 0
+	for h := time.Duration(1); h <= 24; h++ {
+		at := day.Add(h * time.Hour)
+		records, err := d.Records(ctx, "a", "v", from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records = slices.DeleteFunc(records, func(r core.Record) bool { return r.FetchedAt.After(at) })
+		for threshold := 5.0; threshold <= 100; threshold += 5 {
+			want := core.LowSince(records, threshold)
+			got, err := d.LowSince(ctx, "a", "v", from, at, threshold)
+			if err != nil || !got.Equal(want) {
+				t.Errorf("at %s, under %v: %s, %v, want %s", at.Format(time.TimeOnly), threshold, got, err, want)
+			}
+			if !want.IsZero() {
+				lows++
+			}
+		}
+	}
+	if lows == 0 {
+		t.Error("no episode under a threshold: the test proves nothing")
 	}
 }
 

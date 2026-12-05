@@ -37,6 +37,9 @@ type stateAlerts struct {
 	current func(ctx context.Context, accountID, vehicleID string, at time.Time) (core.Current, error)
 	// records returns its records since an instant (derive.Deriver.Records).
 	records func(ctx context.Context, accountID, vehicleID string, from time.Time) ([]core.Record, error)
+	// lowSince returns since when its state of charge stands under a threshold, looked for
+	// back to from (derive.Deriver.LowSince).
+	lowSince func(ctx context.Context, accountID, vehicleID string, from, at time.Time, threshold float64) (time.Time, error)
 	// places lists the account's places (store.Store.Places).
 	places func(ctx context.Context, accountID string) ([]core.Place, error)
 	// targets lists the vehicles to evaluate on the timer (store.Store.Targets).
@@ -149,11 +152,10 @@ func (s *stateAlerts) batteryLow(ctx context.Context, accountID, vehicleID strin
 	if since.IsZero() || !known {
 		// Under the threshold, the start of the episode not known yet (first evaluation,
 		// a restart, another threshold): in the history, once.
-		records, err := s.records(ctx, accountID, vehicleID, now.Add(-notify.EpisodeLookBack))
-		if err != nil {
+		var err error
+		if since, err = s.lowSince(ctx, accountID, vehicleID, now.Add(-notify.EpisodeLookBack), now, float64(threshold)); err != nil {
 			return fmt.Errorf("history: %w", err)
 		}
-		since = core.LowSince(records, float64(threshold))
 		s.mu.Lock()
 		ep.low, ep.lowThreshold = since, threshold
 		s.mu.Unlock()

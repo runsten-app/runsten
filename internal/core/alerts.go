@@ -42,21 +42,27 @@ func BatteryLow(s Snapshot, threshold float64) Value[bool] {
 // that began before the first record given began at its reading, which a store that keeps
 // a value once, from its first reading, gives at the instant it was first read.
 func LowSince(records []Record, threshold float64) time.Time {
-	var (
-		st    state
-		since time.Time
-	)
+	since, _ := LowRun(records, threshold)
+	return since
+}
+
+// LowRun is LowSince, which also tells whether a reading of the state of charge at or
+// above threshold was seen: without one, an episode in progress may have begun before the
+// first record given, which a caller reading the history in windows looks for in the one
+// before.
+func LowRun(records []Record, threshold float64) (since time.Time, rose bool) {
+	var st state
 	for _, p := range points(records) {
 		st.apply(p)
 		switch soc := st.snap.SoC; {
 		case !soc.OK:
 		case soc.V >= threshold:
-			since = time.Time{}
+			since, rose = time.Time{}, true
 		case since.IsZero():
 			since = p.at
 		}
 	}
-	return since
+	return since, rose
 }
 
 // The night of NotCharged, in the local time of the place the vehicle stands at.

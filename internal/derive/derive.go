@@ -301,6 +301,58 @@ func (d *Deriver) Records(ctx context.Context, accountID, vehicleID string, from
 	return d.normalize(vehicleID, snaps), nil
 }
 
+// lowStep is the window LowSince reads the history in, and lowLimit the most responses
+// it reads at once: six hours of a vehicle read every minute while awake are a few hundred
+// responses of each energy kind. A window that holds more is halved.
+const (
+	lowStep  = 6 * time.Hour
+	lowLimit = 5000
+)
+
+// LowSince returns since when the vehicle's state of charge stands under threshold
+// (core.LowSince) at its readings up to at, looked for back to from; zero when its latest
+// reading is not under it. It walks back from at in windows of lowStep, reading only the
+// energy kinds, and stops at the first window that holds a reading at or above threshold:
+// the episode usually began hours ago, and the whole look-back would be every response of
+// weeks, read at once.
+func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, from, at time.Time, threshold float64) (time.Time, error) {
+	var since time.Time
+	step := lowStep
+	for to := at; to.After(from); {
+		start := to.Add(-step)
+		if start.Before(from) {
+			start = from
+		}
+		snaps, err := d.st.SnapshotsBetween(ctx, accountID, vehicleID, start, to, d.norm.EnergyKinds(), lowLimit)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("snapshots: %w", err)
+		}
+		if len(snaps) >= lowLimit && to.Sub(start) > time.Minute {
+			step = to.Sub(start) / 2 // the latest responses were left out: a narrower window
+			continue
+		}
+		records := d.normalize(vehicleID, snaps)
+		s, rose := core.LowRun(records, threshold)
+		switch {
+		case rose && s.IsZero(): // at or above it at the window's end: the episode began after
+			return since, nil
+		case rose: // it fell under it within the window
+			return s, nil
+		case !s.IsZero():
+			since = s
+		}
+		// A response kept from its first reading may begin before the window: the one
+		// before starts there.
+		for _, r := range records {
+			if r.FetchedAt.Before(start) {
+				start = r.FetchedAt
+			}
+		}
+		to, step = start, lowStep
+	}
+	return since, nil
+}
+
 // InProgress returns the charge still open at the vehicle's latest reading, if any: the
 // derivation replayed from the vehicle's cursor, as Update would, nothing saved. net is
 // the vehicle's net capacity, as Capacities would give it; nil when it is unknown.
