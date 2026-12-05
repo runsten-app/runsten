@@ -38,6 +38,25 @@ func (f *fakeFileImports) ImportAAOSLogging(_ context.Context, _, _ string, r io
 	return FileImport{Imported: strings.Count(f.export, "\n"), Skipped: 1, Invalid: 1, Cutoff: h(4, 0)}, nil
 }
 
+// ImportVWDataAct takes an export that starts with { as the portal's, one of "other" as
+// another car's, one of {} as holding no session, and reports one event per line.
+func (f *fakeFileImports) ImportVWDataAct(_ context.Context, _, _, vin string, r io.ReaderAt, size int64) (FileImport, error) {
+	if f.err != nil {
+		return FileImport{}, f.err
+	}
+	b, _ := io.ReadAll(io.NewSectionReader(r, 0, size))
+	f.export, f.exportSize, f.vin = string(b), size, vin
+	switch {
+	case strings.HasPrefix(f.export, "{}"):
+		return FileImport{}, fmt.Errorf("%w: the export holds no charging session (2 records)", ErrNoHistory)
+	case strings.HasPrefix(f.export, "{other"):
+		return FileImport{}, fmt.Errorf("%w: the export is the one of SYNTHETIC0000VIN2", ErrOtherCar)
+	case !strings.HasPrefix(f.export, "{"):
+		return FileImport{}, fmt.Errorf("export: %w: neither a ZIP nor the export's JSON file", ErrImportFile)
+	}
+	return FileImport{Imported: strings.Count(f.export, "\n"), Skipped: 1, Invalid: 1, Cutoff: h(4, 0)}, nil
+}
+
 // ImportTeslaMate takes a backup that starts with PGDMP as an archive, one that starts
 // with "other" as another car's, and reports one event per line.
 func (f *fakeFileImports) ImportTeslaMate(_ context.Context, _, _, vin, currency string, r io.Reader) (FileImport, error) {
@@ -290,6 +309,61 @@ func TestImportAAOSLogging(t *testing.T) {
 	body, ct = form(t, map[string]string{"export": export})
 	if resp, out := do(t, noFollow(), http.MethodPost, url, ct, body, c); resp.status != http.StatusOK {
 		t.Errorf("after: %d %s", resp.status, out)
+	}
+	body, ct = form(t, map[string]string{"export": export})
+	e.files.err = errors.New("boom")
+	if resp, out := do(t, noFollow(), http.MethodPost, url, ct, body, c); resp.status != http.StatusInternalServerError {
+		t.Errorf("failing: %d %s", resp.status, out)
+	}
+}
+
+func TestImportVWDataAct(t *testing.T) {
+	e, c := readerEnv(t)
+	logs := logged(e)
+	url := e.api.URL + "/api/v1/vehicles/" + car + "/imports/vw_data_act"
+	export := "{\nsession\nsession\n"
+
+	body, ct := form(t, map[string]string{"export": export})
+	resp, out := do(t, noFollow(), http.MethodPost, url, ct, body, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("%d %s", resp.status, out)
+	}
+	golden(t, "import-vw-data-act.json", out)
+	// The vehicle's VIN goes with the export, which names its car.
+	if e.files.export != export || e.files.exportSize != int64(len(export)) || e.files.vin == "" {
+		t.Errorf("export read: %q, %d bytes, VIN %q", e.files.export, e.files.exportSize, e.files.vin)
+	}
+	if !strings.Contains(logs.String(), `"source":"vw_data_act"`) {
+		t.Errorf("logs:\n%s", logs)
+	}
+
+	for _, tc := range []struct {
+		name   string
+		files  map[string]string
+		status int
+		code   errorCode
+	}{
+		{"no file", map[string]string{}, http.StatusBadRequest, codeInvalidBody},
+		{"not the export", map[string]string{"export": "Start time;End time"}, http.StatusBadRequest, codeInvalidFile},
+		{"no session", map[string]string{"export": "{}"}, http.StatusBadRequest, codeNoHistory},
+		{"another car's", map[string]string{"export": "{other"}, http.StatusConflict, codeNoMatchingCar},
+		{"another file", map[string]string{"export": export, "trips": "x"}, http.StatusBadRequest, codeInvalidBody},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body, ct := form(t, tc.files)
+			resp, out := do(t, noFollow(), http.MethodPost, url, ct, body, c)
+			if resp.status != tc.status {
+				t.Errorf("%d %s", resp.status, out)
+			}
+			wantError(t, out, tc.code)
+		})
+	}
+	if resp, out := do(t, noFollow(), http.MethodPost, url, jsonType, `{}`, c); resp.status != http.StatusUnsupportedMediaType {
+		t.Errorf("JSON: %d %s", resp.status, out)
+	}
+	if resp, out := do(t, noFollow(), http.MethodPost, e.api.URL+"/api/v1/vehicles/"+foreign+"/imports/vw_data_act",
+		ct, body, c); resp.status != http.StatusNotFound {
+		t.Errorf("another account's vehicle: %d %s", resp.status, out)
 	}
 	body, ct = form(t, map[string]string{"export": export})
 	e.files.err = errors.New("boom")

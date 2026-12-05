@@ -31,6 +31,12 @@ type FileImports interface {
 	// bytes. An error wrapping ErrImportFile is an upload that is not the export, or one
 	// incomplete: its message tells why, and nothing is written.
 	ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, r io.ReaderAt, size int64) (FileImport, error)
+	// ImportVWDataAct imports the charging sessions of the one-time export of the
+	// Volkswagen group's EU Data Act portal, the ZIP or the JSON file r of size bytes,
+	// into the vehicle of the VIN. An error wrapping ErrImportFile is an upload that is
+	// not the export, one wrapping ErrOtherCar the export of another car, one wrapping
+	// ErrNoHistory an export without a charging session; nothing is written then.
+	ImportVWDataAct(ctx context.Context, accountID, vehicleID, vin string, r io.ReaderAt, size int64) (FileImport, error)
 }
 
 // UploadedFile is a file of a form, by its name.
@@ -42,6 +48,13 @@ type UploadedFile struct {
 
 // ErrImportFile is a file that is not the one expected.
 var ErrImportFile = errors.New("not the file expected")
+
+// ErrOtherCar is an export of another car than the vehicle: its message names it.
+var ErrOtherCar = errors.New("another car's")
+
+// ErrNoHistory is a manufacturer's export that holds none of the history asked for: its
+// message tells what to do.
+var ErrNoHistory = errors.New("no history")
 
 // FileImport is what an import of files did.
 type FileImport struct {
@@ -197,8 +210,32 @@ func (s *Server) registerFileImports(api huma.API) {
 		},
 	}
 	huma.Register(api, aaosOp, s.importAAOSLogging)
+	huma.Register(api, s.sessionOperation(huma.Operation{
+		OperationID: "importVWDataAct", Method: http.MethodPost, Path: vwDataActPath,
+		Tags: []string{"events"}, Summary: "Import the export of the Volkswagen group's EU Data Act portal",
+		Description: "The charging sessions the Volkswagen group's backend recorded for a car (Volkswagen, Audi, Cupra, " +
+			"SEAT, Škoda), from the one-time export of historical data its owner asks for on the group's EU Data Act " +
+			"portal (eu-data-act.vwgroup-datahub.com): the ZIP the portal gives, or the JSON file it holds. Each session's " +
+			"charging, from its start to its stop, with its levels, its energy, its average power and whether it is AC " +
+			"or DC. The export holds no position, and no trip is read from it. Written at once: only what starts " +
+			"before the vehicle's first reading; a session imported before, the same identifier, is replaced, so that a " +
+			"later export adds its new sessions to the earlier one's. At most 32 MiB as sent, 512 MiB once unzipped.",
+		// A slow line takes longer than the server's deadlines to send 32 MiB.
+		Middlewares: huma.Middlewares{s.multipart(maxImportFiles, teslaMateIdle)},
+	}, "What was imported.", writeErrors(map[int]string{
+		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 32 MiB. " +
+			"`invalid_file`: not the portal's export (neither a ZIP nor its JSON file, a file cut short, more than " +
+			"512 MiB once unzipped, the exports of several cars in one ZIP); the message tells why. `no_history`: the export holds no charging session: the " +
+			"incomplete first delivery the portal often makes, to be requested again, or a car its backend records " +
+			"none for.",
+		http.StatusForbidden: errCrossOrigin + " " + errSessionOnly,
+		http.StatusNotFound:  errVehicle,
+		http.StatusConflict: "`no_matching_car`: the export is another car's than the vehicle; the message names its " +
+			"VIN. Nothing is imported.",
+		http.StatusUnsupportedMediaType: "`unsupported_media_type`: the body is not `multipart/form-data`.",
+	})), s.importVWDataAct)
 	// huma leaves a form open to other fields; the handlers refuse them.
-	for _, p := range []string{volvoDataPortalPath, aaosLoggingPath} {
+	for _, p := range []string{volvoDataPortalPath, aaosLoggingPath, vwDataActPath} {
 		api.OpenAPI().Paths[p].Post.RequestBody.Content["multipart/form-data"].Schema.AdditionalProperties = false
 	}
 }
@@ -264,5 +301,57 @@ func (s *Server) importAAOSLogging(ctx context.Context, in *aaosLoggingInput) (*
 		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
 	return respond(fileImportJSON{
 		Source: "aaos_logging", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+	}), nil
+}
+
+// vwDataActPath is the route of the import of the export of the Volkswagen group's EU
+// Data Act portal.
+const vwDataActPath = "/vehicles/{vehicle}/imports/vw_data_act"
+
+type vwDataActFiles struct {
+	Export huma.FormFile `form:"export" required:"true" doc:"The one-time export of historical data, as downloaded from the portal: its ZIP, or the JSON file it holds."`
+}
+
+type vwDataActInput struct {
+	Vehicle string `path:"vehicle" doc:"The vehicle ID."`
+	RawBody huma.MultipartFormFiles[vwDataActFiles]
+}
+
+func (s *Server) importVWDataAct(ctx context.Context, in *vwDataActInput) (*body[fileImportJSON], error) {
+	files := in.RawBody.Data()
+	defer func() {
+		if files.Export.IsSet {
+			_ = files.Export.Close()
+		}
+	}()
+	v, err := s.accountVehicle(ctx, in.Vehicle)
+	if err != nil {
+		return nil, err
+	}
+	for name := range in.RawBody.Form.File {
+		if name != "export" {
+			return nil, apiError(http.StatusBadRequest, codeInvalidBody, "unknown field "+strconv.Quote(name))
+		}
+	}
+	for name := range in.RawBody.Form.Value {
+		return nil, apiError(http.StatusBadRequest, codeInvalidBody, "unknown field "+strconv.Quote(name))
+	}
+	account := sessionFrom(ctx).AccountID
+	// Of no brand in particular: the export names its car, and another one's is refused.
+	res, err := s.FileImports.ImportVWDataAct(ctx, account, v.ID, v.VIN, files.Export, files.Export.Size)
+	switch {
+	case errors.Is(err, ErrImportFile):
+		return nil, apiError(http.StatusBadRequest, codeInvalidFile, err.Error())
+	case errors.Is(err, ErrNoHistory):
+		return nil, apiError(http.StatusBadRequest, codeNoHistory, err.Error())
+	case errors.Is(err, ErrOtherCar):
+		return nil, apiError(http.StatusConflict, codeNoMatchingCar, err.Error())
+	case err != nil:
+		return nil, s.internal("import not written", err)
+	}
+	s.Log.Info("files imported", "account", account, "vehicle", v.ID, "source", "vw_data_act",
+		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+	return respond(fileImportJSON{
+		Source: "vw_data_act", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }

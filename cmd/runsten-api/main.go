@@ -201,6 +201,7 @@ import (
 	"runsten/internal/teslamate"
 	"runsten/internal/volvo"
 	"runsten/internal/volvoportal"
+	"runsten/internal/vwdataact"
 )
 
 // Pending authorizations: a user completes the Volvo ID login within minutes, and a
@@ -867,6 +868,24 @@ func (i fileImports) ImportAAOSLogging(ctx context.Context, accountID, vehicleID
 	switch {
 	case errors.As(err, &fe):
 		return api.FileImport{}, fmt.Errorf("%w: %w", api.ErrImportFile, err)
+	case err != nil:
+		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
+	}
+	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
+}
+
+func (i fileImports) ImportVWDataAct(ctx context.Context, accountID, vehicleID, vin string, r io.ReaderAt, size int64) (api.FileImport, error) {
+	rep, err := i.f.VWDataAct(ctx, accountID, vehicleID, vin, r, size)
+	var fe *vwdataact.FormatError
+	var other *importer.OtherCarError
+	var none *importer.NoHistoryError
+	switch {
+	case errors.As(err, &fe):
+		return api.FileImport{}, fmt.Errorf("%w: %w", api.ErrImportFile, err)
+	case errors.As(err, &other):
+		return api.FileImport{}, fmt.Errorf("%w: %w", api.ErrOtherCar, err)
+	case errors.As(err, &none):
+		return api.FileImport{}, fmt.Errorf("%w: %w", api.ErrNoHistory, err)
 	case err != nil:
 		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
 	}

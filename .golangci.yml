@@ -345,6 +345,15 @@ linters:
               desc: the reader returns the app's values; importer converts them
             - pkg: runsten/internal/importer
               desc: outward dependency forbidden
+        # The reader of the Volkswagen group's EU Data Act portal's export returns its
+        # sessions as they are.
+        vwdataact-is-a-reader:
+          files: ["**/internal/vwdataact/**"]
+          deny:
+            - pkg: runsten/internal/core
+              desc: the reader returns the portal's values; importer converts them
+            - pkg: runsten/internal/importer
+              desc: outward dependency forbidden
         # The front end's server serves files and relays to runsten-api by URL: it knows
         # no business code, no storage and no secret.
         web-without-business:

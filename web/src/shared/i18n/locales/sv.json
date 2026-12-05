@@ -293,6 +293,7 @@
       "other": "Importerad från {source}",
       "teslamate": "Importerad från TeslaMate",
       "aaosLogging": "Importerad från AAOS Logging",
+      "vwDataAct": "Importerad från Volkswagen-koncernens dataportal",
       "bmw": "Importerad från BMW CarData"
     },
     "importedHelp": "Importerad från en annan app eller från biltillverkaren, från innan Runsten läste fordonet: tider och siffror är källans egna.",
@@ -2232,6 +2233,37 @@
         "required": "Välj ZIP-filen med bilens mapp.",
         "file": "Det här är ingen export från AAOS Logging, eller så är den ofullständig: ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat, och välj ZIP-filen som den är.",
         "tooLarge": "Exporten är för stor: högst 512 MB.",
+        "network": "Runsten kunde inte nås. Försök igen om en stund.",
+        "internal": "Exporten kunde inte importeras. Försök igen om en stund."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importera från Volkswagen-koncernens dataportal",
+      "beta": "Beta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT och Škoda ger varje ägare bilens data i koncernens EU Data Act-portal. Logga in där med kontot hos ditt bilmärke, öppna fordonet och begär engångsexporten av dess historiska data. Ladda ner ZIP-filen så snart den är klar, eftersom den upphör att gälla efter några dagar, och välj den här. Bara laddningar från före fordonets första avläsning importeras: tider, laddningsnivå, energi och om det var AC eller DC. Exporten innehåller inga positioner, och inga resor importeras. En senare export lägger till sina nya laddningar till dem som redan har importerats.",
+      "open": "Välj exporten",
+      "link": "Volkswagen-koncernens EU Data Act-portal",
+      "newTab": "(öppnas i en ny flik)",
+      "file": {
+        "label": "Exporten (ZIP)",
+        "hint": "ZIP-filen som portalen ger för engångsexporten av historiska data, eller JSON-filen i den."
+      },
+      "clear": "Ta bort: {file}",
+      "start": "Importera",
+      "cancel": "Avbryt",
+      "done": "Importen är klar",
+      "report": {
+        "imported": "Ingen laddning importerad. | En laddning importerad. | {n} laddningar importerade.",
+        "skipped": "En utelämnad: den börjar efter fordonets första avläsning ({date}). | {n} utelämnade: de börjar efter fordonets första avläsning ({date}).",
+        "invalid": "En laddning utelämnad, ofullständig eller utanför gränserna. | {n} laddningar utelämnade, ofullständiga eller utanför gränserna."
+      },
+      "error": {
+        "summary": "Exporten importerades inte",
+        "required": "Välj ZIP-filen med exporten.",
+        "file": "Det här är inte portalens export: välj ZIP-filen med engångsexporten av historiska data, som den laddades ner.",
+        "noHistory": "Den här exporten innehåller ingen laddning. Portalen levererar ofta en ofullständig export första gången: begär den igen och importera den nya. Innehåller inte heller den någon, sparar portalen ingen laddhistorik för den här bilen.",
+        "otherCar": "Den här exporten gäller en annan bil: dess VIN är inte det här fordonets.",
+        "tooLarge": "Exporten är för stor: högst 32 MB. Välj ZIP-filen som den laddades ner i stället för JSON-filen i den.",
         "network": "Runsten kunde inte nås. Försök igen om en stund.",
         "internal": "Exporten kunde inte importeras. Försök igen om en stund."
       }

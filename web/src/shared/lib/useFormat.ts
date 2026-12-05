@@ -169,6 +169,8 @@ export function useFormat() {
           return t('event.importedFrom.teslamate')
         case 'aaos_logging':
           return t('event.importedFrom.aaosLogging')
+        case 'vw_data_act':
+          return t('event.importedFrom.vwDataAct')
         case 'bmw':
           return t('event.importedFrom.bmw')
         default:

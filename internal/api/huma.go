@@ -146,6 +146,7 @@ const (
 	codeNotVolvo             errorCode = "not_volvo"
 	codeNotTesla             errorCode = "not_tesla"
 	codeNoMatchingCar        errorCode = "no_matching_car"
+	codeNoHistory            errorCode = "no_history"
 	codeInstanceKey          errorCode = "instance_key"
 	codeVolvoNotConfigured   errorCode = "volvo_not_configured"
 	codeTooManyVehicles      errorCode = "too_many_vehicles"
@@ -180,7 +181,7 @@ func (errorCode) Schema(huma.Registry) *huma.Schema {
 		codeCrossOrigin, codeNotFound, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
 		codeCurrencyInUse, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
 		codeBrokerRefused, codeTokenRefused, codeSourceUnavailable, codeAuthorizationExpired, codeImportActive, codeExportActive, codeInvalidFile, codeInsufficientScope, codeRateLimited,
-		codeNotTesla, codeNoMatchingCar, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,
+		codeNotTesla, codeNoMatchingCar, codeNoHistory, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,
 		codeTooManyDevices, codeTooManyWebhooks, codeWebhookRefused, codeWebhookDisabled, codeReadingTaken, codeTooManyReadings, codeInternal)
 }
 

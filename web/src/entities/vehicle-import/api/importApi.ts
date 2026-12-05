@@ -82,6 +82,22 @@ export async function importAAOSLogging(vehicle: string, exported: File): Promis
   )
 }
 
+// importVWDataAct imports the one-time export of the Volkswagen group's EU Data Act
+// portal: the ZIP the portal gives, or its JSON file. Written at once: the report comes
+// back.
+export async function importVWDataAct(vehicle: string, exported: File): Promise<FileImport> {
+  const form = new FormData()
+  form.append('export', exported)
+  return unwrap(
+    api.POST('/vehicles/{vehicle}/imports/vw_data_act', {
+      params: { path: { vehicle } },
+      // As the portal's: the form is sent as it is, and the browser sets its boundary.
+      body: form as unknown as { export: string },
+      bodySerializer: (b) => b as unknown as FormData,
+    }),
+  )
+}
+
 // isGzip tells a file gzip already compressed, by its first bytes.
 async function isGzip(file: Blob): Promise<boolean> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer())

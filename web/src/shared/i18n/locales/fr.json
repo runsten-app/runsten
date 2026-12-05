@@ -293,6 +293,7 @@
       "other": "Importé de {source}",
       "teslamate": "Importé de TeslaMate",
       "aaosLogging": "Importé d'AAOS Logging",
+      "vwDataAct": "Importé du portail de données du groupe Volkswagen",
       "bmw": "Importé de BMW CarData"
     },
     "importedHelp": "Importé d'une autre app ou du constructeur, d'avant que Runsten ne lise le véhicule : ses heures et ses chiffres sont ceux de cette source.",
@@ -2232,6 +2233,37 @@
         "required": "Choisissez le ZIP du dossier de la voiture.",
         "file": "Ce n'est pas l'export d'AAOS Logging, ou il est incomplet : dans Google Drive, téléchargez le dossier de la voiture, dans AAOSLogging, une fois l'app synchronisée, et choisissez le ZIP tel quel.",
         "tooLarge": "L'export est trop gros : 512 Mo au plus.",
+        "network": "Runsten est injoignable. Réessayez dans un instant.",
+        "internal": "L'export n'a pas pu être importé. Réessayez dans un instant."
+      }
+    },
+    "vwDataAct": {
+      "title": "Importer depuis le portail de données du groupe Volkswagen",
+      "beta": "Bêta",
+      "intro": "Volkswagen, Audi, Cupra, SEAT et Škoda donnent à chaque propriétaire les données de sa voiture sur le portail EU Data Act du groupe. Connectez-vous-y avec le compte de votre marque, ouvrez le véhicule et demandez l'export ponctuel de ses données historiques. Dès qu'il est prêt, téléchargez le fichier ZIP sans attendre, car il expire au bout de quelques jours, et choisissez-le ici. Seules les recharges antérieures à la première lecture du véhicule sont importées : leurs heures, leur niveau de charge, leur énergie, et si elles sont en AC ou en DC. L'export ne contient aucune position, et aucun trajet n'est importé. Un export ultérieur ajoute ses nouvelles recharges à celles déjà importées.",
+      "open": "Choisir l'export",
+      "link": "Le portail EU Data Act du groupe Volkswagen",
+      "newTab": "(s'ouvre dans un nouvel onglet)",
+      "file": {
+        "label": "L'export (ZIP)",
+        "hint": "Le ZIP que le portail donne pour l'export ponctuel des données historiques, ou le fichier JSON qu'il contient."
+      },
+      "clear": "Retirer : {file}",
+      "start": "Importer",
+      "cancel": "Annuler",
+      "done": "Import terminé",
+      "report": {
+        "imported": "Aucune recharge importée. | Une recharge importée. | {n} recharges importées.",
+        "skipped": "Une laissée de côté : elle commence après la première lecture du véhicule ({date}). | {n} laissées de côté : elles commencent après la première lecture du véhicule ({date}).",
+        "invalid": "Une recharge laissée de côté, incomplète ou hors limites. | {n} recharges laissées de côté, incomplètes ou hors limites."
+      },
+      "error": {
+        "summary": "L'export n'a pas été importé",
+        "required": "Choisissez le fichier ZIP de l'export.",
+        "file": "Ce n'est pas l'export du portail : choisissez le ZIP de l'export ponctuel des données historiques, tel que téléchargé.",
+        "noHistory": "Cet export ne contient aucune recharge. Le portail livre souvent un premier export incomplet : redemandez-le, puis importez le nouveau. S'il n'en contient pas non plus, le portail ne garde pas d'historique de recharge pour cette voiture.",
+        "otherCar": "Cet export est celui d'une autre voiture : son VIN n'est pas celui de ce véhicule.",
+        "tooLarge": "L'export est trop gros : 32 Mo au plus. Choisissez le ZIP tel que téléchargé plutôt que le fichier JSON qu'il contient.",
         "network": "Runsten est injoignable. Réessayez dans un instant.",
         "internal": "L'export n'a pas pu être importé. Réessayez dans un instant."
       }

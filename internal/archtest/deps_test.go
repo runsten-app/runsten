@@ -29,7 +29,7 @@ var allowed = map[string][]string{
 		"net/http", "golang.org/x/term", "internal/api", "internal/auth", "internal/aximote", "internal/bmw", "internal/catalog", "internal/core",
 		"internal/archive", "internal/demo", "internal/derive", "internal/exporter", "internal/flags", "internal/ford", "internal/geocode", "internal/importer", "internal/notify", "internal/oauth", "internal/picture",
 		"internal/platform", "internal/pleos", "internal/polestar", "internal/polestarid", "internal/release", "internal/renault", "internal/skoda", "internal/store",
-		"internal/tesla", "internal/teslamate", "internal/volvo", "internal/volvoportal", "internal/aaoslogging",
+		"internal/tesla", "internal/teslamate", "internal/volvo", "internal/volvoportal", "internal/vwdataact", "internal/aaoslogging",
 	},
 	"cmd/runsten-collector": {
 		"encoding/json", "net/http", "internal/api", "internal/bmw", "internal/catalog", "internal/collector", "internal/core", "internal/debugui", "internal/demo", "internal/derive",
@@ -87,6 +87,7 @@ var allowed = map[string][]string{
 	// backup.
 	"internal/importer": {
 		"internal/aaoslogging", "internal/aximote", "internal/core", "internal/platform/clock", "internal/teslamate", "internal/volvoportal",
+		"internal/vwdataact",
 	},
 	// The export worker builds an account's archive from the account's export: it
 	// declares its Store, which holds the archive, and is given the export; it knows
@@ -130,7 +131,9 @@ var allowed = map[string][]string{
 	// AAOS Logging's export: JSON files in ZIPs.
 	"internal/aaoslogging": {"encoding/json"},
 	"internal/volvoportal": nil,
-	"internal/teslamate":   nil,
+	// The export of the Volkswagen group's EU Data Act portal: a JSON file, maybe zipped.
+	"internal/vwdataact": {"encoding/json"},
+	"internal/teslamate": nil,
 	// Receipt and statement parsers (Runsten CSV, Factur-X): pure parsing into core.ReceiptLine.
 	"internal/receipt": {"internal/core"},
 	// It knows paho, as bmw does for CarData's stream: no other package.

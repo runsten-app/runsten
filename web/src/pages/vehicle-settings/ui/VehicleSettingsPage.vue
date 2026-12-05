@@ -75,11 +75,13 @@ const titleId = computed(() => `vehicle-settings-${props.area}-title`)
         </div>
         <div v-else-if="current" class="tiles">
           <ImportList :vehicle />
-          <!-- The Volvo Data Portal's files are a Volvo's history, TeslaMate's a Tesla's. -->
+          <!-- The Volvo Data Portal's files are a Volvo's history, TeslaMate's a Tesla's, the
+               export of the Volkswagen group's portal a car of the group's: a Škoda. -->
           <ImportSources
             :vehicle
             :volvo="current.connection.provider === 'volvo'"
             :tesla="['tesla', 'tesla_fleet'].includes(current.connection.provider)"
+            :vw-group="current.connection.provider === 'skoda'"
           />
         </div>
       </section>
