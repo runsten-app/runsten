@@ -276,6 +276,8 @@ func TestAccessTokenOnEveryOperation(t *testing.T) {
 		"PUT /notification-preferences":                   auth.ScopeNotifications,
 		"PUT /devices/{device}/live-activity-token":       auth.ScopeNotifications,
 		"PUT /devices/{device}/live-activities/{vehicle}": auth.ScopeNotifications,
+		"PUT /vehicles/{vehicle}/charges/{id}/place":      auth.ScopePlaceCharges,
+		"DELETE /vehicles/{vehicle}/charges/{id}/place":   auth.ScopePlaceCharges,
 	}
 	for _, op := range specOperations(t) {
 		if op == "POST /session" {
@@ -297,11 +299,14 @@ func TestAccessTokenOnEveryOperation(t *testing.T) {
 				}
 				wantError(t, body, "insufficient_scope")
 			}
-			// With it, the operation runs: here, refusing the empty body, or removing the
-			// device, which takes none.
+			// With it, the operation runs: here, refusing the empty body, removing the
+			// device, which takes none, or finding no such vehicle for a charge's place.
 			ran := http.StatusBadRequest
-			if method == http.MethodDelete {
+			switch op {
+			case "DELETE /devices/{device}":
 				ran = http.StatusNoContent
+			case "DELETE /vehicles/{vehicle}/charges/{id}/place":
+				ran = http.StatusNotFound
 			}
 			if resp, body := withBearer(t, method, u, "Bearer "+scopedSecret, jsonType, "{}"); resp.status != ran {
 				t.Errorf("%s with its scope: %d %s", op, resp.status, body)

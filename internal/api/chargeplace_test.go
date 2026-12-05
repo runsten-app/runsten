@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	"runsten/internal/core"
@@ -143,6 +144,43 @@ func TestChargePlace(t *testing.T) {
 	if resp, body := del("2026-01-01T00:00:00.000000Z"); resp.status != http.StatusNotFound {
 		t.Errorf("delete of no charge: %d %s", resp.status, body)
 	}
+}
+
+// A token sets a charge's place and removes it when given the scope charges:place, never
+// without it.
+func TestChargePlaceToken(t *testing.T) {
+	e, c := readerEnv(t)
+	u := e.api.URL + "/api/v1/vehicles/" + car + "/charges/" + night + "/place"
+	home := homePlace(t).ID
+
+	t.Run("a token without the scope", func(t *testing.T) {
+		bearer := tokenWith(t, e, c, "trips:mark", "notifications")
+		for _, m := range []string{http.MethodPut, http.MethodDelete} {
+			resp, body := withBearer(t, m, u, bearer, jsonType, `{"place":"`+home+`"}`)
+			if resp.status != http.StatusForbidden || resp.header.Get("WWW-Authenticate") != `Bearer error="insufficient_scope", scope="charges:place"` {
+				t.Errorf("%s: %d %v", m, resp.status, resp.header)
+			}
+			wantError(t, body, "insufficient_scope")
+		}
+	})
+
+	t.Run("a token with it", func(t *testing.T) {
+		bearer := tokenWith(t, e, c, "charges:place")
+		resp, body := withBearer(t, http.MethodPut, u, bearer, jsonType, `{"place":"`+home+`"}`)
+		if resp.status != http.StatusOK || !strings.Contains(body, `"place_origin":"hand"`) {
+			t.Fatalf("put: %d %s", resp.status, body)
+		}
+		// Not a write that scope allows.
+		if resp, _ := withBearer(t, http.MethodPost, e.api.URL+"/api/v1/places", bearer, jsonType, workBody); resp.status != http.StatusForbidden {
+			t.Errorf("another write: %d", resp.status)
+		}
+		if resp, body := withBearer(t, http.MethodDelete, u, bearer, "", ""); resp.status != http.StatusNoContent {
+			t.Fatalf("delete: %d %s", resp.status, body)
+		}
+		if _, body := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/charges/"+night, c); strings.Contains(body, `"place_origin":"hand"`) {
+			t.Errorf("after delete: %s", body)
+		}
+	})
 }
 
 // A charge set at a place by hand has no address, though its position lies outside

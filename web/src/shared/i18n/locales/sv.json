@@ -1852,7 +1852,7 @@
   },
   "accessTokens": {
     "title": "API-åtkomst",
-    "help": "En personlig åtkomsttoken låter ett program läsa dina data via API:et utan ditt lösenord: ett skript, Home Assistant, en AI-assistent, mobilappen. Den läser bara det du ser här, och ändrar ingenting, om du inte låter den markera dina resors syfte eller ta emot aviseringar. Återkalla den när programmet inte längre behöver den.",
+    "help": "En personlig åtkomsttoken låter ett program läsa dina data via API:et utan ditt lösenord: ett skript, Home Assistant, en AI-assistent, mobilappen. Den läser bara det du ser här, och ändrar ingenting, om du inte låter den markera dina resors syfte, välja plats för dina laddningar eller ta emot aviseringar. Återkalla den när programmet inte längre behöver den.",
     "loading": "Läser in åtkomsttokens",
     "none": "Inga åtkomsttokens ännu.",
     "createdAt": "Skapad {at}",
@@ -1863,6 +1863,7 @@
     "expiredAt": "upphörde {at}",
     "marksTrips": "markerar resornas syfte",
     "notifies": "tar emot aviseringar",
+    "placesCharges": "väljer laddningarnas plats",
     "new": "Ny åtkomsttoken",
     "name": "Namn",
     "nameHelp": "För att skilja dina tokens åt, till exempel programmet som använder den.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Tjänst, till och från jobbet eller privat, som i listan över resor.",
     "notify": "Får ta emot aviseringar",
     "notifyHelp": "Registrerar en telefon för push-aviseringar och ändrar vilka den får: som mobilappen gör.",
+    "placeCharges": "Får välja laddningarnas plats",
+    "placeChargesHelp": "En av dina platser, utanför alla platser eller åter platsen för dess position, som på en laddnings sida: tariffen och statistiken följer med.",
     "create": "Skapa token",
     "cancel": "Avbryt",
     "created": {

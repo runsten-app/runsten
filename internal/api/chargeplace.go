@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"runsten/internal/auth"
 	"runsten/internal/core"
 )
 
@@ -131,7 +132,7 @@ func (s *Server) deleteChargePlace(ctx context.Context, in *chargePlaceDelete) (
 // registerChargePlaces registers the places set by hand of the charges.
 func (s *Server) registerChargePlaces(api huma.API) {
 	const errCharge = "`not_found`: no such vehicle in the account, or no such charge for it (or one the account's history hides)."
-	huma.Register(api, s.operation(huma.Operation{
+	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargePlace", Method: http.MethodPut, Path: "/vehicles/{vehicle}/charges/{id}/place", Tags: []string{"charges"},
 		Summary: "Set the place of a charge",
 		Description: "Sets the place of the charge by hand, one of the account's places or outside every place, when " +
@@ -141,15 +142,15 @@ func (s *Server) registerChargePlaces(api huma.API) {
 			"again by its detection time or else by its window. A place deleted takes the charges set at it back to " +
 			"their positions.",
 		Middlewares: huma.Middlewares{s.requireJSON},
-	}, "The charge, at its place.", writeErrors(map[int]string{
+	}, auth.ScopePlaceCharges, "The charge, at its place.", writeErrors(map[int]string{
 		http.StatusNotFound: "`not_found`: no such vehicle in the account, no such charge for it (or one the account's history hides), or no such place in the account.",
 	})), s.putChargePlace)
-	huma.Register(api, s.operation(huma.Operation{
+	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "deleteChargePlace", Method: http.MethodDelete, Path: "/vehicles/{vehicle}/charges/{id}/place", Tags: []string{"charges"},
 		Summary:       "Remove the place set for a charge",
 		Description:   "The charge takes its place from its position again. Nothing to remove is no error.",
 		DefaultStatus: http.StatusNoContent,
-	}, "Removed.", map[int]string{
+	}, auth.ScopePlaceCharges, "Removed.", map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusForbidden: errCrossOrigin, http.StatusNotFound: errCharge,
 		http.StatusInternalServerError: errInternal,
 	}), s.deleteChargePlace)

@@ -1852,7 +1852,7 @@
   },
   "accessTokens": {
     "title": "Accès à l'API",
-    "help": "Un jeton d'accès personnel permet à un programme de lire vos données par l'API, sans votre mot de passe : un script, Home Assistant, un assistant IA, l'application mobile. Il ne lit que ce que vous voyez ici, et ne change rien, sauf si vous lui permettez de marquer le motif de vos trajets ou de recevoir les notifications. Révoquez-le quand le programme n'en a plus besoin.",
+    "help": "Un jeton d'accès personnel permet à un programme de lire vos données par l'API, sans votre mot de passe : un script, Home Assistant, un assistant IA, l'application mobile. Il ne lit que ce que vous voyez ici, et ne change rien, sauf si vous lui permettez de marquer le motif de vos trajets, de choisir le lieu de vos charges ou de recevoir les notifications. Révoquez-le quand le programme n'en a plus besoin.",
     "loading": "Chargement des jetons d'accès",
     "none": "Aucun jeton d'accès pour l'instant.",
     "createdAt": "Créé {at}",
@@ -1863,6 +1863,7 @@
     "expiredAt": "a expiré {at}",
     "marksTrips": "marque le motif des trajets",
     "notifies": "reçoit les notifications",
+    "placesCharges": "choisit le lieu des charges",
     "new": "Nouveau jeton d'accès",
     "name": "Nom",
     "nameHelp": "Pour distinguer vos jetons, par exemple le programme qui l'utilise.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Professionnel, domicile-travail ou personnel, comme dans la liste des trajets.",
     "notify": "Peut recevoir les notifications",
     "notifyHelp": "Enregistre un téléphone pour les notifications push, et change celles qu'il reçoit : comme le fait l'app mobile.",
+    "placeCharges": "Peut choisir le lieu des charges",
+    "placeChargesHelp": "Un de vos lieux ou hors de tout lieu, ou de nouveau celui de sa position, comme sur la page d'une charge : son tarif et les statistiques suivent.",
     "create": "Créer le jeton",
     "cancel": "Annuler",
     "created": {
