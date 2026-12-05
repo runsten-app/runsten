@@ -152,7 +152,6 @@ func (s *stateAlerts) batteryLow(ctx context.Context, accountID, vehicleID strin
 	if since.IsZero() || !known {
 		// Under the threshold, the start of the episode not known yet (first evaluation,
 		// a restart, another threshold): in the history, once.
-		var err error
 		if since, err = s.lowSince(ctx, accountID, vehicleID, now.Add(-notify.EpisodeLookBack), now, float64(threshold)); err != nil {
 			return fmt.Errorf("history: %w", err)
 		}
