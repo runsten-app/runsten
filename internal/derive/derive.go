@@ -312,18 +312,21 @@ const (
 // LowSince returns since when the vehicle's state of charge stands under threshold
 // (core.LowSince) at its readings up to at, looked for back to from; zero when its latest
 // reading is not under it. It walks back from at in windows of lowStep, reading only the
-// energy kinds, and stops at the first window that holds a reading at or above threshold:
+// energy and state kinds, and stops at the first window that holds a reading at or above threshold:
 // the episode usually began hours ago, and the whole look-back would be every response of
 // weeks, read at once.
 func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, from, at time.Time, threshold float64) (time.Time, error) {
 	var since time.Time
+	// The energy kinds, and those refreshing the current state (a car's cached response
+	// while it sleeps): the state of charge the alert is evaluated on.
+	kinds := append(d.norm.EnergyKinds(), d.norm.StateKinds()...)
 	step := lowStep
 	for to := at; to.After(from); {
 		start := to.Add(-step)
 		if start.Before(from) {
 			start = from
 		}
-		snaps, err := d.st.SnapshotsBetween(ctx, accountID, vehicleID, start, to, d.norm.EnergyKinds(), lowLimit)
+		snaps, err := d.st.SnapshotsBetween(ctx, accountID, vehicleID, start, to, kinds, lowLimit)
 		if err != nil {
 			return time.Time{}, fmt.Errorf("snapshots: %w", err)
 		}
