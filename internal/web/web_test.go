@@ -386,6 +386,9 @@ func TestLongUpload(t *testing.T) {
 	if got, err := send("/api/v1/vehicles/v/imports/aaos_logging"); err != nil || got != "200 OK first,then" {
 		t.Errorf("AAOS Logging's export: %q, %v", got, err)
 	}
+	if got, err := send("/api/v1/vehicles/v/imports/vw_data_act"); err != nil || got != "200 OK first,then" {
+		t.Errorf("the Volkswagen group's export: %q, %v", got, err)
+	}
 	if got, err := send("/api/v1/vehicles/v/imports/volvo_data_portal"); err == nil && got == "200 OK first,then" {
 		t.Error("another upload outlasts the deadline")
 	}

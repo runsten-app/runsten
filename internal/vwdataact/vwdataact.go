@@ -14,6 +14,7 @@ import (
 	"archive/zip"
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -68,18 +69,25 @@ func formatErr(format string, a ...any) error { return &FormatError{Reason: fmt.
 // The bounds of what is read. An export is read as a stream, only its sessions kept: a
 // car's is up to a few hundred megabytes of JSON (270 MB is the largest reported), some twenty times less zipped.
 const (
-	maxMembers  = 100
-	maxSessions = 100_000
+	maxMembers        = 100
+	maxSessions       = 100_000
+	maxInflated int64 = 512 << 20
 )
 
-// maxInflated is a variable for the tests alone.
-var maxInflated int64 = 512 << 20
+// cancelEvery is how many records are read between two looks at the context.
+const cancelEvery = 4096
 
 // Read reads an export, the ZIP the portal gives or the JSON file it holds, r of size
 // bytes. An upload that is neither, or a ZIP without the export's JSON, returns a
 // *FormatError. An export without a charging session is no error: Sessions is empty.
-func Read(r io.ReaderAt, size int64) (Export, error) {
-	rd := reader{left: maxInflated}
+// A context that ends stops the reading, with its error.
+func Read(ctx context.Context, r io.ReaderAt, size int64) (Export, error) {
+	return readWithin(ctx, r, size, maxInflated)
+}
+
+// readWithin is Read with the bound of what the export may inflate to.
+func readWithin(ctx context.Context, r io.ReaderAt, size, limit int64) (Export, error) {
+	rd := reader{ctx: ctx, left: limit, limit: limit}
 	head := make([]byte, len(zipMagic))
 	n, err := r.ReadAt(head, 0)
 	if err != nil && !errors.Is(err, io.EOF) {
@@ -99,8 +107,10 @@ func Read(r io.ReaderAt, size int64) (Export, error) {
 var zipMagic = []byte("PK\x03\x04")
 
 type reader struct {
-	out  Export
-	left int64 // bytes that may still be read once inflated
+	ctx   context.Context //nolint:containedctx // the reading of one export, no longer
+	out   Export
+	left  int64 // bytes that may still be read once inflated
+	limit int64 // what the export may inflate to, for the refusal
 }
 
 // zip reads every JSON file of the ZIP: the portal gives one, named after the VIN.
@@ -115,6 +125,9 @@ func (r *reader) zip(ra io.ReaderAt, size int64) error {
 		if f.FileInfo().IsDir() || !strings.EqualFold(path.Ext(base), ".json") ||
 			strings.HasPrefix(base, "._") || strings.HasPrefix(f.Name, "__MACOSX/") {
 			continue
+		}
+		if err := r.ctx.Err(); err != nil {
+			return fmt.Errorf("reading the export: %w", err)
 		}
 		if members++; members > maxMembers {
 			return formatErr("more than %d files in the ZIP", maxMembers)
@@ -140,7 +153,7 @@ func (r *reader) zip(ra io.ReaderAt, size int64) error {
 }
 
 func (r *reader) tooLarge() error {
-	return formatErr("more than %d MiB once unzipped", maxInflated>>20)
+	return formatErr("more than %d MiB once unzipped", r.limit>>20)
 }
 
 // bounded reads a JSON file of the export, within what may still be inflated.
@@ -205,7 +218,11 @@ func (r *reader) file(rd io.Reader) error {
 				if err := dec.Decode(&rec); err != nil {
 					return formatErr("a record is unreadable: %v", err)
 				}
-				r.out.Records++
+				if r.out.Records++; r.out.Records%cancelEvery == 0 {
+					if err := r.ctx.Err(); err != nil {
+						return fmt.Errorf("reading the export: %w", err)
+					}
+				}
 				if err := f.record(rec); err != nil {
 					return err
 				}
@@ -222,6 +239,14 @@ func (r *reader) file(rd io.Reader) error {
 	}
 	if !data {
 		return formatErr("the JSON file has no Data")
+	}
+	// More is false at the end of the input as at the object's: a file cut short, or one
+	// with anything after it, is not the export.
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('}') {
+		return formatErr("the JSON is cut short or corrupt")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return formatErr("the JSON has content after its end")
 	}
 	r.out.Sessions = append(r.out.Sessions, f.joined()...)
 	return nil

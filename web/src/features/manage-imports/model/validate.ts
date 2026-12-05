@@ -27,3 +27,12 @@ export function validateImport(
   if (!token || !vehicle) return { issues, body: null }
   return { issues, body: { token, aximoteVehicle: vehicle } }
 }
+
+// What the API takes of the Volkswagen group's export (POST
+// /vehicles/{id}/imports/vw_data_act): 32 MiB as sent, the form's envelope included.
+export const vwExportMaxBytes = 32 * 1024 * 1024 - 4096
+
+// vwExportTooLarge tells an export the API would refuse for its size.
+export function vwExportTooLarge(exported: File): boolean {
+  return exported.size > vwExportMaxBytes
+}

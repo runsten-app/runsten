@@ -220,7 +220,8 @@ func (s *Server) registerFileImports(api huma.API) {
 			"or DC. The export holds no position, and no trip is read from it. Written at once: only what starts " +
 			"before the vehicle's first reading; a session imported before, the same identifier, is replaced, so that a " +
 			"later export adds its new sessions to the earlier one's. At most 32 MiB as sent, 512 MiB once unzipped.",
-		Middlewares: huma.Middlewares{s.requireMultipart},
+		// A slow line takes longer than the server's deadlines to send 32 MiB.
+		Middlewares: huma.Middlewares{s.multipart(maxImportFiles, teslaMateIdle)},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 32 MiB. " +
 			"`invalid_file`: not the portal's export (neither a ZIP nor its JSON file, a file cut short, more than " +

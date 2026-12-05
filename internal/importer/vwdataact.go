@@ -44,7 +44,7 @@ var vinPattern = regexp.MustCompile(`^[A-HJ-NPR-Z0-9]{17}$`)
 // the one of vin an *OtherCarError, one without a session a *NoHistoryError; nothing is
 // written then.
 func (f *Files) VWDataAct(ctx context.Context, accountID, vehicleID, vin string, r io.ReaderAt, size int64) (Report, error) {
-	exp, err := vwdataact.Read(r, size)
+	exp, err := vwdataact.Read(ctx, r, size)
 	if err != nil {
 		return Report{}, fmt.Errorf("export: %w", err)
 	}

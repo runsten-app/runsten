@@ -145,4 +145,14 @@ describe('VWDataActImport', () => {
     await flushPromises()
     expect(summary(w)).toEqual([])
   })
+
+  it('refuses an export larger than the API takes, before sending it', async () => {
+    const { w } = await mounted()
+    const large = new File(['PK'], 'export.json', { type: 'application/json' })
+    Object.defineProperty(large, 'size', { value: 40 * 1024 * 1024 })
+    await choose(w, large)
+    await submit(w)
+    expect(api.importVWDataAct).not.toHaveBeenCalled()
+    expect(w.find('.vw-import').text()).toContain('32 MB at most')
+  })
 })

@@ -7,6 +7,7 @@ import { isApiError } from '@/shared/api'
 import { useFormat } from '@/shared/lib'
 import { ErrorSummary } from '@/shared/ui'
 import { useImportVWDataAct } from '../composables/useImportJob'
+import { vwExportTooLarge } from '../model/validate'
 
 // VWDataActImport imports the one-time export of the Volkswagen group's EU Data Act
 // portal, the ZIP its owner downloads there: the charges its backend recorded. Written
@@ -30,6 +31,8 @@ watch(exported, () => reset())
 
 const fileError = computed(() => {
   if (sent.value && !exported.value) return t('imports.vwDataAct.error.required')
+  if (sent.value && exported.value && vwExportTooLarge(exported.value))
+    return t('imports.vwDataAct.error.tooLarge')
   const e = error.value
   if (!e) return undefined
   if (isApiError(e, 'invalid_file')) return t('imports.vwDataAct.error.file')
@@ -62,7 +65,7 @@ async function closeForm() {
 async function submit() {
   sent.value = true
   status.value = ''
-  if (!exported.value) {
+  if (!exported.value || vwExportTooLarge(exported.value)) {
     await nextTick()
     summaryRef.value?.focus()
     return
@@ -145,6 +148,7 @@ const lines = computed(() => {
       <v-file-input
         :id="fileId"
         v-model="exported"
+        :disabled="isPending"
         :label="t('imports.vwDataAct.file.label')"
         :hint="t('imports.vwDataAct.file.hint')"
         :error-messages="fileError"

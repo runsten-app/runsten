@@ -3,6 +3,7 @@ package vwdataact
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -44,7 +45,13 @@ func zipped(t *testing.T, files map[string][]byte) []byte {
 	return buf.Bytes()
 }
 
-func read(data []byte) (Export, error) { return Read(bytes.NewReader(data), int64(len(data))) }
+func read(data []byte) (Export, error) {
+	return Read(context.Background(), bytes.NewReader(data), int64(len(data)))
+}
+
+func readWithinLimit(data []byte, limit int64) (Export, error) {
+	return readWithin(context.Background(), bytes.NewReader(data), int64(len(data)), limit)
+}
 
 func at(s string) time.Time {
 	v, err := time.Parse(time.RFC3339, s)
@@ -172,6 +179,8 @@ func TestReadRefuses(t *testing.T) {
 		"a record that is none":  {[]byte(`{"Data":["x"]}`), "a record is unreadable"},
 		"cut short":              {[]byte(`{"Data":[{"dataFieldName":"x","value":"1"}`), "a record is unreadable"},
 		"cut short at its end":   {[]byte(`{"Data":[]`), "cut short or corrupt"},
+		"cut short after Data":   {[]byte(`{"Data":[{"dataFieldName":"x","value":"1"}]`), "cut short or corrupt"},
+		"content after its end":  {[]byte(`{"Data":[]}{"Data":[]}`), "content after its end"},
 		"cut short in the VIN":   {[]byte(`{"vin":`), "cut short or corrupt"},
 		"cut short elsewhere":    {[]byte(`{"userId":`), "cut short or corrupt"},
 		"cut short in a key":     {[]byte(`{"vin":"X",`), "cut short or corrupt"},
@@ -199,15 +208,13 @@ func TestReadRefuses(t *testing.T) {
 }
 
 func TestReadBoundsWhatItInflates(t *testing.T) {
-	defer func(v int64) { maxInflated = v }(maxInflated)
 	data := fixture(t)
 	for name, upload := range map[string][]byte{
 		"the JSON file": data,
 		"the ZIP":       zipped(t, map[string][]byte{"a.json": data}),
 	} {
 		t.Run(name, func(t *testing.T) {
-			maxInflated = int64(len(data)) - 1
-			_, err := read(upload)
+			_, err := readWithinLimit(upload, int64(len(data))-1)
 			var fe *FormatError
 			if !errors.As(err, &fe) || !strings.Contains(fe.Reason, "once unzipped") {
 				t.Errorf("%v", err)
@@ -215,14 +222,12 @@ func TestReadBoundsWhatItInflates(t *testing.T) {
 		})
 	}
 	// Two files that fit one by one, not together.
-	maxInflated = int64(len(data)) + 10
-	_, err := read(zipped(t, map[string][]byte{"a.json": data, "b.json": data}))
+	_, err := readWithinLimit(zipped(t, map[string][]byte{"a.json": data, "b.json": data}), int64(len(data))+10)
 	var fe *FormatError
 	if !errors.As(err, &fe) || !strings.Contains(fe.Reason, "once unzipped") {
 		t.Errorf("two files: %v", err)
 	}
-	maxInflated = int64(len(data))
-	if _, err := read(data); err != nil {
+	if _, err := readWithinLimit(data, int64(len(data))); err != nil {
 		t.Errorf("an export of the bound's size: %v", err)
 	}
 }
@@ -232,7 +237,7 @@ type failing struct{}
 func (failing) ReadAt([]byte, int64) (int, error) { return 0, errors.New("disk") }
 
 func TestReadFailure(t *testing.T) {
-	_, err := Read(failing{}, 10)
+	_, err := Read(context.Background(), failing{}, 10)
 	var fe *FormatError
 	if err == nil || errors.As(err, &fe) {
 		t.Errorf("%v", err)
@@ -268,5 +273,14 @@ func TestNumber(t *testing.T) {
 		if got := val(number(value)); got != want {
 			t.Errorf("%q: %s, want %s", value, got, want)
 		}
+	}
+}
+
+func TestReadStopsWithItsContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	data := zipped(t, map[string][]byte{"a.json": fixture(t)})
+	if _, err := Read(ctx, bytes.NewReader(data), int64(len(data))); !errors.Is(err, context.Canceled) {
+		t.Errorf("%v", err)
 	}
 }
