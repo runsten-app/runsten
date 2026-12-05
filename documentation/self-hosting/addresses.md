@@ -10,7 +10,7 @@ With one, `runsten-api` sends the geocoder each position to name, rounded to abo
 
 ## Turning them on
 
-In `.env`, set `RUNSTEN_GEOCODER_URL` and, for OpenCage or Geoapify, `RUNSTEN_GEOCODER_API`, then run `docker compose up -d`. A wrong value stops `runsten-api` at startup, with the variable named.
+In `.env`, set `RUNSTEN_GEOCODER_URL` and, for OpenCage or Geoapify, `RUNSTEN_GEOCODER_API`, then run `docker compose up -d`. A wrong value stops `runsten-api` at startup, with the variable named: a missing URL or key, an unknown API. Whether the key works shows only once a position is asked for: a key refused is an error in `runsten-api`'s log, and each position is tried five times at most.
 
 ### Nominatim
 
@@ -45,7 +45,7 @@ RUNSTEN_GEOCODER_URL=https://api.geoapify.com?apiKey=your-key
 RUNSTEN_GEOCODER_INTERVAL=30s
 ```
 
-Its limits are soft: Geoapify does not refuse the requests beyond the day's, but may suspend an account that keeps exceeding them. Runsten cannot tell when the day's credits are spent, so the interval sets the pace: 30 seconds keeps within the free plan's 3,000 a day; a paid plan allows a shorter one. Should it answer 402 or 429, the positions wait as with OpenCage.
+Its limits are soft: Geoapify does not refuse the requests beyond the day's, but may suspend an account that keeps exceeding them. Runsten cannot tell when the day's credits are spent, so the interval sets the pace: 30 seconds keeps within the free plan's 3,000 a day, for one instance using the key (with several, count them all); a paid plan allows a shorter one. Should it answer 402 or 429, the positions wait as with OpenCage.
 
 Unlike OpenCage, Geoapify cannot be asked not to log the requests: its privacy policy says it keeps each request, the position with it, for up to 24 hours. Its terms do not say whether its answers may be kept, which Runsten does, nor fully how its free plan may be used in production: read them, and ask Geoapify if in doubt.
 
@@ -53,4 +53,4 @@ Geoapify's answers are built from OpenStreetMap's data, under the [Open Database
 
 ## Turning them off
 
-Empty `RUNSTEN_GEOCODER_URL` and run `docker compose up -d` again: no position is sent, and the positions show as coordinates. The addresses already known are kept, and shown again if a geocoder is named later.
+Empty `RUNSTEN_GEOCODER_URL` and `RUNSTEN_GEOCODER_API` (runsten-api refuses an API without its URL) and run `docker compose up -d` again: no position is sent, and the positions show as coordinates. The addresses already known are kept, and shown again if a geocoder is named later.
