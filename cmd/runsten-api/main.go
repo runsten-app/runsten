@@ -64,13 +64,14 @@
 //	                             about (default false)
 //	RUNSTEN_GEOCODER_URL         a reverse geocoder speaking RUNSTEN_GEOCODER_API's API, as
 //	                             https://nominatim.openstreetmap.org, or
-//	                             https://api.opencagedata.com?key=… (default none: no
+//	                             https://api.opencagedata.com?key=…, or
+//	                             https://api.geoapify.com?apiKey=… (default none: no
 //	                             address, no position leaves the instance). It is sent
 //	                             the positions outside the places, one per
 //	                             RUNSTEN_GEOCODER_INTERVAL (default 1s)
 //	RUNSTEN_GEOCODER_API         the API RUNSTEN_GEOCODER_URL speaks: nominatim (the
 //	                             default; LocationIQ, a Nominatim of one's own) or
-//	                             opencage (its key in the URL's query)
+//	                             opencage or geoapify (their key in the URL's query)
 //	RUNSTEN_PLEOS_API_URL        the Pleos Vehicle Data API, which checks a key and reads
 //	                             the Hyundais, Kias and Genesises when the flag source.pleos
 //	                             is on (default https://api.pleos.ai)
@@ -179,6 +180,7 @@ import (
 	"runsten/internal/flags/eval"
 	"runsten/internal/ford"
 	"runsten/internal/geocode"
+	"runsten/internal/geocode/geoapify"
 	"runsten/internal/geocode/nominatim"
 	"runsten/internal/geocode/opencage"
 	"runsten/internal/importer"
@@ -251,7 +253,7 @@ type config struct {
 	addr          string
 	restricted    bool
 	logLevel      slog.Level
-	// geocoder is the reverse geocoder, Nominatim's or OpenCage's; nil: no address.
+	// geocoder is the reverse geocoder, Nominatim's, OpenCage's or Geoapify's; nil: no address.
 	geocoder geocode.Geocoder
 	geocode  geocode.Params
 	// healthToken guards the health report; empty: no report.
@@ -1197,7 +1199,7 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 }
 
 // geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or
-// opencage); nil without url, unless the API needs one.
+// opencage or geoapify); nil without url, unless the API needs one.
 func geocoder(api, url string) (geocode.Geocoder, error) {
 	hc := &http.Client{Timeout: 15 * time.Second}
 	switch api {
@@ -1219,6 +1221,15 @@ func geocoder(api, url string) (geocode.Geocoder, error) {
 			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
 		return g, nil
+	case "geoapify":
+		if url == "" {
+			return nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=geoapify: https://api.geoapify.com?apiKey=…")
+		}
+		g, err := geoapify.New(url, hc)
+		if err != nil {
+			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+		}
+		return g, nil
 	}
-	return nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim or opencage expected", api)
+	return nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim, opencage or geoapify expected", api)
 }

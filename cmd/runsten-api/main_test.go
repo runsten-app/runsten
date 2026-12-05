@@ -20,6 +20,7 @@ import (
 	"runsten/internal/archive"
 	"runsten/internal/bmw"
 	"runsten/internal/flags"
+	"runsten/internal/geocode/geoapify"
 	"runsten/internal/geocode/nominatim"
 	"runsten/internal/geocode/opencage"
 	"runsten/internal/platform/health"
@@ -74,8 +75,8 @@ func TestLoadConfigDefaults(t *testing.T) {
 	}
 }
 
-// The reverse geocoder speaks Nominatim's API by default, OpenCage's when told; OpenCage
-// needs its key in the URL, never told back in an error.
+// The reverse geocoder speaks Nominatim's API by default, OpenCage's or Geoapify's when
+// told; those need their key in the URL, never told back in an error.
 func TestLoadConfigGeocoder(t *testing.T) {
 	for _, tt := range []struct {
 		name, api, url string
@@ -88,6 +89,9 @@ func TestLoadConfigGeocoder(t *testing.T) {
 		{"opencage", "opencage", "https://api.opencagedata.com?key=oc-key", &opencage.Client{}, ""},
 		{"opencage without a URL", "opencage", "", nil, "RUNSTEN_GEOCODER_URL"},
 		{"opencage without a key", "opencage", "https://api.opencagedata.com", nil, "RUNSTEN_GEOCODER_URL"},
+		{"geoapify", "geoapify", "https://api.geoapify.com?apiKey=oc-key", &geoapify.Client{}, ""},
+		{"geoapify without a URL", "geoapify", "", nil, "RUNSTEN_GEOCODER_URL"},
+		{"geoapify without a key", "geoapify", "https://api.geoapify.com", nil, "RUNSTEN_GEOCODER_URL"},
 		{"another API", "google", "https://maps.example?key=oc-key", nil, "RUNSTEN_GEOCODER_API"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
