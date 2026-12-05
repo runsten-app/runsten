@@ -2,7 +2,11 @@
 description: "Publish each vehicle's state and health to your MQTT broker: Home Assistant's entities created by discovery, the topics and their payloads, and how to expose a broker over TLS."
 ---
 
-# Home Assistant and MQTT
+# MQTT {#home-assistant-and-mqtt}
+
+::: tip Home Assistant
+[Runsten's integration for Home Assistant](https://github.com/runsten-app/runsten-homeassistant) is the simpler way there: it reads Runsten's API with an access token, and needs no broker. MQTT is for a broker you already run, or for other clients. Both at once give each vehicle twice in Home Assistant: keep one.
+:::
 
 Runsten publishes the state of your vehicles to your MQTT broker: battery, range, charging, plug, engine, odometer and position, and their [health](./health.md): tyres, service and warnings. Home Assistant creates a device for each vehicle with its entities, without any configuration; Node-RED, openHAB or any MQTT client read the same topics, in plain text.
 

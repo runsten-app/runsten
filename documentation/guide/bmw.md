@@ -87,7 +87,7 @@ BMW keeps the charging sessions of the last 30 days, with the **energy each one 
 
 BMW allows **one connection at a time to the stream**, per BMW account. **Runsten and another application cannot both read it**: the Home Assistant CarData integration, evcc or any other client of your BMW account. While another holds it, the Connection page says **Stream held by another application** under the car's latest failure, and Runsten reads nothing of the stream: it only has the API's hourly values.
 
-To use both, let go of the stream in the other application, and let Runsten **republish the car to your MQTT broker**: Home Assistant then creates the car's entities by itself, with what Runsten read, and nothing else needs to hold BMW's stream. Set it up in **Settings, Integrations** ([Home Assistant and MQTT](./mqtt.md)).
+To use both, let go of the stream in the other application, and let Runsten **republish the car to your MQTT broker**: Home Assistant then creates the car's entities by itself, with what Runsten read, and nothing else needs to hold BMW's stream. Set it up in **Settings, Integrations** ([MQTT](./mqtt.md)).
 
 ## When it is not read
 

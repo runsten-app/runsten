@@ -51,7 +51,7 @@ The key is stored encrypted and is only ever sent to Pleos. It is never shown ag
 
 Pleos keeps **one live token per key**: asking for a new token ends the one before. Two applications that read with the same key — Runsten and evcc, or a Home Assistant integration — take each other's place in turn, and neither reads steadily. A token refused once is only asked for again. When Pleos refuses a token that should still live three times within an hour, Runsten takes it that another application reads with the key: the Connection page says **Key shared with another application** under the car's latest failure, Runsten leaves the key alone for a quarter of an hour, then asks for a new token and reads again.
 
-To read the car and keep it in Home Assistant, give Runsten the key alone, and let Runsten **republish the car to your MQTT broker**: Home Assistant creates the car's entities by itself, with what Runsten read ([Home Assistant and MQTT](./mqtt.md)). Nothing else needs to read with your key.
+To read the car and keep it in Home Assistant, give Runsten the key alone, and let Runsten **republish the car to your MQTT broker**: Home Assistant creates the car's entities by itself, with what Runsten read ([MQTT](./mqtt.md)). Nothing else needs to read with your key.
 
 ## What is read, and how often
 
