@@ -50,7 +50,8 @@ personal access token (` + "`Authorization: Bearer rst_…`" + `, issued by ` + 
 reads: it serves the ` + "`GET`" + ` routes but those of the session and of the tokens, and the writes its
 scopes allow, nothing else (403 ` + "`insufficient_scope`" + ` otherwise). Its scope ` + "`trips:mark`" + `
 allows ` + "`PUT /vehicles/{vehicle}/trip-marks`" + `; ` + "`notifications`" + ` allows ` + "`PUT`" + ` and ` + "`DELETE /devices/{device}`" + `
-and ` + "`PUT /notification-preferences`" + `. A token makes at most 120 requests at once then 2 per second (429
+and ` + "`PUT /notification-preferences`" + `; ` + "`charges:place`" + ` allows ` + "`PUT`" + ` and
+` + "`DELETE /vehicles/{vehicle}/charges/{id}/place`" + `. A token makes at most 120 requests at once then 2 per second (429
 ` + "`rate_limited`" + `, with ` + "`Retry-After`" + `). Requests that
 change state (` + "`POST`, `PUT`, `DELETE`" + `) from another origin are refused (403
 ` + "`cross_origin`" + `), after the ` + "`Sec-Fetch-Site`" + ` or ` + "`Origin`" + ` header. A request body must be
@@ -104,7 +105,7 @@ func humaConfig() huma.Config {
 			Description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, " +
 				"and makes the writes of its scopes. An operation that a scope allows lists it in its requirement " +
 				"(`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, " +
-				"`PUT /notification-preferences`).",
+				"`PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`).",
 		},
 	}
 	return cfg

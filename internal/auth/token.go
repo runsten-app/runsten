@@ -42,9 +42,13 @@ const ScopeMarkTrips Scope = "trips:mark"
 // nothing else: what an app that receives notifications writes.
 const ScopeNotifications Scope = "notifications"
 
+// ScopePlaceCharges lets a token set the place of a charge by hand and give it back to its
+// position (PUT and DELETE /vehicles/{vehicle}/charges/{id}/place), and nothing else.
+const ScopePlaceCharges Scope = "charges:place"
+
 // Scopes returns the scopes a token may be given, in the order they are listed: a fresh
 // slice, so that no caller changes the policy.
-func Scopes() []Scope { return []Scope{ScopeMarkTrips, ScopeNotifications} }
+func Scopes() []Scope { return []Scope{ScopeMarkTrips, ScopeNotifications, ScopePlaceCharges} }
 
 // Token is a personal access token: a program reads the API with it on a user's behalf,
 // without a session. Its secret is shown once, when it is issued; the store keeps its

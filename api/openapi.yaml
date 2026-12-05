@@ -34,6 +34,7 @@ components:
             enum:
               - trips:mark
               - notifications
+              - charges:place
             type: string
           type: array
           uniqueItems: true
@@ -1898,6 +1899,7 @@ components:
             enum:
               - trips:mark
               - notifications
+              - charges:place
             type: string
           type: array
           uniqueItems: true
@@ -3677,11 +3679,12 @@ components:
           minLength: 1
           type: string
         scopes:
-          description: "The writes it may make besides reading (trips:mark: PUT /vehicles/{vehicle}/trip-marks; notifications: PUT and DELETE /devices/{device}, PUT /notification-preferences); empty: it only reads."
+          description: "The writes it may make besides reading (trips:mark: PUT /vehicles/{vehicle}/trip-marks; notifications: PUT and DELETE /devices/{device}, PUT /notification-preferences; charges:place: PUT and DELETE /vehicles/{vehicle}/charges/{id}/place); empty: it only reads."
           items:
             enum:
               - trips:mark
               - notifications
+              - charges:place
             type: string
           type: array
           uniqueItems: true
@@ -7986,7 +7989,7 @@ components:
       type: object
   securitySchemes:
     accessToken:
-      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`)."
+      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`)."
       scheme: bearer
       type: http
     session:
@@ -8029,7 +8032,8 @@ info:
     reads: it serves the `GET` routes but those of the session and of the tokens, and the writes its
     scopes allow, nothing else (403 `insufficient_scope` otherwise). Its scope `trips:mark`
     allows `PUT /vehicles/{vehicle}/trip-marks`; `notifications` allows `PUT` and `DELETE /devices/{device}`
-    and `PUT /notification-preferences`. A token makes at most 120 requests at once then 2 per second (429
+    and `PUT /notification-preferences`; `charges:place` allows `PUT` and
+    `DELETE /vehicles/{vehicle}/charges/{id}/place`. A token makes at most 120 requests at once then 2 per second (429
     `rate_limited`, with `Retry-After`). Requests that
     change state (`POST`, `PUT`, `DELETE`) from another origin are refused (403
     `cross_origin`), after the `Sec-Fetch-Site` or `Origin` header. A request body must be
@@ -12215,13 +12219,26 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `charges:place`; this operation requires a session or that scope."
         "404":
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
           description: "`not_found`: no such vehicle in the account, or no such charge for it (or one the account's history hides)."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/json:
@@ -12231,6 +12248,8 @@ paths:
       security:
         - session: []
         - sessionSecure: []
+        - accessToken:
+            - charges:place
       summary: Remove the place set for a charge
       tags:
         - charges
@@ -12284,7 +12303,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `charges:place`; this operation requires a session or that scope."
         "404":
           content:
             application/json:
@@ -12297,6 +12316,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
           description: "`unsupported_media_type`: the body is not `application/json`."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/json:
@@ -12306,6 +12338,8 @@ paths:
       security:
         - session: []
         - sessionSecure: []
+        - accessToken:
+            - charges:place
       summary: Set the place of a charge
       tags:
         - charges
