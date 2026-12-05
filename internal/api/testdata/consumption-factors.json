@@ -1,0 +1,83 @@
+{
+  "from": "2026-01-01T00:00:00Z",
+  "to": "2026-02-01T00:00:00Z",
+  "status": "ok",
+  "fit": {
+    "from": "2024-02-01T00:00:00Z",
+    "to": "2026-02-01T00:00:00Z",
+    "trips": 269,
+    "min_trips": 100,
+    "left_out": {
+      "reconstructed": 0,
+      "imported": 0,
+      "energy_unknown": 0,
+      "short": 0,
+      "charged": 0,
+      "outlier": 0,
+      "temperature_unknown": 0
+    }
+  },
+  "period": {
+    "trips": 17,
+    "trips_total": 17,
+    "distance_km": 553,
+    "min_trips": 10,
+    "min_km": 100
+  },
+  "usual_kwh_per_100km": 20.379,
+  "actual_kwh_per_100km": 23.566,
+  "rest_kwh_per_100km": -0.057,
+  "factors": [
+    {
+      "factor": "cold",
+      "status": "ok",
+      "effect_kwh_per_100km": 3.132,
+      "low_kwh_per_100km": 2.958,
+      "high_kwh_per_100km": 3.305,
+      "significant": true,
+      "period_mean": -1.78,
+      "usual_mean": 9.42,
+      "unit": "celsius"
+    },
+    {
+      "factor": "heat",
+      "status": "ok",
+      "effect_kwh_per_100km": -0.014,
+      "low_kwh_per_100km": -0.052,
+      "high_kwh_per_100km": 0.025,
+      "significant": false,
+      "period_mean": -1.78,
+      "usual_mean": 9.42,
+      "unit": "celsius"
+    },
+    {
+      "factor": "trip_length",
+      "status": "ok",
+      "effect_kwh_per_100km": -0.008,
+      "low_kwh_per_100km": -0.012,
+      "high_kwh_per_100km": -0.004,
+      "significant": true,
+      "period_mean": 32.53,
+      "usual_mean": 31.43,
+      "unit": "km"
+    },
+    {
+      "factor": "speed",
+      "status": "ok",
+      "effect_kwh_per_100km": 0.134,
+      "low_kwh_per_100km": 0.109,
+      "high_kwh_per_100km": 0.16,
+      "significant": true,
+      "period_mean": 63.11,
+      "usual_mean": 61.57,
+      "unit": "km_per_h"
+    }
+  ],
+  "trip_length_and_speed": {
+    "effect_kwh_per_100km": 0.126,
+    "low_kwh_per_100km": 0.104,
+    "high_kwh_per_100km": 0.15,
+    "significant": true,
+    "offset": true
+  }
+}
