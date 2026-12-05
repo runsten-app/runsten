@@ -46,6 +46,10 @@ func (f *fleet) alerts(prefs notify.Preferences) (*stateAlerts, *sent) {
 			f.historyReads++
 			return f.records, nil
 		},
+		lowSince: func(_ context.Context, _, _ string, _, _ time.Time, threshold float64) (time.Time, error) {
+			f.historyReads++
+			return core.LowSince(f.records, threshold), nil
+		},
 		places: func(context.Context, string) ([]core.Place, error) { return f.places, nil },
 		targets: func(context.Context) ([]collector.Target, error) {
 			return []collector.Target{{AccountID: "a", VehicleID: "v"}}, nil

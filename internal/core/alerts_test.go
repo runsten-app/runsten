@@ -74,6 +74,26 @@ func TestLowSince(t *testing.T) {
 	}
 }
 
+func TestLowRun(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		records []Record
+		since   time.Time
+		rose    bool
+	}{
+		{"no record", nil, time.Time{}, false},
+		{"under all along: it may have begun before", []Record{rec(0, 10, soc(15)), rec(20, 30, soc(18))}, m(0), false},
+		{"fell under within the records", []Record{rec(0, 10, soc(40)), rec(20, 30, soc(19))}, m(20), true},
+		{"above at the end", []Record{rec(0, 10, soc(15)), rec(20, 30, soc(60))}, time.Time{}, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if since, rose := LowRun(tt.records, 20); !since.Equal(tt.since) || rose != tt.rose {
+				t.Errorf("LowRun = %s, %v, want %s, %v", since, rose, tt.since, tt.rose)
+			}
+		})
+	}
+}
+
 var (
 	nightHome = Place{ID: "home", Name: "Home", Position: home, RadiusM: 100, Location: paris}
 	nightWork = Place{ID: "work", Name: "Work", Position: work, RadiusM: 100, Location: time.UTC}
