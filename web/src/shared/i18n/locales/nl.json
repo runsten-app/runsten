@@ -1852,7 +1852,7 @@
   },
   "accessTokens": {
     "title": "API-toegang",
-    "help": "Met een persoonlijk toegangstoken kan een programma uw gegevens via de API lezen zonder uw wachtwoord: een script, Home Assistant, een AI-assistent, de mobiele app. Het leest alleen wat u hier ziet, en verandert niets, tenzij u het toestaat het doel van uw ritten te markeren of meldingen te ontvangen. Trek het in zodra het programma het niet meer nodig heeft.",
+    "help": "Met een persoonlijk toegangstoken kan een programma uw gegevens via de API lezen zonder uw wachtwoord: een script, Home Assistant, een AI-assistent, de mobiele app. Het leest alleen wat u hier ziet, en verandert niets, tenzij u het toestaat het doel van uw ritten te markeren, de locatie van uw laadsessies te kiezen of meldingen te ontvangen. Trek het in zodra het programma het niet meer nodig heeft.",
     "loading": "Toegangstokens laden",
     "none": "Nog geen toegangstoken.",
     "createdAt": "Aangemaakt {at}",
@@ -1880,7 +1880,7 @@
     "notify": "Mag meldingen ontvangen",
     "notifyHelp": "Registreert een telefoon voor pushmeldingen en wijzigt welke het ontvangt: zoals de mobiele app doet.",
     "placeCharges": "Mag de locatie van de laadsessies kiezen",
-    "placeChargesHelp": "Een van uw locaties of buiten elke locatie, zoals op de pagina van een laadsessie: het tarief en de statistieken volgen.",
+    "placeChargesHelp": "Een van uw locaties, buiten elke locatie of weer die van de positie, zoals op de pagina van een laadsessie: het tarief en de statistieken volgen.",
     "create": "Token aanmaken",
     "cancel": "Annuleren",
     "created": {

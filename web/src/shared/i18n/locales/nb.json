@@ -1852,7 +1852,7 @@
   },
   "accessTokens": {
     "title": "API-tilgang",
-    "help": "Et personlig tilgangstoken lar et program lese dataene dine via API-et uten passordet ditt: et skript, Home Assistant, en KI-assistent, mobilappen. Det leser bare det du ser her, og endrer ingenting, med mindre du lar det merke formålet med turene dine eller motta varsler. Tilbakekall det når programmet ikke lenger trenger det.",
+    "help": "Et personlig tilgangstoken lar et program lese dataene dine via API-et uten passordet ditt: et skript, Home Assistant, en KI-assistent, mobilappen. Det leser bare det du ser her, og endrer ingenting, med mindre du lar det merke formålet med turene dine, velge stedet for ladingene dine eller motta varsler. Tilbakekall det når programmet ikke lenger trenger det.",
     "loading": "Laster inn tilgangstokenene",
     "none": "Ingen tilgangstokener ennå.",
     "createdAt": "Opprettet {at}",
@@ -1880,7 +1880,7 @@
     "notify": "Kan motta varsler",
     "notifyHelp": "Registrerer en telefon for push-varsler og endrer hvilke den mottar: slik mobilappen gjør.",
     "placeCharges": "Kan velge stedet for ladingene",
-    "placeChargesHelp": "Et av stedene dine eller utenfor alle steder, som på siden til en lading: tariffen og statistikken følger med.",
+    "placeChargesHelp": "Et av stedene dine, utenfor alle steder eller igjen stedet for posisjonen, som på siden til en lading: tariffen og statistikken følger med.",
     "create": "Opprett tokenet",
     "cancel": "Avbryt",
     "created": {

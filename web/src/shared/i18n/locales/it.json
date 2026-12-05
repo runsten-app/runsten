@@ -1852,7 +1852,7 @@
   },
   "accessTokens": {
     "title": "Accesso all’API",
-    "help": "Un token di accesso personale permette a un programma di leggere i Suoi dati tramite l’API senza la Sua password: uno script, Home Assistant, un assistente IA, l’app mobile. Legge solo ciò che Lei vede qui, e non cambia nulla, a meno che Lei non gli permetta di segnare il motivo dei Suoi viaggi o di ricevere le notifiche. Lo revochi quando il programma non ne ha più bisogno.",
+    "help": "Un token di accesso personale permette a un programma di leggere i Suoi dati tramite l’API senza la Sua password: uno script, Home Assistant, un assistente IA, l’app mobile. Legge solo ciò che Lei vede qui, e non cambia nulla, a meno che Lei non gli permetta di segnare il motivo dei Suoi viaggi, di scegliere il luogo delle Sue ricariche o di ricevere le notifiche. Lo revochi quando il programma non ne ha più bisogno.",
     "loading": "Caricamento dei token di accesso",
     "none": "Ancora nessun token di accesso.",
     "createdAt": "Creato: {at}",
@@ -1880,7 +1880,7 @@
     "notify": "Può ricevere le notifiche",
     "notifyHelp": "Registra un telefono per le notifiche push e cambia quali riceve: come fa l’app mobile.",
     "placeCharges": "Può scegliere il luogo delle ricariche",
-    "placeChargesHelp": "Uno dei tuoi luoghi o fuori da ogni luogo, come nella pagina di una ricarica: la tariffa e le statistiche seguono.",
+    "placeChargesHelp": "Uno dei Suoi luoghi, fuori da ogni luogo o di nuovo quello della sua posizione, come nella pagina di una ricarica: la tariffa e le statistiche seguono.",
     "create": "Crea il token",
     "cancel": "Annulla",
     "created": {
