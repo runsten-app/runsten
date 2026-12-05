@@ -99,7 +99,8 @@ func StatusError(status int, retryAfter string) error {
 }
 
 // Address is the street and the town of a geocoder's address components, keyed as
-// OpenStreetMap's (Nominatim's address, OpenCage's components): no house number, which a
+// OpenStreetMap's (Nominatim's address, OpenCage's components, Geoapify's properties, their
+// street as road): no house number, which a
 // position read within meters cannot tell, and whose place before or after the street
 // depends on the country. Without components: the first two parts of full, the full name.
 func Address(components map[string]string, full string) string {
