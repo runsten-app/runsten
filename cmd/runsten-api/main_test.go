@@ -89,7 +89,7 @@ func TestLoadConfigGeocoder(t *testing.T) {
 		{"opencage", "opencage", "https://api.opencagedata.com?key=oc-key", &opencage.Client{}, ""},
 		{"opencage without a URL", "opencage", "", nil, "RUNSTEN_GEOCODER_URL"},
 		{"opencage without a key", "opencage", "https://api.opencagedata.com", nil, "RUNSTEN_GEOCODER_URL"},
-		{"geoapify", "geoapify", "https://api.geoapify.com?apiKey=oc-key", &geoapify.Client{}, ""},
+		{"geoapify", "geoapify", "https://api.geoapify.com?apiKey=geo-key", &geoapify.Client{}, ""},
 		{"geoapify without a URL", "geoapify", "", nil, "RUNSTEN_GEOCODER_URL"},
 		{"geoapify without a key", "geoapify", "https://api.geoapify.com", nil, "RUNSTEN_GEOCODER_URL"},
 		{"another API", "google", "https://maps.example?key=oc-key", nil, "RUNSTEN_GEOCODER_API"},
