@@ -607,6 +607,41 @@ func TestLowSinceRetainedRow(t *testing.T) {
 	}
 }
 
+// TestLowSinceDense: a window holding more responses than are read at once is halved
+// until it fits, and the walk finds the start core.LowSince finds in the whole history.
+func TestLowSinceDense(t *testing.T) {
+	at := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	st := newMemStore()
+	var rows []Snapshot
+	var records []core.Record
+	// A reading every 2 seconds over 4 hours: above the threshold, then under it for the
+	// last hour, with a reading at it 90 minutes before the end.
+	for i := range 7200 {
+		fetched := at.Add(-4 * time.Hour).Add(time.Duration(i+1) * 2 * time.Second)
+		soc := 30.0
+		switch left := at.Sub(fetched); {
+		case left == 90*time.Minute:
+			soc = 20
+		case left < time.Hour:
+			soc = 15
+		}
+		payload := fmt.Sprintf(`{"soc": %v}`, soc)
+		rows = append(rows, Snapshot{Kind: lowSoC, FetchedAt: fetched, CheckedAt: fetched, Payload: []byte(payload)})
+		records = append(records, core.Record{
+			FetchedAt: fetched, CheckedAt: fetched,
+			Snapshot: core.Snapshot{Covers: core.FieldSoC, SoC: core.Some(soc, time.Time{})},
+		})
+	}
+	st.vehicle("v").rows[lowSoC] = rows
+	d := New(st, lowNorm{}, core.DefaultParams(), nil, quiet)
+	for _, threshold := range []float64{10, 16, 20, 25, 40} {
+		want := core.LowSince(records, threshold)
+		if got, err := d.LowSince(context.Background(), "a", "v", at.Add(-30*24*time.Hour), at, threshold); err != nil || !got.Equal(want) {
+			t.Errorf("under %v: %s, %v, want %s", threshold, got, err, want)
+		}
+	}
+}
+
 // TestQuotaExhausted documents what survives a quota of 150 calls per day and per API.
 //
 // Connected Vehicle (engine, odometer) runs out late in the morning and Energy during

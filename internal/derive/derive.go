@@ -319,7 +319,7 @@ func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, fro
 	var since time.Time
 	// The energy kinds, and those refreshing the current state (a car's cached response
 	// while it sleeps): the state of charge the alert is evaluated on.
-	kinds := append(d.norm.EnergyKinds(), d.norm.StateKinds()...)
+	kinds := slices.Concat(d.norm.EnergyKinds(), d.norm.StateKinds())
 	step := lowStep
 	for to := at; to.After(from); {
 		start := to.Add(-step)
@@ -330,9 +330,13 @@ func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, fro
 		if err != nil {
 			return time.Time{}, fmt.Errorf("snapshots: %w", err)
 		}
-		if len(snaps) >= lowLimit && to.Sub(start) > time.Minute {
-			step = to.Sub(start) / 2 // the latest responses were left out: a narrower window
-			continue
+		if len(snaps) >= lowLimit {
+			if to.Sub(start) > time.Minute {
+				step = to.Sub(start) / 2 // the latest responses were left out: a narrower window
+				continue
+			}
+			d.log.Warn("battery-low history: a minute holds more responses than are read at once", "vehicle", vehicleID,
+				"to", to, "limit", lowLimit)
 		}
 		records := d.normalize(vehicleID, snaps)
 		s, rose := core.LowRun(records, threshold)
@@ -345,8 +349,9 @@ func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, fro
 			since = s
 		}
 		// Each window ends where the one after it starts: a response still read at a
-		// window's start is in it, whenever it was first read.
-		to, step = start, lowStep
+		// window's start is in it, whenever it was first read. A window narrowed widens back
+		// by halves: the responses just before it are likely as many.
+		to, step = start, min(2*step, lowStep)
 	}
 	return since, nil
 }
