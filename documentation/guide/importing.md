@@ -112,7 +112,7 @@ Under the EU Data Act, the Volkswagen group (Volkswagen, Audi, Cupra, SEAT, Ško
 3. Download the ZIP as soon as it is ready, and leave it as it is: the portal keeps it a few days only.
 4. In the vehicle's settings, under **Import**, then **Import from the Volkswagen group's data portal**, press **Choose the export**, choose the ZIP, then **Import**.
 
-The import runs at once. A ZIP of 32 MiB at most, 512 MiB once unzipped; the JSON file the ZIP holds is accepted too, within the same 32 MiB. The export names its car: one of another VIN than the vehicle's is refused. An export whose VIN is missing or masked cannot be checked: make sure it is this vehicle's.
+The import runs at once. A ZIP of 32 MiB at most as sent, 512 MiB once unzipped; the JSON file the ZIP holds is accepted too, within the same 32 MiB. The export names its car: one of another VIN than the vehicle's is refused. An export whose VIN is missing or masked cannot be checked: make sure it is this vehicle's.
 
 The import follows the format of real exports their owners published, and has not yet been tried on many: tell us if yours is refused.
 

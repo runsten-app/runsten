@@ -279,8 +279,14 @@ func TestNumber(t *testing.T) {
 func TestReadStopsWithItsContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	data := zipped(t, map[string][]byte{"a.json": fixture(t)})
-	if _, err := Read(ctx, bytes.NewReader(data), int64(len(data))); !errors.Is(err, context.Canceled) {
-		t.Errorf("%v", err)
+	for name, data := range map[string][]byte{
+		"the JSON file": fixture(t),
+		"the ZIP":       zipped(t, map[string][]byte{"a.json": fixture(t)}),
+	} {
+		_, err := Read(ctx, bytes.NewReader(data), int64(len(data)))
+		var fe *FormatError
+		if !errors.Is(err, context.Canceled) || errors.As(err, &fe) {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

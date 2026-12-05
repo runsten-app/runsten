@@ -74,9 +74,6 @@ const (
 	maxInflated int64 = 512 << 20
 )
 
-// cancelEvery is how many records are read between two looks at the context.
-const cancelEvery = 4096
-
 // Read reads an export, the ZIP the portal gives or the JSON file it holds, r of size
 // bytes. An upload that is neither, or a ZIP without the export's JSON, returns a
 // *FormatError. An export without a charging session is no error: Sessions is empty.
@@ -126,9 +123,6 @@ func (r *reader) zip(ra io.ReaderAt, size int64) error {
 			strings.HasPrefix(base, "._") || strings.HasPrefix(f.Name, "__MACOSX/") {
 			continue
 		}
-		if err := r.ctx.Err(); err != nil {
-			return fmt.Errorf("reading the export: %w", err)
-		}
 		if members++; members > maxMembers {
 			return formatErr("more than %d files in the ZIP", maxMembers)
 		}
@@ -159,12 +153,30 @@ func (r *reader) tooLarge() error {
 // bounded reads a JSON file of the export, within what may still be inflated.
 func (r *reader) bounded(rd io.Reader) error {
 	lr := &io.LimitedReader{R: rd, N: r.left + 1}
-	err := r.file(lr)
+	err := r.file(cancellable{ctx: r.ctx, r: lr})
 	r.left = max(lr.N-1, 0)
+	// A reading the context stopped is no malformed export.
+	if cerr := r.ctx.Err(); cerr != nil {
+		return fmt.Errorf("reading the export: %w", cerr)
+	}
 	if lr.N == 0 {
 		return r.tooLarge()
 	}
 	return err
+}
+
+// cancellable reads until its context ends: each read looks at it, whatever the size
+// of the file and of its records.
+type cancellable struct {
+	ctx context.Context //nolint:containedctx // the reading of one export, no longer
+	r   io.Reader
+}
+
+func (c cancellable) Read(p []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err //nolint:wrapcheck // bounded tells what was being read
+	}
+	return c.r.Read(p) //nolint:wrapcheck // an io.Reader passes its reader's errors on
 }
 
 // record is a record of the export. Its name and its value are strings; a record may
@@ -218,11 +230,7 @@ func (r *reader) file(rd io.Reader) error {
 				if err := dec.Decode(&rec); err != nil {
 					return formatErr("a record is unreadable: %v", err)
 				}
-				if r.out.Records++; r.out.Records%cancelEvery == 0 {
-					if err := r.ctx.Err(); err != nil {
-						return fmt.Errorf("reading the export: %w", err)
-					}
-				}
+				r.out.Records++
 				if err := f.record(rec); err != nil {
 					return err
 				}
