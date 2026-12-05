@@ -71,11 +71,12 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	resp, err := c.http.Do(req)
 	if err != nil {
 		// A *url.Error holds the URL, hence the position and the key: only its cause goes on,
-		// unless it tells the key still (a malformed redirect's Location).
+		// unless it may tell the key still, in any encoding: a redirect's Location, which
+		// net/http quotes when it cannot parse it.
 		if ue := (*url.Error)(nil); errors.As(err, &ue) {
 			err = ue.Err
 		}
-		if strings.Contains(err.Error(), c.key) || strings.Contains(err.Error(), url.QueryEscape(c.key)) {
+		if msg := err.Error(); strings.Contains(msg, "Location") || strings.Contains(msg, c.key) {
 			return "", errors.New("reverse geocoding: the request failed")
 		}
 		return "", fmt.Errorf("reverse geocoding: %w", err)

@@ -95,17 +95,20 @@ func TestReverseFailures(t *testing.T) {
 		strings.Contains(err.Error(), "secret") {
 		t.Errorf("unreachable: %v", err)
 	}
-	// A malformed redirect: its Location, the key in it, never told.
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Location", "http://[::1%zz]/?apiKey=secret")
-		w.WriteHeader(http.StatusFound)
-	}))
-	t.Cleanup(srv.Close)
-	if c, err = New(srv.URL+"/?apiKey=secret", srv.Client()); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := c.Reverse(context.Background(), uccle); err == nil || strings.Contains(err.Error(), "secret") {
-		t.Errorf("malformed redirect: %v", err)
+	// A malformed redirect: its Location, the key in it, raw or escaped, never told.
+	for _, location := range []string{"http://[::1%zz]/?apiKey=secret", "http://[::1%zz]/?apiKey=%73ecret"} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", location)
+			w.WriteHeader(http.StatusFound)
+		}))
+		t.Cleanup(srv.Close)
+		if c, err = New(srv.URL+"/?apiKey=secret", srv.Client()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Reverse(context.Background(), uccle); err == nil || strings.Contains(err.Error(), "secret") ||
+			strings.Contains(err.Error(), "%73ecret") {
+			t.Errorf("malformed redirect %s: %v", location, err)
+		}
 	}
 	for _, bad := range []string{"", "api.geoapify.com", "ftp://api.geoapify.com?apiKey=k", "https://?apiKey=k", "https://api.geoapify.com", "https://api.geoapify.com?key=k"} {
 		if _, err := New(bad, http.DefaultClient); err == nil {
