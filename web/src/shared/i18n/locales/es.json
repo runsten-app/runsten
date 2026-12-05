@@ -1863,6 +1863,7 @@
     "expiredAt": "caducó: {at}",
     "marksTrips": "marca el motivo de los trayectos",
     "notifies": "recibe las notificaciones",
+    "placesCharges": "elige el lugar de las cargas",
     "new": "Nuevo token de acceso",
     "name": "Nombre",
     "nameHelp": "Para distinguir sus tokens, por ejemplo el programa que lo usa.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Trabajo, casa-trabajo o personal, como en la lista de trayectos.",
     "notify": "Puede recibir las notificaciones",
     "notifyHelp": "Registra un teléfono para las notificaciones push y cambia cuáles recibe: como hace la app móvil.",
+    "placeCharges": "Puede elegir el lugar de las cargas",
+    "placeChargesHelp": "Uno de sus lugares o fuera de cualquier lugar, como en la página de una carga: su tarifa y las estadísticas lo siguen.",
     "create": "Crear el token",
     "cancel": "Cancelar",
     "created": {

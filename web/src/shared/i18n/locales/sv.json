@@ -1863,6 +1863,7 @@
     "expiredAt": "upphörde {at}",
     "marksTrips": "markerar resornas syfte",
     "notifies": "tar emot aviseringar",
+    "placesCharges": "väljer laddningarnas plats",
     "new": "Ny åtkomsttoken",
     "name": "Namn",
     "nameHelp": "För att skilja dina tokens åt, till exempel programmet som använder den.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Tjänst, till och från jobbet eller privat, som i listan över resor.",
     "notify": "Får ta emot aviseringar",
     "notifyHelp": "Registrerar en telefon för push-aviseringar och ändrar vilka den får: som mobilappen gör.",
+    "placeCharges": "Får välja laddningarnas plats",
+    "placeChargesHelp": "En av dina platser eller utanför alla platser, som på en laddnings sida: tariffen och statistiken följer med.",
     "create": "Skapa token",
     "cancel": "Avbryt",
     "created": {

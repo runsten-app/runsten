@@ -1863,6 +1863,7 @@
     "expiredAt": "utløp {at}",
     "marksTrips": "merker formålet med turene",
     "notifies": "mottar varsler",
+    "placesCharges": "velger stedet for ladingene",
     "new": "Nytt tilgangstoken",
     "name": "Navn",
     "nameHelp": "For å skille tokenene dine fra hverandre, for eksempel programmet som bruker det.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Jobb, til og fra jobb eller privat, som i listen over turer.",
     "notify": "Kan motta varsler",
     "notifyHelp": "Registrerer en telefon for push-varsler og endrer hvilke den mottar: slik mobilappen gjør.",
+    "placeCharges": "Kan velge stedet for ladingene",
+    "placeChargesHelp": "Et av stedene dine eller utenfor alle steder, som på siden til en lading: tariffen og statistikken følger med.",
     "create": "Opprett tokenet",
     "cancel": "Avbryt",
     "created": {

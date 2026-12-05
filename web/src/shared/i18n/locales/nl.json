@@ -1863,6 +1863,7 @@
     "expiredAt": "verlopen {at}",
     "marksTrips": "markeert het doel van de ritten",
     "notifies": "ontvangt meldingen",
+    "placesCharges": "kiest de locatie van de laadsessies",
     "new": "Nieuw toegangstoken",
     "name": "Naam",
     "nameHelp": "Om uw tokens uit elkaar te houden, bijvoorbeeld het programma dat het gebruikt.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Zakelijk, woon-werk of privé, zoals in de lijst van ritten.",
     "notify": "Mag meldingen ontvangen",
     "notifyHelp": "Registreert een telefoon voor pushmeldingen en wijzigt welke het ontvangt: zoals de mobiele app doet.",
+    "placeCharges": "Mag de locatie van de laadsessies kiezen",
+    "placeChargesHelp": "Een van uw locaties of buiten elke locatie, zoals op de pagina van een laadsessie: het tarief en de statistieken volgen.",
     "create": "Token aanmaken",
     "cancel": "Annuleren",
     "created": {

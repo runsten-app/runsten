@@ -1863,6 +1863,7 @@
     "expiredAt": "scaduto: {at}",
     "marksTrips": "segna il motivo dei viaggi",
     "notifies": "riceve le notifiche",
+    "placesCharges": "sceglie il luogo delle ricariche",
     "new": "Nuovo token di accesso",
     "name": "Nome",
     "nameHelp": "Per distinguere i Suoi token, ad esempio il programma che lo usa.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Lavoro, casa-lavoro o personale, come nell’elenco dei viaggi.",
     "notify": "Può ricevere le notifiche",
     "notifyHelp": "Registra un telefono per le notifiche push e cambia quali riceve: come fa l’app mobile.",
+    "placeCharges": "Può scegliere il luogo delle ricariche",
+    "placeChargesHelp": "Uno dei tuoi luoghi o fuori da ogni luogo, come nella pagina di una ricarica: la tariffa e le statistiche seguono.",
     "create": "Crea il token",
     "cancel": "Annulla",
     "created": {

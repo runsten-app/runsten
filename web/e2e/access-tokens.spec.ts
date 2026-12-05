@@ -49,6 +49,12 @@ test('Settings: an access token reads the API, never writes, until revoked', asy
     })
     expect(device.status()).toBe(403)
     expect((await device.json()).error.code).toBe('insufficient_scope')
+    // Nor the scope charges:place: it cannot set a charge's place.
+    const place = await program.put(`/api/v1/vehicles/${car}/charges/2026-01-01T00:00:00Z/place`, {
+      data: { place: null },
+    })
+    expect(place.status()).toBe(403)
+    expect((await place.json()).error.code).toBe('insufficient_scope')
     expect((await program.get('/api/v1/tokens')).status()).toBe(403)
 
     await section

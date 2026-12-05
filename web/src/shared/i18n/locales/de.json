@@ -1863,6 +1863,7 @@
     "expiredAt": "abgelaufen: {at}",
     "marksTrips": "markiert den Zweck der Fahrten",
     "notifies": "empfängt Benachrichtigungen",
+    "placesCharges": "legt den Ort der Ladevorgänge fest",
     "new": "Neues Zugriffstoken",
     "name": "Name",
     "nameHelp": "Um Ihre Tokens auseinanderzuhalten, etwa das Programm, das es verwendet.",
@@ -1878,6 +1879,8 @@
     "markTripsHelp": "Geschäftlich, Arbeitsweg oder privat, wie in der Liste der Fahrten.",
     "notify": "Darf Benachrichtigungen empfangen",
     "notifyHelp": "Registriert ein Telefon für Push-Benachrichtigungen und ändert, welche es erhält: wie die mobile App.",
+    "placeCharges": "Darf den Ort der Ladevorgänge festlegen",
+    "placeChargesHelp": "Einer Ihrer Orte oder außerhalb Ihrer Orte, wie auf der Seite eines Ladevorgangs: Tarif und Statistik folgen.",
     "create": "Token erstellen",
     "cancel": "Abbrechen",
     "created": {
