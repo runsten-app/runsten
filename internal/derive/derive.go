@@ -341,13 +341,8 @@ func (d *Deriver) LowSince(ctx context.Context, accountID, vehicleID string, fro
 		case !s.IsZero():
 			since = s
 		}
-		// A response kept from its first reading may begin before the window: the one
-		// before starts there.
-		for _, r := range records {
-			if r.FetchedAt.Before(start) {
-				start = r.FetchedAt
-			}
-		}
+		// Each window ends where the one after it starts: a response still read at a
+		// window's start is in it, whenever it was first read.
 		to, step = start, lowStep
 	}
 	return since, nil

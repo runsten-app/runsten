@@ -3,6 +3,7 @@ package derive
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -554,6 +555,55 @@ func TestLowSince(t *testing.T) {
 	}
 	if lows == 0 {
 		t.Error("no episode under a threshold: the test proves nothing")
+	}
+}
+
+// lowNorm reads {"soc": n} or {"range": n} from one energy kind of each.
+type lowNorm struct{ Normalizer }
+
+var (
+	lowSoC   = core.Kind{Source: "low", Endpoint: "soc"}
+	lowRange = core.Kind{Source: "low", Endpoint: "range"}
+)
+
+func (lowNorm) EnergyKinds() []core.Kind { return []core.Kind{lowSoC, lowRange} }
+func (lowNorm) StateKinds() []core.Kind  { return nil }
+func (lowNorm) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
+	var v struct {
+		SoC   *float64 `json:"soc"`
+		Range *float64 `json:"range"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return core.Snapshot{}, err //nolint:wrapcheck // a test's
+	}
+	switch {
+	case v.SoC != nil:
+		return core.Snapshot{Covers: core.FieldSoC, SoC: core.Some(*v.SoC, time.Time{})}, nil
+	case v.Range != nil:
+		return core.Snapshot{Covers: core.FieldRange, RangeKm: core.Some(*v.Range, time.Time{})}, nil
+	}
+	return core.Snapshot{}, fmt.Errorf("%s: nothing read", k)
+}
+
+// TestLowSinceRetainedRow: a response read again for a day (a range kept from its first
+// reading) moves no window back over the rise that ended the episode before.
+func TestLowSinceRetainedRow(t *testing.T) {
+	h := func(n int) time.Time {
+		return time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC).Add(time.Duration(n) * time.Hour)
+	}
+	st := newMemStore()
+	row := func(k core.Kind, fetched, checked time.Time, payload string) Snapshot {
+		return Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: []byte(payload)}
+	}
+	st.vehicle("v").rows[lowSoC] = []Snapshot{
+		row(lowSoC, h(-30), h(-30), `{"soc": 10}`), // an earlier episode
+		row(lowSoC, h(4), h(4), `{"soc": 50}`),     // the rise that ended it
+		row(lowSoC, h(8), h(24), `{"soc": 10}`),    // the episode in progress
+	}
+	st.vehicle("v").rows[lowRange] = []Snapshot{row(lowRange, h(0), h(24), `{"range": 40}`)}
+	d := New(st, lowNorm{}, core.DefaultParams(), nil, quiet)
+	if got, err := d.LowSince(context.Background(), "a", "v", h(-48), h(24), 20); err != nil || !got.Equal(h(8)) {
+		t.Errorf("LowSince = %s, %v, want %s", got, err, h(8))
 	}
 }
 
