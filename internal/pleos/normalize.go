@@ -39,6 +39,11 @@ func (Normalizer) EnergyKinds() []core.Kind { return kinds(Batteries, Powertrain
 // one the derivation takes too, and none of its values reveals an event.
 func (Normalizer) StateKinds() []core.Kind { return nil }
 
+// MayFreeze reports that the readings of the source may freeze: the API returns the
+// car's last send, and nothing makes the car send as it drives: over a drive it did not
+// send, the API keeps returning the send from before it.
+func (Normalizer) MayFreeze(source string) bool { return source == Source }
+
 // HealthKinds returns the kinds of response NormalizeHealth reads.
 func (Normalizer) HealthKinds() []core.Kind { return kinds(Status) }
 

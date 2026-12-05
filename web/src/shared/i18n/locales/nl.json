@@ -1039,7 +1039,7 @@
     "offline": "Offline: slaapt of heeft geen netwerk",
     "update": "Update",
     "version": "Versie {version}",
-    "hint": "Onder de lijn wat het voertuig deed: lichter waar dat niet zeker is, leeg waar niets is uitgelezen.",
+    "hint": "Onder de lijn wat het voertuig deed: lichter waar dat niet zeker is, leeg waar niets is uitgelezen. Over een rit die niet werd gevolgd, is de lijn gestippeld.",
     "summary": "{over}: van {first} tot {last}, tussen {min} en {max}; {trips} en {charges}.",
     "over": {
       "day": "Afgelopen 24 uur",
@@ -1057,6 +1057,7 @@
     "trips": "Begonnen ritten",
     "charges": "Begonnen laadsessies",
     "averagePower": "gemiddeld {power}",
+    "unseen": "{change}, niet gevolgd",
     "window": {
       "label": "Getoonde periode",
       "day": "24 u",

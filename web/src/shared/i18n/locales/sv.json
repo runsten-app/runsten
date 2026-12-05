@@ -1039,7 +1039,7 @@
     "offline": "Offline: sover eller saknar nätverk",
     "update": "Uppdatering",
     "version": "Version {version}",
-    "hint": "Under linjen, vad fordonet gjorde: blekare där det inte är säkert, tomt där inget lästes.",
+    "hint": "Under linjen, vad fordonet gjorde: blekare där det inte är säkert, tomt där inget lästes. Över en resa som inte följdes är linjen streckad.",
     "summary": "{over}, från {first} till {last}, mellan {min} och {max}; {trips} och {charges}.",
     "over": {
       "day": "Under de senaste 24 timmarna",
@@ -1057,6 +1057,7 @@
     "trips": "Påbörjade resor",
     "charges": "Påbörjade laddningar",
     "averagePower": "{power} i genomsnitt",
+    "unseen": "{change}, inte följd",
     "window": {
       "label": "Visad period",
       "day": "24 h",

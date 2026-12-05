@@ -1039,7 +1039,7 @@
     "offline": "Offline: asleep or without a network",
     "update": "Update",
     "version": "Version {version}",
-    "hint": "Under the line, what the vehicle was doing: paler where it is not sure, empty where nothing was read.",
+    "hint": "Under the line, what the vehicle was doing: paler where it is not sure, empty where nothing was read. The line is dashed across a trip the vehicle was not followed on.",
     "summary": "{over}, from {first} to {last}, between {min} and {max}; {trips} and {charges}.",
     "over": {
       "day": "Over the last 24 hours",
@@ -1057,6 +1057,7 @@
     "trips": "Trips started",
     "charges": "Charges started",
     "averagePower": "{power} on average",
+    "unseen": "{change}, not followed",
     "window": {
       "label": "Period shown",
       "day": "24 h",

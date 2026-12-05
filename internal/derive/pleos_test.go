@@ -132,6 +132,17 @@ func TestPleosDay(t *testing.T) {
 	if charge.EnergyPowerKWh.OK {
 		t.Errorf("the charge's power energy: %+v", charge.EnergyPowerKWh)
 	}
+	// The API returns the car's last send, which it keeps returning while the car drives
+	// without sending: each reading of the series is the source's, which may freeze.
+	readings, err := d.Readings(context.Background(), "a", "k", day, day.Add(27*time.Hour), 10_000)
+	if err != nil || len(readings) == 0 {
+		t.Fatalf("%d readings, %v", len(readings), err)
+	}
+	for i, r := range readings {
+		if !r.MayFreeze {
+			t.Errorf("reading %d, fetched at %v: not told its source may freeze", i, r.FetchedAt)
+		}
+	}
 	checkRebuildOf(t, st, d, "k")
 }
 

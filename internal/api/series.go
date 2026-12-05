@@ -49,7 +49,7 @@ type seriesInput struct {
 
 // seriesReadingJSON is the energy state as one response gave it, at one instant.
 type seriesReadingJSON struct {
-	At     time.Time `json:"at" pattern:"Z$" doc:"When it was read: the response's fetched_at, or the latest time it was read again unchanged; a response read before from or again after to gives its value at that edge, which it held all along."`
+	At     time.Time `json:"at" pattern:"Z$" doc:"When it was read: the response's fetched_at, or the latest time it was read again unchanged; a response read before from or again after to gives its value at that edge, which it held all along. A source that may keep returning the vehicle's last send while it drives unseen (Pleos: Hyundai, Kia, Genesis) gives it read again only up to where a trip may have begun: past it, the response tells nothing of the vehicle."`
 	SoCPct *float64  `json:"soc_pct" doc:"State of charge, in %; null when the response lacked it."`
 	PowerW *float64  `json:"power_w" doc:"Charging power, in W; null when the response lacked it."`
 	// The vehicle's own forecast, as in the state.
@@ -117,7 +117,11 @@ func (s *Server) getSeries(ctx context.Context, in *seriesInput) (*body[seriesJS
 		return nil, apiError(http.StatusBadRequest, codeInvalidParameter,
 			"from: more than "+strconv.Itoa(maxSeriesResponses)+" responses in the window, ask a shorter one")
 	}
-	for _, run := range core.Runs(records, from, to, seriesGap) {
+	drives, err := s.drives(ctx, v.ID, records, to)
+	if err != nil {
+		return nil, s.internal("trips not read", err)
+	}
+	for _, run := range core.Runs(records, from, to, seriesGap, drives) {
 		readings := make([]seriesReadingJSON, len(run))
 		for i, r := range run {
 			readings[i] = seriesReadingOf(r)
@@ -136,6 +140,30 @@ func (s *Server) getSeries(ctx context.Context, in *seriesInput) (*body[seriesJS
 		}
 	}
 	return respond(out), nil
+}
+
+// drives returns the spans the vehicle may have driven in across the records of a source
+// that may freeze, up to to: its trips, from their earliest start to their latest end,
+// which such a record's value stops at (core.Runs). None to read without such a record.
+func (s *Server) drives(ctx context.Context, vehicleID string, records []core.Record, to time.Time) ([]core.Interval, error) {
+	var since time.Time
+	for _, r := range records {
+		if r.MayFreeze && (since.IsZero() || r.FetchedAt.Before(since)) {
+			since = r.FetchedAt
+		}
+	}
+	if since.IsZero() {
+		return nil, nil
+	}
+	trips, err := s.Reader.ListTrips(ctx, sessionFrom(ctx).AccountID, vehicleID, EventQuery{From: since, To: to})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // logged by the caller, never shown
+	}
+	out := make([]core.Interval, len(trips))
+	for i, t := range trips {
+		out[i] = core.Interval{From: t.Start.After, To: t.End.Before}
+	}
+	return out, nil
 }
 
 func later(a, b time.Time) time.Time {

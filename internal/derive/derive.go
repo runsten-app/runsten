@@ -96,6 +96,20 @@ type SessionNormalizer interface {
 	NormalizeSessions(k core.Kind, raw []byte) ([]core.ChargeSession, error)
 }
 
+// FreezingNormalizer is a Normalizer of a source that may freeze: it returns the
+// vehicle's last send, and the vehicle may drive without sending (it sends as it parks
+// or charges), the source returning the same send all along (core.Record.MayFreeze).
+type FreezingNormalizer interface {
+	// MayFreeze reports whether the readings of source may freeze.
+	MayFreeze(source string) bool
+}
+
+// mayFreeze reports whether n declares that the readings of source may freeze.
+func mayFreeze(n Normalizer, source string) bool {
+	f, ok := n.(FreezingNormalizer)
+	return ok && f.MayFreeze(source)
+}
+
 // Sources returns a Normalizer of the responses of every source norms knows, each read
 // by the one whose kinds hold its source (core.Kind.Source): a vehicle read through
 // several sources, or another than Volvo, is derived from all its readings. A source
@@ -137,6 +151,11 @@ func sessionKinds(n Normalizer) []core.Kind {
 		return sn.SessionKinds()
 	}
 	return nil
+}
+
+func (s sources) MayFreeze(source string) bool {
+	i, ok := s.bySource[source]
+	return ok && mayFreeze(s.norms[i], source)
 }
 
 func (s sources) NormalizeSessions(k core.Kind, raw []byte) ([]core.ChargeSession, error) {
@@ -455,7 +474,10 @@ func (d *Deriver) normalize(vehicleID string, snaps []Snapshot) []core.Record {
 				"fetched_at", s.FetchedAt, "err", err)
 			continue
 		}
-		records = append(records, core.Record{Source: s.Kind.Source, FetchedAt: s.FetchedAt, CheckedAt: s.CheckedAt, Snapshot: n})
+		records = append(records, core.Record{
+			Source: s.Kind.Source, FetchedAt: s.FetchedAt, CheckedAt: s.CheckedAt, Snapshot: n,
+			MayFreeze: mayFreeze(d.norm, s.Kind.Source),
+		})
 	}
 	return records
 }

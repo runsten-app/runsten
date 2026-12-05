@@ -506,7 +506,9 @@ func TestReadings(t *testing.T) {
 	}
 	var peak float64
 	for i, r := range got {
-		if r.Snapshot.Covers&core.FieldSoC == 0 || r.CheckedAt.Before(c.Start.After) || r.FetchedAt.After(c.End.Before) {
+		// Volvo's API reads the car as it drives: none of its readings freezes.
+		if r.Snapshot.Covers&core.FieldSoC == 0 || r.CheckedAt.Before(c.Start.After) || r.FetchedAt.After(c.End.Before) ||
+			r.MayFreeze {
 			t.Errorf("reading %d: %+v", i, r)
 		}
 		if i > 0 && !got[i-1].FetchedAt.Before(r.FetchedAt) {

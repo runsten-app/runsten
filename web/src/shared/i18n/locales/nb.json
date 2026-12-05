@@ -1039,7 +1039,7 @@
     "offline": "Frakoblet: i dvale eller uten nett",
     "update": "Oppdatering",
     "version": "Versjon {version}",
-    "hint": "Under linjen: hva bilen gjorde, blekere der det er usikkert, tomt der ingenting ble lest.",
+    "hint": "Under linjen: hva bilen gjorde, blekere der det er usikkert, tomt der ingenting ble lest. Over en tur som ikke ble fulgt, er linjen stiplet.",
     "summary": "{over}, fra {first} til {last}, mellom {min} og {max}; {trips} og {charges}.",
     "over": {
       "day": "De siste 24 timene",
@@ -1057,6 +1057,7 @@
     "trips": "Turer startet",
     "charges": "Ladinger startet",
     "averagePower": "{power} i snitt",
+    "unseen": "{change}, ikke fulgt",
     "window": {
       "label": "Periode vist",
       "day": "24 t",

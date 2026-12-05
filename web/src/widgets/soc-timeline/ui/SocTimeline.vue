@@ -9,13 +9,14 @@ import { useTrips } from '@/features/browse-trips'
 import { useSoftwareVersions } from '@/features/view-health'
 import { readingsOf, seriesLine, useSeries } from '@/features/view-series'
 import { timeTicks, useFormat, useNow, type Bounds } from '@/shared/lib'
-import { ChartFrame, type Band, type Series } from '@/shared/ui/chart'
+import { ChartFrame, type Band, type Point, type Series } from '@/shared/ui/chart'
 
 // SocTimeline draws the state of charge of the last 24 hours, or 7 days, as the vehicle
 // gave it, and under it a strip of what the vehicle was doing: driving, charging,
 // installing an update, or parked between them while it was read, asleep where its
 // source told so; empty where nothing was. A line breaks there too; read every hour, the
-// readings show as points. The pointer over a trip or a charge tells its figures, as the
+// readings show as points. Over a trip it was not followed on, a dashed line joins the
+// reading before it and the one after: the change is seen, not how the battery went. The pointer over a trip or a charge tells its figures, as the
 // lists do. The table for screen readers gives each day's lowest and highest state of
 // charge, and its events.
 const props = defineProps<{ vehicle: string }>()
@@ -255,10 +256,56 @@ const strip = computed<Band[]>(() => {
 })
 const bands = computed<Band[]>(() => [...strip.value, ...events.value, ...updates.value])
 
+// The trips the vehicle was not followed on (reconstructed), each between the last
+// state of charge read before its latest end and the first read from it: the line joins
+// them, dashed. The last before may lie within the trip's bounds: a source that returns
+// the vehicle's last send reads it after the trip may have begun, and it is still the
+// level the trip started from, the odometer not having moved. A trip with no reading on
+// either side in the window has none.
+type Bridge = { from: { x: number; y: number }; to: { x: number; y: number } }
+const bridges = computed<Bridge[]>(() =>
+  trips.trips.value.flatMap((trip) => {
+    if (!trip.reconstructed) return []
+    const end = Date.parse(trip.end.before)
+    const before = known.value.findLast((r) => Date.parse(r.at) < end)
+    const after = known.value.find((r) => Date.parse(r.at) >= end)
+    if (!before || !after) return []
+    return [
+      {
+        from: { x: Date.parse(before.at), y: before.soc_pct },
+        to: { x: Date.parse(after.at), y: after.soc_pct },
+      },
+    ]
+  }),
+)
+// socLine is the line of the readings, each bridge's stretch replaced by a dashed one,
+// its middle telling both ends.
+function socLine(): Point[] {
+  const points: Point[] = seriesLine(series.value?.runs ?? [], (r) => r.soc_pct)
+  return bridges.value.reduce((line, b) => {
+    const i = line.findIndex((p) => p.x === b.from.x)
+    const j = line.findIndex((p) => p.x === b.to.x)
+    const first = line[i]
+    if (!first || j <= i) return line
+    const at = (v: number) => new Date(v).toISOString()
+    const middle: Point = {
+      x: (b.from.x + b.to.x) / 2,
+      y: (b.from.y + b.to.y) / 2,
+      gap: true,
+      tip: [
+        // The day once, as the readings' own tips give it.
+        `${f.time(at(b.from.x))} – ${f.time(at(b.to.x), f.dayKey(at(b.from.x)))}`,
+        t('timeline.unseen', { change: f.change(b.from.y, b.to.y, 'percent') }),
+      ],
+    }
+    return [...line.slice(0, i), { ...first, gap: true }, middle, ...line.slice(j)]
+  }, points)
+}
+
 const lines = computed<Series[]>(() => [
   {
     label: t('timeline.soc'),
-    data: seriesLine(series.value?.runs ?? [], (r) => r.soc_pct),
+    data: socLine(),
     color: color('chart-1'),
     area: true,
   },

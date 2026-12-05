@@ -306,6 +306,61 @@ describe('ChartFrame', () => {
     expect((plainLine.props('options') as { scales: object }).scales).not.toHaveProperty('right')
   })
 
+  it('dashes a stretch not read, unfilled, its middle telling its ends instead of a value', () => {
+    const w = mounted({
+      kind: 'line',
+      formatX: String,
+      formatPoint: (v: number) => `at ${v}`,
+      series: [
+        {
+          label: 'State of charge',
+          area: true,
+          color: '#1d5b8f',
+          data: [
+            { x: 0, y: 40 },
+            { x: 10, y: 30, gap: true },
+            { x: 15, y: 25, gap: true, tip: ['10 – 20', '30 → 20, not followed'] },
+            { x: 20, y: 20 },
+          ],
+        },
+      ],
+    })
+    const line = w.findComponent({ name: 'Line' })
+    const [dataset] = (
+      line.props('data') as {
+        datasets: {
+          segment: {
+            borderDash: (c: { p0DataIndex: number }) => number[] | undefined
+            backgroundColor: (c: { p0DataIndex: number }) => string | undefined
+          }
+        }[]
+      }
+    ).datasets
+    const dash = (i: number) => dataset?.segment.borderDash({ p0DataIndex: i })
+    const fill = (i: number) => dataset?.segment.backgroundColor({ p0DataIndex: i })
+    expect([0, 1, 2].map(dash)).toEqual([undefined, [6, 4], [6, 4]])
+    expect([0, 1, 2].map(fill)).toEqual([undefined, 'transparent', 'transparent'])
+    const { label, title } = (
+      line.props('options') as {
+        plugins: {
+          tooltip: {
+            callbacks: {
+              label: (c: unknown) => string | string[]
+              title: (items: { parsed: { x: number }; raw: unknown }[]) => string
+            }
+          }
+        }
+      }
+    ).plugins.tooltip.callbacks
+    const middle = { x: 15, y: 25, tip: ['10 – 20', '30 → 20, not followed'] }
+    expect(title([{ parsed: { x: 15 }, raw: middle }])).toBe('10 – 20')
+    expect(label({ dataset: { label: 'State of charge' }, datasetIndex: 0, raw: middle })).toEqual([
+      '30 → 20, not followed',
+    ])
+    // A reading keeps its own.
+    expect(title([{ parsed: { x: 10 }, raw: { x: 10, y: 30, gap: true } }])).toBe('at 10')
+  })
+
   it('begins the y axis at zero for sums, and follows the data for a level', () => {
     const sums = mounted().findComponent({ name: 'Bar' }).props('options') as {
       scales: { y: Record<string, unknown> }

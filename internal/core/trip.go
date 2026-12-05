@@ -13,13 +13,23 @@ type tripBuilder struct {
 	t     Trip
 	phase tripPhase
 
-	lastRunning  time.Time   // last reading of a running engine
+	lastRunning time.Time      // last reading of a running engine
+	runningOdo  Value[float64] // the odometer then
+	// outOfReach is the first reading of the vehicle offline since lastRunning: zero
+	// while it is read awake.
+	outOfReach   time.Time
 	stopAt       time.Time   // first reading showing the trip over
 	endLimit     time.Time   // End.Before from polling alone
 	hints        []time.Time // vehicle timestamps that may narrow End.Before
 	departureRow time.Time   // FetchedAt of the departure position
 	arrived      bool
 	run          energyRun
+	// reachRun is the run as of outOfReach: the SoC read after it, the vehicle found not
+	// to have moved, is a loss parked. outOfRun: the run is back to it and stopped
+	// following the SoC at the trip's end, bounded out of reach (stop); it follows it
+	// again if the trip resumes.
+	reachRun energyRun
+	outOfRun bool
 }
 
 // stepTrip runs the trip machine.
@@ -48,13 +58,17 @@ func (d *detector) stepTrip(p point, prev state) {
 			d.reconstructTrip(p, prev)
 		}
 	case tb.phase == tripDriving:
-		if running {
-			tb.lastRunning = p.at
-		} else if engine {
-			tb.phase, tb.stopAt = tripEnding, p.at
-			tb.t.Capacity = d.capacity()
-			tb.t.End.After, tb.endLimit = tb.lastRunning, p.at
-			tb.hints = []time.Time{s.Engine.At}
+		sleep := p.snap.Covers&FieldSleep != 0 && s.Sleep.OK
+		switch {
+		case running:
+			tb.lastRunning, tb.runningOdo, tb.outOfReach = p.at, s.OdometerKm, time.Time{}
+		case engine:
+			tb.stop(d, p, d.outOfReachEnd(tb, p), s.Engine.At)
+		case sleep && s.Sleep.V == Asleep:
+			// A car asleep drives no more, whether or not it was read parked first.
+			tb.stop(d, p, p.at, s.Sleep.At)
+		case sleep && s.Sleep.V == Offline && tb.outOfReach.IsZero():
+			tb.outOfReach, tb.reachRun = p.at, tb.run
 		}
 	case running:
 		if tb.arrived || !d.p.ResumeBeforeArrival {
@@ -84,6 +98,37 @@ func (d *detector) stepTrip(p point, prev state) {
 	}
 }
 
+// stop ends the driving: over between the last reading of it running and limit, its
+// end narrowed by hint, the vehicle's timestamp of what ended it. A limit before p (the
+// vehicle read out of reach since, outOfReachEnd): the SoC read since is past the trip's
+// end, a loss parked, and the trip's run goes back to where it was then and follows it
+// no more.
+func (tb *tripBuilder) stop(d *detector, p point, limit, hint time.Time) {
+	tb.phase, tb.stopAt = tripEnding, p.at
+	if limit.Before(p.at) {
+		tb.run = tb.reachRun
+		tb.outOfRun = !tb.run.frozen
+		tb.run.frozen = true
+	}
+	tb.t.Capacity = d.capacity()
+	tb.t.End.After, tb.endLimit = tb.lastRunning, limit
+	tb.hints = []time.Time{hint}
+}
+
+// outOfReachEnd bounds the end of a trip read parked at p: by p, unless the vehicle was
+// read offline since it was last read running and this reading tells the odometer where
+// it was then. Out of reach on the way (no network), it may have driven on: the odometer
+// tells whether it did. A car parked out of reach (a garage without a network) is read
+// again only when it wakes, hours later, to charge.
+func (d *detector) outOfReachEnd(tb *tripBuilder, p point) time.Time {
+	s := d.st.snap
+	if !tb.outOfReach.IsZero() && p.snap.Covers&FieldOdometer != 0 && s.OdometerKm.OK &&
+		tb.runningOdo.OK && s.OdometerKm.V == tb.runningOdo.V {
+		return tb.outOfReach
+	}
+	return p.at
+}
+
 func (d *detector) startTrip(p point, prev state) {
 	d.interruptCharge(p, prev)
 	after := later(d.lastNotRunning, prev.seenAt(FieldOdometer))
@@ -102,6 +147,7 @@ func (d *detector) startTrip(p point, prev state) {
 		},
 		phase:        tripDriving,
 		lastRunning:  p.at,
+		runningOdo:   d.st.snap.OdometerKm,
 		departureRow: prev.rowAt(FieldPosition),
 	}
 	tb.run.reset(prev.snap)
@@ -112,7 +158,7 @@ func (d *detector) startTrip(p point, prev state) {
 // reading. It started after that reading; its start values are those of that time.
 func (d *detector) reconstructTrip(p point, prev state) {
 	m := d.odoMark
-	after := prev.seenAt(FieldOdometer)
+	after := d.unseenSince(prev)
 	// A trip that ended before the ended charge did was the drive to it, not away from
 	// it: the charge still waits for its position. One that may have ended after it
 	// leaves it waiting only for a position the vehicle recorded before it ended, which
@@ -146,6 +192,26 @@ func (d *detector) reconstructTrip(p point, prev state) {
 	}
 }
 
+// unseenSince returns when the trip the odometer reveals started at the earliest: after
+// the previous odometer reading was last read. Unless the source kept returning it after
+// the vehicle recorded the new one (a source that returns the vehicle's last upload, the
+// vehicle uploading as it parks or charges), or may have (a source that may freeze,
+// Record.MayFreeze, whatever its checks: the vehicle drives without uploading): its
+// readings of the old one then tell nothing of the vehicle, and the trip started after
+// the vehicle recorded it. A new one stamped before the old one was even fetched, which
+// the source would have returned then, or an old one stamped after it was fetched, is on
+// another clock than the reads (a simulator's, a vehicle's ahead): the stamps tell
+// nothing.
+func (d *detector) unseenSince(prev state) time.Time {
+	checked, old, now := prev.seenAt(FieldOdometer), prev.snap.OdometerKm.At, d.st.snap.OdometerKm.At
+	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
+		!now.Before(prev.rowAt(FieldOdometer)) && !old.After(prev.rowAt(FieldOdometer)) &&
+		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
+		return old
+	}
+	return checked
+}
+
 // resumeTrip continues a trip seen running again before it reached a new position. A
 // reconstructed trip becomes an observed one: it started at the latest when it was
 // detected.
@@ -155,8 +221,9 @@ func (d *detector) resumeTrip(tb *tripBuilder, p point) {
 		tb.t.Start.Before = d.narrow(tb.t.DetectedAt, tb.t.Start.After, tb.hints...)
 		tb.t.OutsideTempC = d.outside
 	}
-	tb.phase, tb.lastRunning = tripDriving, p.at
+	tb.phase, tb.lastRunning, tb.runningOdo, tb.outOfReach = tripDriving, p.at, d.st.snap.OdometerKm, time.Time{}
 	tb.stopAt, tb.endLimit, tb.hints = time.Time{}, time.Time{}, nil
+	tb.run.frozen, tb.outOfRun = tb.run.frozen && !tb.outOfRun, false
 	tb.t.End, tb.t.Capacity = Bounds{}, Value[Capacity]{}
 }
 
@@ -195,6 +262,11 @@ func (d *detector) buildTrip(tb *tripBuilder, st *state) Trip {
 	t.EndOdometerKm = s.OdometerKm
 	t.DistanceKm = diff(t.EndOdometerKm, t.StartOdometerKm)
 	t.EndSoC, t.EndRangeKm = tb.run.soc, tb.run.rng
+	// A trip revealed by the odometer, then the vehicle read charging lower: the SoC it
+	// ended at was never read. One seen driving was read to its end, or close to it.
+	if t.Reconstructed && tb.run.fell {
+		t.EndSoC, t.EndRangeKm = Value[float64]{}, Value[float64]{}
+	}
 	t.EnergyKWh = energy(t.StartSoC, t.EndSoC, t.Capacity)
 	// The trip statistics of a reconstructed trip may describe another one.
 	if !t.Reconstructed && !st.rowAt(FieldTripMeter).Before(tb.stopAt) {
