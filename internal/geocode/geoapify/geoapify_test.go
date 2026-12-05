@@ -49,7 +49,7 @@ func TestReverse(t *testing.T) {
 			}
 			q := req.URL.Query()
 			if req.URL.Path != "/v1/geocode/reverse" || q.Get("lat") != "50.8037" || q.Get("lon") != "4.3729" ||
-				q.Get("apiKey") != "secret" || q.Get("limit") != "1" {
+				q.Get("apiKey") != "secret" || q.Get("limit") != "1" || q.Get("format") != "geojson" {
 				t.Errorf("request %s", req.URL)
 			}
 			if req.Header.Get("User-Agent") != geocode.UserAgent {
@@ -76,6 +76,7 @@ func TestReverseFailures(t *testing.T) {
 	}{
 		"key refused":   {http.StatusUnauthorized, `{"statusCode":401,"error":"Unauthorized","message":"Invalid apiKey"}`},
 		"not json":      {http.StatusOK, "<html>"},
+		"not geojson":   {http.StatusOK, `{"results":[{"street":"Avenue Brugmann","city":"Brussels"}]}`},
 		"server broken": {http.StatusServiceUnavailable, ""},
 	} {
 		c, _ := serve(t, tt.status, tt.body)
@@ -93,6 +94,18 @@ func TestReverseFailures(t *testing.T) {
 	if _, err := c.Reverse(context.Background(), uccle); err == nil || strings.Contains(err.Error(), "50.8037") ||
 		strings.Contains(err.Error(), "secret") {
 		t.Errorf("unreachable: %v", err)
+	}
+	// A malformed redirect: its Location, the key in it, never told.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Location", "http://[::1%zz]/?apiKey=secret")
+		w.WriteHeader(http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+	if c, err = New(srv.URL+"/?apiKey=secret", srv.Client()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Reverse(context.Background(), uccle); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Errorf("malformed redirect: %v", err)
 	}
 	for _, bad := range []string{"", "api.geoapify.com", "ftp://api.geoapify.com?apiKey=k", "https://?apiKey=k", "https://api.geoapify.com", "https://api.geoapify.com?key=k"} {
 		if _, err := New(bad, http.DefaultClient); err == nil {
