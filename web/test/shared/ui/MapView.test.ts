@@ -37,6 +37,12 @@ async function mounted(props: Record<string, unknown> = {}) {
   return wrapper
 }
 
+const credits = [
+  { text: 'Powered by Geoapify', url: 'https://www.geoapify.com/' },
+  { text: '© OpenStreetMap contributors', url: null },
+  { text: '© OpenAddresses contributors', url: null },
+]
+
 describe('MapView', () => {
   it('is nothing where the instance has no tiles: nothing leaves for a third party', async () => {
     const w = await mounted()
@@ -101,5 +107,45 @@ describe('MapView', () => {
     expect(document.querySelector('.leaflet-control-attribution')?.textContent).toBe(
       '© <OpenStreetMap> contributors',
     )
+  })
+
+  it("credits the addresses in the tiles' corner, a source the tiles name already left out", async () => {
+    withMapTiles()
+    await mounted({ credits })
+    await vi.waitFor(() => expect(document.querySelector('.leaflet-tile')).not.toBeNull())
+    const corner = document.querySelector('.leaflet-control-attribution')
+    expect(corner?.textContent).toBe(
+      '© <OpenStreetMap> contributors · Addresses: Powered by Geoapify · © OpenStreetMap contributors · © OpenAddresses contributors',
+    )
+    const link = corner?.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('https://www.geoapify.com/')
+    expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
+    // A source the tiles' attribution names already is not repeated.
+    withoutMapTiles()
+    const m = document.createElement('meta')
+    m.name = 'map-tiles'
+    m.content = 'https://tiles.example/{z}/{x}/{y}.png'
+    const a = document.createElement('meta')
+    a.name = 'map-attribution'
+    a.content = 'Protomaps © OpenStreetMap contributors'
+    document.head.append(m, a)
+    mountedViews.splice(0).forEach((w) => w.unmount())
+    await mounted({ credits })
+    await vi.waitFor(() => expect(document.querySelector('.leaflet-tile')).not.toBeNull())
+    expect(document.querySelector('.leaflet-control-attribution')?.textContent).toBe(
+      'Protomaps © OpenStreetMap contributors · Addresses: Powered by Geoapify · © OpenAddresses contributors',
+    )
+  })
+
+  it('credits the addresses in a line where no map is drawn, and says nothing without credits', async () => {
+    const w = await mounted({ credits })
+    expect(w.find('.map-frame').exists()).toBe(false)
+    expect(w.find('.address-credits').text()).toBe(
+      'Addresses: Powered by Geoapify · © OpenStreetMap contributors · © OpenAddresses contributors',
+    )
+    expect(w.find('.address-credits a').attributes('href')).toBe('https://www.geoapify.com/')
+    mountedViews.splice(0).forEach((v) => v.unmount())
+    const none = await mounted({ credits: [] })
+    expect(none.find('.address-credits').exists()).toBe(false)
   })
 })

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TripMap } from '@/entities/trip'
 import { useTripMap } from '@/features/browse-trips'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { formatCoordinates, useFormat } from '@/shared/lib'
 import { MapView, type MapLink, type MapSpot } from '@/shared/ui'
 
@@ -22,6 +23,7 @@ const { map, error } = useTripMap(
 type Spot = TripMap['spots'][number]
 const nameOf = (s: Spot) => s.place?.name ?? s.address ?? formatCoordinates(s.position)
 const named = computed(() => (map.value?.spots ?? []).map(nameOf))
+const credits = useAddressCredits(() => (map.value?.spots ?? []).map((s) => s.address_source))
 
 const spots = computed<MapSpot[]>(() => {
   const all = map.value?.spots ?? []
@@ -79,7 +81,14 @@ const summary = computed(() => {
     <v-card-title tag="h2">{{ t('tripMap.title') }}</v-card-title>
     <v-card-text>
       <p class="text-body-medium mt-0 mb-3">{{ summary }}</p>
-      <MapView v-if="map.trips > 0" :label="t('tripMap.label')" :spots :links="drawn" tall />
+      <MapView
+        v-if="map.trips > 0"
+        :label="t('tripMap.label')"
+        :spots
+        :links="drawn"
+        :credits
+        tall
+      />
       <p class="text-body-small text-medium-emphasis mt-2 mb-0">
         <template v-if="map.trips > 0">{{ t('tripMap.hint') }}</template>
         <template v-if="map.trips_without_position">

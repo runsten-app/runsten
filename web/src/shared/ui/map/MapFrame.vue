@@ -5,7 +5,7 @@ import { leafletLayer } from 'protomaps-leaflet'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTheme } from 'vuetify'
-import type { MapTiles, Position } from '@/shared/lib'
+import type { Credit, MapTiles, Position } from '@/shared/lib'
 import type { MapCircle, MapLink, MapMarker, MapSpot } from './types'
 
 // MapFrame is a Leaflet map of the instance's tiles: markers, a route between them or
@@ -15,6 +15,9 @@ import type { MapCircle, MapLink, MapMarker, MapSpot } from './types'
 // are SVG, never images.
 // Vector tiles (a PMTiles file) are drawn by protomaps-leaflet on canvases, in the
 // theme's light or dark flavor and with names in the reader's language.
+// Its corner credits the tiles, then the addresses shown with it (credits): one line,
+// "© OpenStreetMap contributors · Addresses: Powered by Geoapify · © OpenAddresses
+// contributors", a source the tiles' attribution names already left out.
 const props = defineProps<{
   tiles: MapTiles
   label: string
@@ -27,20 +30,43 @@ const props = defineProps<{
   spots?: MapSpot[]
   links?: MapLink[]
   tall?: boolean
+  credits?: readonly Credit[]
 }>()
 const emit = defineEmits<{ pick: [position: Position] }>()
 const theme = useTheme()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const el = ref<HTMLElement>()
 let map: L.Map | undefined
 let vectorTiles: L.Layer | undefined
 let layers: L.LayerGroup | undefined
+let corner: L.Control.Attribution | undefined
+let attribution = ''
 let viewed = false
 
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 // The theme's colors, which Leaflet takes as values, not as CSS variables.
 const color = (host: HTMLElement, name: string) =>
   `rgb(${getComputedStyle(host).getPropertyValue(`--v-theme-${name}`).trim() || '0,0,0'})`
+// attributionHtml is the corner's line, escaped: the tiles' attribution, then the
+// addresses' credits, linked, but those the tiles' attribution names already.
+function attributionHtml() {
+  const tiles = escape(props.tiles.attribution)
+  const credits = (props.credits ?? []).filter((c) => !props.tiles.attribution.includes(c.text))
+  if (!credits.length) return tiles
+  const linked = credits.map((c) =>
+    c.url
+      ? `<a href="${escape(c.url)}" target="_blank" rel="noopener noreferrer">${escape(c.text)}</a>`
+      : escape(c.text),
+  )
+  const addresses = `${escape(t('addresses.credits'))} ${linked.join(' · ')}`
+  return tiles ? `${tiles} · ${addresses}` : addresses
+}
+function credit() {
+  if (!corner) return
+  if (attribution) corner.removeAttribution(attribution)
+  attribution = attributionHtml()
+  if (attribution) corner.addAttribution(attribution)
+}
 const latLng = (p: Position): L.LatLngTuple => [p.lat, p.lon]
 // Five decimals, as the coordinates are shown: about a meter.
 const rounded = (n: number) => Math.round(n * 1e5) / 1e5
@@ -116,10 +142,10 @@ function draw() {
 onMounted(() => {
   if (!el.value) return
   map = L.map(el.value, { attributionControl: false })
-  L.control.attribution({ prefix: false }).addTo(map)
+  corner = L.control.attribution({ prefix: false }).addTo(map)
+  credit()
   if (!props.tiles.vector)
     L.tileLayer(props.tiles.url, {
-      attribution: escape(props.tiles.attribution),
       maxZoom: 19,
       // Providers ask to know which site uses them: the origin, never the page.
       referrerPolicy: 'strict-origin',
@@ -141,7 +167,8 @@ function drawVector() {
     url: props.tiles.url,
     flavor: theme.current.value.dark ? 'dark' : 'light',
     lang: locale.value,
-    attribution: escape(props.tiles.attribution),
+    // The corner's line is the control's own (credit), not protomaps' default.
+    attribution: '',
     maxZoom: 19,
     // A GridLayer of Leaflet's, which its types leave out.
   }) as unknown as L.GridLayer
@@ -155,6 +182,7 @@ watch(
     deep: true,
   },
 )
+watch(() => [props.credits, locale.value], credit, { deep: true })
 watch(
   () => [theme.current.value.dark, locale.value],
   () => props.tiles.vector && drawVector(),
