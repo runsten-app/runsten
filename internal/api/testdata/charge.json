@@ -38,6 +38,7 @@
   },
   "place_origin": "position",
   "address": null,
+  "address_source": null,
   "cost": {
     "currency": "EUR",
     "min_minor": 524,

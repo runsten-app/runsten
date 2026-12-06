@@ -3,6 +3,7 @@ import { mdiMapMarkerPlus, mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCharge } from '@/features/browse-charges'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { ChargeCostEditor } from '@/features/enter-charge-cost'
 import { ChargePlaceEditor } from '@/features/set-charge-place'
@@ -24,6 +25,7 @@ const { charge, isPending, error } = useCharge(
   () => props.id,
 )
 
+const credits = useAddressCredits(() => [charge.value?.address_source])
 const { settings } = useSettings()
 const { lacks } = useLimits()
 const noCosts = computed(() => lacks('costs'))
@@ -364,6 +366,7 @@ const costNotes = computed(() => {
                   label: charge.place?.name ?? charge.address ?? t('charge.position'),
                 },
               ]"
+              :credits
               class="mt-4"
             />
             <v-btn

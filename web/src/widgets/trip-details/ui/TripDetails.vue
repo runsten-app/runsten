@@ -3,6 +3,7 @@ import { mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTrip, useTripTrack } from '@/features/browse-trips'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposePicker } from '@/features/mark-trip-purpose'
 import { isApiError } from '@/shared/api'
 import {
@@ -63,6 +64,9 @@ const positions = computed(() =>
         },
       ]
     : [],
+)
+const credits = useAddressCredits(() =>
+  trip.value ? [trip.value.start_address_source, trip.value.end_address_source] : [],
 )
 // An end is named by its place, else by its address, else by its coordinates.
 const name = (p: (typeof positions.value)[number]) => p.place?.name ?? p.address ?? null
@@ -186,6 +190,7 @@ const newPlace = (p: Position) => ({
               :markers
               :line
               route
+              :credits
               class="mb-4"
             />
             <dl class="facts">

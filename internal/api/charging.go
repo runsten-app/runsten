@@ -44,7 +44,9 @@ type chargeInProgressJSON struct {
 	Position null[positionJSON] `json:"position"`
 	Place    null[placeRefJSON] `json:"place" doc:"As a charge's."`
 	Address  *string            `json:"address" doc:"As a charge's."`
-	Cost     null[costJSON]     `json:"cost" doc:"What the charge cost so far, from the tariff of its place, as a charge's up to read_at; null when unknown. A charge in progress takes no entered cost."`
+	// AddressSource as a charge's.
+	AddressSource null[addressSourceJSON] `json:"address_source" doc:"As a charge's."`
+	Cost          null[costJSON]          `json:"cost" doc:"What the charge cost so far, from the tariff of its place, as a charge's up to read_at; null when unknown. A charge in progress takes no entered cost."`
 }
 
 func (s *Server) getCharging(ctx context.Context, in *vehicleInput) (*body[chargingNowJSON], error) {
@@ -85,6 +87,7 @@ func (s *Server) getCharging(ctx context.Context, in *vehicleInput) (*body[charg
 	place, _ := core.PlaceOf(c.Charge, places)
 	ref := nullOf(core.Value[core.Place]{V: place, OK: place.ID != ""}, placeRefOf)
 	book := s.addresses(ctx, places, c.Position)
+	address := addressOr(book.of(c.Position), ref, "")
 	return respond(chargingNowJSON{Charge: known(chargeInProgressJSON{
 		ID: c.DetectedAt.UTC().Format(idFormat), DetectedAt: c.DetectedAt, Sources: append([]string{}, c.Sources...),
 		Start: boundsJSON(c.Start), ChargingAt: c.End.After, ReadAt: c.End.Before,
@@ -97,7 +100,8 @@ func (s *Server) getCharging(ctx context.Context, in *vehicleInput) (*body[charg
 		CapacityFields: capacityOf(c.Capacity),
 		Position:       nullOf(c.Position, positionOf),
 		Place:          ref,
-		Address:        addressOr(book.of(c.Position), ref, ""),
+		Address:        address,
+		AddressSource:  book.sourceOf(c.Position, address),
 		Cost:           nullOf(cost, costOf),
 	})}), nil
 }

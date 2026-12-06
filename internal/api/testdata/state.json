@@ -49,6 +49,7 @@
     "name": "Maison de Tante Agathe"
   },
   "address": null,
+  "address_source": null,
   "battery_capacity_kwh": {
     "value": 78.012,
     "reported_at": null,
