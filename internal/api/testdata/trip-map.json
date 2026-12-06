@@ -14,6 +14,7 @@
         "name": "Maison de Tante Agathe"
       },
       "address": null,
+      "address_source": null,
       "departures": 1,
       "arrivals": 1
     },
@@ -24,6 +25,7 @@
       },
       "place": null,
       "address": null,
+      "address_source": null,
       "departures": 1,
       "arrivals": 1
     }

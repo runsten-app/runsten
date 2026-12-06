@@ -41,22 +41,30 @@ func (m *memAddresses) SetAddressesEnabled(_ context.Context, accountID string, 
 	return nil
 }
 
-func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error) {
+// villeurbanne is the address of work, from another source than OpenStreetMap.
+var villeurbanne = core.Address{
+	Text: "Avenue Roger Salengro, Villeurbanne",
+	Source: core.AddressSource{
+		Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: "https://openaddresses.io",
+	},
+}
+
+func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if accountID != account {
 		return nil, errors.New("another account")
 	}
 	if m.off[accountID] {
-		return map[core.GeoCell]string{}, nil
+		return map[core.GeoCell]core.Address{}, nil
 	}
 	m.asked = append(m.asked, cells)
 	if m.err != nil {
 		return nil, m.err
 	}
-	out := map[core.GeoCell]string{}
+	out := map[core.GeoCell]core.Address{}
 	if c := core.CellOf(work); slices.Contains(cells, c) {
-		out[c] = "Avenue Roger Salengro, Villeurbanne"
+		out[c] = villeurbanne
 	}
 	return out, nil
 }
@@ -68,8 +76,10 @@ func TestAddresses(t *testing.T) {
 	base := e.api.URL + "/api/v1/vehicles/" + car
 
 	var trip struct {
-		StartAddress *string `json:"start_address"`
-		EndAddress   *string `json:"end_address"`
+		StartAddress       *string            `json:"start_address"`
+		EndAddress         *string            `json:"end_address"`
+		StartAddressSource *addressSourceJSON `json:"start_address_source"`
+		EndAddressSource   *addressSourceJSON `json:"end_address_source"`
 	}
 	resp, body := get(t, noFollow(), base+"/trips/2026-09-28T07:01:00Z", c)
 	if resp.status != http.StatusOK || json.Unmarshal([]byte(body), &trip) != nil {
@@ -78,6 +88,11 @@ func TestAddresses(t *testing.T) {
 	// From home, a place: no address, not asked for. To work: its address.
 	if trip.StartAddress != nil || trip.EndAddress == nil || *trip.EndAddress != "Avenue Roger Salengro, Villeurbanne" {
 		t.Errorf("trip addresses %v, %v", trip.StartAddress, trip.EndAddress)
+	}
+	// Each address with the data it comes from, whose credit goes with it.
+	wantSource := addressSourceJSON{Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: &villeurbanne.Source.URL}
+	if trip.StartAddressSource != nil || trip.EndAddressSource == nil || !reflect.DeepEqual(*trip.EndAddressSource, wantSource) {
+		t.Errorf("trip sources %+v, %+v", trip.StartAddressSource, trip.EndAddressSource)
 	}
 	if want := [][]core.GeoCell{{core.CellOf(work)}}; !reflect.DeepEqual(book.asked, want) {
 		t.Errorf("asked %v, want %v", book.asked, want)
@@ -125,8 +140,9 @@ func TestStatePlace(t *testing.T) {
 		}}}
 	}
 	type state struct {
-		Place   *placeRefJSON `json:"place"`
-		Address *string       `json:"address"`
+		Place         *placeRefJSON      `json:"place"`
+		Address       *string            `json:"address"`
+		AddressSource *addressSourceJSON `json:"address_source"`
 	}
 	read := func() state {
 		t.Helper()
@@ -140,7 +156,7 @@ func TestStatePlace(t *testing.T) {
 
 	// At home, a place: its name, no address, the geocoder not asked.
 	at(home)
-	if st := read(); st.Place == nil || *st.Place != (placeRefJSON{ID: placeID(1), Name: homeName}) || st.Address != nil {
+	if st := read(); st.Place == nil || *st.Place != (placeRefJSON{ID: placeID(1), Name: homeName}) || st.Address != nil || st.AddressSource != nil {
 		t.Errorf("at home: %+v", st)
 	}
 	if len(book.asked) != 0 {
@@ -151,7 +167,8 @@ func TestStatePlace(t *testing.T) {
 	// the store's cache resolving it once whatever the reads.
 	at(work)
 	for range 3 {
-		if st := read(); st.Place != nil || st.Address == nil || *st.Address != "Avenue Roger Salengro, Villeurbanne" {
+		if st := read(); st.Place != nil || st.Address == nil || *st.Address != villeurbanne.Text ||
+			st.AddressSource == nil || st.AddressSource.Attribution != villeurbanne.Source.Attribution {
 			t.Errorf("at work: %+v", st)
 		}
 	}

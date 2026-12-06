@@ -1,3 +1,4 @@
+export { default as AddressCredits } from './AddressCredits.vue'
 export { default as AttentionDot } from './AttentionDot.vue'
 export { default as ErrorSummary } from './ErrorSummary.vue'
 export { default as EventWhen } from './EventWhen.vue'

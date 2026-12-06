@@ -4,5 +4,6 @@
   "checked_at": "2026-10-26T10:00:00Z",
   "update": null,
   "notifications": false,
-  "map_tiles": null
+  "map_tiles": null,
+  "geocoder_credit": null
 }

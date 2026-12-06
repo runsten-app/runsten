@@ -254,6 +254,10 @@ type Config struct {
 	// told to the accounts beside their choice to turn them off.
 	Addresses Addresses
 	Geocoder  Geocoder
+	// GeocoderCredit is the geocoder's own credit, which its terms require near its
+	// addresses besides their sources' (Geoapify's); nil: it requires none, or there is
+	// no geocoder.
+	GeocoderCredit *core.Credit
 	// Pictures relays the vehicles' pictures; nil: none is given.
 	Pictures Pictures
 	// StoredPictures are those a source stores with its responses; nil: none is given.

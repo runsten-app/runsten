@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChargeInProgress } from '@/entities/charge'
 import { collectorStoppedAfter } from '@/entities/vehicle'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import {
@@ -20,6 +21,7 @@ import { FactItem, MapView, StatusPill } from '@/shared/ui'
 // read again every minute by the page: what it added so far, its power, its cost so far.
 // Once the readings stop, it is never said to go on: only when it was last read.
 const props = defineProps<{ charge: ChargeInProgress }>()
+const credits = useAddressCredits(() => [props.charge.address_source])
 const { t } = useI18n()
 const f = useFormat()
 const mapsOn = useMapsOn()
@@ -224,6 +226,7 @@ const costNote = computed(() => {
                   label: charge.place?.name ?? charge.address ?? t('charge.position'),
                 },
               ]"
+              :credits
               class="mt-4"
             />
             <v-btn

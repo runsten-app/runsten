@@ -49,9 +49,9 @@ type response struct {
 }
 
 // Reverse implements geocode.Geocoder: the street and the town of the position
-// (geocode.Address), empty when Nominatim knows none (at sea). Errors never tell the
+// (geocode.Address) from OpenStreetMap's data, empty when Nominatim knows none (at sea). Errors never tell the
 // position; 402 and 429 are a *geocode.QuotaError.
-func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
+func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, error) {
 	u := *c.base
 	u.Path = strings.TrimSuffix(u.Path, "/") + "/reverse"
 	q := u.Query()
@@ -63,7 +63,7 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	u.RawQuery = q.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
-		return "", errors.New("reverse geocoding: building the request")
+		return core.Address{}, errors.New("reverse geocoding: building the request")
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	req.Header.Set("Accept", "application/json")
@@ -73,18 +73,19 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 		if ue := (*url.Error)(nil); errors.As(err, &ue) {
 			err = ue.Err
 		}
-		return "", fmt.Errorf("reverse geocoding: %w", err)
+		return core.Address{}, fmt.Errorf("reverse geocoding: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("reverse geocoding: %w", geocode.StatusError(resp.StatusCode, resp.Header.Get("Retry-After")))
+		return core.Address{}, fmt.Errorf("reverse geocoding: %w", geocode.StatusError(resp.StatusCode, resp.Header.Get("Retry-After")))
 	}
 	var r response
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&r); err != nil {
-		return "", fmt.Errorf("reverse geocoding: reading the response: %w", err)
+		return core.Address{}, fmt.Errorf("reverse geocoding: reading the response: %w", err)
 	}
 	if r.Error != "" {
-		return "", nil // "Unable to geocode": nothing there
+		return core.Address{}, nil // "Unable to geocode": nothing there
 	}
-	return geocode.Address(r.Address, r.DisplayName), nil
+	// Nominatim's data is OpenStreetMap's, a Nominatim of one's own or LocationIQ's alike.
+	return core.Address{Text: geocode.Address(r.Address, r.DisplayName), Source: core.OpenStreetMap}, nil
 }

@@ -33,7 +33,7 @@ RUNSTEN_GEOCODER_URL=https://api.opencagedata.com?key=your-key
 
 Runsten asks it not to log the requests (`no_record=1`), and for one result without annotations. Its free trial allows 2,500 requests a day and one per second, the default interval; a paid plan, more. When the day's quota is spent (402) or the requests come too fast (429), the positions wait: Runsten tries again every 15 minutes, or after the wait OpenCage asks for, without counting it against the position.
 
-OpenCage's answers are built from OpenStreetMap's data, under the [Open Database License](https://www.openstreetmap.org/copyright): where you show or share the addresses, credit "© OpenStreetMap contributors" and OpenCage ([its attribution guidelines](https://opencagedata.com/credits)).
+OpenCage's answers are built from OpenStreetMap's data, under the [Open Database License](https://www.openstreetmap.org/copyright): Runsten credits "© OpenStreetMap contributors" where the addresses show (see [Credits](#credits)). OpenCage asks no credit of its own ([its FAQ](https://opencagedata.com/faq)).
 
 ### Geoapify
 
@@ -47,9 +47,22 @@ RUNSTEN_GEOCODER_INTERVAL=30s
 
 Its limits are soft: Geoapify does not refuse the requests beyond the day's, but may suspend an account that keeps exceeding them. Runsten cannot tell when the day's credits are spent, so the interval sets the pace: 30 seconds keeps within the free plan's 3,000 a day, for one instance using the key (with several, count them all); a paid plan allows a shorter one. Should it answer 402 or 429, the positions wait as with OpenCage.
 
-Unlike OpenCage, Geoapify cannot be asked not to log the requests: its privacy policy says it keeps each request, the position with it, for up to 24 hours. Its terms do not say whether its answers may be kept, which Runsten does, nor fully how its free plan may be used in production: read them, and ask Geoapify if in doubt.
+Unlike OpenCage, Geoapify cannot be asked not to log the requests: its privacy policy says it keeps each request, the position with it, for up to 24 hours.
 
-Geoapify's answers are built from OpenStreetMap's data, under the [Open Database License](https://www.openstreetmap.org/copyright): where you show or share the addresses, credit "© OpenStreetMap contributors", and Geoapify on its free plan ("Powered by Geoapify").
+Geoapify lets its answers be kept indefinitely, which Runsten does, its free plan included and in production, as long as "Powered by Geoapify", linking to its site, stays near the addresses ([its reverse geocoding page](https://www.geoapify.com/reverse-geocoding-api/), "Can I store my reverse geocoding results?"). Its answers come from OpenStreetMap's data, or from another source for some (OpenAddresses, Who's On First…), each under its own license, which Geoapify tells with each answer. Runsten shows both credits where the addresses show (see [Credits](#credits)).
+
+## Credits
+
+The addresses' data, and some geocoders, require a credit near the addresses. Runsten keeps the source of each address with it, as the geocoder told it (OpenStreetMap, OpenAddresses…), and credits those of the addresses on screen, each once, after the geocoder's own:
+
+- with a map (a trip, a charge, the map of the trips), in the map's corner, after the tiles' attribution: "© OpenStreetMap contributors · Addresses: Powered by Geoapify · © OpenAddresses contributors". A source the tiles' attribution names already is not repeated;
+- without a map (the lists of trips and charges, or the maps hidden), in one small line under the list or where the map would be: "Addresses: Powered by Geoapify · © OpenStreetMap contributors".
+
+Nominatim's and OpenCage's addresses are credited "© OpenStreetMap contributors" only; Geoapify's add "Powered by Geoapify". Nothing is shown where no address from the geocoder is: at your places, or for the names an imported trip's application gave. The addresses kept before Runsten kept their source are credited to OpenStreetMap.
+
+The CSV files of the trips and charges carry the addresses without their credits: where you share them, credit their sources and the geocoder as above.
+
+The API gives the same to its other clients, so that an app credits as the web interface does: the geocoder's own credit in `geocoder_credit` of `GET /api/v1/instance` (`null` when it requires none), and each address's source beside it (`start_address_source` and `end_address_source` of a trip, `address_source` of a charge, of the vehicle's state and of a spot of the trips' map).
 
 ## Each account's choice
 

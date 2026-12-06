@@ -159,6 +159,27 @@ components:
         - unavailable
         - unread_vehicles
       type: object
+    AddressSource:
+      additionalProperties: false
+      properties:
+        attribution:
+          description: "The credit the data's licence requires near the address, as plain text: © OpenStreetMap contributors, © OpenAddresses contributors… A client shows those of the addresses it shows, each once, with the geocoder's own credit (GET /instance, geocoder_credit)."
+          minLength: 1
+          type: string
+        name:
+          description: "The data's name, as the geocoder tells it: openstreetmap, openaddresses…; empty when it tells none."
+          type: string
+        url:
+          description: The licence's page, which the attribution links to; null when the geocoder tells none.
+          format: uri
+          type:
+            - string
+            - "null"
+      required:
+        - name
+        - attribution
+        - url
+      type: object
     Addresses:
       additionalProperties: false
       properties:
@@ -693,6 +714,11 @@ components:
           type:
             - string
             - "null"
+        address_source:
+          description: The data the instance's reverse geocoder found address in, whose credit goes with it; null with address, and for the name an imported charge's application gave.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         average_power_kw:
           description: An imported charge's average power, as the application gives it; null for a derived charge, which tells its power in its readings (GET /vehicles/{vehicle}/series).
           format: double
@@ -851,6 +877,7 @@ components:
         - place
         - place_origin
         - address
+        - address_source
         - cost
         - id
         - detected_at
@@ -919,6 +946,11 @@ components:
           type:
             - string
             - "null"
+        address_source:
+          description: As a charge's.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         capacity_kwh:
           description: "The battery capacity the energy estimate rests on, as of the readings that ended the event. null when none was known, and for an event derived before Runsten recorded it: a rebuild of the derived data gives it."
           exclusiveMinimum: 0
@@ -1060,6 +1092,7 @@ components:
         - position
         - place
         - address
+        - address_source
         - cost
         - capacity_kwh
         - capacity_source
@@ -1948,6 +1981,21 @@ components:
       required:
         - username
         - password
+      type: object
+    Credit:
+      additionalProperties: false
+      properties:
+        text:
+          description: "The credit, as plain text: Powered by Geoapify."
+          minLength: 1
+          type: string
+        url:
+          description: The page it links to.
+          format: uri
+          type: string
+      required:
+        - text
+        - url
       type: object
     Currency:
       additionalProperties: false
@@ -3144,6 +3192,11 @@ components:
           type:
             - string
             - "null"
+        geocoder_credit:
+          description: "The credit the instance's reverse geocoder requires near its addresses (RUNSTEN_GEOCODER_API geoapify: Powered by Geoapify), besides the attribution of each address's data (start_address_source of a trip, address_source of a charge…). A client shows it once where it shows addresses: in the corner of a map, with the tiles' attribution, or in a line under a list. null: the geocoder requires none (Nominatim, OpenCage), or the instance has none."
+          oneOf:
+            - $ref: "#/components/schemas/Credit"
+            - type: "null"
         map_tiles:
           description: "The map tiles the instance's web interface draws with (RUNSTEN_WEB_MAP_TILES), for a client that draws maps too; null: the instance has no maps, and a client draws none either. The reader's device fetches the tiles from their provider, which sees its address and the areas shown."
           oneOf:
@@ -3170,6 +3223,7 @@ components:
         - update
         - notifications
         - map_tiles
+        - geocoder_credit
       type: object
     InstanceKey:
       additionalProperties: false
@@ -3391,6 +3445,11 @@ components:
           type:
             - string
             - "null"
+        address_source:
+          description: The data the instance's reverse geocoder found address in, whose credit goes with it; null with address.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         arrivals:
           format: int64
           minimum: 0
@@ -3411,6 +3470,7 @@ components:
         - position
         - place
         - address
+        - address_source
         - departures
         - arrivals
       type: object
@@ -6413,6 +6473,11 @@ components:
           type:
             - string
             - "null"
+        address_source:
+          description: The data the geocoder found address in, whose credit goes with it; null with address.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         battery_capacity_kwh:
           description: The battery capacity the vendor reports. The energy estimates rest on it when Runsten's catalog does not know the vehicle's variant or its net capacity (capacity_source api), and on the variant's net capacity otherwise.
           oneOf:
@@ -6498,6 +6563,7 @@ components:
         - position
         - place
         - address
+        - address_source
         - battery_capacity_kwh
         - charging
         - climate
@@ -6873,6 +6939,11 @@ components:
           type:
             - string
             - "null"
+        end_address_source:
+          description: The data of end_address, as for start_address_source.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         end_odometer_km:
           format: double
           type:
@@ -6958,6 +7029,11 @@ components:
           type:
             - string
             - "null"
+        start_address_source:
+          description: The data the instance's reverse geocoder found start_address in, whose credit goes with it; null with start_address, and for the name an imported trip's application gave.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
         start_odometer_km:
           format: double
           type:
@@ -7000,6 +7076,8 @@ components:
         - end_place
         - start_address
         - end_address
+        - start_address_source
+        - end_address_source
         - outside_temp_c
         - vehicle_reported
         - cost
@@ -10206,7 +10284,7 @@ paths:
         - notifications
   /instance:
     get:
-      description: The release running, a newer one when the instance checks for it, the map tiles it draws with, and whether it sends notifications. The same for every account.
+      description: The release running, a newer one when the instance checks for it, the map tiles it draws with and its geocoder's credit, and whether it sends notifications. The same for every account.
       operationId: getInstance
       responses:
         "200":

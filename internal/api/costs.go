@@ -209,11 +209,11 @@ func costOf(c core.Cost) costJSON {
 func placeRefOf(p core.Place) placeRefJSON { return placeRefJSON{ID: p.ID, Name: p.Name} }
 
 // Addresses gives the addresses of an account's positions, per cell, as a reverse
-// geocoder found them, and asks for those not asked for yet: a later read has them. A
-// cell whose geocoder knew no address, or not resolved yet, is left out. An account may
-// turn them off: it then has none, and none of its positions is asked for.
+// geocoder found them, with their sources, and asks for those not asked for yet: a later
+// read has them. A cell whose geocoder knew no address, or not resolved yet, is left out.
+// An account may turn them off: it then has none, and none of its positions is asked for.
 type Addresses interface {
-	Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error)
+	Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error)
 	// AddressesEnabled is true unless the account turned the addresses off.
 	AddressesEnabled(ctx context.Context, accountID string) (bool, error)
 	// SetAddressesEnabled turns the account's addresses on or off. Off deletes those
@@ -222,7 +222,7 @@ type Addresses interface {
 }
 
 // addressBook holds the addresses of the positions of a response.
-type addressBook map[core.GeoCell]string
+type addressBook map[core.GeoCell]core.Address
 
 // addresses are those of the positions outside every place: a place's name says more,
 // and the geocoder is not asked for it. Nil without a geocoder; an error of the store
@@ -265,7 +265,31 @@ func (b addressBook) of(p core.Value[core.Position]) *string {
 	if !ok {
 		return nil
 	}
-	return &a
+	return &a.Text
+}
+
+// addressSourceJSON is the data a geocoder found an address in.
+type addressSourceJSON struct {
+	Name        string  `json:"name" doc:"The data's name, as the geocoder tells it: openstreetmap, openaddresses…; empty when it tells none."`
+	Attribution string  `json:"attribution" minLength:"1" doc:"The credit the data's licence requires near the address, as plain text: © OpenStreetMap contributors, © OpenAddresses contributors… A client shows those of the addresses it shows, each once, with the geocoder's own credit (GET /instance, geocoder_credit)."`
+	URL         *string `json:"url" format:"uri" doc:"The licence's page, which the attribution links to; null when the geocoder tells none."`
+}
+
+// sourceOf is the source of a position's address as shown: null when none is shown, or
+// when it is not the geocoder's (an imported event's own name).
+func (b addressBook) sourceOf(p core.Value[core.Position], shown *string) null[addressSourceJSON] {
+	if !p.OK || shown == nil {
+		return null[addressSourceJSON]{}
+	}
+	a, ok := b[core.CellOf(p.V)]
+	if !ok || a.Text != *shown {
+		return null[addressSourceJSON]{}
+	}
+	out := addressSourceJSON{Name: a.Source.Name, Attribution: a.Source.Attribution}
+	if a.Source.URL != "" {
+		out.URL = &a.Source.URL
+	}
+	return known(out)
 }
 
 // placeAt is the place of a position, if it has one and a place holds it.

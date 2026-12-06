@@ -36,6 +36,8 @@
   "end_place": null,
   "start_address": "Boulevard Vivier-Merle, Lyon",
   "end_address": "Rue de la République, Lyon",
+  "start_address_source": null,
+  "end_address_source": null,
   "outside_temp_c": null,
   "vehicle_reported": {
     "trip_meter_km": null,

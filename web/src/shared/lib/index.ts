@@ -7,6 +7,7 @@ export {
   weekdayName,
 } from './calendar-names'
 export { formatCoordinate, formatCoordinates, openStreetMapUrl, type Position } from './coordinates'
+export { addressCredits, type AddressSource, type Credit } from './credits'
 export { formatAge, formatBucket, formatDateTime } from './date-format'
 export { decimalPlaces, parseDecimal } from './decimal'
 export {

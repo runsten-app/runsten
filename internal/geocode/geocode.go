@@ -32,19 +32,19 @@ type Store interface {
 	// claim is older than lease, attempted fewer than maxAttempts times; false when
 	// there is none.
 	ClaimGeocoding(ctx context.Context, at time.Time, lease time.Duration, maxAttempts int) (Claim, bool, error)
-	// ResolveAddress writes the address of a claimed cell, within its account; empty
-	// when the geocoder knows none.
-	ResolveAddress(ctx context.Context, c Claim, address string, at time.Time) error
+	// ResolveAddress writes the address of a claimed cell and its source, within its
+	// account; its text empty when the geocoder knows none.
+	ResolveAddress(ctx context.Context, c Claim, address core.Address, at time.Time) error
 	// ReleaseGeocoding gives a claimed cell back, its attempt not counted: the geocoder
 	// did not try it.
 	ReleaseGeocoding(ctx context.Context, c Claim) error
 }
 
-// Geocoder gives the address of a position: empty when it knows none, an error when it
-// could not answer (the cell is then retried), wrapping a *QuotaError when its quota is
-// spent (the worker then pauses).
+// Geocoder gives the address of a position and the data it found it in: its text empty
+// when it knows none, an error when it could not answer (the cell is then retried),
+// wrapping a *QuotaError when its quota is spent (the worker then pauses).
 type Geocoder interface {
-	Reverse(ctx context.Context, p core.Position) (string, error)
+	Reverse(ctx context.Context, p core.Position) (core.Address, error)
 }
 
 // Params are the worker's pace and retries.

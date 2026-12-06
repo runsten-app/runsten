@@ -465,6 +465,7 @@ type stateJSON struct {
 	Position           null[reading[positionJSON]]       `json:"position"`
 	Place              null[placeRefJSON]                `json:"place" doc:"The place of position: the account's nearest place whose circle holds it, as a trip's start_place. null without a position, and outside every place."`
 	Address            *string                           `json:"address" doc:"The street and town of position, from the instance's reverse geocoder, outside every place, as a trip's start_address. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one. The reading of position tells how fresh both are."`
+	AddressSource      null[addressSourceJSON]           `json:"address_source" doc:"The data the geocoder found address in, whose credit goes with it; null with address."`
 	BatteryCapacityKWh null[reading[float64]]            `json:"battery_capacity_kwh" doc:"The battery capacity the vendor reports. The energy estimates rest on it when Runsten's catalog does not know the vehicle's variant or its net capacity (capacity_source api), and on the variant's net capacity otherwise."`
 	Charging           chargingJSON                      `json:"charging"`
 	Climate            climateJSON                       `json:"climate" doc:"The temperatures and what heats or cools the vehicle, for a source that tells them (Tesla); every value null for the others."`
@@ -490,13 +491,16 @@ func (s *Server) getState(ctx context.Context, in *vehicleInput) (*body[stateJSO
 	// cell, which the geocoder is asked for once whatever the reads.
 	var place null[placeRefJSON]
 	var address *string
+	var source null[addressSourceJSON]
 	if n.Position.OK {
 		places, err := s.Settings.Places(ctx, sessionFrom(ctx).AccountID)
 		if err != nil {
 			return nil, s.internal("places not read", err)
 		}
 		place = placeAt(n.Position, places)
-		address = s.addresses(ctx, places, n.Position).of(n.Position)
+		book := s.addresses(ctx, places, n.Position)
+		address = book.of(n.Position)
+		source = book.sourceOf(n.Position, address)
 	}
 	return respond(stateJSON{
 		VehicleID:          v.ID,
@@ -509,6 +513,7 @@ func (s *Server) getState(ctx context.Context, in *vehicleInput) (*body[stateJSO
 		Position:           readingOf(c, core.FieldPosition, n.Position, positionOf),
 		Place:              place,
 		Address:            address,
+		AddressSource:      source,
 		BatteryCapacityKWh: readingOf(c, core.FieldCapacity, n.CapacityKWh, same),
 		Charging: chargingJSON{
 			Status:        readingOf(c, core.FieldCharging, n.Charging, text[core.ChargingStatus, chargingStatusJSON]),
@@ -618,14 +623,17 @@ type tripJSON struct {
 	EndRangeKm      *float64 `json:"end_range_km"`
 	EnergyKWh       *float64 `json:"energy_kwh" doc:"An estimate, not a measurement: ΔSoC × capacity_kwh. For an imported trip, the application's own figure when it gives one, capacity_kwh then null."`
 	CapacityFields
-	StartPosition   null[positionJSON] `json:"start_position"`
-	EndPosition     null[positionJSON] `json:"end_position"`
-	StartPlace      null[placeRefJSON] `json:"start_place" doc:"The place of start_position: the nearest one whose circle holds it. null without a position, and outside every place."`
-	EndPlace        null[placeRefJSON] `json:"end_place" doc:"The place of end_position, as for start_place."`
-	StartAddress    *string            `json:"start_address" doc:"The street and town of start_position, from the instance's reverse geocoder, outside every place; for an imported trip, else the name the application gave. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one."`
-	EndAddress      *string            `json:"end_address" doc:"The address of end_position, as for start_address."`
-	OutsideTempC    *float64           `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."`
-	VehicleReported vehicleTripJSON    `json:"vehicle_reported" doc:"The vehicle's own trip figures, for comparison only: their exact semantics are unknown, and a reconstructed trip has none."`
+	StartPosition null[positionJSON] `json:"start_position"`
+	EndPosition   null[positionJSON] `json:"end_position"`
+	StartPlace    null[placeRefJSON] `json:"start_place" doc:"The place of start_position: the nearest one whose circle holds it. null without a position, and outside every place."`
+	EndPlace      null[placeRefJSON] `json:"end_place" doc:"The place of end_position, as for start_place."`
+	StartAddress  *string            `json:"start_address" doc:"The street and town of start_position, from the instance's reverse geocoder, outside every place; for an imported trip, else the name the application gave. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one."`
+	EndAddress    *string            `json:"end_address" doc:"The address of end_position, as for start_address."`
+	// The sources of the addresses, whose credits go with them.
+	StartAddressSource null[addressSourceJSON] `json:"start_address_source" doc:"The data the instance's reverse geocoder found start_address in, whose credit goes with it; null with start_address, and for the name an imported trip's application gave."`
+	EndAddressSource   null[addressSourceJSON] `json:"end_address_source" doc:"The data of end_address, as for start_address_source."`
+	OutsideTempC       *float64                `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."`
+	VehicleReported    vehicleTripJSON         `json:"vehicle_reported" doc:"The vehicle's own trip figures, for comparison only: their exact semantics are unknown, and a reconstructed trip has none."`
 	TripPurposeFields
 	Cost null[tripCostJSON] `json:"cost" doc:"What the trip's energy cost, at the average price of the kWh that reached the battery over the 30 days before it (the vehicle's charges that started then): the same whatever the period read. null without the account's currency, without the trip's energy_kwh, and when no charge of those 30 days has both a cost and an energy: never 0 for want of one."`
 }
@@ -633,6 +641,8 @@ type tripJSON struct {
 // tripOf converts a trip, its positions at the account's places or at their addresses.
 func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[core.TripCost], purpose core.Value[core.TripPurpose]) tripJSON {
 	start, end := placeAt(t.From, places), placeAt(t.To, places)
+	startAddress := addressOr(book.of(t.From), start, t.Import.V.StartAddress)
+	endAddress := addressOr(book.of(t.To), end, t.Import.V.EndAddress)
 	return tripJSON{
 		EventFields:     eventOf(t.DetectedAt, t.Reconstructed, t.Start, t.End, t.Sources, t.Import),
 		DistanceKm:      opt(t.DistanceKm, same),
@@ -643,8 +653,8 @@ func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[
 		CapacityFields: capacityOf(t.Capacity),
 		StartPosition:  nullOf(t.From, positionOf), EndPosition: nullOf(t.To, positionOf),
 		StartPlace: start, EndPlace: end,
-		StartAddress: addressOr(book.of(t.From), start, t.Import.V.StartAddress),
-		EndAddress:   addressOr(book.of(t.To), end, t.Import.V.EndAddress),
+		StartAddress: startAddress, EndAddress: endAddress,
+		StartAddressSource: book.sourceOf(t.From, startAddress), EndAddressSource: book.sourceOf(t.To, endAddress),
 		OutsideTempC: opt(t.OutsideTempC, same),
 		VehicleReported: vehicleTripJSON{
 			TripMeterKm: opt(t.TripMeterKm, same), ConsumptionKWhPer100km: opt(t.ConsumptionKWhPer100km, same),
@@ -673,12 +683,15 @@ type chargeJSON struct {
 	Place       null[placeRefJSON]    `json:"place" doc:"The place of the charge: the one the user set by hand (place_origin hand); else the nearest one whose circle holds its position; without a position, the place that takes such charges, unless the charge is DC. null elsewhere, and when the user set the charge outside every place."`
 	PlaceOrigin null[placeOriginJSON] `json:"place_origin" doc:"hand: the user set the place by hand (PUT /vehicles/{vehicle}/charges/{id}/place), which its position no longer decides; place may then be null, the user said the charge is outside every place. position: place was found from the charge's position, or is the place that takes the charges without one. null at no place and not set by hand."`
 	Address     *string               `json:"address" doc:"The street and town of position, from the instance's reverse geocoder, outside every place; for an imported charge, else the name the application gave. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one."`
-	Cost        null[costJSON]        `json:"cost" doc:"What the charge cost: entered by the user, or for an imported charge what the application says it cost in the account's currency; or else estimated from the tariff of its place. null when unknown: without the account's currency, outside every place without an entered or imported cost, without an energy to rest on (energy_grid_kwh, else energy_measured_kwh, else energy_soc_kwh, or energy_power_kwh for a rise of the state of charge below 2 points), or when the tariff has no version for a part of the charge's window."`
+	// AddressSource as a trip's start_address_source.
+	AddressSource null[addressSourceJSON] `json:"address_source" doc:"The data the instance's reverse geocoder found address in, whose credit goes with it; null with address, and for the name an imported charge's application gave."`
+	Cost          null[costJSON]          `json:"cost" doc:"What the charge cost: entered by the user, or for an imported charge what the application says it cost in the account's currency; or else estimated from the tariff of its place. null when unknown: without the account's currency, outside every place without an entered or imported cost, without an energy to rest on (energy_grid_kwh, else energy_measured_kwh, else energy_soc_kwh, or energy_power_kwh for a rise of the state of charge below 2 points), or when the tariff has no version for a part of the charge's window."`
 }
 
 func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], book addressBook) chargeJSON {
 	place, atPlace := core.PlaceOf(c, places)
 	ref := nullOf(core.Value[core.Place]{V: place, OK: place.ID != ""}, placeRefOf)
+	address := chargeAddress(c, ref, book)
 	return chargeJSON{
 		EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 		Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
@@ -690,7 +703,8 @@ func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], bo
 		OutsideTempC:   opt(c.OutsideTempC, same),
 		CapacityFields: capacityOf(c.Capacity),
 		Position:       nullOf(c.Position, positionOf),
-		Address:        chargeAddress(c, ref, book),
+		Address:        address,
+		AddressSource:  book.sourceOf(c.Position, address),
 		Place:          ref,
 		PlaceOrigin:    placeOriginOf(c, place, atPlace),
 		Cost:           nullOf(cost, costOf),
