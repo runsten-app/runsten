@@ -272,6 +272,13 @@ describe('SettingsPage', () => {
     expect(section.text()).toContain('to Nominatim (nominatim.openstreetmap.org)')
   })
 
+  it('tells a failure of the settings in the account, without the addresses', async () => {
+    mocks.fetchSettings.mockRejectedValue(new ApiError(500, 'internal', ''))
+    const w = await page('account')
+    expect(w.text()).toContain('The settings could not be loaded.')
+    expect(w.find('[aria-labelledby="settings-addresses-title"]').exists()).toBe(false)
+  })
+
   it('leaves the release out where the build does', async () => {
     mocks.fetchSettings.mockResolvedValue(settings)
     build.releaseSection = false

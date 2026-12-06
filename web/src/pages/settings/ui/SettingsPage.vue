@@ -191,8 +191,13 @@ const titleId = computed(() => `settings-area-${props.area}`)
             :key="i"
             class="part"
           />
+          <!-- The addresses' section only where the settings name a geocoder: whether they
+               do is unknown until they load, and told when they fail. -->
+          <v-alert v-if="error" type="error" variant="tonal" class="part">
+            {{ t('settings.error') }}
+          </v-alert>
           <section
-            v-if="settings?.addresses"
+            v-else-if="settings?.addresses"
             class="part"
             aria-labelledby="settings-addresses-title"
           >

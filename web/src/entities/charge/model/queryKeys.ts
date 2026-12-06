@@ -15,6 +15,8 @@ export const chargeKeys = {
   statements: () => ['charges', 'statement'] as const,
   // The charge in progress, apart from the lists: it is no event of theirs.
   inProgress: (vehicle: string) => ['charge-in-progress', vehicle] as const,
+  // Every vehicle's charge in progress: a change of the addresses shows in each.
+  allInProgress: () => ['charge-in-progress'] as const,
   // The entered costs no charge takes.
   orphans: () => ['charge-costs', 'orphans'] as const,
   // The charges an orphaned cost may be attached to: one page, apart from the lists,

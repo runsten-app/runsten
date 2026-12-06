@@ -78,6 +78,7 @@ describe('useSetAddresses', () => {
       tripKeys.allMaps(),
       chargeKeys.all(),
       chargeKeys.details(),
+      chargeKeys.allInProgress(),
       vehicleKeys.states(),
     ])
   })

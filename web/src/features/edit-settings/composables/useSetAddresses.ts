@@ -9,6 +9,8 @@ export function useSetAddresses() {
   const { mutateAsync, isPending, error, reset } = useMutation({
     mutationFn: (enabled: boolean) => setAddresses(enabled),
     onSuccess: async (settings) => {
+      // A read of the settings sent before the change would answer the old choice.
+      await queryClient.cancelQueries({ queryKey: settingsKeys.current() })
       queryClient.setQueryData(settingsKeys.current(), settings)
       // The trips, the charges and the vehicles' positions show their addresses: off,
       // they show none any more; back on, they ask for them again.
@@ -19,6 +21,7 @@ export function useSetAddresses() {
           tripKeys.allMaps(),
           chargeKeys.all(),
           chargeKeys.details(),
+          chargeKeys.allInProgress(),
           vehicleKeys.states(),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       )
