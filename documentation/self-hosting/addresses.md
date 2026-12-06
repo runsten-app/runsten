@@ -53,7 +53,7 @@ Geoapify's answers are built from OpenStreetMap's data, under the [Open Database
 
 ## Each account's choice
 
-Once the instance names a geocoder, every account has its positions named, and each may refuse: **Settings → Account → Addresses** tells the user what is sent and to whom (the geocoder's API and host, never its key), and **Name positions by their address** turns it off for their account. Off, none of the account's positions is sent, the addresses already known for it are deleted, and its positions show as coordinates, or by their place; its webhooks carry no address either. Back on, its positions are asked for again, as new ones. The API's clients read and set it with `GET` and `PUT /settings` (`addresses`).
+Once the instance names a geocoder, every account has its positions named, and each may refuse: **Settings → Account → Addresses** tells the user what is sent and to whom (the geocoder's API and host, never its key), and **Name positions by their address** turns it off for their account. Off, none of the account's positions is sent any more (a position the worker had already claimed may still be asked for, its answer then discarded), the addresses already known for it are deleted, and its positions show as coordinates, by their place, or, for an imported trip or charge, by the name its source gave; the webhooks queued from then on carry no address either. Back on, its positions are asked for again, as new ones. The API's clients read and set it with `GET` and `PUT /settings` (`addresses`).
 
 ## Turning them off
 

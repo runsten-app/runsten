@@ -89,7 +89,7 @@ A test:
 
 Two things to know about `data`:
 
-- **The addresses may be `null`.** They are looked up after the trip or the charge, and the event does not wait for them. If you need them, read the trip or the charge from the API with its `id`. With the addresses turned off in **Settings → Account → Addresses**, they are always `null`.
+- **The addresses may be `null`.** They are looked up after the trip or the charge, and the event does not wait for them. If you need them, read the trip or the charge from the API with its `id`. With the addresses turned off in **Settings → Account → Addresses**, the events queued from then on have them `null`; an event queued before and not delivered yet keeps its body, retries included.
 - **The cost may be `null`**: no tariff covers it, or the plan does not include costs. An entered cost, added by hand afterwards, is not in an event already sent.
 
 ## The headers
