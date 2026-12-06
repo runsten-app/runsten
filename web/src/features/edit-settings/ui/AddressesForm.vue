@@ -59,3 +59,11 @@ async function toggle(enabled: boolean) {
     <p role="status" class="status text-body-medium mt-2">{{ status }}</p>
   </div>
 </template>
+
+<style scoped>
+/* Off, an inset switch's track is the surface-variant, which the page's background hides:
+   the on-surface, faded, shows it in either theme. */
+.addresses-form :deep(.v-selection-control:not(.v-selection-control--dirty) .v-switch__track) {
+  background-color: rgba(var(--v-theme-on-surface), 0.28);
+}
+</style>
