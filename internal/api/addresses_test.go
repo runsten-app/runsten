@@ -13,11 +13,32 @@ import (
 	"runsten/internal/core"
 )
 
-// memAddresses knows the address of work, and records the cells asked for.
+// memAddresses knows the address of work, and records the cells asked for; an account
+// that turned the addresses off has none, and asks for none.
 type memAddresses struct {
 	mu    sync.Mutex
 	asked [][]core.GeoCell
+	off   map[string]bool
 	err   error
+}
+
+func (m *memAddresses) AddressesEnabled(_ context.Context, accountID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return !m.off[accountID], m.err
+}
+
+func (m *memAddresses) SetAddressesEnabled(_ context.Context, accountID string, on bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.err != nil {
+		return m.err
+	}
+	if m.off == nil {
+		m.off = map[string]bool{}
+	}
+	m.off[accountID] = !on
+	return nil
 }
 
 func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error) {
@@ -25,6 +46,9 @@ func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []co
 	defer m.mu.Unlock()
 	if accountID != account {
 		return nil, errors.New("another account")
+	}
+	if m.off[accountID] {
+		return map[core.GeoCell]string{}, nil
 	}
 	m.asked = append(m.asked, cells)
 	if m.err != nil {

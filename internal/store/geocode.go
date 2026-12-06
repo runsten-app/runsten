@@ -14,7 +14,8 @@ import (
 
 // Addresses implements api.Addresses: the addresses known of the cells, of the account,
 // and a request for those not asked for yet, which the geocoding worker then resolves.
-// A cell whose geocoder knew no address is left out, as one still unresolved.
+// A cell whose geocoder knew no address is left out, as one still unresolved. An account
+// that turned the addresses off has none, and asks for none.
 func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error) {
 	out := map[core.GeoCell]string{}
 	if len(cells) == 0 {
@@ -25,6 +26,9 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 		lats[i], lons[i] = c.LatE4, c.LonE4
 	}
 	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		if off, err := addressesOff(ctx, tx); err != nil || off {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO geocoded_positions (account_id, lat_e4, lon_e4, requested_at)
 			SELECT $1, lat, lon, now() FROM unnest($2::integer[], $3::integer[]) AS c (lat, lon)
@@ -52,6 +56,50 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 	return out, nil
 }
 
+// addressesOff tells whether the account turned the addresses of its positions off.
+func addressesOff(ctx context.Context, tx pgx.Tx) (bool, error) {
+	var off bool
+	if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM address_opt_outs)").Scan(&off); err != nil {
+		return false, fmt.Errorf("addresses turned off: %w", err)
+	}
+	return off, nil
+}
+
+// AddressesEnabled implements api.Addresses: on unless the account turned them off.
+func (s *Store) AddressesEnabled(ctx context.Context, accountID string) (bool, error) {
+	var off bool
+	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var err error
+		off, err = addressesOff(ctx, tx)
+		return err
+	})
+	return !off, err
+}
+
+// SetAddressesEnabled implements api.Addresses. Off, the account's addresses are deleted
+// with the requests not resolved yet, and the claims pass over the account (a read racing
+// the turning off may ask for a cell again: it is never claimed); back on, its positions
+// are asked for again by the next reads, as new ones.
+func (s *Store) SetAddressesEnabled(ctx context.Context, accountID string, on bool) error {
+	return s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		if on {
+			if _, err := tx.Exec(ctx, "DELETE FROM address_opt_outs"); err != nil {
+				return fmt.Errorf("turning the addresses on: %w", err)
+			}
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO address_opt_outs (account_id, set_at) VALUES ($1, now()) ON CONFLICT DO NOTHING`,
+			accountID); err != nil {
+			return fmt.Errorf("turning the addresses off: %w", err)
+		}
+		if _, err := tx.Exec(ctx, "DELETE FROM geocoded_positions"); err != nil {
+			return fmt.Errorf("deleting the addresses: %w", err)
+		}
+		return nil
+	})
+}
+
 // ClaimGeocoding implements geocode.Store, across the accounts.
 func (s *Store) ClaimGeocoding(ctx context.Context, at time.Time, lease time.Duration, maxAttempts int) (geocode.Claim, bool, error) {
 	var c geocode.Claim
@@ -66,12 +114,14 @@ func (s *Store) ClaimGeocoding(ctx context.Context, at time.Time, lease time.Dur
 	return c, true, nil
 }
 
-// ResolveAddress implements geocode.Store, within the claim's account.
+// ResolveAddress implements geocode.Store, within the claim's account: nothing is written
+// once the account turned the addresses off.
 func (s *Store) ResolveAddress(ctx context.Context, c geocode.Claim, address string, at time.Time) error {
 	err := s.inAccount(ctx, c.AccountID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE geocoded_positions SET address = $3, resolved_at = $4, claimed_at = NULL
-			WHERE account_id = runsten_current_account() AND lat_e4 = $1 AND lon_e4 = $2`,
+			WHERE account_id = runsten_current_account() AND lat_e4 = $1 AND lon_e4 = $2
+			  AND NOT EXISTS (SELECT FROM address_opt_outs)`,
 			c.Cell.LatE4, c.Cell.LonE4, address, at)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})

@@ -76,23 +76,25 @@ func TestLoadConfigDefaults(t *testing.T) {
 }
 
 // The reverse geocoder speaks Nominatim's API by default, OpenCage's or Geoapify's when
-// told; those need their key in the URL, never told back in an error.
+// told; those need their key in the URL, never told back in an error nor to the accounts,
+// which are told its API's name and its host.
 func TestLoadConfigGeocoder(t *testing.T) {
 	for _, tt := range []struct {
 		name, api, url string
 		want           any // the geocoder's type; nil: none
+		info           api.Geocoder
 		err            string
 	}{
-		{"none", "", "", nil, ""},
-		{"nominatim by default", "", "https://nominatim.example", &nominatim.Client{}, ""},
-		{"nominatim", "nominatim", "https://nominatim.example", &nominatim.Client{}, ""},
-		{"opencage", "opencage", "https://api.opencagedata.com?key=oc-key", &opencage.Client{}, ""},
-		{"opencage without a URL", "opencage", "", nil, "RUNSTEN_GEOCODER_URL"},
-		{"opencage without a key", "opencage", "https://api.opencagedata.com", nil, "RUNSTEN_GEOCODER_URL"},
-		{"geoapify", "geoapify", "https://api.geoapify.com?apiKey=geo-key", &geoapify.Client{}, ""},
-		{"geoapify without a URL", "geoapify", "", nil, "RUNSTEN_GEOCODER_URL"},
-		{"geoapify without a key", "geoapify", "https://api.geoapify.com", nil, "RUNSTEN_GEOCODER_URL"},
-		{"another API", "google", "https://maps.example?key=oc-key", nil, "RUNSTEN_GEOCODER_API"},
+		{"none", "", "", nil, api.Geocoder{}, ""},
+		{"nominatim by default", "", "https://nominatim.example", &nominatim.Client{}, api.Geocoder{Name: "Nominatim", Host: "nominatim.example"}, ""},
+		{"nominatim", "nominatim", "https://nominatim.example:8080/", &nominatim.Client{}, api.Geocoder{Name: "Nominatim", Host: "nominatim.example"}, ""},
+		{"opencage", "opencage", "https://api.opencagedata.com?key=oc-key", &opencage.Client{}, api.Geocoder{Name: "OpenCage", Host: "api.opencagedata.com"}, ""},
+		{"opencage without a URL", "opencage", "", nil, api.Geocoder{}, "RUNSTEN_GEOCODER_URL"},
+		{"opencage without a key", "opencage", "https://api.opencagedata.com", nil, api.Geocoder{}, "RUNSTEN_GEOCODER_URL"},
+		{"geoapify", "geoapify", "https://api.geoapify.com?apiKey=geo-key", &geoapify.Client{}, api.Geocoder{Name: "Geoapify", Host: "api.geoapify.com"}, ""},
+		{"geoapify without a URL", "geoapify", "", nil, api.Geocoder{}, "RUNSTEN_GEOCODER_URL"},
+		{"geoapify without a key", "geoapify", "https://api.geoapify.com", nil, api.Geocoder{}, "RUNSTEN_GEOCODER_URL"},
+		{"another API", "google", "https://maps.example?key=oc-key", nil, api.Geocoder{}, "RUNSTEN_GEOCODER_API"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			m := base()
@@ -109,6 +111,9 @@ func TestLoadConfigGeocoder(t *testing.T) {
 			}
 			if fmt.Sprintf("%T", cfg.geocoder) != fmt.Sprintf("%T", tt.want) {
 				t.Errorf("geocoder %T, want %T", cfg.geocoder, tt.want)
+			}
+			if cfg.geocoderInfo != tt.info {
+				t.Errorf("geocoder told %+v, want %+v", cfg.geocoderInfo, tt.info)
 			}
 		})
 	}

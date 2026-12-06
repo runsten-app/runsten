@@ -70,5 +70,6 @@
   "default_efficiency": {
     "ac": 0.88,
     "dc": 0.95
-  }
+  },
+  "addresses": null
 }

@@ -118,11 +118,28 @@ type defaultEfficiencyJSON struct {
 	DC float64 `json:"dc" doc:"For the DC charges."`
 }
 
+// Geocoder is the reverse geocoder an instance asks the addresses of: the name of its API,
+// as Nominatim, and the host the positions are sent to.
+type Geocoder struct {
+	Name, Host string
+}
+
+type geocoderJSON struct {
+	Name string `json:"name" minLength:"1" doc:"The geocoder's API." example:"Nominatim"`
+	Host string `json:"host" minLength:"1" doc:"The host the positions are sent to, the provider's or the instance's own geocoder." example:"nominatim.openstreetmap.org"`
+}
+
+type addressesJSON struct {
+	Enabled  bool         `json:"enabled" doc:"Whether the account's positions outside its places are named by their address. On by default; off, none of its positions is sent to the geocoder, and they have no address (start_address, address… are null)."`
+	Geocoder geocoderJSON `json:"geocoder" doc:"Where the positions are sent: rounded to about ten metres (a cell of 10⁻⁴ degrees), without the account nor the vehicle."`
+}
+
 type settingsJSON struct {
 	Currency          null[currencyJSON]    `json:"currency" doc:"The account's currency: every amount and price is in it, without conversion. null until it is set: no cost is computed without it."`
 	Currencies        []currencyJSON        `json:"currencies" nullable:"false" doc:"The accepted currencies, by code."`
 	Limits            limitsJSON            `json:"limits" doc:"The limits of the places, their tariffs and the entered costs: those the writes are checked against. Besides the rules of the domain (a radius of at least 20 m, 5 decimals), they are safety caps far above any real use, which bound what an account may make each read compute."`
 	DefaultEfficiency defaultEfficiencyJSON `json:"default_efficiency" doc:"The share of the energy drawn from the grid that reaches the battery, assumed for the cost of a charge at a place without its own efficiency."`
+	Addresses         null[addressesJSON]   `json:"addresses" doc:"The addresses of the positions, by a reverse geocoder, and whether the account has them. null: the instance has no geocoder, no position has an address and none leaves the instance."`
 }
 
 // limits are those of the writes: the constants the schema's tags repeat.
@@ -134,8 +151,14 @@ var limits = limitsJSON{
 	EnteredCost: enteredCostLimitsJSON{AmountMinorMax: maxAmountMinor, EnergyKWhMax: maxEnergyKWh, NoteChars: maxNoteChars},
 }
 
+type addressesUpdateJSON struct {
+	Enabled bool `json:"enabled" doc:"Off: none of the account's positions is sent to the geocoder any more, and the addresses known are deleted. Back on: the positions are asked for again, as new ones."`
+}
+
+// settingsUpdateJSON sets what it gives, at least one part, each part left out unchanged.
 type settingsUpdateJSON struct {
-	Currency currencyCodeJSON `json:"currency" doc:"The account's currency. Once a tariff or an entered cost exists, it can no longer change: their amounts have no unit of their own. Setting the same one again is accepted."`
+	Currency  currencyCodeJSON     `json:"currency,omitempty" doc:"The account's currency. Once a tariff or an entered cost exists, it can no longer change: their amounts have no unit of their own. Setting the same one again is accepted. Left out: unchanged."`
+	Addresses *addressesUpdateJSON `json:"addresses,omitempty" doc:"Whether the account's positions are named by their address. Only where the instance has a geocoder (addresses not null in the settings). Left out: unchanged."`
 }
 
 type settingsInput struct {
@@ -146,15 +169,24 @@ func currencyOf(c core.Currency) currencyJSON {
 	return currencyJSON{Code: currencyCodeJSON(c.Code), MinorDigits: c.MinorDigits}
 }
 
-func (s *Server) settingsOf(c core.Value[core.Currency]) settingsJSON {
+// settingsOf are the settings of the account of ctx: its currency c, and whether its
+// positions have addresses, read where the instance has a geocoder.
+func (s *Server) settingsOf(ctx context.Context, c core.Value[core.Currency]) (settingsJSON, error) {
 	out := settingsJSON{
 		Currency: nullOf(c, currencyOf), Currencies: []currencyJSON{}, Limits: limits,
 		DefaultEfficiency: defaultEfficiencyJSON{AC: s.CostParams.EfficiencyAC, DC: s.CostParams.EfficiencyDC},
 	}
+	if s.Addresses != nil {
+		on, err := s.Addresses.AddressesEnabled(ctx, sessionFrom(ctx).AccountID)
+		if err != nil {
+			return out, s.internal("addresses' setting not read", err)
+		}
+		out.Addresses = known(addressesJSON{Enabled: on, Geocoder: geocoderJSON(s.Geocoder)})
+	}
 	for _, c := range core.Currencies() {
 		out.Currencies = append(out.Currencies, currencyOf(c))
 	}
-	return out
+	return out, nil
 }
 
 // weekdayJSON is a day of the week, by name: no convention of the first day to agree on.
@@ -378,18 +410,36 @@ func (s *Server) getSettings(ctx context.Context, _ *struct{}) (*body[settingsJS
 	if err != nil {
 		return nil, s.internal("currency not read", err)
 	}
-	return respond(s.settingsOf(c)), nil
+	out, err := s.settingsOf(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	return respond(out), nil
 }
 
 func (s *Server) putSettings(ctx context.Context, in *settingsInput) (*body[settingsJSON], error) {
-	c, ok := core.CurrencyOf(string(in.Body.Currency))
-	if !ok { // huma checks the enumeration: never
-		return nil, invalidBody("currency", "not an accepted currency")
+	acc := sessionFrom(ctx).AccountID
+	if in.Body.Currency == "" && in.Body.Addresses == nil {
+		return nil, invalidBody("currency", "required without addresses")
 	}
-	if err := s.Settings.SetCurrency(ctx, sessionFrom(ctx).AccountID, c); err != nil {
-		return nil, s.settingsError("currency not set", err)
+	if in.Body.Addresses != nil && s.Addresses == nil {
+		return nil, apiError(http.StatusConflict, codeNoGeocoder, "the instance has no reverse geocoder")
 	}
-	return respond(s.settingsOf(core.Value[core.Currency]{V: c, OK: true})), nil
+	if in.Body.Currency != "" {
+		c, ok := core.CurrencyOf(string(in.Body.Currency))
+		if !ok { // huma checks the enumeration: never
+			return nil, invalidBody("currency", "not an accepted currency")
+		}
+		if err := s.Settings.SetCurrency(ctx, acc, c); err != nil {
+			return nil, s.settingsError("currency not set", err)
+		}
+	}
+	if a := in.Body.Addresses; a != nil {
+		if err := s.Addresses.SetAddressesEnabled(ctx, acc, a.Enabled); err != nil {
+			return nil, s.internal("addresses' setting not set", err)
+		}
+	}
+	return s.getSettings(ctx, nil)
 }
 
 func (s *Server) listPlaces(ctx context.Context, _ *struct{}) (*body[placeListJSON], error) {
@@ -521,9 +571,11 @@ func (s *Server) registerSettings(api huma.API) {
 	}, "The settings, and the accepted currencies.", read), s.getSettings)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "putSettings", Method: http.MethodPut, Path: "/settings", Tags: []string{"settings"},
-		Summary: "Set the account's currency", Middlewares: jsonBody,
+		Summary:     "Set the account's currency or addresses",
+		Description: "Sets the parts the body gives, at least one, each part left out unchanged: the currency, and whether the positions are named by their address.",
+		Middlewares: jsonBody,
 	}, "The settings.", write(map[int]string{
-		http.StatusConflict: "`currency_in_use`: another currency is set, and a tariff or an entered cost exists.",
+		http.StatusConflict: "`currency_in_use`: another currency is set, and a tariff or an entered cost exists. `no_geocoder`: the body sets the addresses, and the instance has no reverse geocoder.",
 	})), s.putSettings)
 
 	huma.Register(api, s.operation(huma.Operation{

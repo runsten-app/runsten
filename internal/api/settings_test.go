@@ -201,6 +201,8 @@ func TestSettingsJSON(t *testing.T) {
 		{"not accepted", jsonType, `{"currency":"XYZ"}`, http.StatusBadRequest, codeInvalidBody},
 		{"lowercase", jsonType, `{"currency":"eur"}`, http.StatusBadRequest, codeInvalidBody},
 		{"missing", jsonType, `{}`, http.StatusBadRequest, codeInvalidBody},
+		{"addresses without a geocoder", jsonType, `{"addresses":{"enabled":false}}`, http.StatusConflict, codeNoGeocoder},
+		{"addresses without enabled", jsonType, `{"addresses":{}}`, http.StatusBadRequest, codeInvalidBody},
 		{"null", jsonType, `{"currency":null}`, http.StatusBadRequest, codeInvalidBody},
 		{"unknown field", jsonType, `{"currency":"EUR","locale":"fr"}`, http.StatusBadRequest, codeInvalidBody},
 		{"no content type", "", `{"currency":"SEK"}`, http.StatusUnsupportedMediaType, codeUnsupportedMediaType},
@@ -224,6 +226,74 @@ func TestSettingsJSON(t *testing.T) {
 	wantError(t, body, codeCurrencyInUse)
 	if resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"currency":"EUR"}`, c); resp.status != http.StatusOK {
 		t.Errorf("same currency: %d %s", resp.status, body)
+	}
+}
+
+// TestAddressesSetting: where the instance has a geocoder, the settings tell it and whether
+// the account's positions have addresses, on by default; turned off, the reads ask for
+// none and give none; back on, they ask again. Each account its own.
+func TestAddressesSetting(t *testing.T) {
+	e, c := readerEnv(t)
+	book := &memAddresses{}
+	e.server.Addresses = book
+	e.server.Geocoder = Geocoder{Name: "Nominatim", Host: "nominatim.openstreetmap.org"}
+	u := e.api.URL + "/api/v1/settings"
+	trip := e.api.URL + "/api/v1/vehicles/" + car + "/trips/2026-09-28T07:01:00Z"
+	const geocoder = `"geocoder":{"name":"Nominatim","host":"nominatim.openstreetmap.org"}`
+
+	_, body := get(t, noFollow(), u, c)
+	if !strings.Contains(body, `"addresses":{"enabled":true,`+geocoder+`}`) {
+		t.Errorf("default: %s", body)
+	}
+	golden(t, "settings-addresses.json", body)
+	endAddress := func() *string {
+		t.Helper()
+		var out struct {
+			EndAddress *string `json:"end_address"`
+		}
+		resp, body := get(t, noFollow(), trip, c)
+		if resp.status != http.StatusOK || json.Unmarshal([]byte(body), &out) != nil {
+			t.Fatalf("trip: %d %s", resp.status, body)
+		}
+		return out.EndAddress
+	}
+	if endAddress() == nil {
+		t.Fatal("on: no address")
+	}
+
+	resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"addresses":{"enabled":false}}`, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"addresses":{"enabled":false,`+geocoder+`}`) {
+		t.Fatalf("off: %d %s", resp.status, body)
+	}
+	// The currency is left as it was.
+	if !strings.HasPrefix(body, `{"currency":{"code":"EUR",`) {
+		t.Errorf("currency changed: %s", body)
+	}
+	book.asked = nil
+	if a := endAddress(); a != nil || len(book.asked) != 0 {
+		t.Errorf("off: address %v, asked %v", a, book.asked)
+	}
+
+	// The currency alone leaves the addresses off; both at once set both.
+	if resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"currency":"EUR"}`, c); resp.status != http.StatusOK ||
+		!strings.Contains(body, `"addresses":{"enabled":false,`) {
+		t.Errorf("currency alone: %d %s", resp.status, body)
+	}
+	resp, body = do(t, noFollow(), http.MethodPut, u, jsonType, `{"currency":"EUR","addresses":{"enabled":true}}`, c)
+	if resp.status != http.StatusOK || !strings.Contains(body, `"addresses":{"enabled":true,`) {
+		t.Errorf("back on: %d %s", resp.status, body)
+	}
+	if endAddress() == nil || len(book.asked) != 1 {
+		t.Errorf("back on: asked %v", book.asked)
+	}
+
+	// The store fails: the settings fail too, without its error.
+	book.err = errors.New("boom")
+	if resp, body := get(t, noFollow(), u, c); resp.status != http.StatusInternalServerError || strings.Contains(body, "boom") {
+		t.Errorf("failing store: %d %s", resp.status, body)
+	}
+	if resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"addresses":{"enabled":false}}`, c); resp.status != http.StatusInternalServerError {
+		t.Errorf("failing store, put: %d %s", resp.status, body)
 	}
 }
 
@@ -604,8 +674,8 @@ func TestLimitsMatchTheSpec(t *testing.T) {
 // costs are computed with, not a copy of the defaults.
 func TestDefaultEfficiencyIsTheConfig(t *testing.T) {
 	s := New(Config{Log: quiet, CostParams: core.CostParams{EfficiencyAC: 0.8, EfficiencyDC: 0.9}})
-	got := s.settingsOf(core.Value[core.Currency]{}).DefaultEfficiency
-	if got != (defaultEfficiencyJSON{AC: 0.8, DC: 0.9}) {
+	out, err := s.settingsOf(context.Background(), core.Value[core.Currency]{})
+	if got := out.DefaultEfficiency; err != nil || got != (defaultEfficiencyJSON{AC: 0.8, DC: 0.9}) {
 		t.Errorf("default_efficiency = %+v", got)
 	}
 }

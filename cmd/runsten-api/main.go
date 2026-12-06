@@ -255,7 +255,9 @@ type config struct {
 	logLevel      slog.Level
 	// geocoder is the reverse geocoder, Nominatim's, OpenCage's or Geoapify's; nil: no address.
 	geocoder geocode.Geocoder
-	geocode  geocode.Params
+	// geocoderInfo is who the positions are sent to, told to the accounts.
+	geocoderInfo api.Geocoder
+	geocode      geocode.Params
 	// healthToken guards the health report; empty: no report.
 	healthToken string
 	// updateCheck: read the latest release on GitHub, to tell a newer one.
@@ -387,6 +389,7 @@ func run(args []string) error {
 	handler := api.New(api.Config{
 		Sessions: sessions, AccessTokens: sessions,
 		Addresses:        addresses,
+		Geocoder:         cfg.geocoderInfo,
 		Pictures:         pictures{picture.New(pictureParams, hc, clock.Real{})},
 		StoredPictures:   storedPictures{st},
 		Reader:           st,
@@ -725,6 +728,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		errs = append(errs, err)
 	} else if g != nil {
 		cfg.geocoder = g
+		cfg.geocoderInfo = geocoderInfo(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL"))
 	}
 	if v := getenv("RUNSTEN_GEOCODER_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -1196,6 +1200,17 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 		return def, deprecated, fmt.Errorf("%s %q: true or false expected", name, v)
 	}
 	return b, deprecated, nil
+}
+
+// geocoderInfo names the geocoder of a valid kind and URL for the accounts: its API's
+// name, and the host of url, never its query, which may hold a key.
+func geocoderInfo(kind, rawURL string) api.Geocoder {
+	names := map[string]string{"": "Nominatim", "nominatim": "Nominatim", "opencage": "OpenCage", "geoapify": "Geoapify"}
+	var host string
+	if u, err := url.Parse(rawURL); err == nil {
+		host = u.Hostname()
+	}
+	return api.Geocoder{Name: names[kind], Host: host}
 }
 
 // geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or

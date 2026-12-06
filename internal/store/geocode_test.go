@@ -128,3 +128,126 @@ func TestGeocoding(t *testing.T) {
 		t.Errorf("visible cells: A %d, B %d", count(a), count(b))
 	}
 }
+
+// TestAddressesOptOut: an account that turns the addresses off loses those known, asks
+// for none, and is passed over by the claims, another account's cells claimed still;
+// a claim made before is not written. Back on, its positions are asked for as new ones.
+func TestAddressesOptOut(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, _ := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, _ := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	home, work := core.GeoCell{LatE4: 457640, LonE4: 48357}, core.GeoCell{LatE4: 457797, LonE4: 49270}
+	at := time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC)
+	const lease, attempts = 10 * time.Minute, 5
+
+	addresses := func(account string, cells ...core.GeoCell) map[core.GeoCell]string {
+		t.Helper()
+		got, err := s.Addresses(ctx, account, cells)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	claim := func() (geocode.Claim, bool) {
+		t.Helper()
+		c, ok, err := s.ClaimGeocoding(ctx, at, lease, attempts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c, ok
+	}
+	enabled := func(account string) bool {
+		t.Helper()
+		on, err := s.AddressesEnabled(ctx, account)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return on
+	}
+	set := func(account string, on bool) {
+		t.Helper()
+		if err := s.SetAddressesEnabled(ctx, account, on); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(account string) int {
+		t.Helper()
+		var n int
+		if err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, "SELECT count(*) FROM geocoded_positions").Scan(&n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	if !enabled(a) || !enabled(b) {
+		t.Fatal("off by default")
+	}
+	// A's home resolved, its work claimed and in flight.
+	addresses(a, home)
+	c, _ := claim()
+	if err := s.ResolveAddress(ctx, c, "Rue de la République, Lyon", at); err != nil {
+		t.Fatal(err)
+	}
+	addresses(a, work)
+	inFlight, ok := claim()
+	if !ok || inFlight != (geocode.Claim{AccountID: a, Cell: work}) {
+		t.Fatalf("claim %+v, %v", inFlight, ok)
+	}
+
+	set(a, false)
+	set(a, false) // twice: the same
+	if enabled(a) || !enabled(b) {
+		t.Errorf("enabled: A %v, B %v", enabled(a), enabled(b))
+	}
+	if n := count(a); n != 0 {
+		t.Errorf("A keeps %d cells", n)
+	}
+	if err := s.ResolveAddress(ctx, inFlight, "Avenue Roger Salengro, Villeurbanne", at); err != nil {
+		t.Fatal(err)
+	}
+	if got := addresses(a, home, work); len(got) != 0 || count(a) != 0 {
+		t.Errorf("off: %v, %d cells asked for", got, count(a))
+	}
+	// A cell a read racing the turning off asked for is never claimed; B's is.
+	if err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "INSERT INTO geocoded_positions (account_id, lat_e4, lon_e4, requested_at) VALUES ($1, $2, $3, now())",
+			a, home.LatE4, home.LonE4)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	addresses(b, work)
+	if c, ok := claim(); !ok || c != (geocode.Claim{AccountID: b, Cell: work}) {
+		t.Errorf("claim %+v, %v: B's work", c, ok)
+	}
+	if c, ok := claim(); ok {
+		t.Errorf("claimed A's cell while off: %+v", c)
+	}
+
+	// Back on: asked for again, claimed, resolved.
+	set(a, true)
+	if !enabled(a) {
+		t.Error("still off")
+	}
+	addresses(a, work)
+	got := map[geocode.Claim]bool{}
+	for {
+		c, ok := claim()
+		if !ok {
+			break
+		}
+		got[c] = true
+		if err := s.ResolveAddress(ctx, c, "Somewhere", at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if want := map[geocode.Claim]bool{{AccountID: a, Cell: home}: true, {AccountID: a, Cell: work}: true}; !reflect.DeepEqual(got, want) {
+		t.Errorf("claims back on %v, want %v", got, want)
+	}
+	if got := addresses(a, home, work); len(got) != 2 {
+		t.Errorf("back on: %v", got)
+	}
+}

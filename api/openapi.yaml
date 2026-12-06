@@ -159,6 +159,28 @@ components:
         - unavailable
         - unread_vehicles
       type: object
+    Addresses:
+      additionalProperties: false
+      properties:
+        enabled:
+          description: Whether the account's positions outside its places are named by their address. On by default; off, none of its positions is sent to the geocoder, and they have no address (start_address, address… are null).
+          type: boolean
+        geocoder:
+          $ref: "#/components/schemas/Geocoder"
+          description: "Where the positions are sent: rounded to about ten metres (a cell of 10⁻⁴ degrees), without the account nor the vehicle."
+      required:
+        - enabled
+        - geocoder
+      type: object
+    AddressesUpdate:
+      additionalProperties: false
+      properties:
+        enabled:
+          description: "Off: none of the account's positions is sent to the geocoder any more, and the addresses known are deleted. Back on: the positions are asked for again, as new ones."
+          type: boolean
+      required:
+        - enabled
+      type: object
     ApiKey:
       additionalProperties: false
       properties:
@@ -2351,6 +2373,7 @@ components:
             - webhook_disabled
             - reading_taken
             - too_many_readings
+            - no_geocoder
             - internal
           type: string
         message:
@@ -2864,6 +2887,25 @@ components:
       required:
         - state
         - callback
+      type: object
+    Geocoder:
+      additionalProperties: false
+      properties:
+        host:
+          description: The host the positions are sent to, the provider's or the instance's own geocoder.
+          examples:
+            - nominatim.openstreetmap.org
+          minLength: 1
+          type: string
+        name:
+          description: The geocoder's API.
+          examples:
+            - Nominatim
+          minLength: 1
+          type: string
+      required:
+        - name
+        - host
       type: object
     Health:
       additionalProperties: false
@@ -6027,6 +6069,11 @@ components:
     Settings:
       additionalProperties: false
       properties:
+        addresses:
+          description: "The addresses of the positions, by a reverse geocoder, and whether the account has them. null: the instance has no geocoder, no position has an address and none leaves the instance."
+          oneOf:
+            - $ref: "#/components/schemas/Addresses"
+            - type: "null"
         currencies:
           description: The accepted currencies, by code.
           items:
@@ -6048,12 +6095,16 @@ components:
         - currencies
         - limits
         - default_efficiency
+        - addresses
       type: object
     SettingsUpdate:
       additionalProperties: false
       properties:
+        addresses:
+          $ref: "#/components/schemas/AddressesUpdate"
+          description: "Whether the account's positions are named by their address. Only where the instance has a geocoder (addresses not null in the settings). Left out: unchanged."
         currency:
-          description: "The account's currency. Once a tariff or an entered cost exists, it can no longer change: their amounts have no unit of their own. Setting the same one again is accepted."
+          description: "The account's currency. Once a tariff or an entered cost exists, it can no longer change: their amounts have no unit of their own. Setting the same one again is accepted. Left out: unchanged."
           enum:
             - CHF
             - CZK
@@ -6067,8 +6118,6 @@ components:
             - SEK
             - USD
           type: string
-      required:
-        - currency
       type: object
     Sheet:
       additionalProperties: false
@@ -11128,6 +11177,7 @@ paths:
       tags:
         - settings
     put:
+      description: "Sets the parts the body gives, at least one, each part left out unchanged: the currency, and whether the positions are named by their address."
       operationId: putSettings
       requestBody:
         content:
@@ -11165,7 +11215,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`currency_in_use`: another currency is set, and a tariff or an entered cost exists."
+          description: "`currency_in_use`: another currency is set, and a tariff or an entered cost exists. `no_geocoder`: the body sets the addresses, and the instance has no reverse geocoder."
         "415":
           content:
             application/json:
@@ -11181,7 +11231,7 @@ paths:
       security:
         - session: []
         - sessionSecure: []
-      summary: Set the account's currency
+      summary: Set the account's currency or addresses
       tags:
         - settings
   /tokens:

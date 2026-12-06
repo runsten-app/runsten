@@ -289,6 +289,7 @@ var goldenRequests = map[string]string{
 	"tyres.json":                        "GET /api/v1/vehicles/" + car + "/health/tyres",
 	"settings.json":                     "GET /api/v1/settings",
 	"settings-unset.json":               "GET /api/v1/settings",
+	"settings-addresses.json":           "GET /api/v1/settings",
 	"places.json":                       "GET /api/v1/places",
 	"place.json":                        "GET /api/v1/places/" + placeID(1),
 	"place-unpriced.json":               "GET /api/v1/places/" + placeID(1) + "/unpriced",
@@ -436,12 +437,13 @@ func otherType(v any) any {
 
 // optionalKeys are the keys of an object that may be left out, by schema: the threshold of
 // a kind that has none, and, in a request, what a PUT leaves as it is (a threshold set
-// alone leaves the choice).
+// alone leaves the choice; the currency set alone leaves the addresses).
 var optionalKeys = map[string][]string{
 	"KindPreference": {"threshold"},
 	"VehicleKind":    {"threshold"},
 	"KindChoice":     {"enabled", "threshold"},
 	"VehicleChoice":  {"choice", "threshold"},
+	"SettingsUpdate": {"currency", "addresses"},
 }
 
 // TestSpecIsStrict checks the conventions every object of the spec follows: no field
@@ -465,7 +467,8 @@ func TestSpecIsStrict(t *testing.T) {
 					t.Errorf("%s: additionalProperties must be false", at)
 				}
 				var required []string
-				for _, r := range x["required"].([]any) {
+				list, _ := x["required"].([]any) // absent when every key is optional
+				for _, r := range list {
 					required = append(required, r.(string))
 				}
 				slices.Sort(required)

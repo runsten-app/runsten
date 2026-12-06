@@ -250,8 +250,10 @@ type Config struct {
 	// FileImports imports the files a user uploads.
 	FileImports FileImports
 	// Addresses name the positions outside the places; nil without a geocoder: no
-	// address, and nothing asked of a third party.
+	// address, and nothing asked of a third party. Geocoder is who they are asked of,
+	// told to the accounts beside their choice to turn them off.
 	Addresses Addresses
+	Geocoder  Geocoder
 	// Pictures relays the vehicles' pictures; nil: none is given.
 	Pictures Pictures
 	// StoredPictures are those a source stores with its responses; nil: none is given.

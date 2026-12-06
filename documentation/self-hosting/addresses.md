@@ -51,6 +51,10 @@ Unlike OpenCage, Geoapify cannot be asked not to log the requests: its privacy p
 
 Geoapify's answers are built from OpenStreetMap's data, under the [Open Database License](https://www.openstreetmap.org/copyright): where you show or share the addresses, credit "© OpenStreetMap contributors", and Geoapify on its free plan ("Powered by Geoapify").
 
+## Each account's choice
+
+Once the instance names a geocoder, every account has its positions named, and each may refuse: **Settings → Account → Addresses** tells the user what is sent and to whom (the geocoder's API and host, never its key), and **Name positions by their address** turns it off for their account. Off, none of the account's positions is sent, the addresses already known for it are deleted, and its positions show as coordinates, or by their place; its webhooks carry no address either. Back on, its positions are asked for again, as new ones. The API's clients read and set it with `GET` and `PUT /settings` (`addresses`).
+
 ## Turning them off
 
 Empty `RUNSTEN_GEOCODER_URL` and `RUNSTEN_GEOCODER_API` (runsten-api refuses an API without its URL) and run `docker compose up -d` again: no position is sent, and the positions show as coordinates. The addresses already known are kept, and shown again if a geocoder is named later.

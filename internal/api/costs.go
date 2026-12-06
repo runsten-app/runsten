@@ -210,9 +210,15 @@ func placeRefOf(p core.Place) placeRefJSON { return placeRefJSON{ID: p.ID, Name:
 
 // Addresses gives the addresses of an account's positions, per cell, as a reverse
 // geocoder found them, and asks for those not asked for yet: a later read has them. A
-// cell whose geocoder knew no address, or not resolved yet, is left out.
+// cell whose geocoder knew no address, or not resolved yet, is left out. An account may
+// turn them off: it then has none, and none of its positions is asked for.
 type Addresses interface {
 	Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error)
+	// AddressesEnabled is true unless the account turned the addresses off.
+	AddressesEnabled(ctx context.Context, accountID string) (bool, error)
+	// SetAddressesEnabled turns the account's addresses on or off. Off deletes those
+	// known; back on, the positions are asked for again, as new ones.
+	SetAddressesEnabled(ctx context.Context, accountID string, on bool) error
 }
 
 // addressBook holds the addresses of the positions of a response.

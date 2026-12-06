@@ -173,6 +173,7 @@ const (
 	codeWebhookDisabled      errorCode = "webhook_disabled"
 	codeReadingTaken         errorCode = "reading_taken"
 	codeTooManyReadings      errorCode = "too_many_readings"
+	codeNoGeocoder           errorCode = "no_geocoder"
 	codeInternal             errorCode = "internal"
 )
 
@@ -183,7 +184,7 @@ func (errorCode) Schema(huma.Registry) *huma.Schema {
 		codeCurrencyInUse, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
 		codeBrokerRefused, codeTokenRefused, codeSourceUnavailable, codeAuthorizationExpired, codeImportActive, codeExportActive, codeInvalidFile, codeInsufficientScope, codeRateLimited,
 		codeNotTesla, codeNoMatchingCar, codeNoHistory, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,
-		codeTooManyDevices, codeTooManyWebhooks, codeWebhookRefused, codeWebhookDisabled, codeReadingTaken, codeTooManyReadings, codeInternal)
+		codeTooManyDevices, codeTooManyWebhooks, codeWebhookRefused, codeWebhookDisabled, codeReadingTaken, codeTooManyReadings, codeNoGeocoder, codeInternal)
 }
 
 // errorJSON is the body of every JSON error, and the error the operations return.
