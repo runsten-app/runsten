@@ -18,6 +18,12 @@ import (
 	"runsten/internal/geocode"
 )
 
+// Credit is Geoapify's own credit: its terms let its answers be kept, indefinitely and on
+// the free plan, as long as "Powered by Geoapify", linking to its site, stays near the
+// addresses (https://www.geoapify.com/reverse-geocoding-api/, "Can I store my reverse
+// geocoding results?").
+var Credit = core.Credit{Text: "Powered by Geoapify", URL: "https://www.geoapify.com/"}
+
 // maxBody bounds a response: one feature is a few kilobytes.
 const maxBody = 1 << 20
 
@@ -51,9 +57,9 @@ type response struct {
 }
 
 // Reverse implements geocode.Geocoder: the street and the town of the position
-// (geocode.Address), empty when Geoapify knows none (at sea). Errors never tell the
-// position nor the key; 402 and 429 are a *geocode.QuotaError.
-func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
+// (geocode.Address) and the data it comes from, empty when Geoapify knows none (at sea).
+// Errors never tell the position nor the key; 402 and 429 are a *geocode.QuotaError.
+func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, error) {
 	u := *c.base
 	u.Path = strings.TrimSuffix(u.Path, "/") + "/v1/geocode/reverse"
 	q := u.Query()
@@ -64,7 +70,7 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 	u.RawQuery = q.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), http.NoBody)
 	if err != nil {
-		return "", errors.New("reverse geocoding: building the request")
+		return core.Address{}, errors.New("reverse geocoding: building the request")
 	}
 	req.Header.Set("User-Agent", geocode.UserAgent)
 	req.Header.Set("Accept", "application/json")
@@ -77,24 +83,24 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 			err = ue.Err
 		}
 		if msg := err.Error(); strings.Contains(msg, "Location") || strings.Contains(msg, c.key) {
-			return "", errors.New("reverse geocoding: the request failed")
+			return core.Address{}, errors.New("reverse geocoding: the request failed")
 		}
-		return "", fmt.Errorf("reverse geocoding: %w", err)
+		return core.Address{}, fmt.Errorf("reverse geocoding: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("reverse geocoding: %w", geocode.StatusError(resp.StatusCode, resp.Header.Get("Retry-After")))
+		return core.Address{}, fmt.Errorf("reverse geocoding: %w", geocode.StatusError(resp.StatusCode, resp.Header.Get("Retry-After")))
 	}
 	var r response
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&r); err != nil {
-		return "", fmt.Errorf("reverse geocoding: reading the response: %w", err)
+		return core.Address{}, fmt.Errorf("reverse geocoding: reading the response: %w", err)
 	}
 	if r.Features == nil {
-		return "", errors.New("reverse geocoding: no features in the response")
+		return core.Address{}, errors.New("reverse geocoding: no features in the response")
 	}
 	features := *r.Features
 	if len(features) == 0 {
-		return "", nil
+		return core.Address{}, nil
 	}
 	// The properties are keyed as OpenStreetMap's, but for the street; those that are no
 	// strings (the rank, the coordinates) are left out.
@@ -108,5 +114,24 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (string, error) {
 		components["road"] = components["street"]
 	}
 	full, _ := features[0].Properties["formatted"].(string)
-	return geocode.Address(components, full), nil
+	return core.Address{Text: geocode.Address(components, full), Source: sourceOf(features[0].Properties)}, nil
+}
+
+// sourceOf is the data a feature comes from, as its datasource tells it, which varies
+// from one answer to the next (OpenStreetMap, OpenAddresses…); OpenStreetMap's, Geoapify's
+// main source, when it tells no attribution.
+func sourceOf(properties map[string]any) core.AddressSource {
+	d, _ := properties["datasource"].(map[string]any)
+	text := func(k string) string {
+		s, _ := d[k].(string)
+		return strings.TrimSpace(s)
+	}
+	if text("attribution") == "" {
+		return core.OpenStreetMap
+	}
+	link := text("url")
+	if u, err := url.Parse(link); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		link = "" // shown as a link: never another scheme
+	}
+	return core.AddressSource{Name: text("sourcename"), Attribution: text("attribution"), URL: link}
 }

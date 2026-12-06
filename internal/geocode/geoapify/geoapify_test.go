@@ -3,6 +3,7 @@ package geoapify
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -44,8 +45,8 @@ func TestReverse(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c, req := serve(t, http.StatusOK, tt.body)
 			got, err := c.Reverse(context.Background(), uccle)
-			if err != nil || got != tt.want {
-				t.Fatalf("Reverse = %q, %v, want %q", got, err, tt.want)
+			if err != nil || got.Text != tt.want {
+				t.Fatalf("Reverse = %q, %v, want %q", got.Text, err, tt.want)
 			}
 			q := req.URL.Query()
 			if req.URL.Path != "/v1/geocode/reverse" || q.Get("lat") != "50.8037" || q.Get("lon") != "4.3729" ||
@@ -54,6 +55,39 @@ func TestReverse(t *testing.T) {
 			}
 			if req.Header.Get("User-Agent") != geocode.UserAgent {
 				t.Errorf("User-Agent %q", req.Header.Get("User-Agent"))
+			}
+		})
+	}
+}
+
+// The data an address comes from varies from one answer to the next, each crediting its
+// own: OpenStreetMap's by default.
+func TestReverseSource(t *testing.T) {
+	const feature = `{"features":[{"properties":{"street":"Rue Nationale","city":"Lille","datasource":%s}}]}`
+	for _, tt := range []struct {
+		name, datasource string
+		want             core.AddressSource
+	}{
+		{
+			"OpenAddresses", `{"sourcename":"openaddresses","attribution":"© OpenAddresses contributors","license":"BSD-3-Clause License","url":"https://github.com/openaddresses/openaddresses"}`,
+			core.AddressSource{Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: "https://github.com/openaddresses/openaddresses"},
+		},
+		{
+			"OpenStreetMap", `{"sourcename":"openstreetmap","attribution":"© OpenStreetMap contributors","license":"Open Database License","url":"https://www.openstreetmap.org/copyright"}`,
+			core.OpenStreetMap,
+		},
+		{"no attribution", `{"sourcename":"openstreetmap"}`, core.OpenStreetMap},
+		{"no datasource", `null`, core.OpenStreetMap},
+		{
+			"a link of another scheme", `{"sourcename":"x","attribution":"© X","url":"javascript:alert(1)"}`,
+			core.AddressSource{Name: "x", Attribution: "© X"},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := serve(t, http.StatusOK, fmt.Sprintf(feature, tt.datasource))
+			got, err := c.Reverse(context.Background(), uccle)
+			if err != nil || got.Text != "Rue Nationale, Lille" || got.Source != tt.want {
+				t.Fatalf("Reverse = %+v, %v, want the source %+v", got, err, tt.want)
 			}
 		})
 	}

@@ -32,6 +32,7 @@
       "name": "Maison de Tante Agathe"
     },
     "address": null,
+    "address_source": null,
     "cost": {
       "currency": "EUR",
       "min_minor": 173,

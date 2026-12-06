@@ -255,7 +255,9 @@ type config struct {
 	logLevel      slog.Level
 	// geocoder is the reverse geocoder, Nominatim's, OpenCage's or Geoapify's; nil: no address.
 	geocoder geocode.Geocoder
-	geocode  geocode.Params
+	// geocoderCredit is its own credit, shown near its addresses; nil: it requires none.
+	geocoderCredit *core.Credit
+	geocode        geocode.Params
 	// healthToken guards the health report; empty: no report.
 	healthToken string
 	// updateCheck: read the latest release on GitHub, to tell a newer one.
@@ -456,13 +458,14 @@ func run(args []string) error {
 		Brokers:            st,
 		// The collector checks the addresses again when it connects.
 		Webhooks: st, PublicDestinationsOnly: !cfg.privateDestinations,
-		Clock:         clock.Real{},
-		SecureCookies: cfg.secureCookies,
-		AppURL:        cfg.appURL,
-		Version:       version,
-		Releases:      releases,
-		Map:           mapTilesOf(cfg.mapTiles),
-		Log:           log,
+		Clock:          clock.Real{},
+		SecureCookies:  cfg.secureCookies,
+		AppURL:         cfg.appURL,
+		Version:        version,
+		Releases:       releases,
+		Map:            mapTilesOf(cfg.mapTiles),
+		GeocoderCredit: cfg.geocoderCredit,
+		Log:            log,
 	})
 	if cfg.geocoder != nil {
 		go geocode.New(st, cfg.geocoder, clock.Real{}, cfg.geocode, log).Run(ctx)
@@ -725,6 +728,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		errs = append(errs, err)
 	} else if g != nil {
 		cfg.geocoder = g
+		cfg.geocoderCredit = geocoderCredit(getenv("RUNSTEN_GEOCODER_API"))
 	}
 	if v := getenv("RUNSTEN_GEOCODER_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -1196,6 +1200,16 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 		return def, deprecated, fmt.Errorf("%s %q: true or false expected", name, v)
 	}
 	return b, deprecated, nil
+}
+
+// geocoderCredit is the own credit of the geocoder speaking api's API, which its terms
+// require near its addresses: Geoapify's; nil for Nominatim and OpenCage, whose
+// addresses are credited to their data (OpenStreetMap) only.
+func geocoderCredit(api string) *core.Credit {
+	if api == "geoapify" {
+		return &geoapify.Credit
+	}
+	return nil
 }
 
 // geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or

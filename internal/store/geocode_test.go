@@ -24,7 +24,7 @@ func TestGeocoding(t *testing.T) {
 	at := time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC)
 	const lease, attempts = 10 * time.Minute, 2
 
-	addresses := func(account string, cells ...core.GeoCell) map[core.GeoCell]string {
+	addresses := func(account string, cells ...core.GeoCell) map[core.GeoCell]core.Address {
 		t.Helper()
 		got, err := s.Addresses(ctx, account, cells)
 		if err != nil {
@@ -66,13 +66,17 @@ func TestGeocoding(t *testing.T) {
 		t.Error("claimed within the lease")
 	}
 
-	if err := s.ResolveAddress(ctx, c1, "Rue de la République, Lyon", at); err != nil {
+	// Each address keeps the data it comes from, which varies from one answer to the next.
+	lyon := core.Address{Text: "Rue de la République, Lyon", Source: core.AddressSource{
+		Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: "https://openaddresses.io",
+	}}
+	if err := s.ResolveAddress(ctx, c1, lyon, at); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ResolveAddress(ctx, geocode.Claim{AccountID: b, Cell: home}, "", at); err != nil {
+	if err := s.ResolveAddress(ctx, geocode.Claim{AccountID: b, Cell: home}, core.Address{}, at); err != nil {
 		t.Fatal(err)
 	}
-	if got := addresses(a, home, work); !reflect.DeepEqual(got, map[core.GeoCell]string{home: "Rue de la République, Lyon"}) {
+	if got := addresses(a, home, work); !reflect.DeepEqual(got, map[core.GeoCell]core.Address{home: lyon}) {
 		t.Errorf("A's addresses %v", got)
 	}
 	if got := addresses(b, home); len(got) != 0 {
@@ -109,8 +113,14 @@ func TestGeocoding(t *testing.T) {
 			t.Fatalf("claimed again after giving back: %+v, %v", c, ok)
 		}
 	}
-	if err := s.ResolveAddress(ctx, cf, "Rue de Lyon, Villeurbanne", at); err != nil {
+	// An address kept before its source was (NULL) is OpenStreetMap's.
+	if err := s.ResolveAddress(ctx, cf, core.Address{Text: "Rue de Lyon, Villeurbanne"}, at); err != nil {
 		t.Fatal(err)
+	}
+	if got := addresses(a, far); !reflect.DeepEqual(got, map[core.GeoCell]core.Address{
+		far: {Text: "Rue de Lyon, Villeurbanne", Source: core.OpenStreetMap},
+	}) {
+		t.Errorf("an address without a source: %v", got)
 	}
 
 	// Isolation: each account sees its own cells.

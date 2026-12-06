@@ -43,8 +43,11 @@ func TestReverse(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			c, req := serve(t, http.StatusOK, tt.body)
 			got, err := c.Reverse(context.Background(), lyon)
-			if err != nil || got != tt.want {
-				t.Fatalf("Reverse = %q, %v, want %q", got, err, tt.want)
+			if err != nil || got.Text != tt.want {
+				t.Fatalf("Reverse = %q, %v, want %q", got.Text, err, tt.want)
+			}
+			if tt.want != "" && got.Source != core.OpenStreetMap {
+				t.Errorf("source %+v, want OpenStreetMap's", got.Source)
 			}
 			q := req.URL.Query()
 			if req.URL.Path != "/geocode/v1/json" || q.Get("q") != "45.764 4.8357" || q.Get("key") != "secret" ||

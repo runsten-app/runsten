@@ -10,5 +10,6 @@
   "map_tiles": {
     "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     "attribution": "© OpenStreetMap contributors"
-  }
+  },
+  "geocoder_credit": null
 }

@@ -18,6 +18,7 @@
   "position": null,
   "place": null,
   "address": null,
+  "address_source": null,
   "battery_capacity_kwh": null,
   "charging": {
     "status": null,
