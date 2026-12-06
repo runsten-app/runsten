@@ -8,3 +8,9 @@ export function fetchSettings(): Promise<Settings> {
 export function setCurrency(currency: CurrencyCode): Promise<Settings> {
   return unwrap(api.PUT('/settings', { body: { currency } }))
 }
+
+// setAddresses turns the addresses of the account's positions on or off, the currency
+// left as it is.
+export function setAddresses(enabled: boolean): Promise<Settings> {
+  return unwrap(api.PUT('/settings', { body: { addresses: { enabled } } }))
+}

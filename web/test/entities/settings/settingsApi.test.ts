@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fetchSettings, setCurrency, settingsKeys } from '@/entities/settings'
+import { fetchSettings, setAddresses, setCurrency, settingsKeys } from '@/entities/settings'
 import settings from '@fixtures/settings.json'
 import unset from '@fixtures/settings-unset.json'
 import { apiError, json, stubFetch } from '@test/http'
@@ -17,6 +17,12 @@ describe('settings API', () => {
     expect(await setCurrency('EUR')).toEqual(settings)
     expect(requests[0]?.headers.get('Content-Type')).toBe('application/json')
     expect(await requests[0]?.json()).toEqual({ currency: 'EUR' })
+  })
+
+  it('turns the addresses on or off, alone', async () => {
+    const requests = stubFetch({ 'PUT /settings': () => json(settings) })
+    await setAddresses(false)
+    expect(await requests[0]?.json()).toEqual({ addresses: { enabled: false } })
   })
 
   it('fails with the code of the contract', async () => {

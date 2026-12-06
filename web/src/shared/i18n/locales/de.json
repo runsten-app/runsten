@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "error": "Die Währung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
     },
+    "addresses": {
+      "title": "Adressen",
+      "label": "Positionen nach ihrer Adresse benennen",
+      "help": "Außerhalb Ihrer Orte werden Start und Ziel einer Fahrt, ein Ladevorgang und die Position Ihres Fahrzeugs nach Straße und Ort benannt. Um sie zu finden, sendet Runsten jede Position, auf etwa zehn Meter gerundet und ohne Ihr Konto oder Ihr Fahrzeug, an {name} ({host}). Ausgeschaltet wird keine Position gesendet, und die bereits gefundenen Adressen werden gelöscht: Positionen erscheinen als Koordinaten.",
+      "savedOn": "Adressen eingeschaltet: Sie erscheinen, sobald sie gefunden sind.",
+      "savedOff": "Adressen ausgeschaltet: Die bereits gefundenen wurden gelöscht.",
+      "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+      "error": "Die Einstellung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
+    },
     "vehicles": {
       "title": "Fahrzeuge",
       "help": "Jedes Fahrzeug hat eigene Einstellungen: seine Variante und sein Bordladegerät.",

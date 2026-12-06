@@ -1,3 +1,5 @@
+export { useSetAddresses } from './composables/useSetAddresses'
 export { useSetCurrency } from './composables/useSetCurrency'
+export { default as AddressesForm } from './ui/AddressesForm.vue'
 export { useSettings } from './composables/useSettings'
 export { default as CurrencyForm } from './ui/CurrencyForm.vue'

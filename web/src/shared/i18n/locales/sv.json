@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
       "error": "Valutan kunde inte sparas. Försök igen senare."
     },
+    "addresses": {
+      "title": "Adresser",
+      "label": "Namnge positioner efter deras adress",
+      "help": "Utanför dina platser namnges en resas start och mål, en laddning och fordonets position efter gata och ort. För att hitta dem skickar Runsten varje position, avrundad till ungefär tio meter och utan ditt konto eller fordon, till {name} ({host}). Avstängt skickas ingen position och de adresser som redan hittats raderas: positionerna visas som koordinater.",
+      "savedOn": "Adresser påslagna: de visas allteftersom de hittas.",
+      "savedOff": "Adresser avstängda: de som redan hittats har raderats.",
+      "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
+      "error": "Inställningen kunde inte sparas. Försök igen senare."
+    },
     "vehicles": {
       "title": "Fordon",
       "help": "Varje fordon har egna inställningar: dess variant och dess inbyggda laddare.",

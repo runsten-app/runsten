@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "error": "The currency could not be saved. Try again later."
     },
+    "addresses": {
+      "title": "Addresses",
+      "label": "Name positions by their address",
+      "help": "Outside your places, the start and end of a trip, a charge and your vehicle's position are named by their street and town. To find them, Runsten sends each position, rounded to about ten metres, without your account or your vehicle, to {name} ({host}). Turned off, no position is sent and the addresses already found are deleted: positions show as coordinates.",
+      "savedOn": "Addresses turned on: they appear as they are found.",
+      "savedOff": "Addresses turned off: those already found are deleted.",
+      "unavailable": "Runsten cannot be reached. Try again in a moment.",
+      "error": "The setting could not be saved. Try again later."
+    },
     "vehicles": {
       "title": "Vehicles",
       "help": "Each vehicle has its own settings: its variant and its onboard charger.",

@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { vehicleLabels } from '@/entities/vehicle'
 import { PlaceList } from '@/features/edit-place'
-import { CurrencyForm, useSettings } from '@/features/edit-settings'
+import { AddressesForm, CurrencyForm, useSettings } from '@/features/edit-settings'
 import { AccountData } from '@/features/export-account'
 import { ReceiptImport } from '@/features/import-receipts'
 import { AccessTokens } from '@/features/manage-access-tokens'
@@ -32,8 +32,9 @@ import {
 //   vehicles' state is published to and the webhooks the settled trips and charges are
 //   posted to (each locked where the offer leaves it out), then the sections an
 //   extension adds there;
-// - the account: the sections an extension adds there, all its data, to download whatever
-//   the offer, with what an extension adds beside it, and the release the instance runs,
+// - the account: the sections an extension adds there, the addresses of its positions
+//   where the instance has a reverse geocoder, all its data, to download whatever the
+//   offer, with what an extension adds beside it, and the release the instance runs,
 //   unless the build leaves it out.
 const props = defineProps<{ area: 'costs' | 'vehicles' | 'integrations' | 'account' }>()
 const { t } = useI18n()
@@ -190,6 +191,16 @@ const titleId = computed(() => `settings-area-${props.area}`)
             :key="i"
             class="part"
           />
+          <section
+            v-if="settings?.addresses"
+            class="part"
+            aria-labelledby="settings-addresses-title"
+          >
+            <h3 id="settings-addresses-title" class="text-title-medium mb-1">
+              {{ t('settings.addresses.title') }}
+            </h3>
+            <AddressesForm :addresses="settings.addresses" />
+          </section>
           <section class="part" aria-labelledby="settings-account-title">
             <h3 id="settings-account-title" class="text-title-medium mb-1">
               {{ t('account.title') }}

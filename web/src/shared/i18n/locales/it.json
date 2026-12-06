@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
       "error": "Impossibile salvare la valuta. Riprovi più tardi."
     },
+    "addresses": {
+      "title": "Indirizzi",
+      "label": "Indicare le posizioni con il loro indirizzo",
+      "help": "Fuori dai Suoi luoghi, la partenza e l'arrivo di un viaggio, una ricarica e la posizione del Suo veicolo sono indicati con via e città. Per trovarli, Runsten invia ogni posizione, arrotondata a una decina di metri, senza il Suo account né il Suo veicolo, a {name} ({host}). Se disattivato, nessuna posizione viene inviata e gli indirizzi già trovati vengono cancellati: le posizioni sono mostrate come coordinate.",
+      "savedOn": "Indirizzi attivati: compaiono man mano che vengono trovati.",
+      "savedOff": "Indirizzi disattivati: quelli già trovati sono stati cancellati.",
+      "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
+      "error": "Impossibile salvare l'impostazione. Riprovi più tardi."
+    },
     "vehicles": {
       "title": "Veicoli",
       "help": "Ogni veicolo ha le proprie impostazioni: la versione e il caricatore di bordo.",

@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "error": "La devise n'a pas pu être enregistrée. Réessayez plus tard."
     },
+    "addresses": {
+      "title": "Adresses",
+      "label": "Nommer les positions par leur adresse",
+      "help": "Hors de vos lieux, le départ et l'arrivée d'un trajet, une recharge et la position de votre véhicule sont nommés par leur rue et leur ville. Pour les trouver, Runsten envoie chaque position, arrondie à une dizaine de mètres, sans votre compte ni votre véhicule, à {name} ({host}). Désactivé, aucune position n'est envoyée et les adresses déjà trouvées sont effacées : les positions s'affichent en coordonnées.",
+      "savedOn": "Adresses activées : elles apparaissent à mesure qu'elles sont trouvées.",
+      "savedOff": "Adresses désactivées : celles déjà trouvées sont effacées.",
+      "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
+      "error": "Le réglage n'a pas pu être enregistré. Réessayez plus tard."
+    },
     "vehicles": {
       "title": "Véhicules",
       "help": "Chaque véhicule a ses propres réglages : sa variante et son chargeur embarqué.",

@@ -1,5 +1,6 @@
-export { fetchSettings, setCurrency } from './api/settingsApi'
+export { fetchSettings, setAddresses, setCurrency } from './api/settingsApi'
 export type {
+  Addresses,
   Currency,
   CurrencyCode,
   DefaultEfficiency,

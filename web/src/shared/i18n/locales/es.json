@@ -1108,6 +1108,15 @@
       "unavailable": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
       "error": "No se pudo guardar la moneda. Inténtelo de nuevo más tarde."
     },
+    "addresses": {
+      "title": "Direcciones",
+      "label": "Nombrar las posiciones por su dirección",
+      "help": "Fuera de sus lugares, el inicio y el final de un trayecto, una carga y la posición de su vehículo se nombran por su calle y su ciudad. Para encontrarlas, Runsten envía cada posición, redondeada a unos diez metros, sin su cuenta ni su vehículo, a {name} ({host}). Desactivado, no se envía ninguna posición y las direcciones ya encontradas se eliminan: las posiciones se muestran como coordenadas.",
+      "savedOn": "Direcciones activadas: aparecen a medida que se encuentran.",
+      "savedOff": "Direcciones desactivadas: las ya encontradas se han eliminado.",
+      "unavailable": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
+      "error": "No se pudo guardar el ajuste. Inténtelo de nuevo más tarde."
+    },
     "vehicles": {
       "title": "Vehículos",
       "help": "Cada vehículo tiene su propia configuración: su versión y su cargador de a bordo.",

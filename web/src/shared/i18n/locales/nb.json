@@ -1108,6 +1108,15 @@
       "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
       "error": "Valutaen kunne ikke lagres. Prøv igjen senere."
     },
+    "addresses": {
+      "title": "Adresser",
+      "label": "Navngi posisjoner etter adressen",
+      "help": "Utenfor stedene dine navngis start og mål for en tur, en lading og posisjonen til kjøretøyet etter gate og sted. For å finne dem sender Runsten hver posisjon, avrundet til omtrent ti meter og uten kontoen eller kjøretøyet ditt, til {name} ({host}). Slått av sendes ingen posisjon, og adressene som allerede er funnet, slettes: posisjonene vises som koordinater.",
+      "savedOn": "Adresser slått på: de vises etter hvert som de blir funnet.",
+      "savedOff": "Adresser slått av: de som allerede var funnet, er slettet.",
+      "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
+      "error": "Innstillingen kunne ikke lagres. Prøv igjen senere."
+    },
     "vehicles": {
       "title": "Biler",
       "help": "Hver bil har egne innstillinger: varianten og den innebygde laderen.",

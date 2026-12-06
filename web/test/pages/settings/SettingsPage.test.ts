@@ -7,6 +7,7 @@ import { i18n } from '@/shared/i18n'
 import orphans from '@fixtures/orphans.json'
 import places from '@fixtures/places.json'
 import settings from '@fixtures/settings.json'
+import withAddresses from '@fixtures/settings-addresses.json'
 import unset from '@fixtures/settings-unset.json'
 import vehicles from '@fixtures/vehicles.json'
 import mqtt from '@fixtures/mqtt.json'
@@ -260,6 +261,15 @@ describe('SettingsPage', () => {
     const w = await page('account')
     const section = w.find('[aria-labelledby="settings-release-title"]')
     expect(section.find('.version').text()).toBe('Version 0.11.0')
+  })
+
+  // Only where the instance has a reverse geocoder: the settings tell it.
+  it('has the addresses before the data where the instance names its geocoder', async () => {
+    mocks.fetchSettings.mockResolvedValue(withAddresses)
+    const w = await page('account')
+    expect(headings(w, 'h3')).toEqual(['Addresses', 'Your data', 'About Runsten'])
+    const section = w.find('[aria-labelledby="settings-addresses-title"]')
+    expect(section.text()).toContain('to Nominatim (nominatim.openstreetmap.org)')
   })
 
   it('leaves the release out where the build does', async () => {

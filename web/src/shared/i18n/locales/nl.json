@@ -1108,6 +1108,15 @@
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
       "error": "De valuta kon niet worden opgeslagen. Probeer het later opnieuw."
     },
+    "addresses": {
+      "title": "Adressen",
+      "label": "Posities naar hun adres benoemen",
+      "help": "Buiten uw plaatsen worden het begin en einde van een rit, een laadsessie en de positie van uw voertuig benoemd naar straat en plaats. Om die te vinden stuurt Runsten elke positie, afgerond op ongeveer tien meter en zonder uw account of voertuig, naar {name} ({host}). Uitgeschakeld wordt geen enkele positie verstuurd en worden de al gevonden adressen verwijderd: posities worden als coördinaten getoond.",
+      "savedOn": "Adressen ingeschakeld: ze verschijnen zodra ze gevonden zijn.",
+      "savedOff": "Adressen uitgeschakeld: de al gevonden adressen zijn verwijderd.",
+      "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
+      "error": "De instelling kon niet worden opgeslagen. Probeer het later opnieuw."
+    },
     "vehicles": {
       "title": "Voertuigen",
       "help": "Elk voertuig heeft zijn eigen instellingen: zijn uitvoering en zijn boordlader.",
