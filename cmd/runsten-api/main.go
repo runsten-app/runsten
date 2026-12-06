@@ -724,11 +724,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 	}
 	cfg.geocode = geocode.DefaultParams()
-	if g, err := geocoder(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL")); err != nil {
+	if g, credit, err := geocoder(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL")); err != nil {
 		errs = append(errs, err)
 	} else if g != nil {
-		cfg.geocoder = g
-		cfg.geocoderCredit = geocoderCredit(getenv("RUNSTEN_GEOCODER_API"))
+		cfg.geocoder, cfg.geocoderCredit = g, credit
 	}
 	if v := getenv("RUNSTEN_GEOCODER_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -1202,48 +1201,40 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 	return b, deprecated, nil
 }
 
-// geocoderCredit is the own credit of the geocoder speaking api's API, which its terms
-// require near its addresses: Geoapify's; nil for Nominatim and OpenCage, whose
-// addresses are credited to their data (OpenStreetMap) only.
-func geocoderCredit(api string) *core.Credit {
-	if api == "geoapify" {
-		return &geoapify.Credit
-	}
-	return nil
-}
-
 // geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or
-// opencage or geoapify); nil without url, unless the API needs one.
-func geocoder(api, url string) (geocode.Geocoder, error) {
+// opencage or geoapify); nil without url, unless the API needs one. With it, its own
+// credit, which its terms require near its addresses: Geoapify's; nil for Nominatim and
+// OpenCage, whose addresses are credited to their data (OpenStreetMap) only.
+func geocoder(api, url string) (geocode.Geocoder, *core.Credit, error) {
 	hc := &http.Client{Timeout: 15 * time.Second}
 	switch api {
 	case "", "nominatim":
 		if url == "" {
-			return nil, nil
+			return nil, nil, nil
 		}
 		g, err := nominatim.New(url, hc)
 		if err != nil {
-			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
-		return g, nil
+		return g, nil, nil
 	case "opencage":
 		if url == "" {
-			return nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=opencage: https://api.opencagedata.com?key=…")
+			return nil, nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=opencage: https://api.opencagedata.com?key=…")
 		}
 		g, err := opencage.New(url, hc)
 		if err != nil {
-			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
-		return g, nil
+		return g, nil, nil
 	case "geoapify":
 		if url == "" {
-			return nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=geoapify: https://api.geoapify.com?apiKey=…")
+			return nil, nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=geoapify: https://api.geoapify.com?apiKey=…")
 		}
 		g, err := geoapify.New(url, hc)
 		if err != nil {
-			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
-		return g, nil
+		return g, &geoapify.Credit, nil
 	}
-	return nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim, opencage or geoapify expected", api)
+	return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim, opencage or geoapify expected", api)
 }

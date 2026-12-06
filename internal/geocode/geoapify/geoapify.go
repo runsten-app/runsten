@@ -119,19 +119,24 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, er
 
 // sourceOf is the data a feature comes from, as its datasource tells it, which varies
 // from one answer to the next (OpenStreetMap, OpenAddresses…); OpenStreetMap's, Geoapify's
-// main source, when it tells no attribution.
+// main source, when it tells neither an attribution nor another source; another source
+// without an attribution is credited by its name.
 func sourceOf(properties map[string]any) core.AddressSource {
 	d, _ := properties["datasource"].(map[string]any)
 	text := func(k string) string {
 		s, _ := d[k].(string)
 		return strings.TrimSpace(s)
 	}
-	if text("attribution") == "" {
+	name, attribution := text("sourcename"), text("attribution")
+	if attribution == "" && (name == "" || name == core.OpenStreetMap.Name) {
 		return core.OpenStreetMap
+	}
+	if attribution == "" {
+		attribution = name
 	}
 	link := text("url")
 	if u, err := url.Parse(link); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		link = "" // shown as a link: never another scheme
 	}
-	return core.AddressSource{Name: text("sourcename"), Attribution: text("attribution"), URL: link}
+	return core.AddressSource{Name: name, Attribution: attribution, URL: link}
 }

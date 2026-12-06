@@ -78,6 +78,7 @@ func TestReverseSource(t *testing.T) {
 		},
 		{"no attribution", `{"sourcename":"openstreetmap"}`, core.OpenStreetMap},
 		{"no datasource", `null`, core.OpenStreetMap},
+		{"another source without an attribution", `{"sourcename":"whosonfirst"}`, core.AddressSource{Name: "whosonfirst", Attribution: "whosonfirst"}},
 		{
 			"a link of another scheme", `{"sourcename":"x","attribution":"© X","url":"javascript:alert(1)"}`,
 			core.AddressSource{Name: "x", Attribution: "© X"},

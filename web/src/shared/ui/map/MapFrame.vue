@@ -48,10 +48,12 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)}
 const color = (host: HTMLElement, name: string) =>
   `rgb(${getComputedStyle(host).getPropertyValue(`--v-theme-${name}`).trim() || '0,0,0'})`
 // attributionHtml is the corner's line, escaped: the tiles' attribution, then the
-// addresses' credits, linked, but those the tiles' attribution names already.
+// addresses' credits, linked, but those the tiles' attribution names already (whatever
+// the case).
 function attributionHtml() {
   const tiles = escape(props.tiles.attribution)
-  const credits = (props.credits ?? []).filter((c) => !props.tiles.attribution.includes(c.text))
+  const named = props.tiles.attribution.toLowerCase()
+  const credits = (props.credits ?? []).filter((c) => !named.includes(c.text.toLowerCase()))
   if (!credits.length) return tiles
   const linked = credits.map((c) =>
     c.url

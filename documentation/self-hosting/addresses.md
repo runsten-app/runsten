@@ -60,6 +60,8 @@ The addresses' data, and some geocoders, require a credit near the addresses. Ru
 
 Nominatim's and OpenCage's addresses are credited "© OpenStreetMap contributors" only; Geoapify's add "Powered by Geoapify". Nothing is shown where no address from the geocoder is: at your places, or for the names an imported trip's application gave. The addresses kept before Runsten kept their source are credited to OpenStreetMap.
 
+The CSV files of the trips and charges carry the addresses without their credits: where you share them, credit their sources and the geocoder as above.
+
 The API gives the same to its other clients, so that an app credits as the web interface does: the geocoder's own credit in `geocoder_credit` of `GET /api/v1/instance` (`null` when it requires none), and each address's source beside it (`start_address_source` and `end_address_source` of a trip, `address_source` of a charge, of the vehicle's state and of a spot of the trips' map).
 
 ## Turning them off
