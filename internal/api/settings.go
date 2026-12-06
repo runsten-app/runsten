@@ -420,7 +420,7 @@ func (s *Server) getSettings(ctx context.Context, _ *struct{}) (*body[settingsJS
 func (s *Server) putSettings(ctx context.Context, in *settingsInput) (*body[settingsJSON], error) {
 	acc := sessionFrom(ctx).AccountID
 	if in.Body.Currency == "" && in.Body.Addresses == nil {
-		return nil, invalidBody("currency", "required without addresses")
+		return nil, apiError(http.StatusBadRequest, codeInvalidBody, "validation failed: body: currency or addresses expected")
 	}
 	if in.Body.Addresses != nil && s.Addresses == nil {
 		return nil, apiError(http.StatusConflict, codeNoGeocoder, "the instance has no reverse geocoder")

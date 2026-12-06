@@ -22,6 +22,7 @@ export function useSetAddresses() {
           chargeKeys.all(),
           chargeKeys.details(),
           chargeKeys.allInProgress(),
+          chargeKeys.allCandidates(),
           vehicleKeys.states(),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       )
