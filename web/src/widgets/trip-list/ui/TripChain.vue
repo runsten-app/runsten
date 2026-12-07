@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiChevronDown, mdiChevronUp } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LocationQueryRaw } from 'vue-router'
 import { TripSummary } from '@/entities/trip'
@@ -15,7 +15,6 @@ const props = defineProps<{
   chain: TripChain
   vehicle: string
   day?: string
-  dayAt: string
   costs?: boolean
   selecting?: boolean
   selected: string[]
@@ -32,6 +31,12 @@ const { t } = useI18n()
 const f = useFormat()
 
 const isOpen = computed(() => props.open || !!props.selecting)
+// Keep legs mounted once opened so an in-flight PurposeMenu error snackbar stays visible
+// if the user collapses the chain before the request fails.
+const everOpened = ref(isOpen.value)
+watch(isOpen, (open) => {
+  if (open) everOpened.value = true
+})
 const first = computed(() => props.chain.legs[0])
 const last = computed(() => props.chain.legs.at(-1))
 const allReconstructed = computed(() => props.chain.legs.every((l) => l.reconstructed))
@@ -117,7 +122,7 @@ const cost = computed(() => {
         </div>
       </template>
     </v-list-item>
-    <div v-if="isOpen" class="trip-chain-legs">
+    <div v-if="everOpened" v-show="isOpen" class="trip-chain-legs">
       <template v-for="(leg, i) in chain.legs" :key="leg.id">
         <v-divider v-if="i > 0" />
         <div
@@ -128,7 +133,7 @@ const cost = computed(() => {
           <v-checkbox-btn
             v-if="selecting"
             :model-value="selected.includes(leg.id)"
-            :aria-label="t('purpose.selectTrip', { day: f.day(dayAt) })"
+            :aria-label="t('purpose.selectTrip', { day: f.day(leg.start.before) })"
             class="select-trip flex-grow-0 ms-2"
             @update:model-value="emit('toggleSelect', leg.id, $event)"
           />

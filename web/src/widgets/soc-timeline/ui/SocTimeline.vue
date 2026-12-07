@@ -83,7 +83,7 @@ type Event = { start: Bounds; end: Bounds; reconstructed: boolean }
 // when another), how long it lasted; as honest as its bounds. A reconstructed event, as
 // in the lists, is the one interval it lies within, with no duration.
 function detail(start: Bounds, end: Bounds, reconstructed = false): string[] {
-  const day = f.dayKey(start.after)
+  const day = f.dayKey(start.before)
   if (reconstructed)
     return [
       f.calendarDay(day),

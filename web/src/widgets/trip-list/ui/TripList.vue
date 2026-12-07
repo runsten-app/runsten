@@ -116,7 +116,6 @@ const errorMessage = computed(() => {
             :chain
             :vehicle
             :day="g.day"
-            :day-at="g.at"
             :costs
             :selecting
             :selected

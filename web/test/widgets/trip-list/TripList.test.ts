@@ -311,7 +311,7 @@ describe('TripList', () => {
 
     await header.trigger('click')
     expect(header.attributes('aria-expanded')).toBe('false')
-    expect(w.findAll('a.trip-summary')).toHaveLength(0)
+    expect((w.find('.trip-chain-legs').element as HTMLElement).style.display).toBe('none')
   })
 
   it('expands multi-leg chains automatically while selecting so each leg has a checkbox', async () => {
