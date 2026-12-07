@@ -365,6 +365,7 @@
     "notFound": "Resan finns inte.",
     "back": "Resor",
     "distanceUnknown": "Okänd sträcka",
+    "stops": "{n} stopp | {n} stopp",
     "figures": "Siffror",
     "distance": "Sträcka",
     "energy": "Energi (uppskattad)",

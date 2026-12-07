@@ -365,6 +365,7 @@
     "notFound": "Questo viaggio non esiste.",
     "back": "Viaggi",
     "distanceUnknown": "Distanza sconosciuta",
+    "stops": "{n} sosta | {n} soste",
     "figures": "Dati",
     "distance": "Distanza",
     "energy": "Energia (stimata)",

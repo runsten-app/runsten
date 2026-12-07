@@ -365,6 +365,7 @@
     "notFound": "Ce trajet n'existe pas.",
     "back": "Trajets",
     "distanceUnknown": "Distance inconnue",
+    "stops": "{n} arrêt | {n} arrêts",
     "figures": "Chiffres",
     "distance": "Distance",
     "energy": "Énergie (estimée)",

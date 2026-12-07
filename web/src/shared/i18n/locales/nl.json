@@ -365,6 +365,7 @@
     "notFound": "Deze rit bestaat niet.",
     "back": "Ritten",
     "distanceUnknown": "Afstand onbekend",
+    "stops": "{n} stop | {n} stops",
     "figures": "Cijfers",
     "distance": "Afstand",
     "energy": "Energie (geschat)",

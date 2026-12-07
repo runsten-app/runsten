@@ -365,6 +365,7 @@
     "notFound": "Denne turen finnes ikke.",
     "back": "Turer",
     "distanceUnknown": "Ukjent distanse",
+    "stops": "{n} stopp | {n} stopp",
     "figures": "Tall",
     "distance": "Distanse",
     "energy": "Energi (anslått)",

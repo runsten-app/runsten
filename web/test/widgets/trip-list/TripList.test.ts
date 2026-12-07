@@ -261,4 +261,84 @@ describe('TripList', () => {
     await again.findAll('.select-trip input')[0]?.setValue(false)
     expect(again.findComponent(TripList).emitted('update:selected')?.at(-1)).toEqual([[]])
   })
+
+  it('collapses consecutive trips separated by a short stop and toggles legs on click', async () => {
+    const first = {
+      ...costed,
+      id: 'leg-1',
+      detected_at: '2026-09-28T06:51:00Z',
+      start: { after: '2026-09-28T06:50:00Z', before: '2026-09-28T06:51:00Z' },
+      end: { after: '2026-09-28T07:00:00Z', before: '2026-09-28T07:01:00Z' },
+      distance_km: 1,
+      start_soc_pct: 62,
+      end_soc_pct: 61,
+      start_place: { id: 'p1', name: 'Home' },
+      end_place: null,
+      start_address: null,
+      end_address: 'Bakery',
+    }
+    const second = {
+      ...costed,
+      id: 'leg-2',
+      detected_at: '2026-09-28T07:06:00Z',
+      start: { after: '2026-09-28T07:05:00Z', before: '2026-09-28T07:06:00Z' },
+      end: { after: '2026-09-28T07:15:00Z', before: '2026-09-28T07:16:00Z' },
+      distance_km: 2,
+      start_soc_pct: 61,
+      end_soc_pct: 59,
+      start_place: null,
+      end_place: { id: 'p2', name: 'Work' },
+      start_address: 'Bakery',
+      end_address: null,
+    }
+    fetchTrips.mockResolvedValue({ items: [second, first], next_cursor: null })
+    const w = await mounted()
+
+    const header = w.find('.trip-chain-header')
+    expect(header.attributes('aria-expanded')).toBe('false')
+    expect(header.find('.event-when').text()).toBe('06:51 → 07:16')
+    expect(header.find('.route [aria-hidden]').text()).toBe('Home → Work')
+    expect(plain(header.find('.figures').text())).toBe('3 km · 18–22 mins · 62% → 59% · 1 stop')
+    expect(w.findAll('a.trip-summary')).toHaveLength(0)
+
+    await header.trigger('click')
+    expect(header.attributes('aria-expanded')).toBe('true')
+    const legs = w.findAll('a.trip-summary')
+    expect(legs).toHaveLength(2)
+    // Expanded legs appear in chronological order (oldest first).
+    expect(legs[0]?.find('.route [aria-hidden]').text()).toBe('Home → Bakery')
+    expect(legs[1]?.find('.route [aria-hidden]').text()).toBe('Bakery → Work')
+
+    await header.trigger('click')
+    expect(header.attributes('aria-expanded')).toBe('false')
+    expect(w.findAll('a.trip-summary')).toHaveLength(0)
+  })
+
+  it('expands multi-leg chains automatically while selecting so each leg has a checkbox', async () => {
+    const first = {
+      ...costed,
+      id: 'leg-1',
+      detected_at: '2026-09-28T06:51:00Z',
+      start: { after: '2026-09-28T06:50:00Z', before: '2026-09-28T06:51:00Z' },
+      end: { after: '2026-09-28T07:00:00Z', before: '2026-09-28T07:01:00Z' },
+      start_soc_pct: 62,
+      end_soc_pct: 61,
+    }
+    const second = {
+      ...costed,
+      id: 'leg-2',
+      detected_at: '2026-09-28T07:06:00Z',
+      start: { after: '2026-09-28T07:05:00Z', before: '2026-09-28T07:06:00Z' },
+      end: { after: '2026-09-28T07:15:00Z', before: '2026-09-28T07:16:00Z' },
+      start_soc_pct: 61,
+      end_soc_pct: 59,
+    }
+    fetchTrips.mockResolvedValue({ items: [second, first], next_cursor: null })
+    const w = await mounted({ selecting: true, selected: [] })
+    expect(w.find('.trip-chain-header').attributes('aria-expanded')).toBe('true')
+    const boxes = w.findAll('.select-trip input')
+    expect(boxes).toHaveLength(2)
+    await boxes[0]?.setValue(true)
+    expect(w.findComponent(TripList).emitted('update:selected')?.at(-1)).toEqual([['leg-1']])
+  })
 })

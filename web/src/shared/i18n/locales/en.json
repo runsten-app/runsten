@@ -365,6 +365,7 @@
     "notFound": "This trip does not exist.",
     "back": "Trips",
     "distanceUnknown": "Distance unknown",
+    "stops": "{n} stop | {n} stops",
     "figures": "Figures",
     "distance": "Distance",
     "energy": "Energy (estimated)",

@@ -365,6 +365,7 @@
     "notFound": "Diese Fahrt gibt es nicht.",
     "back": "Fahrten",
     "distanceUnknown": "Strecke unbekannt",
+    "stops": "{n} Stopp | {n} Stopps",
     "figures": "Werte",
     "distance": "Strecke",
     "energy": "Energie (geschätzt)",

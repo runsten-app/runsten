@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { TripSummary, type PurposeFilter } from '@/entities/trip'
@@ -12,6 +12,8 @@ import { useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
 import { groupByDay, openedEvent, openEvent, useFormat } from '@/shared/lib'
 import { AddressCredits, TileSkeleton } from '@/shared/ui'
+import { chainTrips } from '../model/groupStops'
+import TripChain from './TripChain.vue'
 
 // TripList is Urd's list of trips: newest first, by day, a page at a time, of one purpose
 // or all. Each trip's purpose sits beside its link; selecting, a box before each trip
@@ -40,7 +42,16 @@ const { settings } = useSettings()
 const { lacks } = useLimits()
 const costs = computed(() => !!settings.value?.currency && !lacks('costs'))
 
-const groups = computed(() => groupByDay(trips.value))
+const chains = computed(() => chainTrips(trips.value))
+const groups = computed(() => groupByDay(chains.value))
+const expanded = ref(new Set<string>())
+function toggleChain(id: string) {
+  const next = new Set(expanded.value)
+  if (next.has(id)) next.delete(id)
+  else next.add(id)
+  expanded.value = next
+}
+
 // One line under the list credits the addresses it shows, not one per row.
 const credits = useAddressCredits(() =>
   trips.value.flatMap((t) => [t.start_address_source, t.end_address_source]),
@@ -72,29 +83,44 @@ const errorMessage = computed(() => {
       <!-- A list of links: each one in a listitem, which a list requires (its items
            have the link role); the divider inside it, where a separator is allowed. -->
       <v-list class="tile-list py-0">
-        <div v-for="(trip, i) in g.items" :key="trip.id" role="listitem">
+        <div v-for="(chain, i) in g.items" :key="chain.id" role="listitem">
           <v-divider v-if="i > 0" />
           <div
+            v-if="chain.legs.length === 1 && chain.legs[0]"
             class="trip-row d-flex align-center"
-            :class="{ 'vt-event': openedEvent === trip.id }"
-            @click="openEvent(trip.id)"
+            :class="{ 'vt-event': openedEvent === chain.legs[0].id }"
+            @click="openEvent(chain.legs[0].id)"
           >
             <v-checkbox-btn
               v-if="selecting"
-              :model-value="selected.includes(trip.id)"
+              :model-value="selected.includes(chain.legs[0].id)"
               :aria-label="t('purpose.selectTrip', { day: f.day(g.at) })"
               class="select-trip flex-grow-0 ms-2"
-              @update:model-value="toggle(trip.id, $event)"
+              @update:model-value="toggle(chain.legs[0].id, $event)"
             />
             <TripSummary
-              :trip
+              :trip="chain.legs[0]"
               :day="g.day"
               :costs
-              :to="{ name: 'trip', params: { vehicle, id: trip.id }, query }"
+              :to="{ name: 'trip', params: { vehicle, id: chain.legs[0].id }, query }"
               class="flex-grow-1"
             />
-            <PurposeMenu :vehicle :trip class="flex-shrink-0 me-2" />
+            <PurposeMenu :vehicle :trip="chain.legs[0]" class="flex-shrink-0 me-2" />
           </div>
+          <TripChain
+            v-else
+            :chain
+            :vehicle
+            :day="g.day"
+            :day-at="g.at"
+            :costs
+            :selecting
+            :selected
+            :query
+            :open="expanded.has(chain.id)"
+            @toggle="toggleChain(chain.id)"
+            @toggle-select="toggle"
+          />
         </div>
       </v-list>
     </section>
