@@ -103,7 +103,7 @@ const summary = computed(() => {
             <!-- A space for whoever reads the text: the gap of the flex box is drawn only. -->
             {{ ' ' }}
             <span class="text-medium-emphasis">
-              {{ t('tripMap.trips', l.link.trips) }} · {{ f.quantity(l.link.distance_km, 'km') }}
+              {{ t('tripMap.trips', l.link.trips) }} · {{ f.distance(l.link.distance_km) }}
               <template v-if="l.link.distance_unknown">
                 · {{ t('stats.trips.distanceUnknown', l.link.distance_unknown) }}
               </template>
@@ -128,7 +128,7 @@ const summary = computed(() => {
           <ol class="journeys">
             <li v-for="l in links" :key="`${l.link.a}-${l.link.b}`">
               {{ t('tripMap.between', { from: l.from, to: l.to }) }}:
-              {{ t('tripMap.trips', l.link.trips) }}, {{ f.quantity(l.link.distance_km, 'km') }}
+              {{ t('tripMap.trips', l.link.trips) }}, {{ f.distance(l.link.distance_km) }}
               <template v-if="l.link.distance_unknown">
                 , {{ t('stats.trips.distanceUnknown', l.link.distance_unknown) }}
               </template>

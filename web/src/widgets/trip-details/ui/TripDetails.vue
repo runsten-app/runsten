@@ -140,7 +140,7 @@ const newPlace = (p: Position) => ({
           <v-card-title tag="h2" class="text-title-medium">{{ t('trip.figures') }}</v-card-title>
           <v-card-text>
             <dl class="facts">
-              <FactItem :label="t('trip.distance')" :value="f.quantity(trip.distance_km, 'km')" />
+              <FactItem :label="t('trip.distance')" :value="f.distance(trip.distance_km)" />
               <FactItem :label="t('trip.energy')" :value="f.quantity(trip.energy_kwh, 'kWh')" />
               <FactItem
                 :label="t('trip.soc')"

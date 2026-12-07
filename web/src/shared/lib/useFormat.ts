@@ -22,6 +22,7 @@ import {
   honestDuration,
   totalDurationBounds,
   type Bounds,
+  type Duration,
 } from './event-time'
 import {
   currencyUnit,
@@ -33,6 +34,7 @@ import {
   type Amounts,
 } from './money-format'
 import {
+  formatDistance,
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
@@ -69,6 +71,7 @@ export function useFormat() {
   }
   return {
     unknown,
+    distance: (v: number | null | undefined) => formatDistance(v ?? null, intl.value) ?? unknown(),
     quantity: (v: number | null | undefined, unit: Unit, digits?: number) =>
       formatQuantity(v ?? null, unit, intl.value, digits) ?? unknown(),
     // quantityRange shows bounds in their unit ("44–52 km/h"); without the upper one,
@@ -91,6 +94,7 @@ export function useFormat() {
     time: (iso: string, day?: string) => formatTime(iso, intl.value, day),
     duration: (start: Bounds, end: Bounds) =>
       formatDuration(honestDuration(start, end), intl.value),
+    durationSpan: (d: Duration) => formatDuration(d, intl.value),
     // days shows how long a state lasted, in days beyond one; without a max, at least.
     days: (d: { min: number; max: number | null }) =>
       formatDays(d, intl.value, (s) => t('common.atLeastValue', { value: s })),
