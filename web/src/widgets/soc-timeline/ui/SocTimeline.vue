@@ -117,7 +117,7 @@ function tripFigures(trip: Trip): string[] {
     out.push(t('trip.route', { from: from ?? t('trip.elsewhere'), to: to ?? t('trip.elsewhere') }))
   const { distance_km: d, energy_kwh: e } = trip
   const figures: string[] = []
-  if (d !== null) figures.push(f.quantity(d, 'km'))
+  if (d !== null) figures.push(f.distance(d))
   if (trip.start_soc_pct !== null || trip.end_soc_pct !== null)
     figures.push(f.change(trip.start_soc_pct, trip.end_soc_pct, 'percent'))
   // As the statistics count it: its energy over a positive distance.

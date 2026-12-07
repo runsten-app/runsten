@@ -73,12 +73,15 @@ export function honestDuration(start: Bounds, end: Bounds): Duration {
 export function formatDuration(d: Duration, locale: string): string {
   const min = Math.floor(d.min / minute)
   const max = Math.ceil(d.max / minute)
+  const mins = () =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
   if (max * minute < hour) {
-    const f = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute', unitDisplay: 'short' })
+    const f = mins()
     return min === max ? f.format(min) : f.formatRange(min, max)
   }
   const f = new Intl.DurationFormat(locale, { style: 'short' })
-  const one = (m: number) => f.format({ hours: Math.floor(m / 60), minutes: m % 60 })
+  const one = (m: number) =>
+    m === 0 ? mins().format(0) : f.format({ hours: Math.floor(m / 60), minutes: m % 60 })
   return min === max ? one(min) : `${one(min)} – ${one(max)}`
 }
 

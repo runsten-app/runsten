@@ -32,7 +32,7 @@ const noCosts = computed(() => lacks('costs'))
 const currency = computed(() => settings.value?.currency ?? null)
 
 // The heading names the day: times on it leave out their date.
-const day = computed(() => (charge.value ? f.dayKey(charge.value.start.after) : undefined))
+const day = computed(() => (charge.value ? f.dayKey(charge.value.start.before) : undefined))
 
 const placeRoute = computed(() => {
   const c = charge.value
@@ -139,7 +139,7 @@ const costNotes = computed(() => {
   <article v-else-if="charge" class="charge-details">
     <header class="mb-4" :class="{ 'vt-event': openedEvent === id }">
       <h1 class="text-headline-small">{{ t('charge.title') }}</h1>
-      <p class="text-body-large text-medium-emphasis">{{ f.day(charge.start.after) }}</p>
+      <p class="text-body-large text-medium-emphasis">{{ f.day(charge.start.before) }}</p>
     </header>
 
     <v-alert

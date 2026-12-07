@@ -44,7 +44,7 @@ const { line } = useTripTrack(
 )
 
 // The heading names the day: times on it leave out their date.
-const day = computed(() => (trip.value ? f.dayKey(trip.value.start.after) : undefined))
+const day = computed(() => (trip.value ? f.dayKey(trip.value.start.before) : undefined))
 const positions = computed(() =>
   trip.value
     ? [
@@ -93,7 +93,7 @@ const newPlace = (p: Position) => ({
   <article v-else-if="trip" class="trip-details">
     <header class="mb-4" :class="{ 'vt-event': openedEvent === id }">
       <h1 class="text-headline-small">{{ t('trip.title') }}</h1>
-      <p class="text-body-large text-medium-emphasis">{{ f.day(trip.start.after) }}</p>
+      <p class="text-body-large text-medium-emphasis">{{ f.day(trip.start.before) }}</p>
     </header>
 
     <v-alert v-if="trip.reconstructed" type="info" variant="tonal" class="reconstructed-note mb-4">
@@ -140,7 +140,7 @@ const newPlace = (p: Position) => ({
           <v-card-title tag="h2" class="text-title-medium">{{ t('trip.figures') }}</v-card-title>
           <v-card-text>
             <dl class="facts">
-              <FactItem :label="t('trip.distance')" :value="f.quantity(trip.distance_km, 'km')" />
+              <FactItem :label="t('trip.distance')" :value="f.distance(trip.distance_km)" />
               <FactItem :label="t('trip.energy')" :value="f.quantity(trip.energy_kwh, 'kWh')" />
               <FactItem
                 :label="t('trip.soc')"

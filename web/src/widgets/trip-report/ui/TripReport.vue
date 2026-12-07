@@ -111,11 +111,11 @@ const totals = computed(() => {
         </thead>
         <tbody>
           <tr v-for="{ tr, cost } in lines" :key="tr.id">
-            <td>{{ f.day(tr.start.after) }}</td>
+            <td>{{ f.day(tr.start.before) }}</td>
             <td>{{ place(tr.start_place?.name, tr.start_address) }}</td>
             <td>{{ place(tr.end_place?.name, tr.end_address) }}</td>
             <td class="text-end">{{ odometer(tr) }}</td>
-            <td class="text-end">{{ f.quantity(tr.distance_km, 'km') }}</td>
+            <td class="text-end">{{ f.distance(tr.distance_km) }}</td>
             <td class="text-end">
               <SpokenText v-if="cost" :text="cost.text" :spoken="cost.spoken" />
               <template v-else>{{ f.unknown() }}</template>

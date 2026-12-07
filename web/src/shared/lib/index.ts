@@ -41,6 +41,7 @@ export {
   type Amounts,
 } from './money-format'
 export {
+  formatDistance,
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
