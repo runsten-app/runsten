@@ -23,5 +23,15 @@ describe('groupByDay', () => {
     ])
   })
 
+  it('merges non-adjacent items on the same day into a single group', () => {
+    const later = at('2026-09-28T16:35:00Z')
+    const importedPrevDay = at('2026-09-27T23:00:00Z')
+    const overnight = at('2026-09-28T05:58:00Z', '2026-09-27T22:49:00Z')
+    expect(groupByDay([later, importedPrevDay, overnight], 'UTC')).toEqual([
+      { day: '2026-09-28', at: later.start.before, items: [later, overnight] },
+      { day: '2026-09-27', at: importedPrevDay.start.before, items: [importedPrevDay] },
+    ])
+  })
+
   it('has no group without events', () => expect(groupByDay([])).toEqual([]))
 })

@@ -111,7 +111,7 @@ const totals = computed(() => {
         </thead>
         <tbody>
           <tr v-for="{ tr, cost } in lines" :key="tr.id">
-            <td>{{ f.day(tr.start.before) }}</td>
+            <td>{{ f.day(tr.start.after) }}</td>
             <td>{{ place(tr.start_place?.name, tr.start_address) }}</td>
             <td>{{ place(tr.end_place?.name, tr.end_address) }}</td>
             <td class="text-end">{{ odometer(tr) }}</td>
@@ -125,7 +125,7 @@ const totals = computed(() => {
         <tfoot>
           <tr class="totals">
             <th scope="row" colspan="4">{{ t('report.trips', rows.length) }}</th>
-            <td class="text-end">{{ f.quantity(totals.km, 'km') }}</td>
+            <td class="text-end">{{ f.distance(totals.km) }}</td>
             <td class="text-end">
               <SpokenText
                 v-if="totals.amount"

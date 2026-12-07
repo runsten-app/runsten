@@ -305,42 +305,116 @@ func TestDeriveSleepNarrowsStartAfter(t *testing.T) {
 	sleep := func(st SleepState) Snapshot {
 		return Snapshot{Covers: FieldSleep, Sleep: Some(st, time.Time{})}
 	}
+	noVehicleTS := DefaultParams()
+	noVehicleTS.VehicleTimestamps = false
+
 	tests := []struct {
-		name      string
-		sleep     SleepState
-		wantAfter time.Time
+		name       string
+		params     Params
+		records    []Record
+		wantAfter  time.Time
+		wantBefore time.Time
 	}{
 		{
-			name:      "asleep narrows trip start bound",
-			sleep:     Asleep,
-			wantAfter: m(400),
-		},
-		{
-			name:      "offline keeps trip start bound at last stopped engine",
-			sleep:     Offline,
-			wantAfter: m(10),
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			records := []Record{
+			name:   "asleep narrows trip start bound",
+			params: DefaultParams(),
+			records: []Record{
 				rec(0, 10, engine(EngineStopped)),
 				rec(0, 10, odo(100)),
 				rec(0, 10, loc(home, m(0))),
-				rec(20, 400, sleep(tt.sleep)),
+				rec(20, 400, sleep(Asleep)),
 				rec(420, 430, engine(EngineRunning)),
 				rec(431, 431, engine(EngineStopped)),
 				rec(431, 431, odo(105)),
 				rec(431, 431, loc(work, m(431))),
-			}
-			full := derived(t, records, Cursor{}, DefaultParams(), nil)
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			name:   "offline keeps trip start bound at last stopped engine",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(20, 400, sleep(Offline)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(10),
+			wantBefore: m(420),
+		},
+		{
+			name:   "same-time multi-field reading with engine timestamp before asleep floor",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(0)),
+					OdometerKm: Some(100.0, m(0)),
+					Position:   Some(home, m(0)),
+				}),
+				rec(20, 400, sleep(Asleep)),
+				// Engine running fetched at 420, but vehicle reports an out-of-order
+				// timestamp before the Asleep floor (390 < 400): narrow ignores hints
+				// before floor, so Start.Before stays at fetch time 420.
+				rec(420, 420, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineRunning, m(390)),
+					OdometerKm: Some(101.0, m(420)),
+					Position:   Some(home, m(420)),
+				}),
+				rec(431, 431, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(431)),
+					OdometerKm: Some(105.0, m(431)),
+					Position:   Some(work, m(431)),
+				}),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			name:   "VehicleTimestamps=false ignores vehicle timestamp and uses fetch time",
+			params: noVehicleTS,
+			records: []Record{
+				rec(0, 10, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(0)),
+					OdometerKm: Some(100.0, m(0)),
+					Position:   Some(home, m(0)),
+				}),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 420, Snapshot{
+					Covers:     FieldEngine | FieldOdometer,
+					Engine:     Some(EngineRunning, m(410)),
+					OdometerKm: Some(101.0, m(420)),
+				}),
+				rec(431, 431, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(431)),
+					OdometerKm: Some(105.0, m(431)),
+					Position:   Some(work, m(431)),
+				}),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			full := derived(t, tt.records, Cursor{}, tt.params, nil)
 			if len(full.Trips) != 1 {
 				t.Fatalf("got %d trips, want 1: %+v", len(full.Trips), full.Trips)
 			}
-			if !full.Trips[0].Start.After.Equal(tt.wantAfter) {
-				t.Errorf("Start.After = %v, want %v", full.Trips[0].Start.After, tt.wantAfter)
+			got := full.Trips[0].Start
+			if !got.After.Equal(tt.wantAfter) || !got.Before.Equal(tt.wantBefore) {
+				t.Errorf("Start = {%v, %v}, want {%v, %v}", got.After, got.Before, tt.wantAfter, tt.wantBefore)
 			}
-			trips, charges := deriveIncrementally(t, records, DefaultParams())
+			trips, charges := deriveIncrementally(t, tt.records, tt.params)
 			if len(charges) != 0 || !reflect.DeepEqual(trips, full.Trips) {
 				t.Errorf("incremental differs from rebuild:\ninc: %+v\nfull: %+v", trips, full.Trips)
 			}

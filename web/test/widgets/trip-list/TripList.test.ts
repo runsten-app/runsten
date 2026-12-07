@@ -341,4 +341,31 @@ describe('TripList', () => {
     await boxes[0]?.setValue(true)
     expect(w.findComponent(TripList).emitted('update:selected')?.at(-1)).toEqual([['leg-1']])
   })
+
+  it('keeps trips as single rows when filtered by purpose so omitted trips are not bridged', async () => {
+    const first = {
+      ...costed,
+      id: 'leg-1',
+      detected_at: '2026-09-28T06:51:00Z',
+      start: { after: '2026-09-28T06:50:00Z', before: '2026-09-28T06:51:00Z' },
+      end: { after: '2026-09-28T07:00:00Z', before: '2026-09-28T07:01:00Z' },
+      start_soc_pct: 62,
+      end_soc_pct: 61,
+      purpose: 'commute' as const,
+    }
+    const second = {
+      ...costed,
+      id: 'leg-2',
+      detected_at: '2026-09-28T07:06:00Z',
+      start: { after: '2026-09-28T07:05:00Z', before: '2026-09-28T07:06:00Z' },
+      end: { after: '2026-09-28T07:15:00Z', before: '2026-09-28T07:16:00Z' },
+      start_soc_pct: 61,
+      end_soc_pct: 59,
+      purpose: 'commute' as const,
+    }
+    fetchTrips.mockResolvedValue({ items: [second, first], next_cursor: null })
+    const w = await mounted({ purpose: 'commute' })
+    expect(w.findAll('.trip-chain-header')).toHaveLength(0)
+    expect(w.findAll('.trip-row')).toHaveLength(2)
+  })
 })

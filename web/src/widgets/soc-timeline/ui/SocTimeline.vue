@@ -323,7 +323,7 @@ const table = computed(() => {
   if (!keys.includes(endKey)) keys.push(endKey)
   const ofDay = (k: string) => known.value.filter((r) => f.dayKey(r.at) === k).map((r) => r.soc_pct)
   const started = (events: Event[], k: string) =>
-    events.filter((e) => f.dayKey(e.start.after) === k).length
+    events.filter((e) => f.dayKey(e.start.before) === k).length
   const count = (v: number | null) => (v === null ? f.unknown() : f.number(v))
   const rows = keys.map((k) => {
     const socs = ofDay(k)

@@ -11,12 +11,15 @@ export function groupByDay<T extends { start: { after: string; before: string } 
   items: readonly T[],
   timeZone?: string,
 ): DayGroup<T>[] {
-  const groups: DayGroup<T>[] = []
+  const groups = new Map<string, DayGroup<T>>()
   for (const item of items) {
     const day = dayKey(item.start.before, timeZone)
-    const last = groups.at(-1)
-    if (last?.day === day) last.items.push(item)
-    else groups.push({ day, at: item.start.before, items: [item] })
+    let group = groups.get(day)
+    if (!group) {
+      group = { day, at: item.start.before, items: [] }
+      groups.set(day, group)
+    }
+    group.items.push(item)
   }
-  return groups
+  return [...groups.values()]
 }

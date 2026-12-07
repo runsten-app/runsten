@@ -42,7 +42,11 @@ const { settings } = useSettings()
 const { lacks } = useLimits()
 const costs = computed(() => !!settings.value?.currency && !lacks('costs'))
 
-const chains = computed(() => chainTrips(trips.value))
+const chains = computed(() =>
+  props.purpose
+    ? trips.value.map((t) => ({ id: t.id, start: t.start, end: t.end, legs: [t] }))
+    : chainTrips(trips.value),
+)
 const groups = computed(() => groupByDay(chains.value))
 const expanded = ref(new Set<string>())
 function toggleChain(id: string) {
