@@ -504,7 +504,8 @@ func (d *detector) track(p point) {
 		// Undated, as a mean is: one fact of the trip, whichever response it comes from.
 		d.outside = Value[float64]{V: p.snap.OutsideTempC.V, OK: true}
 	}
-	if c&FieldEngine != 0 && s.Engine.OK && s.Engine.V != EngineRunning {
+	if (c&FieldEngine != 0 && s.Engine.OK && s.Engine.V != EngineRunning) ||
+		(c&FieldSleep != 0 && s.Sleep.OK && s.Sleep.V == Asleep) {
 		d.lastNotRunning = p.at
 	}
 	if c&FieldCharging != 0 && s.Charging.OK && s.Charging.V != ChargingActive {

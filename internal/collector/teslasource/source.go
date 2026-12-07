@@ -46,11 +46,13 @@ func Intervals() collector.Intervals {
 	return collector.Intervals{Parked: time.Minute, Active: 15 * time.Second, Rare: time.Hour, Details: 24 * time.Hour}
 }
 
-// The sleep window: parked and awake for IdleBeforeSleep, vehicle_data is not read for
-// SleepWindow, so that the car may fall asleep. A trip started meanwhile is seen at its
+// The sleep window: parked and idle for IdleBeforeSleep, vehicle_data is not read for
+// SleepWindow, so that the car may fall asleep. Waiting 15 minutes keeps the collector
+// reading through short coffee, toilet or errand stops while still giving the car a full
+// 15-minute window to fall asleep on longer parks. A trip started meanwhile is seen at its
 // end or at the window's, and derived from the odometer.
 const (
-	IdleBeforeSleep = 3 * time.Minute
+	IdleBeforeSleep = 15 * time.Minute
 	SleepWindow     = 15 * time.Minute
 )
 
@@ -181,6 +183,7 @@ func (*Source) Observe(ep collector.Endpoint, raw []byte, a *collector.Activity)
 			return err //nolint:wrapcheck // tesla's, which says what failed
 		}
 		a.Asleep = false
+		a.Busy = tesla.BusyOf(raw)
 		if s.Covers&core.FieldEngine != 0 && s.Engine.OK {
 			a.Engine, a.Driving = string(s.Engine.V), s.Engine.V == core.EngineRunning
 		}

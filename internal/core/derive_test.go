@@ -301,6 +301,53 @@ func TestDeriveTrips(t *testing.T) {
 	}
 }
 
+func TestDeriveSleepNarrowsStartAfter(t *testing.T) {
+	sleep := func(st SleepState) Snapshot {
+		return Snapshot{Covers: FieldSleep, Sleep: Some(st, time.Time{})}
+	}
+	tests := []struct {
+		name      string
+		sleep     SleepState
+		wantAfter time.Time
+	}{
+		{
+			name:      "asleep narrows trip start bound",
+			sleep:     Asleep,
+			wantAfter: m(400),
+		},
+		{
+			name:      "offline keeps trip start bound at last stopped engine",
+			sleep:     Offline,
+			wantAfter: m(10),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			records := []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(20, 400, sleep(tt.sleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			}
+			full := derived(t, records, Cursor{}, DefaultParams(), nil)
+			if len(full.Trips) != 1 {
+				t.Fatalf("got %d trips, want 1: %+v", len(full.Trips), full.Trips)
+			}
+			if !full.Trips[0].Start.After.Equal(tt.wantAfter) {
+				t.Errorf("Start.After = %v, want %v", full.Trips[0].Start.After, tt.wantAfter)
+			}
+			trips, charges := deriveIncrementally(t, records, DefaultParams())
+			if len(charges) != 0 || !reflect.DeepEqual(trips, full.Trips) {
+				t.Errorf("incremental differs from rebuild:\ninc: %+v\nfull: %+v", trips, full.Trips)
+			}
+		})
+	}
+}
+
 func checkTrips(t *testing.T, got, want []Trip) {
 	t.Helper()
 	if len(got) != len(want) {

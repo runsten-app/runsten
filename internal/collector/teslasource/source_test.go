@@ -507,3 +507,121 @@ func TestCollectorDay(t *testing.T) {
 	}
 	t.Logf("calls: vehicle %d, vehicle_data %d", len(cc.at[tesla.VehicleState]), len(data))
 }
+
+func TestObserveBusy(t *testing.T) {
+	s := &Source{}
+	tests := []struct {
+		name string
+		raw  string
+		want bool
+	}{
+		{
+			name: "user present",
+			raw:  `{"response": {"drive_state": {"shift_state": null}, "vehicle_state": {"is_user_present": true, "df": 0}}}`,
+			want: true,
+		},
+		{
+			name: "climate on",
+			raw:  `{"response": {"drive_state": {"shift_state": null}, "climate_state": {"is_climate_on": true}}}`,
+			want: true,
+		},
+		{
+			name: "sentry mode on",
+			raw:  `{"response": {"drive_state": {"shift_state": null}, "vehicle_state": {"sentry_mode": true}}}`,
+			want: true,
+		},
+		{
+			name: "door open",
+			raw:  `{"response": {"drive_state": {"shift_state": null}, "vehicle_state": {"df": 1}}}`,
+			want: true,
+		},
+		{
+			name: "parked and closed",
+			raw:  `{"response": {"drive_state": {"shift_state": null}, "climate_state": {"is_climate_on": false}, "vehicle_state": {"is_user_present": false, "sentry_mode": false, "df": 0}}}`,
+			want: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var a collector.Activity
+			if err := s.Observe(collector.Endpoint(tesla.VehicleData), []byte(tt.raw), &a); err != nil {
+				t.Fatal(err)
+			}
+			if a.Busy != tt.want {
+				t.Errorf("Busy = %v, want %v", a.Busy, tt.want)
+			}
+		})
+	}
+}
+
+// TestShortStopStaysAwake: parked for 10 minutes after a trip (less than IdleBeforeSleep),
+// vehicle_data keeps being read throughout the stop and sees the next leg start live.
+func TestShortStopStaysAwake(t *testing.T) {
+	scYAML := `
+brand: tesla
+vin: ` + vin + `
+start: 2026-09-28T06:00:00Z
+vehicle:
+  profile: bev-generic
+  model: Model 3
+  trim: 74d
+  modelYear: 2024
+  batteryKWh: 78
+  usableKWh: 75
+  consumptionKWhPer100km: 15
+  chargingCurrentLimitA: 16
+  soc: 80
+  targetSoc: 80
+  odometerKm: 1000
+  place: home
+places:
+  home: { lat: 45.76, lon: 4.83 }
+  cafe: { lat: 45.77, lon: 4.85 }
+  work: { lat: 45.78, lon: 4.87 }
+steps:
+  - drive: { to: cafe, distanceKm: 3, duration: 5m }
+  - park: { duration: 10m }
+  - drive: { to: work, distanceKm: 4, duration: 5m }
+  - park: { duration: 1h }
+`
+	sc, err := scenario.Parse([]byte(scYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	simSc, err := scenario.NewSimulation(sc, vehicle.DefaultUploadPolicy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	clk := clock.NewManual(sc.Start)
+	cc := &calls{clk: clk, at: map[tesla.Endpoint][]time.Time{}}
+	srv := httptest.NewServer(cc.wrap(teslaapi.NewHandler([]teslaapi.Source{simSc}, clk, teslaapi.DefaultBehavior())))
+	t.Cleanup(srv.Close)
+
+	tok := &tokens{token: teslaapi.DevRefreshToken(), setAt: setAt}
+	client := tesla.NewClient(tesla.Hosts{API: srv.URL, Auth: srv.URL + teslaapi.AuthPrefix}, srv.Client())
+	src := New(client, tok)
+	st := &store{
+		targets: []collector.Target{{AccountID: "a", VehicleID: "v", VIN: vin, ConnectionID: "c", Provider: tesla.Source, CredentialSetAt: setAt}},
+		last:    map[collector.Endpoint][]byte{},
+	}
+	c := collector.New(nil, st, nil, clk, collector.DefaultIntervals(), collector.DefaultQuota(), slog.New(slog.DiscardHandler), nil, nil)
+	c.WithoutVolvo()
+	c.AddSource(src, st)
+
+	t0 := clk.Now()
+	for clk.Now().Before(t0.Add(25 * time.Minute)) {
+		if err := c.PollOnce(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		clk.Advance(10 * time.Second)
+	}
+
+	stopStart, stopEnd := t0.Add(5*time.Minute), t0.Add(15*time.Minute)
+	if n := count(cc.at[tesla.VehicleData], stopStart, stopEnd); n < 9 || n > 12 {
+		t.Errorf("during 10-min stop: vehicle_data read %d times, want uninterrupted ~1/min reads", n)
+	}
+	secondLegStart, secondLegEnd := t0.Add(15*time.Minute), t0.Add(20*time.Minute)
+	if n := count(cc.at[tesla.VehicleData], secondLegStart, secondLegEnd); n < 15 {
+		t.Errorf("second leg after 10-min stop: vehicle_data read %d times, want 15 s active reads", n)
+	}
+}

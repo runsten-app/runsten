@@ -100,3 +100,47 @@ func paths(prefix string, m map[string]any, out []string) []string {
 	}
 	return out
 }
+
+// BusyOf reports whether a vehicle_data response shows the car in use while parked
+// (someone inside, a door or trunk open, the climate, preconditioning or Sentry Mode on),
+// so it will not fall asleep yet. An unlocked car or a vented window alone does not keep
+// it from sleeping.
+func BusyOf(raw []byte) bool {
+	var v struct {
+		Response *struct {
+			ClimateState *struct {
+				ClimateOn       *bool `json:"is_climate_on"`
+				Preconditioning *bool `json:"is_preconditioning"`
+			} `json:"climate_state"`
+			VehicleState *struct {
+				UserPresent *bool `json:"is_user_present"`
+				Sentry      *bool `json:"sentry_mode"`
+				DF          *int  `json:"df"`
+				DR          *int  `json:"dr"`
+				PF          *int  `json:"pf"`
+				PR          *int  `json:"pr"`
+				FT          *int  `json:"ft"`
+				RT          *int  `json:"rt"`
+			} `json:"vehicle_state"`
+		} `json:"response"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil || v.Response == nil {
+		return false
+	}
+	if c := v.Response.ClimateState; c != nil {
+		if (c.ClimateOn != nil && *c.ClimateOn) || (c.Preconditioning != nil && *c.Preconditioning) {
+			return true
+		}
+	}
+	if vs := v.Response.VehicleState; vs != nil {
+		if (vs.UserPresent != nil && *vs.UserPresent) || (vs.Sentry != nil && *vs.Sentry) {
+			return true
+		}
+		for _, opening := range []*int{vs.DF, vs.DR, vs.PF, vs.PR, vs.FT, vs.RT} {
+			if opening != nil && *opening != 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
