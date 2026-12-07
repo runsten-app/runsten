@@ -47,7 +47,7 @@ const chains = computed(() =>
     ? trips.value.map((t) => ({ id: t.id, start: t.start, end: t.end, legs: [t] }))
     : chainTrips(trips.value),
 )
-const groups = computed(() => groupByDay(chains.value))
+const groups = computed(() => groupByDay(chains.value, undefined, (c) => c.start.before))
 const expanded = ref(new Set<string>())
 function toggleChain(id: string) {
   const next = new Set(expanded.value)

@@ -16,9 +16,12 @@ describe('groupByDay', () => {
     expect(groupByDay([a, b, c], 'Europe/Stockholm').map((g) => g.day)).toEqual(['2026-09-28'])
   })
 
-  it('places an overnight start bound on the day it certainly started', () => {
+  it('places an overnight start bound on start.after by default and start.before when selected', () => {
     const overnight = at('2026-09-28T05:58:00Z', '2026-09-27T22:49:00Z')
     expect(groupByDay([overnight], 'UTC')).toEqual([
+      { day: '2026-09-27', at: '2026-09-27T22:49:00Z', items: [overnight] },
+    ])
+    expect(groupByDay([overnight], 'UTC', (e) => e.start.before)).toEqual([
       { day: '2026-09-28', at: '2026-09-28T05:58:00Z', items: [overnight] },
     ])
   })
@@ -27,7 +30,7 @@ describe('groupByDay', () => {
     const later = at('2026-09-28T16:35:00Z')
     const importedPrevDay = at('2026-09-27T23:00:00Z')
     const overnight = at('2026-09-28T05:58:00Z', '2026-09-27T22:49:00Z')
-    expect(groupByDay([later, importedPrevDay, overnight], 'UTC')).toEqual([
+    expect(groupByDay([later, importedPrevDay, overnight], 'UTC', (e) => e.start.before)).toEqual([
       { day: '2026-09-28', at: later.start.before, items: [later, overnight] },
       { day: '2026-09-27', at: importedPrevDay.start.before, items: [importedPrevDay] },
     ])
