@@ -106,7 +106,7 @@ func importTeslaMate(args []string, getenv func(string) string, stdin io.Reader,
 		return fmt.Errorf("import: %w", err)
 	}
 	log.Info("TeslaMate's history imported", "vehicle", vehicleID, "saved", rep.Saved,
-		"skipped_after_cutoff", rep.Skipped, "cutoff", rep.Cutoff, "invalid", rep.Invalid)
+		"charges_skipped_after_cutoff", rep.Skipped, "completing", rep.Completing, "cutoff", rep.Cutoff, "invalid", rep.Invalid)
 	return nil
 }
 

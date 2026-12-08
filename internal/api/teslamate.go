@@ -140,9 +140,9 @@ func (s *Server) importTeslaMate(ctx context.Context, in *teslaMateInput) (*body
 		return nil, s.internal("import not written", err)
 	}
 	s.Log.Info("backup imported", "account", account, "vehicle", v.ID, "source", "teslamate",
-		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+		"imported", res.Imported, "skipped", res.Skipped, "completing", res.Completing, "invalid", res.Invalid)
 	return respond(fileImportJSON{
-		Source: "teslamate", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+		Source: "teslamate", Imported: res.Imported, Skipped: res.Skipped, Completing: res.Completing, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }
 
@@ -158,8 +158,9 @@ func (s *Server) registerTeslaMate(api huma.API) {
 		Description: "The drives, with their tracks, and the charging processes of the car of the vehicle's VIN in " +
 			"TeslaMate's backup: the plain file `pg_dump` writes (`docker compose exec -T database pg_dump -U " +
 			"teslamate teslamate > teslamate.bck`), as the body, maybe gzipped. Read as it comes, nothing kept of " +
-			"it: written at once at its end, only what starts before the vehicle's first reading; an event imported " +
-			"before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's " +
+			"it: written at once at its end, a charge only when it starts before the vehicle's first reading, a drive " +
+			"listed as imported when it does, else kept to complete the derived trip it matches (`completing`); " +
+			"an event imported before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's " +
 			"rated estimates rest on. At most 4 GiB as sent; one import per vehicle, and a few per instance, at once.",
 		RequestBody: &huma.RequestBody{
 			Required: true, Content: content,

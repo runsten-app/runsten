@@ -187,12 +187,14 @@ func TestImport(t *testing.T) {
 		t.Error("a job done ran again")
 	}
 
-	// Only what starts before the cutoff is asked for.
+	// Every trip is asked for, those after the cutoff completing the derived ones (ADR
+	// 0057); only the charges that start before it.
 	for _, call := range e.fake.Calls() {
-		if strings.HasPrefix(call, "GET /api/public/v1/trips") || strings.HasPrefix(call, "GET /api/public/v1/refuels") {
-			if !strings.Contains(call, "until=2026-10-11T08%3A30%3A00Z") || !strings.Contains(call, "limit=2") {
-				t.Errorf("call %s", call)
-			}
+		until := strings.Contains(call, "until=2026-10-11T08%3A30%3A00Z")
+		switch {
+		case strings.HasPrefix(call, "GET /api/public/v1/trips") && (until || !strings.Contains(call, "limit=2")),
+			strings.HasPrefix(call, "GET /api/public/v1/refuels") && (!until || !strings.Contains(call, "limit=2")):
+			t.Errorf("call %s", call)
 		}
 	}
 

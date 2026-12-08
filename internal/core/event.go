@@ -42,6 +42,9 @@ type Trip struct {
 	// derived from, or its import's.
 	Sources []string
 	Import  Value[Import]
+	// Completion is what trips imported over the same period tell of a derived trip
+	// (ADR 0057): its exact times and its track. Set when the trip is read, never stored.
+	Completion Value[Completion]
 
 	StartOdometerKm, EndOdometerKm Value[float64]
 	DistanceKm                     Value[float64]

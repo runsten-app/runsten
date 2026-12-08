@@ -168,6 +168,10 @@ const report = computed(() => {
     lines.push(
       t('imports.aximote.report.skipped', { n: j.skipped, date: f.day(j.cutoff) }, j.skipped),
     )
+  if (j.completing > 0 && j.cutoff)
+    lines.push(
+      t('imports.completingReport', { n: j.completing, date: f.day(j.cutoff) }, j.completing),
+    )
   if (j.invalid > 0) lines.push(t('imports.aximote.report.invalid', { n: j.invalid }, j.invalid))
   return lines
 })

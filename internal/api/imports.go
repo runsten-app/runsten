@@ -22,6 +22,8 @@ type Imports interface {
 type Import struct {
 	Source         string
 	Trips, Charges int
+	// Completing are its trips kept to complete the derived ones (ADR 0057).
+	Completing     int
 	StartedFrom    time.Time // the earliest start of its events
 	StartedTo      time.Time // the latest start of its events
 	LastImportedAt time.Time // the latest import of one of them
@@ -31,8 +33,9 @@ type importJSON struct {
 	Source         string    `json:"source" doc:"The application the events were imported from, in the vocabulary of the events' sources." example:"aximote"`
 	Trips          int       `json:"trips" minimum:"0" doc:"The trips imported from it."`
 	Charges        int       `json:"charges" minimum:"0" doc:"The charges imported from it."`
+	Completing     int       `json:"completing" minimum:"0" doc:"Its trips that started at or after the vehicle's first reading: not in the lists, kept to complete the trips Runsten read at the same time with their track and exact times; one that matches none stays aside."`
 	StartedFrom    time.Time `json:"started_from" pattern:"Z$" doc:"The earliest start of its events."`
-	StartedTo      time.Time `json:"started_to" pattern:"Z$" doc:"The latest start of its events: before the vehicle's first reading."`
+	StartedTo      time.Time `json:"started_to" pattern:"Z$" doc:"The latest start of its events, those completing included."`
 	LastImportedAt time.Time `json:"last_imported_at" pattern:"Z$" doc:"When one of them was last imported."`
 }
 
@@ -87,8 +90,9 @@ func (s *Server) registerImports(api huma.API) {
 		OperationID: "listImports", Method: http.MethodGet, Path: "/vehicles/{vehicle}/imports", Tags: []string{"events"},
 		Summary: "The imports of a vehicle",
 		Description: "The trips and charges imported from other applications, by source. They are listed with the " +
-			"derived events (`imported`), and only events that start before the vehicle's first reading are imported: " +
-			"the two never overlap.",
+			"derived events (`imported`): only events that start before the vehicle's first reading, so that the two " +
+			"never overlap. The trips that start later are kept to complete the derived trips they match " +
+			"(`completing`), never listed.",
 	}, "Every import of the vehicle, by source.", map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errVehicle, http.StatusInternalServerError: errInternal,
 	}), s.listImports)

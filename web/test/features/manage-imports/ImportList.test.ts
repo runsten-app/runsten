@@ -75,6 +75,15 @@ describe('ImportList', () => {
     expect(rows[0]?.find('.delete').attributes('aria-label')).toBe('Imported from Aximote: delete')
   })
 
+  it("counts the trips that complete Runsten's, when some do", async () => {
+    const { w } = await mounted([
+      { ...aximote, source: 'aaos_logging', trips: 2, charges: 0, completing: 14 },
+    ])
+    expect(w.find('.import .counts').text()).toBe(
+      "2 trips · no charge · 14 trips kept to complete Runsten's",
+    )
+  })
+
   it('tells a failure to list them', async () => {
     const { w } = await mounted(new ApiError(500, 'internal', ''))
     expect(w.find('.v-alert').text()).toBe(

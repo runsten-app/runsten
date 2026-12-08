@@ -42,6 +42,7 @@ type ImportJob struct {
 	Status                     string // ImportPending, ImportRunning, ImportDone or ImportFailed
 	Step                       string // trips, then charges
 	Imported, Skipped, Invalid int
+	Completing                 int       // trips kept to complete the derived ones (ADR 0057)
 	Cutoff                     time.Time // zero before the first page
 	Error                      string    // a kind, when failed
 	CreatedAt                  time.Time
@@ -91,9 +92,10 @@ type importJobJSON struct {
 	Status        importStatusJSON        `json:"status" doc:"pending: waiting for the import worker, or for the application's limit (not_before). running: being read, page by page; a restart resumes it. done, failed: over, its token erased."`
 	Step          importStepJSON          `json:"step" doc:"What is being read: the trips, then the charges."`
 	Imported      int                     `json:"imported" minimum:"0" doc:"Events written so far, new or replacing those of an earlier import."`
-	Skipped       int                     `json:"skipped" minimum:"0" doc:"Events left because they start at or after the cutoff."`
+	Skipped       int                     `json:"skipped" minimum:"0" doc:"Charges left because they start at or after the cutoff."`
+	Completing    int                     `json:"completing" minimum:"0" doc:"Trips left out of the lists because they start at or after the cutoff, kept to complete the trips Runsten read over the same period: their track and exact times."`
 	Invalid       int                     `json:"invalid" minimum:"0" doc:"Events left because they are unfinished or out of bounds (a trip without an end, a charge in progress). The application's fuel stops are left without being counted."`
-	Cutoff        *time.Time              `json:"cutoff" pattern:"Z$" doc:"The vehicle's first reading: only what starts before it is imported. null: no page read yet."`
+	Cutoff        *time.Time              `json:"cutoff" pattern:"Z$" doc:"The vehicle's first reading: only what starts before it is listed as imported, the trips after it complete those Runsten read. null: no page read yet."`
 	Error         null[importFailureJSON] `json:"error" doc:"Why the import failed. token_refused: the application refused the token (revoked, or mistyped). source_failed: the application kept failing. internal: Runsten failed, see its logs. null: not failed."`
 	CreatedAt     time.Time               `json:"created_at" pattern:"Z$"`
 	NotBefore     time.Time               `json:"not_before" pattern:"Z$" doc:"Not read again before: the application asked to wait, or a failure is retried."`
@@ -103,7 +105,7 @@ type importJobJSON struct {
 func importJobOf(j ImportJob) importJobJSON {
 	out := importJobJSON{
 		ID: j.ID, Source: j.Source, SourceVehicle: j.SourceVehicle, Status: importStatusJSON(j.Status),
-		Step: importStepJSON(j.Step), Imported: j.Imported, Skipped: j.Skipped, Invalid: j.Invalid,
+		Step: importStepJSON(j.Step), Imported: j.Imported, Skipped: j.Skipped, Completing: j.Completing, Invalid: j.Invalid,
 		Cutoff: timeOrNil(j.Cutoff), CreatedAt: j.CreatedAt, NotBefore: j.NotBefore, EndedAt: timeOrNil(j.EndedAt),
 	}
 	if j.Error != "" {
@@ -244,8 +246,9 @@ func (s *Server) registerImportJobs(api huma.API) {
 	huma.Register(api, s.sessionOperation(huma.Operation{
 		OperationID: "startImport", Method: http.MethodPost, Path: "/vehicles/{vehicle}/import-job",
 		Tags: []string{"events"}, Summary: "Import a vehicle's history from another application",
-		Description: "Creates the import, which runs in the background: its trips, then its charges, page by page, " +
-			"only what starts before the vehicle's first reading. Its progress and its report are read with " +
+		Description: "Creates the import, which runs in the background: its trips, then its charges, page by page. A charge " +
+			"is imported only when it starts before the vehicle's first reading; a trip that starts later is kept " +
+			"to complete the derived trip it matches (`completing`). Its progress and its report are read with " +
 			"`GET /vehicles/{vehicle}/import-job`. An event imported before is replaced. The token is kept encrypted " +
 			"until the import ends, then erased.",
 		DefaultStatus: http.StatusAccepted,

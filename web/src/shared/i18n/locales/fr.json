@@ -300,7 +300,17 @@
       "bmw": "Importé de BMW CarData"
     },
     "importedHelp": "Importé d'une autre app ou du constructeur, d'avant que Runsten ne lise le véhicule : ses heures et ses chiffres sont ceux de cette source.",
-    "importedTimesNote": "Les heures sont celles que la source a données, à la minute ou mieux : pas d'intervalle."
+    "importedTimesNote": "Les heures sont celles que la source a données, à la minute ou mieux : pas d'intervalle.",
+    "completedBy": {
+      "aximote": "Complété par Aximote",
+      "volvoCsv": "Complété par l'app Volvo Cars",
+      "volvoDataPortal": "Complété par le Volvo Data Portal",
+      "teslamate": "Complété par TeslaMate",
+      "aaosLogging": "Complété par AAOS Logging",
+      "other": "Complété par {source}"
+    },
+    "completedHelp": "Lu par Runsten, complété par un enregistrement du même trajet fait dans la voiture : son tracé et ses heures exactes en viennent ; la distance, l'énergie et l'état de charge restent ceux lus dans la voiture.",
+    "completedTimesNote": "Les heures sont celles de l'enregistrement, à la minute ou mieux : pas d'intervalle."
   },
   "period": {
     "from": "Du",
@@ -2143,7 +2153,7 @@
     "aximote": {
       "title": "Importer depuis Aximote",
       "beta": "Bêta",
-      "intro": "Avec Aximote Pro, créez un jeton d'accès personnel dans son app, puis collez-le ici. Runsten lit les trajets et les charges du véhicule d'avant sa première lecture, en arrière-plan, puis oublie le jeton. Importer de nouveau remplace ce qui a été importé.",
+      "intro": "Avec Aximote Pro, créez un jeton d'accès personnel dans son app, puis collez-le ici. Runsten lit en arrière-plan les trajets et les charges du véhicule d'avant sa première lecture, et ses trajets suivants pour compléter ceux que Runsten a lus au même moment, puis oublie le jeton. Importer de nouveau remplace ce qui a été importé.",
       "token": {
         "label": "Jeton Aximote",
         "hint": "axm_pat_ suivi de 26 lettres et chiffres. Jamais réaffiché."
@@ -2193,7 +2203,7 @@
     "portal": {
       "title": "Importer depuis le Volvo Data Portal",
       "beta": "Bêta",
-      "intro": "Dans l'UE, le Data Act vous permet de demander à Volvo Cars les données de votre voiture sur son Data Portal : demandez les trajets et les points de passage. Volvo les prépare, parfois en plusieurs heures, puis donne de nombreux fichiers à télécharger un par un : choisissez-les tous ici, tels quels. Seuls les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés tirés des points de passage. Importer à nouveau les remplace.",
+      "intro": "Dans l'UE, le Data Act vous permet de demander à Volvo Cars les données de votre voiture sur son Data Portal : demandez les trajets et les points de passage. Volvo les prépare, parfois en plusieurs heures, puis donne de nombreux fichiers à télécharger un par un : choisissez-les tous ici, tels quels. Les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés tirés des points de passage ; les suivants complètent ceux que Runsten a lus au même moment. Importer à nouveau les remplace.",
       "open": "Choisir les fichiers",
       "link": "Volvo Data Portal",
       "newTab": "(s'ouvre dans un nouvel onglet)",
@@ -2217,7 +2227,7 @@
     "aaos": {
       "title": "Importer depuis AAOS Logging",
       "beta": "Bêta",
-      "intro": "AAOS Logging est une app pour les voitures avec Google intégré (Volvo, Polestar, Renault…) qui enregistre chaque trajet et le synchronise sur votre Google Drive. Dans Google Drive, téléchargez le dossier de la voiture, dans AAOSLogging, une fois l'app synchronisée : Drive donne un fichier ZIP ; choisissez-le ici. Seuls les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés, leur niveau de charge et la température extérieure ; l'app n'enregistre aucune recharge. Importer à nouveau les remplace.",
+      "intro": "AAOS Logging est une app pour les voitures avec Google intégré (Volvo, Polestar, Renault…) qui enregistre chaque trajet et le synchronise sur votre Google Drive. Dans Google Drive, téléchargez le dossier de la voiture, dans AAOSLogging, une fois l'app synchronisée : Drive donne un fichier ZIP ; choisissez-le ici. Les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés, leur niveau de charge et la température extérieure. Les suivants complètent ceux que Runsten a lus au même moment. L'app n'enregistre aucune recharge. Importer à nouveau les remplace.",
       "open": "Choisir l'export",
       "link": "AAOS Logging sur Google Play",
       "newTab": "(s'ouvre dans un nouvel onglet)",
@@ -2278,6 +2288,8 @@
     "none": "Rien d'importé.",
     "trips": "aucun trajet | {n} trajet | {n} trajets",
     "charges": "aucune charge | {n} charge | {n} charges",
+    "completing": "aucun trajet gardé pour ceux de Runsten | {n} trajet gardé pour compléter ceux de Runsten | {n} trajets gardés pour compléter ceux de Runsten",
+    "completingReport": "Un trajet d'après la première lecture du véhicule ({date}) est gardé pour compléter celui que Runsten a lu au même moment. | {n} trajets d'après la première lecture du véhicule ({date}) sont gardés pour compléter ceux que Runsten a lus au même moment.",
     "span": "Du {from} au {to}",
     "cancel": "Annuler",
     "delete": {
@@ -2292,7 +2304,7 @@
     "teslamate": {
       "title": "Importer depuis TeslaMate",
       "beta": "Bêta",
-      "intro": "Votre historique TeslaMate vous suit : ses trajets avec leurs tracés, et ses charges avec leur autonomie, sur laquelle reposent les estimations de capacité de la page Batterie. Seule la voiture qui a le VIN de ce véhicule est importée, et seulement ce qui a commencé avant la première lecture du véhicule. Importer à nouveau le remplace.",
+      "intro": "Votre historique TeslaMate vous suit : ses trajets avec leurs tracés, et ses charges avec leur autonomie, sur laquelle reposent les estimations de capacité de la page Batterie. Seule la voiture qui a le VIN de ce véhicule est importée : ce qui a commencé avant la première lecture du véhicule, et les trajets suivants, qui complètent ceux que Runsten a lus au même moment. Importer à nouveau le remplace.",
       "how": "Faites la sauvegarde comme le dit la documentation de TeslaMate, dans le dossier de son docker-compose.yml, puis choisissez le fichier ici (il peut être compressé en gzip) :",
       "open": "Choisir la sauvegarde",
       "backup": {

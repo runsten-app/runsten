@@ -31,7 +31,10 @@ type ImportedTrip struct {
 // Result tells what a write of imported events did.
 type Result struct {
 	Saved   int // events written, new or replacing the same event of the same source
-	Skipped int // events starting at or after Cutoff
+	Skipped int // charges starting at or after Cutoff, left out
+	// Completing are the trips starting at or after Cutoff, kept to complete the derived
+	// trips they match (ADR 0057), never shown as trips of their own.
+	Completing int
 	// Cutoff is the vehicle's first snapshot, of any source, or the time of the import
 	// when it has none: only what starts before it is imported.
 	Cutoff time.Time
@@ -218,9 +221,10 @@ func (w *Worker) run(ctx context.Context, job *Job, log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("%w: vehicle: %w", errSource, err)
 	}
-	// Only what starts before the cutoff is asked for: nothing is read that would be
-	// left. The store reads it again at each page, and decides.
-	q := aximote.Query{VehicleID: job.SourceVehicle, Until: cutoff, Cursor: job.Cursor, Limit: w.params.PageSize}
+	// Every trip is asked for: those after the cutoff complete the derived ones (ADR
+	// 0057). Only the charges that start before it are, since the others would be left.
+	// The store reads the cutoff again at each page, and decides.
+	q := aximote.Query{VehicleID: job.SourceVehicle, Cursor: job.Cursor, Limit: w.params.PageSize}
 	for {
 		page := Page{Step: job.Step}
 		switch job.Step {
@@ -237,7 +241,9 @@ func (w *Worker) run(ctx context.Context, job *Job, log *slog.Logger) error {
 				page.Step = StepCharges
 			}
 		case StepCharges:
-			p, err := w.source.Refuels(ctx, job.Token, q)
+			charges := q
+			charges.Until = cutoff
+			p, err := w.source.Refuels(ctx, job.Token, charges)
 			if err != nil {
 				return fmt.Errorf("%w: charges: %w", errSource, err)
 			}

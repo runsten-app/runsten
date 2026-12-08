@@ -19,9 +19,10 @@ var ErrNotImported = errors.New("an imported event needs its source and its ID t
 // SaveImport writes the trips and charges imported from another application for the
 // vehicle, in one transaction (ADR 0030). Each event names its import (core.Import):
 // an event of the same source and ID replaces the stored one, which keeps its id and
-// its track. Only the events that start before the vehicle's first snapshot are
-// written, so that none overlaps a derived one; the others are counted as skipped.
-// Times are each event's Start.After and End.Before, exact.
+// its track. Only the events that start before the vehicle's first snapshot are shown,
+// so that none overlaps a derived one: the trips that start at or after it are written
+// as completing the derived trips they match (ADR 0057), the charges left out and
+// counted as skipped. Times are each event's Start.After and End.Before, exact.
 //
 // A snapshot written meanwhile by the collector is not waited for: it reads the
 // present, and an import the past.
@@ -49,10 +50,7 @@ func saveImport(ctx context.Context, tx pgx.Tx, accountID, vehicleID string, tri
 			if !t.Import.OK {
 				return ErrNotImported
 			}
-			if !t.Start.After.Before(res.Cutoff) {
-				res.Skipped++
-				continue
-			}
+			completing := !t.Start.After.Before(res.Cutoff)
 			from, to := latLon(t.From), latLon(t.To)
 			kwh, source := capacityColumns(t.Capacity)
 			imp := t.Import.V
@@ -61,9 +59,9 @@ func saveImport(ctx context.Context, tx pgx.Tx, accountID, vehicleID string, tri
 				INSERT INTO imported_trips (account_id, vehicle_id, source, source_id, started_at, ended_at,
 					distance_km, start_odometer_km, end_odometer_km, start_soc, end_soc, energy_kwh,
 					capacity_kwh, capacity_source, start_lat, start_lon, end_lat, end_lon, start_address, end_address,
-					start_range_km, end_range_km, outside_temp_c)
+					start_range_km, end_range_km, outside_temp_c, completing)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20,
-					$21, $22, $23)
+					$21, $22, $23, $24)
 				ON CONFLICT (vehicle_id, source, source_id) DO UPDATE SET imported_at = now(),
 					started_at = EXCLUDED.started_at, ended_at = EXCLUDED.ended_at,
 					distance_km = EXCLUDED.distance_km, start_odometer_km = EXCLUDED.start_odometer_km,
@@ -73,13 +71,13 @@ func saveImport(ctx context.Context, tx pgx.Tx, accountID, vehicleID string, tri
 					start_lon = EXCLUDED.start_lon, end_lat = EXCLUDED.end_lat, end_lon = EXCLUDED.end_lon,
 					start_address = EXCLUDED.start_address, end_address = EXCLUDED.end_address,
 					start_range_km = EXCLUDED.start_range_km, end_range_km = EXCLUDED.end_range_km,
-					outside_temp_c = EXCLUDED.outside_temp_c
+					outside_temp_c = EXCLUDED.outside_temp_c, completing = EXCLUDED.completing
 				RETURNING id`,
 				accountID, vehicleID, imp.Source, imp.SourceID, t.Start.After, t.End.Before,
 				opt(t.DistanceKm), opt(t.StartOdometerKm), opt(t.EndOdometerKm), opt(t.StartSoC), opt(t.EndSoC),
 				opt(t.EnergyKWh), kwh, source, from[0], from[1], to[0], to[1],
 				nonEmpty(imp.StartAddress), nonEmpty(imp.EndAddress),
-				opt(t.StartRangeKm), opt(t.EndRangeKm), opt(t.OutsideTempC)).Scan(&id)
+				opt(t.StartRangeKm), opt(t.EndRangeKm), opt(t.OutsideTempC), completing).Scan(&id)
 			if err != nil {
 				return fmt.Errorf("imported trip: %w", err)
 			}
@@ -91,7 +89,11 @@ func saveImport(ctx context.Context, tx pgx.Tx, accountID, vehicleID string, tri
 					return fmt.Errorf("imported track: %w", err)
 				}
 			}
-			res.Saved++
+			if completing {
+				res.Completing++
+			} else {
+				res.Saved++
+			}
 		}
 		for _, c := range charges {
 			if !c.Import.OK {
@@ -165,17 +167,17 @@ func (s *Store) Imports(ctx context.Context, accountID, vehicleID string) ([]api
 	var out []api.Import
 	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `
-			SELECT source, count(*) FILTER (WHERE trip), count(*) FILTER (WHERE NOT trip),
-				min(started_at), max(started_at), max(imported_at)
-			FROM (SELECT source, started_at, imported_at, true AS trip FROM imported_trips WHERE vehicle_id = $1
+			SELECT source, count(*) FILTER (WHERE trip AND NOT completing), count(*) FILTER (WHERE NOT trip),
+				count(*) FILTER (WHERE completing), min(started_at), max(started_at), max(imported_at)
+			FROM (SELECT source, started_at, imported_at, true AS trip, completing FROM imported_trips WHERE vehicle_id = $1
 				UNION ALL
-				SELECT source, started_at, imported_at, false FROM imported_charges WHERE vehicle_id = $1) i
+				SELECT source, started_at, imported_at, false, false FROM imported_charges WHERE vehicle_id = $1) i
 			GROUP BY source ORDER BY source`, vehicleID)
 		if err != nil {
 			return err //nolint:wrapcheck // wrapped by readInAccount
 		}
 		var i api.Import
-		_, err = pgx.ForEachRow(rows, []any{&i.Source, &i.Trips, &i.Charges, &i.StartedFrom, &i.StartedTo, &i.LastImportedAt}, func() error {
+		_, err = pgx.ForEachRow(rows, []any{&i.Source, &i.Trips, &i.Charges, &i.Completing, &i.StartedFrom, &i.StartedTo, &i.LastImportedAt}, func() error {
 			i.StartedFrom, i.StartedTo, i.LastImportedAt = i.StartedFrom.UTC(), i.StartedTo.UTC(), i.LastImportedAt.UTC()
 			out = append(out, i)
 			return nil

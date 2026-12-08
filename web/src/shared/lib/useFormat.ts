@@ -179,5 +179,23 @@ export function useFormat() {
           return t('event.importedFrom.other', { source })
       }
     },
+    // completedBy names the application whose recording completes a trip Runsten read,
+    // as importedFrom does.
+    completedBy: (source: string) => {
+      switch (source) {
+        case 'aximote':
+          return t('event.completedBy.aximote')
+        case 'volvo_csv':
+          return t('event.completedBy.volvoCsv')
+        case 'volvo_data_portal':
+          return t('event.completedBy.volvoDataPortal')
+        case 'teslamate':
+          return t('event.completedBy.teslamate')
+        case 'aaos_logging':
+          return t('event.completedBy.aaosLogging')
+        default:
+          return t('event.completedBy.other', { source })
+      }
+    },
   }
 }

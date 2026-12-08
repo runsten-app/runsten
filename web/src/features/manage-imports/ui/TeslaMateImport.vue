@@ -106,6 +106,10 @@ const lines = computed(() => {
     out.push(
       t('imports.teslamate.report.skipped', { n: r.skipped, date: f.day(r.cutoff) }, r.skipped),
     )
+  if (r.completing > 0)
+    out.push(
+      t('imports.completingReport', { n: r.completing, date: f.day(r.cutoff) }, r.completing),
+    )
   if (r.invalid > 0) out.push(t('imports.teslamate.report.invalid', { n: r.invalid }, r.invalid))
   return out
 })

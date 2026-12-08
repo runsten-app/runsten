@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { TripSummary, type PurposeFilter } from '@/entities/trip'
+import { TripSummary, tripTimes, type PurposeFilter, type Trip } from '@/entities/trip'
 import { useTrips } from '@/features/browse-trips'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposeMenu } from '@/features/mark-trip-purpose'
@@ -40,7 +40,13 @@ const { settings } = useSettings()
 const { lacks } = useLimits()
 const costs = computed(() => !!settings.value?.currency && !lacks('costs'))
 
-const groups = computed(() => groupByDay(trips.value))
+// A completed trip is on the day its exact start was, and in its place by it: a few
+// minutes before its windows, maybe before a trip the API ordered after it.
+const groups = computed(() => {
+  const at = (t: Trip) => Date.parse(tripTimes(t).start.after)
+  const byStart = trips.value.toSorted((a, b) => at(b) - at(a))
+  return groupByDay(byStart, undefined, (t) => tripTimes(t).start.after)
+})
 // One line under the list credits the addresses it shows, not one per row.
 const credits = useAddressCredits(() =>
   trips.value.flatMap((t) => [t.start_address_source, t.end_address_source]),

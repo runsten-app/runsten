@@ -300,7 +300,17 @@
       "bmw": "Importerad från BMW CarData"
     },
     "importedHelp": "Importerad från en annan app eller från biltillverkaren, från innan Runsten läste fordonet: tider och siffror är källans egna.",
-    "importedTimesNote": "Tiderna är de som källan gav, på minuten eller bättre: inget intervall."
+    "importedTimesNote": "Tiderna är de som källan gav, på minuten eller bättre: inget intervall.",
+    "completedBy": {
+      "aximote": "Kompletterad av Aximote",
+      "volvoCsv": "Kompletterad av Volvo Cars-appen",
+      "volvoDataPortal": "Kompletterad av Volvo Data Portal",
+      "teslamate": "Kompletterad av TeslaMate",
+      "aaosLogging": "Kompletterad av AAOS Logging",
+      "other": "Kompletterad av {source}"
+    },
+    "completedHelp": "Läst av Runsten, kompletterad med en inspelning av samma resa gjord i bilen: rutten och de exakta tiderna kommer därifrån; sträcka, energi och laddningsnivå är fortfarande de som lästes från bilen.",
+    "completedTimesNote": "Tiderna är inspelningens, på minuten eller bättre: inget intervall."
   },
   "period": {
     "from": "Från",
@@ -2143,7 +2153,7 @@
     "aximote": {
       "title": "Importera från Aximote",
       "beta": "Beta",
-      "intro": "Med Aximote Pro skapar du en personlig åtkomsttoken i appen och klistrar in den här. Runsten läser fordonets resor och laddningar från före dess första avläsning, i bakgrunden, och glömmer sedan token. En ny import ersätter det som importerats.",
+      "intro": "Med Aximote Pro skapar du en personlig åtkomsttoken i appen och klistrar in den här. Runsten läser i bakgrunden fordonets resor och laddningar från före dess första avläsning, samt senare resor för att komplettera dem som Runsten läste vid samma tid, och glömmer sedan token. En ny import ersätter det som importerats.",
       "token": {
         "label": "Aximote-token",
         "hint": "axm_pat_ följt av 26 bokstäver och siffror. Visas aldrig igen."
@@ -2193,7 +2203,7 @@
     "portal": {
       "title": "Importera från Volvo Data Portal",
       "beta": "Beta",
-      "intro": "I EU ger Data Act dig rätt att begära bilens data från Volvo Cars på deras Data Portal: begär resorna och vägpunkterna. Volvo förbereder dem, ibland under flera timmar, och ger sedan många filer att ladda ner en i taget: välj alla här, som de är. Bara resor från före fordonets första avläsning importeras, med spår från vägpunkterna. En ny import ersätter dem.",
+      "intro": "I EU ger Data Act dig rätt att begära bilens data från Volvo Cars på deras Data Portal: begär resorna och vägpunkterna. Volvo förbereder dem, ibland under flera timmar, och ger sedan många filer att ladda ner en i taget: välj alla här, som de är. Resor från före fordonets första avläsning importeras, med spår från vägpunkterna; senare resor kompletterar dem som Runsten läste vid samma tid. En ny import ersätter dem.",
       "open": "Välj filerna",
       "link": "Volvo Data Portal",
       "newTab": "(öppnas i en ny flik)",
@@ -2217,7 +2227,7 @@
     "aaos": {
       "title": "Importera från AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat: Drive ger en ZIP-fil; välj den här. Bara resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur; appen registrerar inga laddningar. En ny import ersätter dem.",
+      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat: Drive ger en ZIP-fil; välj den här. Resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur. Senare resor kompletterar dem som Runsten läste vid samma tid. Appen registrerar inga laddningar. En ny import ersätter dem.",
       "open": "Välj exporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(öppnas i en ny flik)",
@@ -2278,6 +2288,8 @@
     "none": "Inget importerat.",
     "trips": "ingen resa | {n} resa | {n} resor",
     "charges": "ingen laddning | {n} laddning | {n} laddningar",
+    "completing": "ingen resa sparad för Runstens | {n} resa sparad för att komplettera Runstens | {n} resor sparade för att komplettera Runstens",
+    "completingReport": "En resa från efter fordonets första avläsning ({date}) sparas för att komplettera den som Runsten läste vid samma tid. | {n} resor från efter fordonets första avläsning ({date}) sparas för att komplettera dem som Runsten läste vid samma tid.",
     "span": "Från {from} till {to}",
     "cancel": "Avbryt",
     "delete": {
@@ -2292,7 +2304,7 @@
     "teslamate": {
       "title": "Importera från TeslaMate",
       "beta": "Beta",
-      "intro": "Din TeslaMate-historik följer med: resorna med sina spår, och laddningarna med sin räckvidd, som batterisidans kapacitetsuppskattningar bygger på. Bara bilen med det här fordonets VIN importeras, och bara det som började före fordonets första avläsning. En ny import ersätter den.",
+      "intro": "Din TeslaMate-historik följer med: resorna med sina spår, och laddningarna med sin räckvidd, som batterisidans kapacitetsuppskattningar bygger på. Bara bilen med det här fordonets VIN importeras: det som började före fordonets första avläsning, och senare resor, som kompletterar dem som Runsten läste vid samma tid. En ny import ersätter den.",
       "how": "Gör säkerhetskopian som TeslaMates dokumentation beskriver, i mappen med dess docker-compose.yml, och välj sedan filen här (den får vara gzip-komprimerad):",
       "open": "Välj säkerhetskopian",
       "backup": {

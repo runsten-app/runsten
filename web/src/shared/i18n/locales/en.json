@@ -300,7 +300,17 @@
       "bmw": "Imported from BMW CarData"
     },
     "importedHelp": "Imported from another app or from the car's maker, from before Runsten read the vehicle: its times and figures are that source's own.",
-    "importedTimesNote": "The times are those the source gave, to the minute or better: no range."
+    "importedTimesNote": "The times are those the source gave, to the minute or better: no range.",
+    "completedBy": {
+      "aximote": "Completed by Aximote",
+      "volvoCsv": "Completed by the Volvo Cars app",
+      "volvoDataPortal": "Completed by the Volvo Data Portal",
+      "teslamate": "Completed by TeslaMate",
+      "aaosLogging": "Completed by AAOS Logging",
+      "other": "Completed by {source}"
+    },
+    "completedHelp": "Read by Runsten, completed by a recording of the same trip made in the car: its route and exact times come from it; the distance, energy and state of charge stay those read from the car.",
+    "completedTimesNote": "The times are those the recording gave, to the minute or better: no range."
   },
   "period": {
     "from": "From",
@@ -2143,7 +2153,7 @@
     "aximote": {
       "title": "Import from Aximote",
       "beta": "Beta",
-      "intro": "With Aximote Pro, create a personal access token in its app, then paste it here. Runsten reads the vehicle's trips and charges from before its first reading, in the background, then forgets the token. Importing again replaces what was imported.",
+      "intro": "With Aximote Pro, create a personal access token in its app, then paste it here. Runsten reads, in the background, the vehicle's trips and charges from before its first reading, and its later trips to complete those Runsten read at the same time, then forgets the token. Importing again replaces what was imported.",
       "token": {
         "label": "Aximote token",
         "hint": "axm_pat_ followed by 26 letters and digits. Never shown again."
@@ -2193,7 +2203,7 @@
     "portal": {
       "title": "Import from the Volvo Data Portal",
       "beta": "Beta",
-      "intro": "In the EU, the Data Act lets you ask Volvo Cars for your car's data on its Data Portal: ask for the trips and the waypoints. Volvo prepares them, sometimes over several hours, then gives many files to download one by one: choose them all here, as they are. Only the trips from before the vehicle's first reading are imported, with their tracks from the waypoints. Importing again replaces them.",
+      "intro": "In the EU, the Data Act lets you ask Volvo Cars for your car's data on its Data Portal: ask for the trips and the waypoints. Volvo prepares them, sometimes over several hours, then gives many files to download one by one: choose them all here, as they are. The trips from before the vehicle's first reading are imported, with their tracks from the waypoints; later ones complete those Runsten read at the same time. Importing again replaces them.",
       "open": "Choose the files",
       "link": "Volvo Data Portal",
       "newTab": "(opens in a new tab)",
@@ -2217,7 +2227,7 @@
     "aaos": {
       "title": "Import from AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. In Google Drive, download the car's folder, inside AAOSLogging, once the app has synced: Drive gives a ZIP file; choose it here. Only the trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature; the app records no charge. Importing again replaces them.",
+      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. In Google Drive, download the car's folder, inside AAOSLogging, once the app has synced: Drive gives a ZIP file; choose it here. The trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature. Later ones complete those Runsten read at the same time. The app records no charge. Importing again replaces them.",
       "open": "Choose the export",
       "link": "AAOS Logging on Google Play",
       "newTab": "(opens in a new tab)",
@@ -2278,6 +2288,8 @@
     "none": "Nothing imported.",
     "trips": "no trip | {n} trip | {n} trips",
     "charges": "no charge | {n} charge | {n} charges",
+    "completing": "no trip kept for Runsten's | {n} trip kept to complete Runsten's | {n} trips kept to complete Runsten's",
+    "completingReport": "One trip from after the vehicle's first reading ({date}) is kept to complete the one Runsten read at the same time. | {n} trips from after the vehicle's first reading ({date}) are kept to complete those Runsten read at the same time.",
     "span": "From {from} to {to}",
     "cancel": "Cancel",
     "delete": {
@@ -2292,7 +2304,7 @@
     "teslamate": {
       "title": "Import from TeslaMate",
       "beta": "Beta",
-      "intro": "Your TeslaMate history comes with you: its drives with their tracks, and its charges with their range, which the battery page's capacity estimates rest on. Only the car with this vehicle's VIN is imported, and only what started before the vehicle's first reading. Importing again replaces it.",
+      "intro": "Your TeslaMate history comes with you: its drives with their tracks, and its charges with their range, which the battery page's capacity estimates rest on. Only the car with this vehicle's VIN is imported: what started before the vehicle's first reading, and the later drives, which complete those Runsten read at the same time. Importing again replaces it.",
       "how": "Make the backup as TeslaMate's documentation says, in the folder of its docker-compose.yml, then choose the file here (it may be gzipped):",
       "open": "Choose the backup",
       "backup": {

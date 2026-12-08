@@ -550,7 +550,7 @@ type EventFields struct {
 	ID            string     `json:"id" doc:"Identifies the event for its vehicle. A derived event's is its detection time, to the microsecond: unlike a row ID, it survives a rebuild of the derived data, as long as the same reading reveals the event. An imported event's is its source and its ID there, source:id. Treat it as opaque." example:"2026-09-28T07:01:00.000000Z"`
 	DetectedAt    time.Time  `json:"detected_at" pattern:"Z$" doc:"The first reading that revealed the event; for an imported event, when it was last imported."`
 	Reconstructed bool       `json:"reconstructed" doc:"The event was never seen, only revealed by the odometer or the state of charge: it lies somewhere within [start.after, end.before], and start and end are that same interval."`
-	Imported      bool       `json:"imported" doc:"The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are imported."`
+	Imported      bool       `json:"imported" doc:"The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are listed as imported: the trips after it complete the derived ones instead (completion)."`
 	Sources       []string   `json:"sources" nullable:"false" minItems:"1" doc:"Where the event comes from, sorted: the sources of the readings a derived event was derived from (volvo: the Volvo Cars API), or the application an imported one was imported from (aximote: Aximote; volvo_data_portal: the files of the Volvo Data Portal; teslamate: a TeslaMate backup; aaos_logging: the export of AAOS Logging; vw_data_act: the export of the Volkswagen group's EU Data Act portal). One vocabulary for both, which new sources extend." example:"[\"volvo\"]"`
 	Start         boundsJSON `json:"start" doc:"When the event started. A derived event's bounds are never collapsed into a single time."`
 	End           boundsJSON `json:"end" doc:"When the event ended."`
@@ -634,8 +634,21 @@ type tripJSON struct {
 	EndAddressSource   null[addressSourceJSON] `json:"end_address_source" doc:"The data of end_address, as for start_address_source."`
 	OutsideTempC       *float64                `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."`
 	VehicleReported    vehicleTripJSON         `json:"vehicle_reported" doc:"The vehicle's own trip figures, for comparison only: their exact semantics are unknown, and a reconstructed trip has none."`
+	Completion         null[completionJSON]    `json:"completion" doc:"What trips imported from another application over the same period tell of this derived trip: its exact times and its track (GET …/track). The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. null for an imported or reconstructed trip, and when none completes it."`
 	TripPurposeFields
 	Cost null[tripCostJSON] `json:"cost" doc:"What the trip's energy cost, at the average price of the kWh that reached the battery over the 30 days before it (the vehicle's charges that started then): the same whatever the period read. null without the account's currency, without the trip's energy_kwh, and when no charge of those 30 days has both a cost and an energy: never 0 for want of one."`
+}
+
+// completionJSON is what imported trips tell of a derived one (ADR 0057).
+type completionJSON struct {
+	Sources []string  `json:"sources" nullable:"false" minItems:"1" doc:"The applications the completing trips were imported from, sorted, in the vocabulary of the events' sources." example:"[\"aaos_logging\"]"`
+	Start   time.Time `json:"start" pattern:"Z$" doc:"When the first of them started, exact."`
+	End     time.Time `json:"end" pattern:"Z$" doc:"When the last of them ended, exact."`
+	Track   bool      `json:"track" doc:"One of them has a track: GET …/trips/{id}/track draws one application's, end to end."`
+}
+
+func completionOf(c core.Completion) completionJSON {
+	return completionJSON{Sources: append([]string{}, c.Sources...), Start: c.Start, End: c.End, Track: c.Track}
 }
 
 // tripOf converts a trip, its positions at the account's places or at their addresses.
@@ -656,6 +669,7 @@ func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[
 		StartAddress: startAddress, EndAddress: endAddress,
 		StartAddressSource: book.sourceOf(t.From, startAddress), EndAddressSource: book.sourceOf(t.To, endAddress),
 		OutsideTempC: opt(t.OutsideTempC, same),
+		Completion:   nullOf(t.Completion, completionOf),
 		VehicleReported: vehicleTripJSON{
 			TripMeterKm: opt(t.TripMeterKm, same), ConsumptionKWhPer100km: opt(t.ConsumptionKWhPer100km, same),
 		},
@@ -1112,8 +1126,10 @@ func (s *Server) registerReads(api huma.API) {
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "getTripTrack", Method: http.MethodGet, Path: "/vehicles/{vehicle}/trips/{id}/track", Tags: []string{"events"},
 		Summary: "The track of a trip",
-		Description: "The path driven, as a GeoJSON LineString: only an imported trip may have one, when the application " +
-			"it comes from gave it. A trip read by Runsten has its two ends only, `start_position` and `end_position`.",
+		Description: "The path driven, as a GeoJSON LineString: an imported trip's, when the application it comes from " +
+			"gave one, or a trip read by Runsten's, the tracks of one application's trips completing it, end to end " +
+			"(its `completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, " +
+			"`start_position` and `end_position`.",
 	}, "The track.", map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errTrack, http.StatusInternalServerError: errInternal,
 	}), s.getTripTrack)

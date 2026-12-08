@@ -59,6 +59,7 @@ var ErrNoHistory = errors.New("no history")
 // FileImport is what an import of files did.
 type FileImport struct {
 	Imported, Skipped, Invalid int
+	Completing                 int // trips kept to complete the derived ones (ADR 0057)
 	Cutoff                     time.Time
 }
 
@@ -71,11 +72,12 @@ const maxImportFiles = 32 << 20
 const maxPortalFiles = 1000
 
 type fileImportJSON struct {
-	Source   string    `json:"source" doc:"The source the events were imported from." example:"volvo_data_portal"`
-	Imported int       `json:"imported" minimum:"0" doc:"Events written, new or replacing those of an earlier import of the same source."`
-	Skipped  int       `json:"skipped" minimum:"0" doc:"Events left because they start at or after the cutoff."`
-	Invalid  int       `json:"invalid" minimum:"0" doc:"Rows left because they are unreadable or out of bounds (a trip that ends before it starts, a position out of range)."`
-	Cutoff   time.Time `json:"cutoff" pattern:"Z$" doc:"The vehicle's first reading, or the time of the import when it has none: only what starts before it is imported."`
+	Source     string    `json:"source" doc:"The source the events were imported from." example:"volvo_data_portal"`
+	Imported   int       `json:"imported" minimum:"0" doc:"Events written, new or replacing those of an earlier import of the same source."`
+	Skipped    int       `json:"skipped" minimum:"0" doc:"Charges left because they start at or after the cutoff."`
+	Completing int       `json:"completing" minimum:"0" doc:"Trips left out of the lists because they start at or after the cutoff, kept to complete the trips Runsten read over the same period: their track and exact times."`
+	Invalid    int       `json:"invalid" minimum:"0" doc:"Rows left because they are unreadable or out of bounds (a trip that ends before it starts, a position out of range)."`
+	Cutoff     time.Time `json:"cutoff" pattern:"Z$" doc:"The vehicle's first reading, or the time of the import when it has none: only what starts before it is listed as imported, the trips after it complete those Runsten read."`
 }
 
 type volvoDataPortalFiles struct {
@@ -158,9 +160,9 @@ func (s *Server) importVolvoDataPortal(ctx context.Context, in *volvoDataPortalI
 		return nil, s.internal("import not written", err)
 	}
 	s.Log.Info("files imported", "account", account, "vehicle", v.ID, "source", "volvo_data_portal",
-		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+		"imported", res.Imported, "skipped", res.Skipped, "completing", res.Completing, "invalid", res.Invalid)
 	return respond(fileImportJSON{
-		Source: "volvo_data_portal", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+		Source: "volvo_data_portal", Imported: res.Imported, Skipped: res.Skipped, Completing: res.Completing, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }
 
@@ -171,8 +173,9 @@ func (s *Server) registerFileImports(api huma.API) {
 		Tags: []string{"events"}, Summary: "Import the files of the Volvo Data Portal",
 		Description: "The trips the Volvo Data Portal (data.volvocars.com) gave an owner who asked for their " +
 			"vehicle's data under the EU Data Act, with their tracks when the waypoints are among the files: every " +
-			"file the portal gave at once, as downloaded. Written at once: only what starts before the vehicle's " +
-			"first reading; a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together.",
+			"file the portal gave at once, as downloaded. Written at once: a trip that starts before the vehicle's " +
+			"first reading is listed as imported, a later one kept to complete the derived trip it matches " +
+			"(`completing`); a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together.",
 		Middlewares: huma.Middlewares{s.requireMultipart},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the files, more than 1,000 files or 32 MiB. " +
@@ -189,8 +192,9 @@ func (s *Server) registerFileImports(api huma.API) {
 		Description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google " +
 			"Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). " +
 			"Its newest generation is read, every archive checked against its commit. Of any brand: the export " +
-			"names no VIN, it is imported into the vehicle chosen. Written at once: only what starts before the " +
-			"vehicle's first reading; a trip imported before, the same tripId, is replaced. At most 512 MiB.",
+			"names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the " +
+			"vehicle's first reading is listed as imported, a later one kept to complete the derived trip it " +
+			"matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB.",
 		Middlewares: huma.Middlewares{s.multipart(maxAAOSLogging, teslaMateIdle)},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 512 MiB. " +
@@ -298,9 +302,9 @@ func (s *Server) importAAOSLogging(ctx context.Context, in *aaosLoggingInput) (*
 		return nil, s.internal("import not written", err)
 	}
 	s.Log.Info("files imported", "account", account, "vehicle", v.ID, "source", "aaos_logging",
-		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+		"imported", res.Imported, "skipped", res.Skipped, "completing", res.Completing, "invalid", res.Invalid)
 	return respond(fileImportJSON{
-		Source: "aaos_logging", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+		Source: "aaos_logging", Imported: res.Imported, Skipped: res.Skipped, Completing: res.Completing, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }
 
@@ -350,8 +354,8 @@ func (s *Server) importVWDataAct(ctx context.Context, in *vwDataActInput) (*body
 		return nil, s.internal("import not written", err)
 	}
 	s.Log.Info("files imported", "account", account, "vehicle", v.ID, "source", "vw_data_act",
-		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+		"imported", res.Imported, "skipped", res.Skipped, "completing", res.Completing, "invalid", res.Invalid)
 	return respond(fileImportJSON{
-		Source: "vw_data_act", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+		Source: "vw_data_act", Imported: res.Imported, Skipped: res.Skipped, Completing: res.Completing, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }

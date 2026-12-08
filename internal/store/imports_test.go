@@ -65,14 +65,14 @@ func TestSaveImport(t *testing.T) {
 	before := t0.Add(-48 * time.Hour)
 	trip := importedTrip("aximote", "trip-1", before)
 	trip.Track = []byte(`{"type":"LineString","coordinates":[[4.8357,45.764],[4.927,45.7797]]}`)
-	trips := []importer.ImportedTrip{trip, importedTrip("aximote", "trip-2", t0)} // the second starts at the cutoff
+	trips := []importer.ImportedTrip{trip, importedTrip("aximote", "trip-2", t0)} // the second starts at the cutoff: completing
 	charges := []core.Charge{importedCharge("charge-1", before.Add(time.Hour)), importedCharge("charge-2", t0.Add(time.Hour))}
 	res, err := s.SaveImport(ctx, a, v, trips, charges)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Saved != 2 || res.Skipped != 2 || !res.Cutoff.Equal(t0) {
-		t.Errorf("result %+v, want 2 saved and 2 skipped at the first snapshot", res)
+	if res.Saved != 2 || res.Skipped != 1 || res.Completing != 1 || !res.Cutoff.Equal(t0) {
+		t.Errorf("result %+v, want 2 saved, 1 skipped and 1 completing at the first snapshot", res)
 	}
 
 	got, err := s.ListTrips(ctx, a, v, api.EventQuery{})
@@ -167,7 +167,7 @@ func TestSaveImport(t *testing.T) {
 			var track int
 			err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
 				return tx.QueryRow(ctx, `SELECT t.id, count(k.trip_id) FROM imported_trips t
-					LEFT JOIN imported_tracks k ON k.trip_id = t.id GROUP BY t.id`).Scan(&id, &track)
+					LEFT JOIN imported_tracks k ON k.trip_id = t.id WHERE t.source_id = 'trip-1' GROUP BY t.id`).Scan(&id, &track)
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -252,9 +252,98 @@ func TestSaveImportWithoutSnapshot(t *testing.T) {
 	a, v := newVehicle(t, s, "token", "YV1AAAAAAAAAAAAA1")
 	future := time.Now().Add(time.Hour) //nolint:forbidigo // the database's clock decides
 	res, err := s.SaveImport(ctx, a, v, []importer.ImportedTrip{importedTrip("aximote", "1", t0), importedTrip("aximote", "2", future)}, nil)
-	if err != nil || res.Saved != 1 || res.Skipped != 1 {
+	if err != nil || res.Saved != 1 || res.Completing != 1 || res.Skipped != 0 {
 		t.Errorf("%+v, %v", res, err)
 	}
+}
+
+// The trips imported after the first snapshot are not listed: they complete the derived
+// trips they match with their exact times and their tracks (ADR 0057).
+func TestImportCompletesDerivedTrips(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, v := newVehicle(t, s, "token", "YV1AAAAAAAAAAAAA1")
+	res := sampleResult(t0) // a trip from [t0-10m, t0] to [t0+40m, t0+41m]
+	if err := s.SaveDerivation(ctx, a, v, time.Time{}, res); err != nil {
+		t.Fatal(err)
+	}
+	saveOdometer(t, s, a, v, t0.Add(-20*time.Minute))
+	derived := res.Trips[0]
+
+	trip := func(id string, from, to time.Duration, track string) importer.ImportedTrip {
+		it := importedTrip("aaos_logging", id, t0.Add(from))
+		it.Trip.End = core.Bounds{After: t0.Add(to), Before: t0.Add(to)}
+		if track != "" {
+			it.Track = []byte(`{"type":"LineString","coordinates":` + track + `}`)
+		}
+		return it
+	}
+	// The car stopped between two readings: two trips for the app, one for Runsten.
+	first := trip("a", -5*time.Minute, 15*time.Minute, `[[4.8357,45.764],[4.88,45.77]]`)
+	second := trip("b", 20*time.Minute, 38*time.Minute, `[[4.88,45.77],[4.927,45.7797]]`)
+	later := trip("c", 3*time.Hour, 3*time.Hour+30*time.Minute, `[[4.9,45.7],[4.8,45.6]]`)
+	got, err := s.SaveImport(ctx, a, v, []importer.ImportedTrip{later, second, first}, nil)
+	if err != nil || got.Saved != 0 || got.Completing != 3 {
+		t.Fatalf("%+v, %v", got, err)
+	}
+
+	want := core.Value[core.Completion]{V: core.Completion{
+		Sources: []string{"aaos_logging"}, Start: t0.Add(-5 * time.Minute), End: t0.Add(38 * time.Minute), Track: true,
+	}, OK: true}
+	trips, err := s.ListTrips(ctx, a, v, api.EventQuery{})
+	if err != nil || len(trips) != 1 {
+		t.Fatalf("trips %+v, %v: the completing ones listed", trips, err)
+	}
+	if tr := trips[0]; tr.Import.OK || !reflect.DeepEqual(tr.Completion, want) || tr.Start != derived.Start ||
+		tr.End != derived.End || tr.DistanceKm != derived.DistanceKm {
+		t.Errorf("trip %+v, completion %+v", tr, tr.Completion)
+	}
+	if tr, ok, err := s.FindTrip(ctx, a, v, api.EventRef{DetectedAt: derived.DetectedAt}); err != nil || !ok || !reflect.DeepEqual(tr.Completion, want) {
+		t.Errorf("found %+v, %v, %v", tr.Completion, ok, err)
+	}
+	if _, ok, err := s.FindTrip(ctx, a, v, api.EventRef{Source: "aaos_logging", SourceID: "a"}); ok || err != nil {
+		t.Errorf("a completing trip found: %v, %v", ok, err)
+	}
+	// The statistics' periods leave them out: no figure of theirs is counted.
+	p, err := s.PeriodEvents(ctx, a, v, t0.Add(-time.Hour), t0.Add(time.Hour))
+	if err != nil || len(p.Trips) != 1 {
+		t.Errorf("period %+v, %v", p.Trips, err)
+	}
+
+	track, ok, err := s.TripTrack(ctx, a, v, api.EventRef{DetectedAt: derived.DetectedAt})
+	line := [][2]float64{{4.8357, 45.764}, {4.88, 45.77}, {4.88, 45.77}, {4.927, 45.7797}}
+	if err != nil || !ok || !reflect.DeepEqual(track.Line, line) || !track.EndedAt.Equal(derived.End.Before) {
+		t.Errorf("track %+v, %v, %v", track, ok, err)
+	}
+	if _, ok, err := s.TripTrack(ctx, a, v, api.EventRef{Source: "aaos_logging", SourceID: "c"}); ok || err != nil {
+		t.Errorf("a completing trip's own track: %v, %v", ok, err)
+	}
+
+	imports, err := s.Imports(ctx, a, v)
+	if err != nil || len(imports) != 1 || imports[0].Trips != 0 || imports[0].Completing != 3 {
+		t.Errorf("imports %+v, %v", imports, err)
+	}
+
+	t.Run("a rebuild matches them again", func(t *testing.T) {
+		if err := s.SaveDerivation(ctx, a, v, time.Time{}, sampleResult(t0)); err != nil {
+			t.Fatal(err)
+		}
+		if trips, err := s.ListTrips(ctx, a, v, api.EventQuery{}); err != nil || len(trips) != 1 || !reflect.DeepEqual(trips[0].Completion, want) {
+			t.Errorf("trips %+v, %v", trips, err)
+		}
+	})
+
+	t.Run("deleted with their import", func(t *testing.T) {
+		if ok, err := s.DeleteImport(ctx, a, v, "aaos_logging"); err != nil || !ok {
+			t.Fatalf("%v, %v", ok, err)
+		}
+		if trips, err := s.ListTrips(ctx, a, v, api.EventQuery{}); err != nil || len(trips) != 1 || trips[0].Completion.OK {
+			t.Errorf("trips %+v, %v", trips, err)
+		}
+		if _, ok, err := s.TripTrack(ctx, a, v, api.EventRef{DetectedAt: derived.DetectedAt}); ok || err != nil {
+			t.Errorf("a track left: %v, %v", ok, err)
+		}
+	})
 }
 
 // The lists take derived and imported events in one order, and so do the statistics'

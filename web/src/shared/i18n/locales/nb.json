@@ -300,7 +300,17 @@
       "bmw": "Importert fra BMW CarData"
     },
     "importedHelp": "Importert fra en annen app eller fra bilprodusenten, fra før Runsten leste bilen: tidspunktene og tallene er kildens egne.",
-    "importedTimesNote": "Tidspunktene er de kilden oppga, på minuttet eller bedre: ikke noe intervall."
+    "importedTimesNote": "Tidspunktene er de kilden oppga, på minuttet eller bedre: ikke noe intervall.",
+    "completedBy": {
+      "aximote": "Utfylt av Aximote",
+      "volvoCsv": "Utfylt av Volvo Cars-appen",
+      "volvoDataPortal": "Utfylt av Volvo Data Portal",
+      "teslamate": "Utfylt av TeslaMate",
+      "aaosLogging": "Utfylt av AAOS Logging",
+      "other": "Utfylt av {source}"
+    },
+    "completedHelp": "Lest av Runsten, utfylt med et opptak av samme tur gjort i bilen: ruten og de nøyaktige tidspunktene kommer derfra; distanse, energi og ladenivå er fortsatt de som ble lest fra bilen.",
+    "completedTimesNote": "Tidspunktene er opptakets, på minuttet eller bedre: ikke noe intervall."
   },
   "period": {
     "from": "Fra",
@@ -2143,7 +2153,7 @@
     "aximote": {
       "title": "Importer fra Aximote",
       "beta": "Beta",
-      "intro": "Med Aximote Pro oppretter du et personlig tilgangstoken i appen, og limer det inn her. Runsten leser turene og ladingene til bilen fra før den første avlesningen, i bakgrunnen, og glemmer deretter tokenet. Importerer du på nytt, erstattes det som ble importert.",
+      "intro": "Med Aximote Pro oppretter du et personlig tilgangstoken i appen, og limer det inn her. Runsten leser i bakgrunnen turene og ladingene til bilen fra før den første avlesningen, pluss senere turer for å fylle ut dem Runsten leste på samme tid, og glemmer deretter tokenet. Importerer du på nytt, erstattes det som ble importert.",
       "token": {
         "label": "Aximote-token",
         "hint": "axm_pat_ etterfulgt av 26 bokstaver og sifre. Vises aldri igjen."
@@ -2193,7 +2203,7 @@
     "portal": {
       "title": "Importer fra Volvo Data Portal",
       "beta": "Beta",
-      "intro": "I EU gir dataforordningen (Data Act) deg rett til å be Volvo Cars om bilens data på Data Portal: be om turene (trips) og veipunktene (waypoints). Volvo klargjør dem, noen ganger over flere timer, og gir deretter mange filer som må lastes ned én etter én: velg alle her, som de er. Bare turene fra før bilens første avlesning importeres, med sporene fra veipunktene. Importerer du på nytt, erstattes de.",
+      "intro": "I EU gir dataforordningen (Data Act) deg rett til å be Volvo Cars om bilens data på Data Portal: be om turene (trips) og veipunktene (waypoints). Volvo klargjør dem, noen ganger over flere timer, og gir deretter mange filer som må lastes ned én etter én: velg alle her, som de er. Turene fra før bilens første avlesning importeres, med sporene fra veipunktene; senere turer fyller ut dem Runsten leste på samme tid. Importerer du på nytt, erstattes de.",
       "open": "Velg filene",
       "link": "Volvo Data Portal",
       "newTab": "(åpnes i en ny fane)",
@@ -2217,7 +2227,7 @@
     "aaos": {
       "title": "Importer fra AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Last ned bilens mappe i Google Disk, den ligger i AAOSLogging, når appen har synkronisert: Disk lager en ZIP-fil av den; velg den her. Bare turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur; appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
+      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Last ned bilens mappe i Google Disk, den ligger i AAOSLogging, når appen har synkronisert: Disk lager en ZIP-fil av den; velg den her. Turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur. Senere turer fyller ut dem Runsten leste på samme tid. Appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
       "open": "Velg eksporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(åpnes i en ny fane)",
@@ -2278,6 +2288,8 @@
     "none": "Ingenting importert.",
     "trips": "ingen tur | {n} tur | {n} turer",
     "charges": "ingen lading | {n} lading | {n} ladinger",
+    "completing": "ingen tur beholdt for Runstens | {n} tur beholdt for å fylle ut Runstens | {n} turer beholdt for å fylle ut Runstens",
+    "completingReport": "Én tur fra etter bilens første avlesning ({date}) beholdes for å fylle ut den Runsten leste på samme tid. | {n} turer fra etter bilens første avlesning ({date}) beholdes for å fylle ut dem Runsten leste på samme tid.",
     "span": "Fra {from} til {to}",
     "cancel": "Avbryt",
     "delete": {
@@ -2292,7 +2304,7 @@
     "teslamate": {
       "title": "Importer fra TeslaMate",
       "beta": "Beta",
-      "intro": "TeslaMate-historikken din blir med deg: kjøreturene med sporene, og ladingene med rekkevidden, som kapasitetsanslagene på batterisiden bygger på. Bare bilen med VIN-en til denne bilen importeres, og bare det som startet før bilens første avlesning. Importerer du på nytt, erstattes det.",
+      "intro": "TeslaMate-historikken din blir med deg: kjøreturene med sporene, og ladingene med rekkevidden, som kapasitetsanslagene på batterisiden bygger på. Bare bilen med VIN-en til denne bilen importeres: det som startet før bilens første avlesning, og senere kjøreturer, som fyller ut dem Runsten leste på samme tid. Importerer du på nytt, erstattes det.",
       "how": "Lag sikkerhetskopien slik TeslaMates dokumentasjon beskriver, i mappen med docker-compose.yml, og velg deretter filen her (den kan være gzippet):",
       "open": "Velg sikkerhetskopien",
       "backup": {
