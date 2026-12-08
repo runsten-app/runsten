@@ -140,9 +140,9 @@ func (s *Server) importTeslaMate(ctx context.Context, in *teslaMateInput) (*body
 		return nil, s.internal("import not written", err)
 	}
 	s.Log.Info("backup imported", "account", account, "vehicle", v.ID, "source", "teslamate",
-		"imported", res.Imported, "skipped", res.Skipped, "invalid", res.Invalid)
+		"imported", res.Imported, "skipped", res.Skipped, "completing", res.Completing, "invalid", res.Invalid)
 	return respond(fileImportJSON{
-		Source: "teslamate", Imported: res.Imported, Skipped: res.Skipped, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
+		Source: "teslamate", Imported: res.Imported, Skipped: res.Skipped, Completing: res.Completing, Invalid: res.Invalid, Cutoff: res.Cutoff.UTC(),
 	}), nil
 }
 

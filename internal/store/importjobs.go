@@ -19,14 +19,14 @@ import (
 // importTokenData is what a job's token is sealed with, beside the account.
 func importTokenData(accountID string) []byte { return []byte(accountID + "/import_jobs.token") }
 
-const importJobColumns = `id, source, source_vehicle, status, step, imported, skipped, invalid, cutoff,
+const importJobColumns = `id, source, source_vehicle, status, step, imported, skipped, invalid, completing, cutoff,
 	coalesce(error, ''), created_at, not_before, ended_at`
 
 func scanImportJob(row pgx.Row) (api.ImportJob, error) {
 	var j api.ImportJob
 	var cutoff, endedAt *time.Time
 	err := row.Scan(&j.ID, &j.Source, &j.SourceVehicle, &j.Status, &j.Step, &j.Imported, &j.Skipped, &j.Invalid,
-		&cutoff, &j.Error, &j.CreatedAt, &j.NotBefore, &endedAt)
+		&j.Completing, &cutoff, &j.Error, &j.CreatedAt, &j.NotBefore, &endedAt)
 	j.Cutoff, j.EndedAt = utcOrZero(cutoff), utcOrZero(endedAt)
 	j.CreatedAt, j.NotBefore = j.CreatedAt.UTC(), j.NotBefore.UTC()
 	return j, err //nolint:wrapcheck // wrapped by the caller
@@ -134,12 +134,12 @@ func (s *Store) SaveImportPage(ctx context.Context, job importer.Job, page impor
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE import_jobs SET step = $3, cursor = nullif($4, ''), imported = imported + $5, skipped = skipped + $6,
-				invalid = invalid + $7, cutoff = $8, claimed_at = $9::timestamptz, failures = 0,
+				invalid = invalid + $7, cutoff = $8, claimed_at = $9::timestamptz, failures = 0, completing = completing + $11,
 				status = CASE WHEN $10::boolean THEN 'done' ELSE status END,
 				ended_at = CASE WHEN $10 THEN $9::timestamptz END,
 				token = CASE WHEN $10 THEN NULL ELSE token END
 			WHERE id = $1 AND status = 'running' AND claimed_at = $2`,
-			job.ID, job.ClaimedAt, page.Step, page.Cursor, res.Saved, res.Skipped, page.Invalid, res.Cutoff, page.At, page.Done)
+			job.ID, job.ClaimedAt, page.Step, page.Cursor, res.Saved, res.Skipped, page.Invalid, res.Cutoff, page.At, page.Done, res.Completing)
 		if err != nil {
 			return fmt.Errorf("import progress: %w", err)
 		}

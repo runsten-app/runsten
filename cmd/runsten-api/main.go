@@ -859,7 +859,7 @@ func (i fileImports) ImportVolvoDataPortal(ctx context.Context, accountID, vehic
 	case err != nil:
 		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
 	}
-	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
+	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Completing: rep.Completing, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
 }
 
 func (i fileImports) ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, r io.ReaderAt, size int64) (api.FileImport, error) {
@@ -871,7 +871,7 @@ func (i fileImports) ImportAAOSLogging(ctx context.Context, accountID, vehicleID
 	case err != nil:
 		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
 	}
-	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
+	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Completing: rep.Completing, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
 }
 
 func (i fileImports) ImportVWDataAct(ctx context.Context, accountID, vehicleID, vin string, r io.ReaderAt, size int64) (api.FileImport, error) {
@@ -889,7 +889,7 @@ func (i fileImports) ImportVWDataAct(ctx context.Context, accountID, vehicleID, 
 	case err != nil:
 		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
 	}
-	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
+	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Completing: rep.Completing, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
 }
 
 func (i fileImports) ImportTeslaMate(ctx context.Context, accountID, vehicleID, vin, currency string, r io.Reader) (api.FileImport, error) {
@@ -909,7 +909,7 @@ func (i fileImports) ImportTeslaMate(ctx context.Context, accountID, vehicleID, 
 	case err != nil:
 		return api.FileImport{}, err //nolint:wrapcheck // the importer's, with its context
 	}
-	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
+	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Completing: rep.Completing, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
 }
 
 // polestarVehicles lists the vehicles of a Polestar credential for the API: a token, then

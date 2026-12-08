@@ -120,7 +120,7 @@ func (s *Store) SetTripMarks(ctx context.Context, accountID, vehicleID string, r
 func setTripMark(ctx context.Context, tx pgx.Tx, accountID, vehicleID string, ref api.EventRef, set bool, purpose *string) error {
 	if ref.Source != "" {
 		var found bool
-		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM imported_trips WHERE vehicle_id = $1 AND source = $2 AND source_id = $3)`,
+		err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM imported_trips WHERE vehicle_id = $1 AND source = $2 AND source_id = $3 AND NOT completing)`,
 			vehicleID, ref.Source, ref.SourceID).Scan(&found)
 		switch {
 		case err != nil:

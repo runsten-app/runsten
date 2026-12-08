@@ -353,33 +353,100 @@ func (s *Store) Trips(ctx context.Context, accountID, vehicleID string) ([]core.
 	return s.queryTrips(ctx, accountID, derivedTrips, "vehicle_id = $1 ORDER BY started_after, detected_at", vehicleID)
 }
 
-// ListTrips implements api.Reader: derived and imported trips.
+// ListTrips implements api.Reader: derived and imported trips, the derived ones
+// completed by the trips imported over the same period (ADR 0057).
 func (s *Store) ListTrips(ctx context.Context, accountID, vehicleID string, q api.EventQuery) ([]core.Trip, error) {
 	where, args := eventPage(vehicleID, q)
-	return s.queryTrips(ctx, accountID, tripEvents, where, args...)
+	return s.queryCompletedTrips(ctx, accountID, vehicleID, where, args...)
 }
 
-// FindTrip implements api.Reader.
+// FindTrip implements api.Reader, like ListTrips.
 func (s *Store) FindTrip(ctx context.Context, accountID, vehicleID string, ref api.EventRef) (core.Trip, bool, error) {
 	where, args := eventRef(vehicleID, ref)
-	trips, err := s.queryTrips(ctx, accountID, tripEvents, where, args...)
+	trips, err := s.queryCompletedTrips(ctx, accountID, vehicleID, where, args...)
 	if err != nil || len(trips) == 0 {
 		return core.Trip{}, false, err
 	}
 	return trips[0], true, nil
 }
 
-// TripTrack implements api.Reader.
+func (s *Store) queryCompletedTrips(ctx context.Context, accountID, vehicleID, where string, args ...any) ([]core.Trip, error) {
+	var out []core.Trip
+	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var err error
+		if out, err = scanTrips(ctx, tx, tripEvents, where, args...); err != nil {
+			return err
+		}
+		return completeTrips(ctx, tx, vehicleID, out)
+	})
+	return out, err
+}
+
+// completeTrips sets the Completion of the derived trips that the vehicle's completing
+// trips complete, those read over their period.
+func completeTrips(ctx context.Context, tx pgx.Tx, vehicleID string, trips []core.Trip) error {
+	var from, to time.Time
+	for _, t := range trips {
+		if t.Reconstructed || t.Import.OK {
+			continue
+		}
+		if from.IsZero() || t.Start.After.Before(from) {
+			from = t.Start.After
+		}
+		if t.End.Before.After(to) {
+			to = t.End.Before
+		}
+	}
+	if from.IsZero() {
+		return nil
+	}
+	completing, err := completingTrips(ctx, tx, vehicleID, from, to)
+	if err != nil {
+		return err
+	}
+	core.CompleteTrips(trips, completing)
+	return nil
+}
+
+// completingTrips reads the vehicle's completing trips that may complete a trip within
+// [from, to]: those starting within it, give or take core.CompletionSlack.
+func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to time.Time) ([]core.CompletingTrip, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT source, source_id, started_at, ended_at, EXISTS (SELECT FROM imported_tracks k WHERE k.trip_id = t.id)
+		FROM imported_trips t
+		WHERE vehicle_id = $1 AND completing AND started_at BETWEEN $2 AND $3
+		ORDER BY started_at, source, source_id`,
+		vehicleID, from.Add(-core.CompletionSlack), to.Add(core.CompletionSlack))
+	if err != nil {
+		return nil, fmt.Errorf("completing trips: %w", err)
+	}
+	var out []core.CompletingTrip
+	var c core.CompletingTrip
+	_, err = pgx.ForEachRow(rows, []any{&c.Source, &c.SourceID, &c.Start, &c.End, &c.Track}, func() error {
+		c.Start, c.End = c.Start.UTC(), c.End.UTC()
+		out = append(out, c)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("completing trips: %w", err)
+	}
+	return out, nil
+}
+
+// TripTrack implements api.Reader: an imported trip's track, or a derived trip's, the
+// tracks of the trips completing it end to end (ADR 0057).
 func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref api.EventRef) (api.Track, bool, error) {
 	var t api.Track
-	if ref.Source == "" {
-		return t, false, nil
-	}
 	found := false
 	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		if ref.Source == "" {
+			var err error
+			t, found, err = derivedTrack(ctx, tx, vehicleID, ref)
+			return err
+		}
 		err := tx.QueryRow(ctx, `
 			SELECT t.ended_at, k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
-			WHERE t.vehicle_id = $1 AND t.source = $2 AND t.source_id = $3`,
+			WHERE t.vehicle_id = $1 AND t.source = $2 AND t.source_id = $3 AND NOT t.completing`,
 			vehicleID, ref.Source, ref.SourceID).Scan(&t.EndedAt, &t.Line)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -389,6 +456,37 @@ func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref 
 	})
 	t.EndedAt = t.EndedAt.UTC()
 	return t, found, err
+}
+
+// derivedTrack is the track of the derived trip ref: those of the trips completing it,
+// end to end in the order they started; none without one.
+func derivedTrack(ctx context.Context, tx pgx.Tx, vehicleID string, ref api.EventRef) (api.Track, bool, error) {
+	where, args := eventRef(vehicleID, ref)
+	trips, err := scanTrips(ctx, tx, derivedTrips, where, args...)
+	if err != nil || len(trips) == 0 {
+		return api.Track{}, false, err
+	}
+	trip := trips[0]
+	completing, err := completingTrips(ctx, tx, vehicleID, trip.Start.After, trip.End.Before)
+	if err != nil {
+		return api.Track{}, false, err
+	}
+	t := api.Track{EndedAt: trip.End.Before}
+	for _, c := range core.CompletingOf(trip, completing) {
+		if !c.Track {
+			continue
+		}
+		var line [][2]float64
+		err := tx.QueryRow(ctx, `
+			SELECT k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
+			WHERE t.vehicle_id = $1 AND t.source = $2 AND t.source_id = $3`,
+			vehicleID, c.Source, c.SourceID).Scan(&line)
+		if err != nil {
+			return api.Track{}, false, fmt.Errorf("completing track: %w", err)
+		}
+		t.Line = append(t.Line, line...)
+	}
+	return t, len(t.Line) > 0, nil
 }
 
 // Charges returns the vehicle's derived charges, oldest first.
@@ -502,6 +600,9 @@ func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, f
 		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, from, to); err != nil {
 			return err
 		}
+		if err = completeTrips(ctx, tx, vehicleID, out.Trips); err != nil {
+			return err
+		}
 		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, from, to)
 		if err != nil {
 			return err
@@ -563,7 +664,7 @@ const (
 		start_range_km, end_range_km, energy_kwh, start_lat, start_lon, end_lat, end_lon,
 		NULL, NULL, capacity_kwh, capacity_source, ARRAY[source], outside_temp_c,
 		source, source_id, start_address, end_address
-		FROM imported_trips`
+		FROM imported_trips WHERE NOT completing`
 	derivedTrips = `(SELECT ` + derivedTripColumns + `) trips`
 	tripEvents   = `(SELECT ` + derivedTripColumns + ` UNION ALL SELECT ` + importedTripColumns + `) trips`
 )

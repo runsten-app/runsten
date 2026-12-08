@@ -1,0 +1,85 @@
+package core
+
+import (
+	"slices"
+	"time"
+)
+
+// Completion is what the imported trips completing a derived one tell of it (ADR 0057):
+// the exact times and the track an application in the car recorded. The derived trip
+// keeps its bounds, distance, state of charge and energy, Runsten's own readings.
+type Completion struct {
+	Sources []string // the applications they were imported from, sorted
+	// Start is the first one's start, End the last one's end, exact.
+	Start, End time.Time
+	Track      bool // one of them has a track
+}
+
+// CompletingTrip is a trip imported from another application that starts at or after
+// the vehicle's first snapshot: kept to complete the derived trip it matches, never
+// shown as a trip of its own.
+type CompletingTrip struct {
+	Source, SourceID string
+	Start, End       time.Time // exact
+	Track            bool
+}
+
+// CompletionSlack is how far an imported trip may stand out of a derived trip's bounds
+// and still complete it: the car's clock against the API's, and their roundings.
+const CompletionSlack = 5 * time.Minute
+
+// Completes reports whether c completes t: t is an observed trip (neither reconstructed,
+// its bounds too wide to tell, nor imported) whose bounds, from Start.After to
+// End.Before, hold c's middle, and hold c within CompletionSlack. Derived trips never
+// overlap: an imported trip completes one of them at most.
+func Completes(t Trip, c CompletingTrip) bool {
+	if t.Reconstructed || t.Import.OK || c.End.Before(c.Start) {
+		return false
+	}
+	mid := c.Start.Add(c.End.Sub(c.Start) / 2)
+	return !mid.Before(t.Start.After) && !mid.After(t.End.Before) &&
+		!c.Start.Before(t.Start.After.Add(-CompletionSlack)) && !c.End.After(t.End.Before.Add(CompletionSlack))
+}
+
+// CompleteTrips sets the Completion of each trip that the completing trips complete:
+// several when the car stopped briefly between two readings, which saw one trip. The
+// others are left as they are.
+func CompleteTrips(trips []Trip, completing []CompletingTrip) {
+	for i := range trips {
+		var c Completion
+		found := false
+		for _, it := range completing {
+			if !Completes(trips[i], it) {
+				continue
+			}
+			if !found || it.Start.Before(c.Start) {
+				c.Start = it.Start.UTC()
+			}
+			if !found || it.End.After(c.End) {
+				c.End = it.End.UTC()
+			}
+			if !slices.Contains(c.Sources, it.Source) {
+				c.Sources = append(c.Sources, it.Source)
+			}
+			c.Track = c.Track || it.Track
+			found = true
+		}
+		if found {
+			slices.Sort(c.Sources)
+			trips[i].Completion = Value[Completion]{V: c, OK: true}
+		}
+	}
+}
+
+// CompletingOf returns those of the completing trips that complete t, in the order they
+// started: their tracks, end to end, are t's.
+func CompletingOf(t Trip, completing []CompletingTrip) []CompletingTrip {
+	var out []CompletingTrip
+	for _, c := range completing {
+		if Completes(t, c) {
+			out = append(out, c)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b CompletingTrip) int { return a.Start.Compare(b.Start) })
+	return out
+}

@@ -742,7 +742,7 @@ components:
             - "2026-09-28T07:01:00.000000Z"
           type: string
         imported:
-          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are imported."
+          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are listed as imported: the trips after it complete the derived ones instead (completion)."
           type: boolean
         max_current_a:
           description: "The highest current the vehicle measured over the charge, in A, as the state's current_a. null for a vehicle that does not tell it (Volvo), a Tesla on DC, an imported or reconstructed charge, and a charge derived before Runsten kept it: a rebuild of the derived data gives it."
@@ -1554,6 +1554,36 @@ components:
         - paused_until
         - quota
         - last_failure
+      type: object
+    Completion:
+      additionalProperties: false
+      properties:
+        end:
+          description: When the last of them ended, exact.
+          format: date-time
+          pattern: Z$
+          type: string
+        sources:
+          description: The applications the completing trips were imported from, sorted, in the vocabulary of the events' sources.
+          examples:
+            - - aaos_logging
+          items:
+            type: string
+          minItems: 1
+          type: array
+        start:
+          description: When the first of them started, exact.
+          format: date-time
+          pattern: Z$
+          type: string
+        track:
+          description: "One of them has a track: GET …/trips/{id}/track draws them end to end."
+          type: boolean
+      required:
+        - sources
+        - start
+        - end
+        - track
       type: object
     Connection:
       additionalProperties: false
@@ -2728,8 +2758,13 @@ components:
     FileImport:
       additionalProperties: false
       properties:
+        completing:
+          description: "Trips left out of the lists because they start at or after the cutoff, kept to complete the trips Runsten read over the same period: their track and exact times."
+          format: int64
+          minimum: 0
+          type: integer
         cutoff:
-          description: "The vehicle's first reading, or the time of the import when it has none: only what starts before it is imported."
+          description: "The vehicle's first reading, or the time of the import when it has none: only what starts before it is listed as imported, the trips after it complete those Runsten read."
           format: date-time
           pattern: Z$
           type: string
@@ -2744,7 +2779,7 @@ components:
           minimum: 0
           type: integer
         skipped:
-          description: Events left because they start at or after the cutoff.
+          description: Charges left because they start at or after the cutoff.
           format: int64
           minimum: 0
           type: integer
@@ -2757,6 +2792,7 @@ components:
         - source
         - imported
         - skipped
+        - completing
         - invalid
         - cutoff
       type: object
@@ -2908,6 +2944,11 @@ components:
           format: int64
           minimum: 0
           type: integer
+        completing:
+          description: "Its trips that started at or after the vehicle's first reading: not in the lists, they complete the trips Runsten read over the same period with their track and exact times."
+          format: int64
+          minimum: 0
+          type: integer
         last_imported_at:
           description: When one of them was last imported.
           format: date-time
@@ -2924,7 +2965,7 @@ components:
           pattern: Z$
           type: string
         started_to:
-          description: "The latest start of its events: before the vehicle's first reading."
+          description: The latest start of its events, those completing included.
           format: date-time
           pattern: Z$
           type: string
@@ -2937,6 +2978,7 @@ components:
         - source
         - trips
         - charges
+        - completing
         - started_from
         - started_to
         - last_imported_at
@@ -2944,12 +2986,17 @@ components:
     ImportJob:
       additionalProperties: false
       properties:
+        completing:
+          description: "Trips left out of the lists because they start at or after the cutoff, kept to complete the trips Runsten read over the same period: their track and exact times."
+          format: int64
+          minimum: 0
+          type: integer
         created_at:
           format: date-time
           pattern: Z$
           type: string
         cutoff:
-          description: "The vehicle's first reading: only what starts before it is imported. null: no page read yet."
+          description: "The vehicle's first reading: only what starts before it is listed as imported, the trips after it complete those Runsten read. null: no page read yet."
           format: date-time
           pattern: Z$
           type:
@@ -2990,7 +3037,7 @@ components:
           pattern: Z$
           type: string
         skipped:
-          description: Events left because they start at or after the cutoff.
+          description: Charges left because they start at or after the cutoff.
           format: int64
           minimum: 0
           type: integer
@@ -3024,6 +3071,7 @@ components:
         - step
         - imported
         - skipped
+        - completing
         - invalid
         - cutoff
         - error
@@ -6498,7 +6546,7 @@ components:
             - "2026-09-28T07:01:00.000000Z"
           type: string
         imported:
-          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are imported."
+          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are listed as imported: the trips after it complete the derived ones instead (completion)."
           type: boolean
         reconstructed:
           description: "The event was never seen, only revealed by the odometer or the state of charge: it lies somewhere within [start.after, end.before], and start and end are that same interval."
@@ -6800,6 +6848,11 @@ components:
                 - api
               type: string
             - type: "null"
+        completion:
+          description: "What trips imported from another application over the same period tell of this derived trip: its exact times and its track (GET …/track). The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle. An imported trip completes the derived trip whose bounds, from start.after to end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. null for an imported or reconstructed trip, and when none completes it."
+          oneOf:
+            - $ref: "#/components/schemas/Completion"
+            - type: "null"
         cost:
           description: "What the trip's energy cost, at the average price of the kWh that reached the battery over the 30 days before it (the vehicle's charges that started then): the same whatever the period read. null without the account's currency, without the trip's energy_kwh, and when no charge of those 30 days has both a cost and an energy: never 0 for want of one."
           oneOf:
@@ -6860,7 +6913,7 @@ components:
             - "2026-09-28T07:01:00.000000Z"
           type: string
         imported:
-          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are imported."
+          description: "The event was imported from another application, which cut it from its own readings: it is not derived from Runsten's, and its times are the application's own, start.after equal to start.before, end.after to end.before. Only events before the vehicle's first reading are listed as imported: the trips after it complete the derived ones instead (completion)."
           type: boolean
         outside_temp_c:
           description: "The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."
@@ -6953,6 +7006,7 @@ components:
         - end_address
         - outside_temp_c
         - vehicle_reported
+        - completion
         - cost
         - id
         - detected_at
@@ -14383,7 +14437,7 @@ paths:
         - events
   /vehicles/{vehicle}/trips/{id}/track:
     get:
-      description: "The path driven, as a GeoJSON LineString: only an imported trip may have one, when the application it comes from gave it. A trip read by Runsten has its two ends only, `start_position` and `end_position`."
+      description: "The path driven, as a GeoJSON LineString: an imported trip's, when the application it comes from gave one, or a trip read by Runsten's, the tracks of the imported trips completing it end to end (its `completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, `start_position` and `end_position`."
       operationId: getTripTrack
       parameters:
         - description: The vehicle ID.

@@ -31,7 +31,10 @@ type ImportedTrip struct {
 // Result tells what a write of imported events did.
 type Result struct {
 	Saved   int // events written, new or replacing the same event of the same source
-	Skipped int // events starting at or after Cutoff
+	Skipped int // charges starting at or after Cutoff, left out
+	// Completing are the trips starting at or after Cutoff, kept to complete the derived
+	// trips they match (ADR 0057), never shown as trips of their own.
+	Completing int
 	// Cutoff is the vehicle's first snapshot, of any source, or the time of the import
 	// when it has none: only what starts before it is imported.
 	Cutoff time.Time

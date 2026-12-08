@@ -36,6 +36,37 @@ func importFixtures(m *memReader) {
 	})
 }
 
+// A trip Runsten read, completed by the trips AAOS Logging recorded over it (ADR 0057):
+// its own bounds and figures, their exact times and their track.
+func TestCompletedTripJSON(t *testing.T) {
+	e, c := readerEnv(t)
+	trips := e.reader.trips[car]
+	i := slices.IndexFunc(trips, func(t core.Trip) bool { return t.DetectedAt.Equal(h(7, 1)) })
+	if i < 0 {
+		t.Fatal("no commute")
+	}
+	trips[i].Completion = some(core.Completion{Sources: []string{"aaos_logging"}, Start: h(6, 58), End: h(7, 39), Track: true})
+	e.reader.tracks = map[string][][2]float64{"2026-09-28T07:01:00.000000Z": {{home.Lon, home.Lat}, {4.88, 45.77}, {work.Lon, work.Lat}}}
+	base := e.api.URL + "/api/v1/vehicles/" + car + "/trips/2026-09-28T07:01:00.000000Z"
+
+	resp, body := get(t, noFollow(), base, c)
+	if resp.status != http.StatusOK {
+		t.Fatalf("%d %s", resp.status, body)
+	}
+	golden(t, "trip-completed.json", body)
+	var got struct {
+		Imported   bool            `json:"imported"`
+		Completion json.RawMessage `json:"completion"`
+	}
+	if err := json.Unmarshal([]byte(body), &got); err != nil || got.Imported ||
+		string(got.Completion) != `{"sources":["aaos_logging"],"start":"2026-09-28T06:58:00Z","end":"2026-09-28T07:39:00Z","track":true}` {
+		t.Errorf("completed trip: %s, %v", body, err)
+	}
+	if resp, body := get(t, noFollow(), base+"/track", c); resp.status != http.StatusOK || !strings.Contains(body, `[4.88,45.77]`) {
+		t.Errorf("its track: %d %s", resp.status, body)
+	}
+}
+
 func TestImportedEventsJSON(t *testing.T) {
 	e, c := readerEnv(t)
 	importFixtures(e.reader)

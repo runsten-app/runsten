@@ -22,6 +22,8 @@ type Imports interface {
 type Import struct {
 	Source         string
 	Trips, Charges int
+	// Completing are its trips kept to complete the derived ones (ADR 0057).
+	Completing     int
 	StartedFrom    time.Time // the earliest start of its events
 	StartedTo      time.Time // the latest start of its events
 	LastImportedAt time.Time // the latest import of one of them
@@ -31,8 +33,9 @@ type importJSON struct {
 	Source         string    `json:"source" doc:"The application the events were imported from, in the vocabulary of the events' sources." example:"aximote"`
 	Trips          int       `json:"trips" minimum:"0" doc:"The trips imported from it."`
 	Charges        int       `json:"charges" minimum:"0" doc:"The charges imported from it."`
+	Completing     int       `json:"completing" minimum:"0" doc:"Its trips that started at or after the vehicle's first reading: not in the lists, they complete the trips Runsten read over the same period with their track and exact times."`
 	StartedFrom    time.Time `json:"started_from" pattern:"Z$" doc:"The earliest start of its events."`
-	StartedTo      time.Time `json:"started_to" pattern:"Z$" doc:"The latest start of its events: before the vehicle's first reading."`
+	StartedTo      time.Time `json:"started_to" pattern:"Z$" doc:"The latest start of its events, those completing included."`
 	LastImportedAt time.Time `json:"last_imported_at" pattern:"Z$" doc:"When one of them was last imported."`
 }
 

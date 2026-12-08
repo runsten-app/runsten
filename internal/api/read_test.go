@@ -479,8 +479,12 @@ func (m *memReader) FindTrip(_ context.Context, _, vehicle string, ref EventRef)
 }
 
 func (m *memReader) TripTrack(_ context.Context, _, vehicle string, ref EventRef) (Track, bool, error) {
+	key := ref.Source + ":" + ref.SourceID
+	if ref.Source == "" { // a derived trip's, the tracks completing it
+		key = ref.DetectedAt.UTC().Format(idFormat)
+	}
 	for _, t := range m.trips[vehicle] {
-		if line, ok := m.tracks[ref.Source+":"+ref.SourceID]; ok && ref.Source != "" && isEvent(ref, t.DetectedAt, t.Import) {
+		if line, ok := m.tracks[key]; ok && isEvent(ref, t.DetectedAt, t.Import) {
 			return Track{EndedAt: t.End.Before, Line: line}, true, m.err
 		}
 	}
