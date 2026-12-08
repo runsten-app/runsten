@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { tripKeys } from '@/entities/trip'
 import { importKeys } from '@/entities/vehicle-import'
 import {
   useImportAAOSLogging,
@@ -9,9 +10,11 @@ import {
   useImportVWDataAct,
   useStartImport,
 } from '@/features/manage-imports/composables/useImportJob'
+import { useDeleteImport } from '@/features/manage-imports/composables/useImports'
 import { withSetup } from '@test/utils'
 
 const api = vi.hoisted(() => ({
+  deleteImport: vi.fn(),
   importAAOSLogging: vi.fn(),
   importTeslaMate: vi.fn(),
   importVolvoDataPortal: vi.fn(),
@@ -83,11 +86,36 @@ describe('the file imports', () => {
       sent.settle({})
       await done
       await flushPromises()
-      const refreshed = keys(invalidate)
-      expect(refreshed).toContain(JSON.stringify(importKeys.list('first')))
-      expect(refreshed).not.toContain(JSON.stringify(importKeys.list('second')))
+      expectRefreshed(keys(invalidate))
     })
   }
+})
+
+// expectRefreshed checks that the first vehicle's imports, trips and maps are read again,
+// none of the second's.
+function expectRefreshed(refreshed: string[]) {
+  for (const of of [importKeys.list, tripKeys.lists, tripKeys.maps]) {
+    expect(refreshed).toContain(JSON.stringify(of('first')))
+    expect(refreshed).not.toContain(JSON.stringify(of('second')))
+  }
+}
+
+describe('useDeleteImport', () => {
+  it('refreshes the vehicle deleted from, not the one shown when it ends', async () => {
+    const shown = ref('first')
+    const sent = pending<undefined>()
+    api.deleteImport.mockReturnValue(sent.promise)
+    const { result, queryClient } = withSetup(() => useDeleteImport(() => shown.value))
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const done = result.deleteImport('aximote')
+    await flushPromises()
+    expect(api.deleteImport).toHaveBeenCalledWith('first', 'aximote')
+    shown.value = 'second'
+    sent.settle(undefined)
+    await done
+    await flushPromises()
+    expectRefreshed(keys(invalidate))
+  })
 })
 
 describe('useStartImport', () => {

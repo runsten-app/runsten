@@ -13,12 +13,14 @@ export function useImports(vehicle: MaybeRefOrGetter<string>) {
 }
 
 // useDeleteImport deletes one source's events of a vehicle: they leave its lists, its
-// details and every statistic.
+// details and every statistic. The vehicle is read as the deletion starts, and that one
+// is read again, whichever is shown when it ends.
 export function useDeleteImport(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (source: string) => deleteImport(toValue(vehicle), source),
-    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+    mutationFn: (p: { vehicle: string; source: string }) => deleteImport(p.vehicle, p.source),
+    onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
   })
-  return { deleteImport: mutateAsync, isPending, error, reset }
+  const remove = (source: string) => mutateAsync({ vehicle: toValue(vehicle), source })
+  return { deleteImport: remove, isPending, error, reset }
 }
