@@ -2,9 +2,12 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -12,6 +15,8 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"runsten/internal/platform/httpserver"
 )
 
 const indexHTML = `<!doctype html><html><head>
@@ -375,13 +380,101 @@ func TestRelayTimeout(t *testing.T) {
 	}
 }
 
-// TestRelayTransportWaits: the relay's transport bounds the wait for the headers.
+// TestRelayTransportWaits: the relay's transport bounds the wait for the headers, the
+// long uploads' waits for the import to end, and the bound leaves runsten-web the time
+// to send its 504 within its write timeout.
 func TestRelayTransportWaits(t *testing.T) {
-	tr, ok := relayTransport(apiWait).(*http.Transport)
-	if !ok || tr.ResponseHeaderTimeout != apiWait || tr.Proxy == nil {
-		t.Errorf("transport: %+v", tr)
+	h := newServer(t, nil, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	if tr, ok := srv.proxy.Transport.(*http.Transport); !ok || tr.ResponseHeaderTimeout != apiWait || tr.Proxy == nil {
+		t.Errorf("relay: %+v", srv.proxy.Transport)
+	}
+	if tr, ok := srv.imports.Transport.(*http.Transport); !ok || tr.ResponseHeaderTimeout != 0 || tr.Proxy == nil {
+		t.Errorf("imports: %+v", srv.imports.Transport)
+	}
+	if write := httpserver.New(":0", h, quiet).WriteTimeout; apiWait > write-5*time.Second {
+		t.Errorf("apiWait %v leaves no time to answer 504 within the write timeout %v", apiWait, write)
 	}
 }
+
+// TestRelayImportsWait: an import's response, which comes once the import is written,
+// is relayed however long after the upload it comes; any other request still gets its
+// 504.
+func TestRelayImportsWait(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		time.Sleep(200 * time.Millisecond) // the import, written past the bound
+		_, _ = io.WriteString(w, "imported")
+	}))
+	defer backend.Close()
+	api, _ := url.Parse(backend.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.proxy.Transport = relayTransport(50 * time.Millisecond)
+	front := httptest.NewServer(h)
+	defer front.Close()
+
+	post := func(path string) string {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, front.URL+path, strings.NewReader("backup"))
+		resp, err := front.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.Status + " " + string(b)
+	}
+	for _, path := range []string{
+		"/api/v1/vehicles/v/imports/teslamate", "/api/v1/vehicles/v/imports/aaos_logging", "/api/v1/vehicles/v/imports/vw_data_act",
+	} {
+		if got := post(path); got != "200 OK imported" {
+			t.Errorf("%s: %q", path, got)
+		}
+	}
+	if got := post("/api/v1/vehicles/v/imports/volvo_data_portal"); !strings.HasPrefix(got, "504 ") {
+		t.Errorf("another request: %q", got)
+	}
+}
+
+// TestRelayErrors: only the wait for the headers is a 504; a dial that times out is
+// runsten-api unreachable, a sender that stalls no fault of runsten-api's.
+func TestRelayErrors(t *testing.T) {
+	h := newServer(t, nil, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	for name, c := range map[string]struct {
+		err  error
+		want int
+	}{
+		"headers":  {timeout{}, http.StatusGatewayTimeout},
+		"wrapped":  {fmt.Errorf("relay: %w", timeout{}), http.StatusGatewayTimeout},
+		"dial":     {&net.OpError{Op: "dial", Net: "tcp", Err: timeout{}}, http.StatusBadGateway},
+		"stalled":  {&net.OpError{Op: "read", Net: "tcp", Err: timeout{}}, http.StatusBadGateway},
+		"refused":  {errors.New("connection refused"), http.StatusBadGateway},
+		"canceled": {context.Canceled, http.StatusBadGateway},
+	} {
+		rec := httptest.NewRecorder()
+		srv.unavailable(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/vehicles", http.NoBody), c.err)
+		if rec.Code != c.want {
+			t.Errorf("%s: %d, want %d", name, rec.Code, c.want)
+		}
+	}
+}
+
+// timeout is a net.Error that timed out, as the transport's wait for the headers.
+type timeout struct{}
+
+func (timeout) Error() string   { return "timeout awaiting response headers" }
+func (timeout) Timeout() bool   { return true }
+func (timeout) Temporary() bool { return true }
 
 // TestLongUpload: the upload of a backup or an export outlasts the server's read deadline, which the
 // relay lifts for it alone.

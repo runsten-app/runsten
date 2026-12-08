@@ -59,10 +59,12 @@ var relayed = []string{
 // apiWait bounds the wait for runsten-api's response headers, counted once the request
 // is sent, its body included: a runsten-api that never answers (a router in front of it
 // that drops the request, a stuck handler) becomes a 504 the client can retry, instead
-// of a request left open until the client gives up, which also holds the shutdown. Twice
-// runsten-api's own write timeout, it leaves room for the routes that wait longer on a
-// third party (a car to wake, a language model).
-const apiWait = time.Minute
+// of a request left open until the client gives up, which also holds the shutdown. It
+// stays above the longest wait of runsten-api's handlers on a third party (20 s), and
+// below the write timeout runsten-web and runsten-api share (30 s): past it, runsten-api
+// can no longer answer, and runsten-web could no longer send the 504. The long uploads
+// wait for the import to end, without this bound (imports).
+const apiWait = 25 * time.Second
 
 // uploadIdle is how long the sender of a long upload may pause, as runsten-api allows.
 const uploadIdle = time.Minute
@@ -97,14 +99,17 @@ type Config struct {
 
 type server struct {
 	files  fs.FS
-	index  [][]byte // index.html split around the nonce
-	imgSrc string   // the raster tiles' origin, with its leading space, for the CSP
-	conSrc string   // the PMTiles file's origin, likewise
-	meta   []byte   // the map's metas, after the nonce's
-	noIdx  bool     // X-Robots-Tag on every response
-	proxy  *httputil.ReverseProxy
-	rand   io.Reader
-	log    *slog.Logger
+	index  [][]byte               // index.html split around the nonce
+	imgSrc string                 // the raster tiles' origin, with its leading space, for the CSP
+	conSrc string                 // the PMTiles file's origin, likewise
+	meta   []byte                 // the map's metas, after the nonce's
+	noIdx  bool                   // X-Robots-Tag on every response
+	proxy  *httputil.ReverseProxy // the relay, within apiWait
+	// imports relays the long uploads, whose response comes once the import is written:
+	// as long as the import takes, as runsten-api allows (httpserver.IdleReads).
+	imports *httputil.ReverseProxy
+	rand    io.Reader
+	log     *slog.Logger
 }
 
 // New checks the build and returns the handler.
@@ -145,31 +150,41 @@ func New(cfg Config) (http.Handler, error) {
 			html.EscapeString(m.URL), html.EscapeString(m.Attribution))
 	}
 	api, apiHost := cfg.API, cfg.APIHost
-	s.proxy = &httputil.ReverseProxy{
-		Rewrite: func(r *httputil.ProxyRequest) {
-			r.SetURL(api)
-			// runsten-api compares the Origin of unsafe requests with Host
-			// (CrossOriginProtection): it must see the host the browser used.
-			if !apiHost {
-				r.Out.Host = r.In.Host
-			}
-			r.SetXForwarded()
-		},
-		Transport:    relayTransport(apiWait),
-		ErrorHandler: s.unavailable,
+	relay := func(t http.RoundTripper) *httputil.ReverseProxy {
+		return &httputil.ReverseProxy{
+			Rewrite: func(r *httputil.ProxyRequest) {
+				r.SetURL(api)
+				// runsten-api compares the Origin of unsafe requests with Host
+				// (CrossOriginProtection): it must see the host the browser used.
+				if !apiHost {
+					r.Out.Host = r.In.Host
+				}
+				r.SetXForwarded()
+			},
+			Transport:    t,
+			ErrorHandler: s.unavailable,
+		}
 	}
+	s.proxy, s.imports = relay(relayTransport(apiWait)), relay(relayTransport(0))
 	return s, nil
 }
 
-// relayTransport is Go's default transport, waiting wait at most for the response headers.
-func relayTransport(wait time.Duration) http.RoundTripper {
-	t, ok := http.DefaultTransport.(*http.Transport)
-	if !ok {
-		return http.DefaultTransport
+// relayTransport has the settings of Go's default transport, and waits wait at most
+// for the response headers (0: as long as it takes). Built whole rather than cloned
+// from http.DefaultTransport, which another build may have replaced with a RoundTripper
+// that is no *http.Transport, so that the bound always holds.
+func relayTransport(wait time.Duration) *http.Transport {
+	dialer := &net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           dialer.DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: time.Second,
+		ResponseHeaderTimeout: wait,
 	}
-	t = t.Clone()
-	t.ResponseHeaderTimeout = wait
-	return t
 }
 
 // basePath validates the public prefix: an absolute path, ending with a slash.
@@ -200,6 +215,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				if err := httpserver.IdleReads(w, r, uploadIdle); err != nil {
 					s.log.Warn("the deadlines of an upload are the server's", "err", err)
 				}
+				s.imports.ServeHTTP(w, r)
+				return
 			}
 			s.proxy.ServeHTTP(w, r)
 			return
@@ -259,13 +276,17 @@ func (s *server) serveIndex(w http.ResponseWriter, r *http.Request) {
 }
 
 // unavailable answers when runsten-api cannot be reached, 502, or did not answer within
-// apiWait, 504, in the error format of its JSON API for /api/.
+// apiWait, 504, in the error format of its JSON API for /api/. Only the wait for the
+// headers is a 504: a dial that times out is runsten-api unreachable, and an upload's
+// sender that stalls (a read of the request that times out) is no fault of runsten-api;
+// both are a *net.OpError.
 func (s *server) unavailable(w http.ResponseWriter, r *http.Request, err error) {
 	status, msg := http.StatusBadGateway, "runsten-api is unreachable"
-	if ne, ok := errors.AsType[net.Error](err); ok && ne.Timeout() {
+	_, op := errors.AsType[*net.OpError](err)
+	if ne, ok := errors.AsType[net.Error](err); ok && ne.Timeout() && !op {
 		status, msg = http.StatusGatewayTimeout, "runsten-api did not answer in time"
 	}
-	s.log.WarnContext(r.Context(), "runsten-api unreachable", "path", r.URL.Path, "status", status, "error", err)
+	s.log.WarnContext(r.Context(), msg, "path", r.URL.Path, "status", status, "error", err)
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
 		http.Error(w, msg, status)
 		return
