@@ -7,6 +7,9 @@
 # Nothing is tested again: the tag must name a commit ci checked on main, whose system
 # job built and scanned the same Dockerfile. A tag pushed before its run passed fails
 # here: re-run this workflow once it has.
+# A commit whose message carries [skip ci] cannot be released: neither its ci run nor
+# this workflow starts on it, the tag's push skipped too. Merge without it what will be
+# tagged.
 #
 # The packages (ghcr.io/runsten-app/runsten-*) follow the repository through their
 # source annotation; while it is private, so are they. When it goes public, make each
