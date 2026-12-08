@@ -2,16 +2,21 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"runsten/internal/platform/httpserver"
 )
 
 const indexHTML = `<!doctype html><html><head>
@@ -342,6 +347,199 @@ func TestRelayUnavailable(t *testing.T) {
 	rec = do(t, h, http.MethodGet, "/auth/volvo/start", nil)
 	if rec.Code != http.StatusBadGateway || strings.Contains(rec.Body.String(), "{") {
 		t.Errorf("auth: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+// TestRelayTimeout: a runsten-api that accepts the request and never answers becomes a
+// 504 once the wait is over, not a request left open.
+func TestRelayTimeout(t *testing.T) {
+	release := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer hung.Close()
+	defer close(release)
+	api, _ := url.Parse(hung.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 50 * time.Millisecond
+
+	// Without the bound, the request would wait for the release, after the test.
+	rec := do(t, h, http.MethodGet, "/api/v1/vehicles", nil)
+	if rec.Code != http.StatusGatewayTimeout || !strings.Contains(rec.Body.String(), `"code":"unavailable"`) {
+		t.Errorf("API: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(t, h, http.MethodGet, "/auth/volvo/start", nil); rec.Code != http.StatusGatewayTimeout {
+		t.Errorf("auth: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+// TestRelayWait: the relay waits apiWait for the headers, which leaves runsten-web the
+// time to send its 504 within its write timeout, both counted from the request's arrival.
+func TestRelayWait(t *testing.T) {
+	h := newServer(t, nil, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	if srv.wait != apiWait {
+		t.Errorf("wait %v, want %v", srv.wait, apiWait)
+	}
+	if write := httpserver.New(":0", h, quiet).WriteTimeout; apiWait > write-5*time.Second {
+		t.Errorf("apiWait %v leaves no time to answer 504 within the write timeout %v", apiWait, write)
+	}
+}
+
+// TestRelaySlowRequest: the wait counts from the request's arrival, as the server's write
+// timeout does: a request slow to send still gets its 504 while the connection can be
+// written, rather than a connection closed without an answer.
+func TestRelaySlowRequest(t *testing.T) {
+	release := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer hung.Close()
+	defer close(release)
+	api, _ := url.Parse(hung.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 200 * time.Millisecond
+	front := httptest.NewUnstartedServer(h)
+	front.Config.WriteTimeout = 300 * time.Millisecond // apiWait and the write timeout, scaled
+	front.Start()
+	defer front.Close()
+
+	pr, pw := io.Pipe()
+	go func() {
+		_, _ = pw.Write([]byte("first,"))
+		time.Sleep(150 * time.Millisecond) // a body slow to come
+		_, _ = pw.Write([]byte("then"))
+		_ = pw.Close()
+	}()
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, front.URL+"/api/v1/vehicles/v/places", pr)
+	resp, err := front.Client().Do(req)
+	if err != nil {
+		t.Fatalf("no answer: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusGatewayTimeout {
+		t.Errorf("status %d, want 504", resp.StatusCode)
+	}
+}
+
+// TestRelayImportsWait: an import's response, which comes once the import is written,
+// is relayed however long after the upload it comes; any other request still gets its
+// 504.
+func TestRelayImportsWait(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		time.Sleep(200 * time.Millisecond) // the import, written past the bound
+		_, _ = io.WriteString(w, "imported")
+	}))
+	defer backend.Close()
+	api, _ := url.Parse(backend.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 50 * time.Millisecond
+	front := httptest.NewServer(h)
+	defer front.Close()
+
+	post := func(path string) string {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, front.URL+path, strings.NewReader("backup"))
+		resp, err := front.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.Status + " " + string(b)
+	}
+	for _, path := range []string{
+		"/api/v1/vehicles/v/imports/teslamate", "/api/v1/vehicles/v/imports/aaos_logging", "/api/v1/vehicles/v/imports/vw_data_act",
+	} {
+		if got := post(path); got != "200 OK imported" {
+			t.Errorf("%s: %q", path, got)
+		}
+	}
+	if got := post("/api/v1/vehicles/v/imports/volvo_data_portal"); !strings.HasPrefix(got, "504 ") {
+		t.Errorf("another request: %q", got)
+	}
+}
+
+// TestRelaySlowBody: once the headers came, the wait is over: a body that takes longer
+// than it to come is relayed whole.
+func TestRelaySlowBody(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "first,")
+		w.(http.Flusher).Flush()
+		time.Sleep(150 * time.Millisecond) // past the wait
+		_, _ = io.WriteString(w, "then")
+	}))
+	defer backend.Close()
+	api, _ := url.Parse(backend.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 50 * time.Millisecond
+	front := httptest.NewServer(h)
+	defer front.Close()
+
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, front.URL+"/api/v1/account/export.zip", http.NoBody)
+	resp, err := front.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if b, err := io.ReadAll(resp.Body); err != nil || string(b) != "first,then" {
+		t.Errorf("body %q, %v", b, err)
+	}
+}
+
+// TestRelayErrors: only the wait for the headers run out is a 504; a dial that times out
+// is runsten-api unreachable, a 502.
+func TestRelayErrors(t *testing.T) {
+	h := newServer(t, nil, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	waited, cancel := context.WithCancelCause(t.Context())
+	cancel(errNoAnswer)
+	left, leave := context.WithCancel(t.Context())
+	leave()
+	for name, c := range map[string]struct {
+		ctx  context.Context
+		err  error
+		want int
+	}{
+		"no answer": {waited, context.Canceled, http.StatusGatewayTimeout},
+		"dial":      {t.Context(), &net.OpError{Op: "dial", Net: "tcp", Err: os.ErrDeadlineExceeded}, http.StatusBadGateway},
+		"refused":   {t.Context(), errors.New("connection refused"), http.StatusBadGateway},
+		"left":      {left, context.Canceled, http.StatusBadGateway},
+	} {
+		rec := httptest.NewRecorder()
+		srv.unavailable(rec, httptest.NewRequestWithContext(c.ctx, http.MethodGet, "/api/v1/vehicles", http.NoBody), c.err)
+		if rec.Code != c.want {
+			t.Errorf("%s: %d, want %d", name, rec.Code, c.want)
+		}
 	}
 }
 
