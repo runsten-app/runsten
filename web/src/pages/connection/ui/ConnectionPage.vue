@@ -300,6 +300,50 @@ function demoDisconnected() {
   void focusAfterDemo()
 }
 watch(() => [settings.value?.demo, vehicles.value] as const, focusAfterDemo)
+// A connection removed while its source is turned off: its form, shown only to tell a
+// connection made before, goes with it, and the focus with the form. The page tells the
+// removal in its notice, and gives the focus, if nothing holds it, to the tab that is left
+// (the source's own while the account has a car of it). A source turned on, its
+// connection kept, is no removal: only a connection gone is told.
+const heldOff = computed(() => {
+  const s = settings.value
+  if (!s) return null
+  return {
+    saved: {
+      ...Object.fromEntries(pleosTabs.map((b) => [b, !!s.pleos?.[b]])),
+      skoda: !!s.skoda,
+      renault: !!s.renault,
+      ford: !!s.ford,
+    } as Record<string, boolean>,
+    off: {
+      ...Object.fromEntries(pleosTabs.map((b) => [b, !pleosOn.value])),
+      skoda: !skodaOn.value,
+      renault: !renaultOn.value,
+      ford: !fordOn.value,
+    } as Record<string, boolean>,
+  }
+})
+const removedOff: Record<string, string> = {
+  ...Object.fromEntries(pleosTabs.map((b) => [b, 'pleos.deleted'])),
+  skoda: 'skoda.deleted',
+  renault: 'renault.deleted',
+  ford: 'ford.deleted',
+}
+watch(heldOff, async (now, before) => {
+  if (!now || !before) return
+  const gone = Object.keys(before.saved).find(
+    (k) => before.saved[k] && before.off[k] && !now.saved[k],
+  )
+  if (!gone) return
+  // Emptied first, so that the same words told twice (two keys removed) are told again.
+  notice.value = ''
+  await nextTick()
+  notice.value = t(removedOff[gone] ?? '')
+  await nextTick()
+  const held = document.activeElement
+  if (held && held !== document.body) return
+  document.getElementById(`connection-tab-${tab.value}`)?.focus()
+})
 // The states the user is warned of, the vehicles the account's limits leave unread aside,
 // as the user menu's dot.
 const attention = (v: Vehicle) => {

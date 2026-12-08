@@ -30,26 +30,29 @@ const flag = vi.hoisted(() => ({
   ford: false,
   demo: false,
 }))
+// Read through reactive(flag), the proxy Vue keeps for it: a test that turns a source over
+// on a mounted page does it through reactive(flag) too.
 vi.mock('@/features/view-flags', async () => {
-  const { computed } = await import('vue')
+  const { computed, reactive } = await import('vue')
+  const flags = reactive(flag)
   return {
     useFlag: (name: string) =>
       computed(() =>
         name === 'source.polestar-id'
-          ? flag.polestarId
+          ? flags.polestarId
           : name === 'source.bmw'
-            ? flag.bmw
+            ? flags.bmw
             : name === 'source.pleos'
-              ? flag.pleos
+              ? flags.pleos
               : name === 'source.skoda'
-                ? flag.skoda
+                ? flags.skoda
                 : name === 'source.renault'
-                  ? flag.renault
+                  ? flags.renault
                   : name === 'source.ford'
-                    ? flag.ford
+                    ? flags.ford
                     : name === 'source.demo'
-                      ? flag.demo
-                      : flag.tesla,
+                      ? flags.demo
+                      : flags.tesla,
       ),
   }
 })
@@ -66,6 +69,10 @@ const mocks = vi.hoisted(() => ({
   fetchVehicles: vi.fn(),
   fetchConnection: vi.fn(),
   deleteDemo: vi.fn(),
+  deletePleosCredential: vi.fn(),
+  deleteSkodaCredential: vi.fn(),
+  deleteRenault: vi.fn(),
+  deleteFord: vi.fn(),
 }))
 vi.mock('@/entities/vehicle', async (original) => ({
   ...(await original<typeof import('@/entities/vehicle')>()),
@@ -75,6 +82,10 @@ vi.mock('@/entities/connection', async (original) => ({
   ...(await original<typeof import('@/entities/connection')>()),
   fetchConnection: mocks.fetchConnection,
   deleteDemo: mocks.deleteDemo,
+  deletePleosCredential: mocks.deletePleosCredential,
+  deleteSkodaCredential: mocks.deleteSkodaCredential,
+  deleteRenault: mocks.deleteRenault,
+  deleteFord: mocks.deleteFord,
 }))
 
 // Self-hosting: the instance's key reads the vehicles.
@@ -131,6 +142,10 @@ beforeEach(() => {
   mocks.fetchConnection.mockReset()
   mocks.fetchConnection.mockResolvedValue(selfHosted)
   mocks.deleteDemo.mockReset()
+  mocks.deletePleosCredential.mockReset()
+  mocks.deleteSkodaCredential.mockReset()
+  mocks.deleteRenault.mockReset()
+  mocks.deleteFord.mockReset()
   vi.useFakeTimers({ now: Date.parse('2026-09-28T07:05:00Z'), toFake: ['Date'] })
 })
 afterEach(() => {
@@ -1287,6 +1302,112 @@ describe('ConnectionPage', () => {
       expect(w.text()).not.toContain('Ford refused the application')
     })
   })
+  describe('a connection removed while its source is off', () => {
+    // Each source turned off, with a connection made before: its form tells it and removes it,
+    // then goes with it.
+    const given = { set_at: '2026-09-01T07:00:00Z', refused_at: null }
+    const sources = {
+      kia: {
+        settings: {
+          pleos: {
+            hyundai: null,
+            kia: { last4: '-dev', expires_at: '2026-12-27T05:00:00Z', ...given },
+            genesis: null,
+          },
+        },
+        remove: mocks.deletePleosCredential,
+        button: '.delete-credential',
+        said: 'Key removed.',
+      },
+      skoda: {
+        settings: { skoda: { last4: '-key', expires_at: '2027-09-01T07:00:00Z', ...given } },
+        remove: mocks.deleteSkodaCredential,
+        button: '.delete-credential',
+        said: 'Key removed.',
+      },
+      renault: {
+        settings: { renault: { last4: '1a2b', ...given } },
+        remove: mocks.deleteRenault,
+        button: '.delete-connection',
+        said: 'Sign-in removed.',
+      },
+      ford: {
+        settings: { ford: { last4: 'abcd', expires_at: '2027-09-28T05:00:00Z', ...given } },
+        remove: mocks.deleteFord,
+        button: '.delete-connection',
+        said: 'The Ford connection is removed.',
+      },
+    }
+
+    for (const [tab, tt] of Object.entries(sources)) {
+      it(`${tab}: tells the removal in the page, and focuses the tab that is left`, async () => {
+        tt.remove.mockResolvedValue(undefined)
+        mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...tt.settings })
+        const w = await page()
+        document.body.append(w.element)
+        await w.find(`#connection-tab-${tab}`).trigger('click')
+        await vi.waitFor(() =>
+          expect(w.find(`#connection-panel-${tab} ${tt.button}`).exists()).toBe(true),
+        )
+        mocks.fetchConnection.mockResolvedValue(selfHosted)
+        await w.find(`#connection-panel-${tab} ${tt.button}`).trigger('click')
+        await flushPromises()
+        document.querySelector<HTMLButtonElement>('.confirm-delete')?.click()
+        await vi.waitFor(() => expect(w.find('[role="status"].notice').text()).toBe(tt.said))
+        // No car of it: its tab goes with the connection, the focus to the first one left.
+        await vi.waitFor(() => expect(w.find(`#connection-tab-${tab}`).exists()).toBe(false))
+        await vi.waitFor(() => expect(document.activeElement?.id).toBe('connection-tab-volvo'))
+        w.unmount()
+      })
+    }
+
+    it('tells a connection removed elsewhere, and leaves the focus where it is', async () => {
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...sources.skoda.settings })
+      const { wrapper: w, queryClient } = mountWith(ConnectionPage, {})
+      await flushPromises()
+      document.body.append(w.element)
+      const tesla = w.find<HTMLElement>('#connection-tab-tesla').element
+      tesla.focus()
+      // Removed in another tab, then read again here.
+      mocks.fetchConnection.mockResolvedValue(selfHosted)
+      await queryClient.invalidateQueries()
+      await flushPromises()
+      expect(w.find('[role="status"].notice').text()).toBe('Key removed.')
+      expect(document.activeElement).toBe(tesla)
+      w.unmount()
+    })
+
+    it('tells each removal, the same words twice included', async () => {
+      const both = { ...sources.kia.settings, ...sources.skoda.settings }
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...both })
+      const { wrapper: w, queryClient } = mountWith(ConnectionPage, {})
+      await flushPromises()
+      const status = w.find('[role="status"].notice').element
+      const told: string[] = []
+      new MutationObserver(() => {
+        if (status.textContent) told.push(status.textContent)
+      }).observe(status, { subtree: true, childList: true, characterData: true })
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...sources.skoda.settings })
+      await queryClient.invalidateQueries()
+      await flushPromises()
+      mocks.fetchConnection.mockResolvedValue(selfHosted)
+      await queryClient.invalidateQueries()
+      await flushPromises()
+      expect(told).toEqual(['Key removed.', 'Key removed.'])
+      w.unmount()
+    })
+
+    it('tells nothing of a source turned on, its connection kept', async () => {
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...sources.skoda.settings })
+      const w = await page()
+      reactive(flag).skoda = true
+      await flushPromises()
+      expect(w.find('#connection-tab-skoda').exists()).toBe(true)
+      expect(w.find('[role="status"].notice').text()).toBe('')
+      w.unmount()
+    })
+  })
+
   describe('Demo vehicle', () => {
     const demoCar = (): Vehicle => {
       const [car] = items
