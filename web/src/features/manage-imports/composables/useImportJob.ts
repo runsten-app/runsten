@@ -41,15 +41,22 @@ export function useAximoteVehicles(vehicle: MaybeRefOrGetter<string>) {
   return { listVehicles: mutateAsync, vehicles: data, isPending, error, reset }
 }
 
+// The import hooks read the vehicle once, as the import starts, and carry it to its end:
+// the vehicle shown may change while a file is sent (a TeslaMate backup takes minutes),
+// and what is read again is the one imported into.
+type Into<T> = T & { vehicle: string }
+
 // useStartImport imports an Aximote vehicle's history; the job then shows its progress.
 export function useStartImport(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (p: { token: string; aximoteVehicle: string }) =>
-      startAximoteImport(toValue(vehicle), p.token, p.aximoteVehicle),
-    onSuccess: (job) => queryClient.setQueryData(importKeys.job(toValue(vehicle)), job),
+    mutationFn: (p: Into<{ token: string; aximoteVehicle: string }>) =>
+      startAximoteImport(p.vehicle, p.token, p.aximoteVehicle),
+    onSuccess: (job, p) => queryClient.setQueryData(importKeys.job(p.vehicle), job),
   })
-  return { startImport: mutateAsync, isPending, error, reset }
+  const startImport = (p: { token: string; aximoteVehicle: string }) =>
+    mutateAsync({ ...p, vehicle: toValue(vehicle) })
+  return { startImport, isPending, error, reset }
 }
 
 // useImportVolvoDataPortal imports the Volvo Data Portal's files; once written, what they
@@ -57,10 +64,11 @@ export function useStartImport(vehicle: MaybeRefOrGetter<string>) {
 export function useImportVolvoDataPortal(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (files: File[]) => importVolvoDataPortal(toValue(vehicle), files),
-    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+    mutationFn: (p: Into<{ files: File[] }>) => importVolvoDataPortal(p.vehicle, p.files),
+    onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
   })
-  return { importFiles: mutateAsync, isPending, error, reset }
+  const importFiles = (files: File[]) => mutateAsync({ files, vehicle: toValue(vehicle) })
+  return { importFiles, isPending, error, reset }
 }
 
 // useImportAAOSLogging imports AAOS Logging's export; once written, what it imported is
@@ -68,10 +76,11 @@ export function useImportVolvoDataPortal(vehicle: MaybeRefOrGetter<string>) {
 export function useImportAAOSLogging(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (exported: File) => importAAOSLogging(toValue(vehicle), exported),
-    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+    mutationFn: (p: Into<{ exported: File }>) => importAAOSLogging(p.vehicle, p.exported),
+    onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
   })
-  return { importExport: mutateAsync, isPending, error, reset }
+  const importExport = (exported: File) => mutateAsync({ exported, vehicle: toValue(vehicle) })
+  return { importExport, isPending, error, reset }
 }
 
 // useImportVWDataAct imports the export of the Volkswagen group's EU Data Act portal;
@@ -79,10 +88,11 @@ export function useImportAAOSLogging(vehicle: MaybeRefOrGetter<string>) {
 export function useImportVWDataAct(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (exported: File) => importVWDataAct(toValue(vehicle), exported),
-    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+    mutationFn: (p: Into<{ exported: File }>) => importVWDataAct(p.vehicle, p.exported),
+    onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
   })
-  return { importExport: mutateAsync, isPending, error, reset }
+  const importExport = (exported: File) => mutateAsync({ exported, vehicle: toValue(vehicle) })
+  return { importExport, isPending, error, reset }
 }
 
 // useImportTeslaMate imports a TeslaMate backup; once written, what it imported is read
@@ -91,18 +101,20 @@ export function useImportTeslaMate(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const phase = ref<'compressing' | 'sending' | null>(null)
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (p: { backup: File; currency?: string }) => {
+    mutationFn: (p: Into<{ backup: File; currency?: string }>) => {
       phase.value = 'compressing'
-      return importTeslaMate(toValue(vehicle), p.backup, p.currency, () => {
+      return importTeslaMate(p.vehicle, p.backup, p.currency, () => {
         phase.value = 'sending'
       })
     },
-    onSuccess: () => afterImportChange(queryClient, toValue(vehicle)),
+    onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
     onSettled: () => {
       phase.value = null
     },
   })
-  return { importBackup: mutateAsync, isPending, phase, error, reset }
+  const importBackup = (p: { backup: File; currency?: string }) =>
+    mutateAsync({ ...p, vehicle: toValue(vehicle) })
+  return { importBackup, isPending, phase, error, reset }
 }
 
 // useAccountCurrency is the account's currency, null without one: TeslaMate's costs are
