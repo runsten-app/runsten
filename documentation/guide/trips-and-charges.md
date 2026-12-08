@@ -57,6 +57,8 @@ A vehicle's history may start before Runsten read it: trips and charges imported
 
 An imported trip with a track draws it on its map, where your instance shows maps and you have not hidden them; otherwise, as a trip Runsten read, it has its two ends only: Runsten draws no track of the trips it reads.
 
+A trip Runsten read can also be **completed** by an app that recorded it in the car, imported later ([what came after](./importing.md#how-an-import-works)): it says so, "Completed by AAOS Logging", shows the app's exact times instead of its windows, and draws the app's track. Its distance, energy and state of charge stay Runsten's, read from the car: an app in the car measures its distance by GPS, without the odometer, and may differ by a little.
+
 They count in the lists and the statistics like the others. The vehicle's settings list them by app, in **Import**, and delete one app's at once; what Runsten read stays.
 
 ## Energies
