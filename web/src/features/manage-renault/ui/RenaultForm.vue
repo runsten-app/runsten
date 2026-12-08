@@ -246,7 +246,9 @@ async function confirmDelete() {
 }
 
 // Once the dialog closes, the focus goes back to its button; once the sign-in is removed,
-// that button is gone, and the form open: to its first field.
+// that button is gone, and the form open: to its first field, or, the source turned off
+// and no form shown, to the status that tells the removal.
+const statusRef = ref<HTMLElement | null>(null)
 watch(confirming, async (v) => {
   if (v) return
   await nextTick()
@@ -255,7 +257,7 @@ watch(confirming, async (v) => {
     return
   }
   deletedNow.value = false
-  document.getElementById(emailId)?.focus()
+  ;(document.getElementById(emailId) ?? statusRef.value)?.focus()
   status.value = t('renault.deleted')
 })
 
@@ -436,7 +438,9 @@ const guide = new URL('https://runsten.app/docs/guide/renault')
         </div>
       </template>
     </v-form>
-    <p role="status" class="status text-body-medium mt-2">{{ status }}</p>
+    <p ref="statusRef" role="status" tabindex="-1" class="status text-body-medium mt-2">
+      {{ status }}
+    </p>
   </div>
 </template>
 

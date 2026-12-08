@@ -170,7 +170,9 @@ async function confirmDelete() {
 }
 
 // Once the dialog closes, the focus goes back to its button; once the key is
-// deleted, that button is gone, and the form open: to its first field.
+// deleted, that button is gone, and the form open: to its first field, or, the source
+// turned off and no form shown, to the status that tells the removal.
+const statusRef = ref<HTMLElement | null>(null)
 watch(confirming, async (v) => {
   if (v) return
   await nextTick()
@@ -179,7 +181,7 @@ watch(confirming, async (v) => {
     return
   }
   deletedNow.value = false
-  document.getElementById(fieldId(props.brand, 'client_id'))?.focus()
+  ;(document.getElementById(fieldId(props.brand, 'client_id')) ?? statusRef.value)?.focus()
   status.value = t('pleos.deleted')
 })
 
@@ -376,7 +378,9 @@ const appName = computed(() => {
         </v-btn>
       </div>
     </v-form>
-    <p role="status" class="status text-body-medium mt-2">{{ status }}</p>
+    <p ref="statusRef" role="status" tabindex="-1" class="status text-body-medium mt-2">
+      {{ status }}
+    </p>
   </div>
 </template>
 

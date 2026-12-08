@@ -339,4 +339,18 @@ describe('RenaultForm', () => {
     expect(w().find('form').exists()).toBe(false)
     expect(w().find('.delete-connection').exists()).toBe(true)
   })
+
+  it('turned off, removes the sign-in and gives the focus to the status, no form to go to', async () => {
+    api.deleteRenault.mockResolvedValue(undefined)
+    form(given, { off: true })
+    await w().find('.delete-connection').trigger('click')
+    await flushPromises()
+    document.querySelector<HTMLButtonElement>('.confirm-delete')?.click()
+    await flushPromises()
+    props.connection = none
+    await flushPromises()
+    expect(w().find('form').exists()).toBe(false)
+    expect(document.activeElement).toBe(w().find('[role="status"]').element)
+    expect(status()).toBe('Sign-in removed.')
+  })
 })
