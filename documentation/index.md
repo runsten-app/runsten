@@ -43,7 +43,7 @@ Runsten shows what it read, and when:
 
 - A Linux server with Docker: a NAS, a small VPS, or a Raspberry Pi 4 or 5 on a 64-bit system.
 - An electric car of a [supported brand](#supported-cars), with what its manufacturer asks of its owner: an account of its app, and for some makes a key, a credential or an application of your own on its developer portal. The make's guide, linked above, says which, and how to get it.
-- To read a Volvo, an application of your own on the [Volvo Cars developer portal](https://developer.volvocars.com/), for the instance: see [Your Volvo application](./self-hosting/volvo.md); and a car sold in a market the Volvo Cars API serves (Volvo publishes no list of them: a car of another market is refused by every call, and Runsten says so on its pages). Renault and Ford are turned on by the instance first (their guide says how); the other makes need nothing of it.
+- To read a Volvo, an application of your own on the [Volvo Cars developer portal](https://developer.volvocars.com/), for the instance: see [Your Volvo application](./self-hosting/volvo.md); and a car sold in a market the Volvo Cars API serves (Volvo publishes no list of them: a car of another market is refused by every call, and Runsten says so on its pages). Some sources are turned on by the instance first (Renault, Ford, the Polestar ID): their guide says how. The others need nothing of it.
 
 Then follow the [installation](./self-hosting/index.md).
 
