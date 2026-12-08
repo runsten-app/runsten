@@ -19,9 +19,12 @@ const (
 	readTimeout       = 15 * time.Second
 	writeTimeout      = 30 * time.Second
 	idleTimeout       = 60 * time.Second
-	shutdownTimeout   = 10 * time.Second
 	maxHeaderBytes    = 64 << 10
 )
+
+// shutdownTimeout is how long a graceful shutdown waits for the requests running; a
+// variable for the tests.
+var shutdownTimeout = 10 * time.Second
 
 // New creates an HTTP server with explicit timeouts.
 func New(addr string, h http.Handler, log *slog.Logger) *http.Server {
@@ -67,7 +70,15 @@ func Serve(ctx context.Context, srv *http.Server, ln net.Listener, log *slog.Log
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("HTTP server shutdown: %w", err)
+		if !errors.Is(err, context.DeadlineExceeded) {
+			return fmt.Errorf("HTTP server shutdown: %w", err)
+		}
+		// Requests still running past the timeout (a client that never reads, an
+		// upstream that never answers) are cut: the server stops all the same.
+		log.Warn("HTTP server stopped, cutting the requests still running", "after", shutdownTimeout)
+		if err := srv.Close(); err != nil {
+			return fmt.Errorf("HTTP server close: %w", err)
+		}
 	}
 	if err := <-errc; !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("HTTP server: %w", err)
