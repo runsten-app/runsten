@@ -115,7 +115,7 @@ const totals = computed(() => {
             <td>{{ place(tr.start_place?.name, tr.start_address) }}</td>
             <td>{{ place(tr.end_place?.name, tr.end_address) }}</td>
             <td class="text-end">{{ odometer(tr) }}</td>
-            <td class="text-end">{{ f.quantity(tr.distance_km, 'km') }}</td>
+            <td class="text-end">{{ f.distance(tr.distance_km) }}</td>
             <td class="text-end">
               <SpokenText v-if="cost" :text="cost.text" :spoken="cost.spoken" />
               <template v-else>{{ f.unknown() }}</template>
@@ -125,7 +125,7 @@ const totals = computed(() => {
         <tfoot>
           <tr class="totals">
             <th scope="row" colspan="4">{{ t('report.trips', rows.length) }}</th>
-            <td class="text-end">{{ f.quantity(totals.km, 'km') }}</td>
+            <td class="text-end">{{ f.distance(totals.km) }}</td>
             <td class="text-end">
               <SpokenText
                 v-if="totals.amount"

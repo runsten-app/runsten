@@ -33,6 +33,7 @@ import {
   type Amounts,
 } from './money-format'
 import {
+  formatDistance,
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
@@ -69,6 +70,7 @@ export function useFormat() {
   }
   return {
     unknown,
+    distance: (v: number | null | undefined) => formatDistance(v ?? null, intl.value) ?? unknown(),
     quantity: (v: number | null | undefined, unit: Unit, digits?: number) =>
       formatQuantity(v ?? null, unit, intl.value, digits) ?? unknown(),
     // quantityRange shows bounds in their unit ("44–52 km/h"); without the upper one,

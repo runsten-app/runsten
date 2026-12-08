@@ -43,6 +43,14 @@ const fractionDigits: Record<Unit, number> = {
   volt: 0,
 }
 
+// formatDistance formats a trip's distance in kilometres, keeping up to one decimal
+// under 10 km so short trips (0.5 km, 2.3 km) keep their precision and never round down
+// to 0 km; 10 km and above stay whole kilometres.
+export function formatDistance(value: number | null, locale: string): string | null {
+  if (value === null) return null
+  return formatQuantity(value, 'km', locale, value > 0 && value < 10 ? 1 : 0)
+}
+
 // formatQuantity formats a value in its unit, in the locale, with at most digits
 // decimals (by default, those of the unit); null stays null (unknown), never 0.
 export function formatQuantity(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  formatDistance,
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
@@ -48,6 +49,24 @@ describe('formatQuantity', () => {
     [null, 'percent', 'fr-FR', null],
   ])('%s %s in %s → %s', (value, unit, locale, want) => {
     expect(plain(formatQuantity(value, unit, locale))).toBe(want)
+  })
+})
+
+describe('formatDistance', () => {
+  it.each<[number | null, string, string | null]>([
+    [0.498, 'en-GB', '0.5 km'],
+    [0.498, 'de-DE', '0,5 km'],
+    [0, 'en-GB', '0 km'],
+    [1, 'en-GB', '1 km'],
+    [2.3, 'en-GB', '2.3 km'],
+    [2.3, 'de-DE', '2,3 km'],
+    [9.9, 'en-GB', '9.9 km'],
+    [10, 'en-GB', '10 km'],
+    [10.4, 'en-GB', '10 km'],
+    [12.6, 'en-GB', '13 km'],
+    [null, 'en-GB', null],
+  ])('%s km in %s → %s', (value, locale, want) => {
+    expect(plain(formatDistance(value, locale))).toBe(want)
   })
 })
 
