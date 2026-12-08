@@ -22,7 +22,6 @@ import {
   honestDuration,
   totalDurationBounds,
   type Bounds,
-  type Duration,
 } from './event-time'
 import {
   currencyUnit,
@@ -94,7 +93,6 @@ export function useFormat() {
     time: (iso: string, day?: string) => formatTime(iso, intl.value, day),
     duration: (start: Bounds, end: Bounds) =>
       formatDuration(honestDuration(start, end), intl.value),
-    durationSpan: (d: Duration) => formatDuration(d, intl.value),
     // days shows how long a state lasted, in days beyond one; without a max, at least.
     days: (d: { min: number; max: number | null }) =>
       formatDays(d, intl.value, (s) => t('common.atLeastValue', { value: s })),

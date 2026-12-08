@@ -43,7 +43,7 @@ const tiles = computed<Tile[]>(() => {
     {
       key: 'distance',
       label: t('stats.tile.distance'),
-      value: f.quantity(tr.distance_km, 'km'),
+      value: f.distance(tr.distance_km),
       notes: note(tr.distance_unknown, t('stats.tile.distanceUnknown', tr.distance_unknown)),
     },
     // The odometer at the end of the period, and how far it went: not the trips' sum,

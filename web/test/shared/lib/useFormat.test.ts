@@ -53,7 +53,6 @@ describe('useFormat', () => {
     expect(f.bounds(start, '2026-09-28')).toBe('06:55–07:01')
     expect(f.time(end.before, '2026-09-28')).toBe('07:40')
     expect(plain(f.duration(start, end))).toBe('38–45 mins')
-    expect(plain(f.durationSpan({ min: 15 * 60_000, max: 20 * 60_000 }))).toBe('15–20 mins')
     expect(plain(f.distance(0.498))).toBe('0.5 km')
     expect(f.distance(null)).toBe('Unknown')
     expect(f.day(start.after)).toBe('Monday, 28 September 2026')
