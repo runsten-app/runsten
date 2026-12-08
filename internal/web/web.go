@@ -16,6 +16,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -54,6 +55,14 @@ var relayed = []string{
 	"/api/", "/auth/",
 	"/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server",
 }
+
+// apiWait bounds the wait for runsten-api's response headers, counted once the request
+// is sent, its body included: a runsten-api that never answers (a router in front of it
+// that drops the request, a stuck handler) becomes a 504 the client can retry, instead
+// of a request left open until the client gives up, which also holds the shutdown. Twice
+// runsten-api's own write timeout, it leaves room for the routes that wait longer on a
+// third party (a car to wake, a language model).
+const apiWait = time.Minute
 
 // uploadIdle is how long the sender of a long upload may pause, as runsten-api allows.
 const uploadIdle = time.Minute
@@ -146,9 +155,21 @@ func New(cfg Config) (http.Handler, error) {
 			}
 			r.SetXForwarded()
 		},
+		Transport:    relayTransport(apiWait),
 		ErrorHandler: s.unavailable,
 	}
 	return s, nil
+}
+
+// relayTransport is Go's default transport, waiting wait at most for the response headers.
+func relayTransport(wait time.Duration) http.RoundTripper {
+	t, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return http.DefaultTransport
+	}
+	t = t.Clone()
+	t.ResponseHeaderTimeout = wait
+	return t
 }
 
 // basePath validates the public prefix: an absolute path, ending with a slash.
@@ -237,16 +258,20 @@ func (s *server) serveIndex(w http.ResponseWriter, r *http.Request) {
 	_, _ = page.WriteTo(w)
 }
 
-// unavailable answers when runsten-api cannot be reached, in the error format of its
-// JSON API for /api/.
+// unavailable answers when runsten-api cannot be reached, 502, or did not answer within
+// apiWait, 504, in the error format of its JSON API for /api/.
 func (s *server) unavailable(w http.ResponseWriter, r *http.Request, err error) {
-	s.log.WarnContext(r.Context(), "runsten-api unreachable", "path", r.URL.Path, "error", err)
+	status, msg := http.StatusBadGateway, "runsten-api is unreachable"
+	if ne, ok := errors.AsType[net.Error](err); ok && ne.Timeout() {
+		status, msg = http.StatusGatewayTimeout, "runsten-api did not answer in time"
+	}
+	s.log.WarnContext(r.Context(), "runsten-api unreachable", "path", r.URL.Path, "status", status, "error", err)
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
-		http.Error(w, "runsten-api is unreachable", http.StatusBadGateway)
+		http.Error(w, msg, status)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusBadGateway)
-	_, _ = io.WriteString(w, `{"error":{"code":"unavailable","message":"runsten-api is unreachable"}}`+"\n")
+	w.WriteHeader(status)
+	_, _ = fmt.Fprintf(w, `{"error":{"code":"unavailable","message":%q}}`+"\n", msg)
 }

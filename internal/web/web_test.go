@@ -345,6 +345,44 @@ func TestRelayUnavailable(t *testing.T) {
 	}
 }
 
+// TestRelayTimeout: a runsten-api that accepts the request and never answers becomes a
+// 504 once the wait is over, not a request left open.
+func TestRelayTimeout(t *testing.T) {
+	release := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer hung.Close()
+	defer close(release)
+	api, _ := url.Parse(hung.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.proxy.Transport = relayTransport(50 * time.Millisecond)
+
+	// Without the bound, the request would wait for the release, after the test.
+	rec := do(t, h, http.MethodGet, "/api/v1/vehicles", nil)
+	if rec.Code != http.StatusGatewayTimeout || !strings.Contains(rec.Body.String(), `"code":"unavailable"`) {
+		t.Errorf("API: %d %q", rec.Code, rec.Body.String())
+	}
+	if rec := do(t, h, http.MethodGet, "/auth/volvo/start", nil); rec.Code != http.StatusGatewayTimeout {
+		t.Errorf("auth: %d %q", rec.Code, rec.Body.String())
+	}
+}
+
+// TestRelayTransportWaits: the relay's transport bounds the wait for the headers.
+func TestRelayTransportWaits(t *testing.T) {
+	tr, ok := relayTransport(apiWait).(*http.Transport)
+	if !ok || tr.ResponseHeaderTimeout != apiWait || tr.Proxy == nil {
+		t.Errorf("transport: %+v", tr)
+	}
+}
+
 // TestLongUpload: the upload of a backup or an export outlasts the server's read deadline, which the
 // relay lifts for it alone.
 func TestLongUpload(t *testing.T) {
