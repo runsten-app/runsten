@@ -75,6 +75,9 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := srv.AddHook(&inOrder{ended: map[*mochi.Client]chan struct{}{}}, nil); err != nil {
+		t.Fatal(err)
+	}
 	if err := srv.AddListener(mqttlistener.New("test", ln)); err != nil {
 		t.Fatal(err)
 	}
@@ -91,6 +94,63 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 		t.Fatal(err)
 	}
 	return b
+}
+
+// inOrder has a session that takes over a client identifier wait until the broker is
+// done with the one it takes over, in the order the publisher's connections came. A
+// configuration changed closes its connection, its DISCONNECT sent, before the next one
+// opens under the same identifier: on a network, the broker reads that DISCONNECT first.
+// The embedded broker reads each connection in its own goroutine, on the loopback: the
+// next CONNECT may take the session over before the DISCONNECT is read, and mochi then
+// cuts the session and publishes its testament, the availability offline, retained over
+// what the closed connection had emptied or the next one published.
+type inOrder struct {
+	mochi.HookBase
+	mu    sync.Mutex
+	ended map[*mochi.Client]chan struct{} // the sessions established, closed as each ends
+}
+
+func (*inOrder) ID() string { return "in-order" }
+
+func (*inOrder) Provides(b byte) bool {
+	return slices.Contains([]byte{mochi.OnSessionEstablish, mochi.OnSessionEstablished, mochi.OnDisconnect}, b)
+}
+
+// OnSessionEstablish waits, a few seconds at most, for the end of a session of the same
+// identifier still open: past that, it is taken over, as mochi does.
+func (h *inOrder) OnSessionEstablish(cl *mochi.Client, _ mpackets.Packet) {
+	h.mu.Lock()
+	var open []chan struct{}
+	for other, ended := range h.ended {
+		if other.ID == cl.ID {
+			open = append(open, ended)
+		}
+	}
+	h.mu.Unlock()
+	deadline := time.After(5 * time.Second)
+	for _, ended := range open {
+		select {
+		case <-ended:
+		case <-deadline:
+			return
+		}
+	}
+}
+
+func (h *inOrder) OnSessionEstablished(cl *mochi.Client, _ mpackets.Packet) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.ended[cl] = make(chan struct{})
+}
+
+// OnDisconnect is called once the broker sent the session's testament, if it does.
+func (h *inOrder) OnDisconnect(cl *mochi.Client, _ error, _ bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if ended, ok := h.ended[cl]; ok {
+		close(ended)
+		delete(h.ended, cl)
+	}
 }
 
 // retained returns the messages the broker keeps under runsten/: an empty one removed
