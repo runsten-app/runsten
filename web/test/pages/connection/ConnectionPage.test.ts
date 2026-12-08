@@ -30,26 +30,29 @@ const flag = vi.hoisted(() => ({
   ford: false,
   demo: false,
 }))
+// Read through reactive(flag), the proxy Vue keeps for it: a test that turns a source over
+// on a mounted page does it through reactive(flag) too.
 vi.mock('@/features/view-flags', async () => {
-  const { computed } = await import('vue')
+  const { computed, reactive } = await import('vue')
+  const flags = reactive(flag)
   return {
     useFlag: (name: string) =>
       computed(() =>
         name === 'source.polestar-id'
-          ? flag.polestarId
+          ? flags.polestarId
           : name === 'source.bmw'
-            ? flag.bmw
+            ? flags.bmw
             : name === 'source.pleos'
-              ? flag.pleos
+              ? flags.pleos
               : name === 'source.skoda'
-                ? flag.skoda
+                ? flags.skoda
                 : name === 'source.renault'
-                  ? flag.renault
+                  ? flags.renault
                   : name === 'source.ford'
-                    ? flag.ford
+                    ? flags.ford
                     : name === 'source.demo'
-                      ? flag.demo
-                      : flag.tesla,
+                      ? flags.demo
+                      : flags.tesla,
       ),
   }
 })
@@ -1371,6 +1374,36 @@ describe('ConnectionPage', () => {
       await flushPromises()
       expect(w.find('[role="status"].notice').text()).toBe('Key removed.')
       expect(document.activeElement).toBe(tesla)
+      w.unmount()
+    })
+
+    it('tells each removal, the same words twice included', async () => {
+      const both = { ...sources.kia.settings, ...sources.skoda.settings }
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...both })
+      const { wrapper: w, queryClient } = mountWith(ConnectionPage, {})
+      await flushPromises()
+      const status = w.find('[role="status"].notice').element
+      const told: string[] = []
+      new MutationObserver(() => {
+        if (status.textContent) told.push(status.textContent)
+      }).observe(status, { subtree: true, childList: true, characterData: true })
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...sources.skoda.settings })
+      await queryClient.invalidateQueries()
+      await flushPromises()
+      mocks.fetchConnection.mockResolvedValue(selfHosted)
+      await queryClient.invalidateQueries()
+      await flushPromises()
+      expect(told).toEqual(['Key removed.', 'Key removed.'])
+      w.unmount()
+    })
+
+    it('tells nothing of a source turned on, its connection kept', async () => {
+      mocks.fetchConnection.mockResolvedValue({ ...selfHosted, ...sources.skoda.settings })
+      const w = await page()
+      reactive(flag).skoda = true
+      await flushPromises()
+      expect(w.find('#connection-tab-skoda').exists()).toBe(true)
+      expect(w.find('[role="status"].notice').text()).toBe('')
       w.unmount()
     })
   })
