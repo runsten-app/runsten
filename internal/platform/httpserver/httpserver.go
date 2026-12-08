@@ -22,9 +22,8 @@ const (
 	maxHeaderBytes    = 64 << 10
 )
 
-// shutdownTimeout is how long a graceful shutdown waits for the requests running; a
-// variable for the tests.
-var shutdownTimeout = 10 * time.Second
+// shutdownTimeout is how long a graceful shutdown waits for the requests running.
+const shutdownTimeout = 10 * time.Second
 
 // New creates an HTTP server with explicit timeouts.
 func New(addr string, h http.Handler, log *slog.Logger) *http.Server {
@@ -54,6 +53,11 @@ func Run(ctx context.Context, srv *http.Server, log *slog.Logger) error {
 // Serve serves connections from ln until ctx is canceled, then shuts the server
 // down gracefully.
 func Serve(ctx context.Context, srv *http.Server, ln net.Listener, log *slog.Logger) error {
+	return serve(ctx, srv, ln, log, shutdownTimeout)
+}
+
+// serve is Serve, its graceful shutdown waiting grace at most.
+func serve(ctx context.Context, srv *http.Server, ln net.Listener, log *slog.Logger, grace time.Duration) error {
 	errc := make(chan error, 1)
 	go func() {
 		log.Info("HTTP server started", "addr", ln.Addr().String())
@@ -67,7 +71,7 @@ func Serve(ctx context.Context, srv *http.Server, ln net.Listener, log *slog.Log
 	}
 
 	log.Info("stopping HTTP server")
-	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), grace)
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		if !errors.Is(err, context.DeadlineExceeded) {
@@ -75,7 +79,7 @@ func Serve(ctx context.Context, srv *http.Server, ln net.Listener, log *slog.Log
 		}
 		// Requests still running past the timeout (a client that never reads, an
 		// upstream that never answers) are cut: the server stops all the same.
-		log.Warn("HTTP server stopped, cutting the requests still running", "after", shutdownTimeout)
+		log.Warn("HTTP server stopped, cutting the requests still running", "after", grace)
 		if err := srv.Close(); err != nil {
 			return fmt.Errorf("HTTP server close: %w", err)
 		}

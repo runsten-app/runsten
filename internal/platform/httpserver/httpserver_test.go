@@ -16,9 +16,6 @@ import (
 // TestServeCutsHungRequests: a request still running past the shutdown timeout is cut,
 // and the server stops without an error.
 func TestServeCutsHungRequests(t *testing.T) {
-	defer func(d time.Duration) { shutdownTimeout = d }(shutdownTimeout)
-	shutdownTimeout = 50 * time.Millisecond
-
 	var lc net.ListenConfig
 	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -36,7 +33,7 @@ func TestServeCutsHungRequests(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, srv, ln, log) }()
+	go func() { done <- serve(ctx, srv, ln, log, 50*time.Millisecond) }()
 
 	go func() {
 		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String()+"/", nil)
@@ -78,7 +75,7 @@ func TestServeStopsOnCancel(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- Serve(ctx, srv, ln, log) }()
+	go func() { done <- serve(ctx, srv, ln, log, 50*time.Millisecond) }()
 
 	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+ln.Addr().String()+"/", nil)
 	if err != nil {
