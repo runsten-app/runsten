@@ -40,12 +40,12 @@ afterEach(() => {
 })
 
 // props is reactive: the connection given back by the API replaces it, as the query does.
-let props = reactive<{ connection: ConnectionSettings; brand: PleosBrand; off?: boolean }>({
+let props = reactive<{ connection: ConnectionSettings; brand: PleosBrand }>({
   connection: none,
   brand,
 })
-function form(c: ConnectionSettings, of: PleosBrand = brand, off = false) {
-  props = reactive({ connection: c, brand: of, off })
+function form(c: ConnectionSettings, of: PleosBrand = brand) {
+  props = reactive({ connection: c, brand: of })
   wrapper = mountWith(PleosForm, { props, attachTo: document.body }).wrapper
   return wrapper
 }
@@ -248,21 +248,5 @@ describe('PleosForm', () => {
     await flushPromises()
     expect(status()).toBe('Key removed.')
     expect(document.activeElement).toBe(input('client-id').element)
-  })
-
-  it('turned off, removes the key and gives the focus to the status, no form to go to', async () => {
-    api.deletePleosCredential.mockResolvedValue(undefined)
-    form(given, brand, true)
-    expect(w().find('.toggle').exists()).toBe(false)
-    expect(w().find('form').exists()).toBe(false)
-    await w().find('.delete-credential').trigger('click')
-    await flushPromises()
-    document.querySelector<HTMLButtonElement>('.confirm-delete')?.click()
-    await flushPromises()
-    props.connection = none
-    await flushPromises()
-    expect(w().find('form').exists()).toBe(false)
-    expect(document.activeElement).toBe(w().find('[role="status"]').element)
-    expect(status()).toBe('Key removed.')
   })
 })

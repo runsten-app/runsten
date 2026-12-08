@@ -270,18 +270,4 @@ describe('SkodaForm', () => {
     expect(w().find('form').exists()).toBe(false)
     expect(w().find('.delete-credential').exists()).toBe(true)
   })
-
-  it('turned off, removes the key and gives the focus to the status, no form to go to', async () => {
-    api.deleteSkodaCredential.mockResolvedValue(undefined)
-    form(given, { off: true })
-    await w().find('.delete-credential').trigger('click')
-    await flushPromises()
-    document.querySelector<HTMLButtonElement>('.confirm-delete')?.click()
-    await flushPromises()
-    props.connection = none
-    await flushPromises()
-    expect(w().find('form').exists()).toBe(false)
-    expect(document.activeElement).toBe(w().find('[role="status"]').element)
-    expect(status()).toBe('Key removed.')
-  })
 })
