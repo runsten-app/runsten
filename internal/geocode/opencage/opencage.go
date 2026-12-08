@@ -24,6 +24,7 @@ const maxBody = 1 << 20
 // Client asks OpenCage for addresses.
 type Client struct {
 	base *url.URL
+	key  string
 	http *http.Client
 }
 
@@ -34,10 +35,11 @@ func New(base string, hc *http.Client) (*Client, error) {
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
 		return nil, errors.New("geocoder URL: an http(s) URL expected, as https://api.opencagedata.com?key=…")
 	}
-	if u.Query().Get("key") == "" {
+	key := u.Query().Get("key")
+	if key == "" {
 		return nil, errors.New("geocoder URL: OpenCage's key expected in its query, as https://api.opencagedata.com?key=…")
 	}
-	return &Client{base: u, http: hc}, nil
+	return &Client{base: u, key: key, http: hc}, nil
 }
 
 // response is what Runsten reads of OpenCage's JSON answer.
@@ -68,9 +70,14 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, er
 	req.Header.Set("Accept", "application/json")
 	resp, err := c.http.Do(req)
 	if err != nil {
-		// A *url.Error holds the URL, hence the position and the key: only its cause goes on.
+		// A *url.Error holds the URL, hence the position and the key: only its cause goes on,
+		// unless it may tell the key still, in any encoding: a redirect's Location, which
+		// net/http quotes when it cannot parse it.
 		if ue := (*url.Error)(nil); errors.As(err, &ue) {
 			err = ue.Err
+		}
+		if msg := err.Error(); strings.Contains(msg, "Location") || strings.Contains(msg, c.key) {
+			return core.Address{}, errors.New("reverse geocoding: the request failed")
 		}
 		return core.Address{}, fmt.Errorf("reverse geocoding: %w", err)
 	}

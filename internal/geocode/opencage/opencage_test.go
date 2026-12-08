@@ -97,6 +97,21 @@ func TestReverseFailures(t *testing.T) {
 		strings.Contains(err.Error(), "secret") {
 		t.Errorf("unreachable: %v", err)
 	}
+	// A malformed redirect: its Location, the key in it, raw or escaped, never told.
+	for _, location := range []string{"http://[::1%zz]/?key=secret", "http://[::1%zz]/?key=%73ecret"} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Location", location)
+			w.WriteHeader(http.StatusFound)
+		}))
+		t.Cleanup(srv.Close)
+		if c, err = New(srv.URL+"/?key=secret", srv.Client()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Reverse(context.Background(), lyon); err == nil || strings.Contains(err.Error(), "secret") ||
+			strings.Contains(err.Error(), "%73ecret") {
+			t.Errorf("malformed redirect %s: %v", location, err)
+		}
+	}
 	for _, bad := range []string{"", "api.opencagedata.com", "ftp://api.opencagedata.com?key=k", "https://?key=k", "https://api.opencagedata.com"} {
 		_, err := New(bad, http.DefaultClient)
 		if err == nil {
