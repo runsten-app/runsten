@@ -728,17 +728,17 @@ linters:
             - pkg: runsten/internal/api
               desc: outward dependency forbidden
         # paho is the MQTT adapter's and CarData's stream's: neither the domain nor the
-        # collector know it. The tests of the simulated CarData stream connect to it as a
-        # client would.
+        # collector know it. The tests of the simulated CarData stream and of the embedded
+        # broker's listener connect to it as a client would.
         paho-only-in-mqtt:
-          files: ["$all", "!**/internal/publish/mqtt/**", "!**/internal/bmw/**", "!**/internal/simulator/bmwapi/*_test.go"]
+          files: ["$all", "!**/internal/publish/mqtt/**", "!**/internal/bmw/**", "!**/internal/simulator/bmwapi/*_test.go", "!**/internal/simulator/mqttlistener/*_test.go"]
           deny:
             - pkg: github.com/eclipse/paho.mqtt.golang
               desc: MQTT belongs to internal/publish/mqtt
         # The embedded broker tests the MQTT adapter, and serves the simulated CarData
-        # stream: it never ships in runsten's own binaries.
+        # stream on its listener: it never ships in runsten's own binaries.
         mochi-only-in-tests:
-          files: ["$all", "!$test", "!**/internal/simulator/bmwapi/**"]
+          files: ["$all", "!$test", "!**/internal/simulator/bmwapi/**", "!**/internal/simulator/mqttlistener/**"]
           deny:
             - pkg: github.com/mochi-mqtt
               desc: the embedded broker is for the tests of internal/publish/mqtt and the simulator

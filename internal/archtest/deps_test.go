@@ -176,7 +176,12 @@ var allowed = map[string][]string{
 	"internal/simulator/polestaridapi": {"net/http", "encoding/json", "google.golang.org/protobuf", "internal/platform/clock", "internal/simulator/vehicle"},
 	"internal/simulator/teslaapi":      {"net/http", "encoding/json", "internal/platform/clock", "internal/simulator/vehicle"},
 	// The simulated CarData stream is a broker of its own: the embedded one.
-	"internal/simulator/bmwapi": {"net/http", "net", "encoding/json", "github.com/mochi-mqtt/server/v2", "internal/platform/clock", "internal/simulator/vehicle"},
+	"internal/simulator/bmwapi": {
+		"net/http", "net", "encoding/json", "github.com/mochi-mqtt/server/v2", "internal/platform/clock", "internal/simulator/mqttlistener",
+		"internal/simulator/vehicle",
+	},
+	// The embedded broker's listener, which the stream and the tests that embed a broker serve on.
+	"internal/simulator/mqttlistener": {"github.com/mochi-mqtt/server/v2"},
 	// The fake Pleos Vehicle Data API exposes the same vehicle model; it never imports the client.
 	"internal/simulator/pleosapi": {"net/http", "encoding/json", "internal/platform/clock", "internal/simulator/vehicle"},
 	// The fake MyŠkoda Public API, the same; it never imports the client.

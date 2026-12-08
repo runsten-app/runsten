@@ -25,12 +25,12 @@ import (
 	"github.com/eclipse/paho.mqtt.golang/packets"
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
-	"github.com/mochi-mqtt/server/v2/listeners"
 	mpackets "github.com/mochi-mqtt/server/v2/packets"
 
 	"runsten/internal/core"
 	"runsten/internal/platform/clock"
 	"runsten/internal/publish"
+	"runsten/internal/simulator/mqttlistener"
 )
 
 const (
@@ -75,7 +75,7 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := srv.AddListener(listeners.NewNet("test", ln)); err != nil {
+	if err := srv.AddListener(mqttlistener.New("test", ln)); err != nil {
 		t.Fatal(err)
 	}
 	if err := srv.Serve(); err != nil {
