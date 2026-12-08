@@ -109,6 +109,31 @@ describe('TripList', () => {
     expect(w.find('h2').text()).toBe('Tuesday, 29 September 2026')
   })
 
+  it('orders the trips by their exact starts, one heading a day', async () => {
+    // The API orders trips by their windows: a recording may start B before A.
+    const trip = (id: string, after: string, before: string, start?: string) => ({
+      ...completed,
+      id,
+      start: { after, before: after },
+      end: { after: before, before },
+      completion: start ? { ...completed.completion, start, end: '2026-09-29T00:07:00Z' } : null,
+    })
+    const b = trip('b', '2026-09-29T00:02:00Z', '2026-09-29T00:04:00Z', '2026-09-28T23:59:00Z')
+    const a = trip('a', '2026-09-29T00:00:00Z', '2026-09-29T00:01:00Z')
+    const c = trip('c', '2026-09-28T23:50:00Z', '2026-09-28T23:55:00Z')
+    fetchTrips.mockResolvedValue({ ...page2, items: [b, a, c] })
+    const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
+    expect(w.findAll('h2').map((h) => h.text())).toEqual([
+      'Tuesday, 29 September 2026',
+      'Monday, 28 September 2026',
+    ])
+    expect(w.findAll('a.trip-summary').map((r) => r.attributes('href')?.split('?')[0])).toEqual([
+      `/vehicles/${vehicle}/trips/a`,
+      `/vehicles/${vehicle}/trips/b`,
+      `/vehicles/${vehicle}/trips/c`,
+    ])
+  })
+
   it('names the row opened for the transition into its page, and only that one', async () => {
     fetchTrips.mockResolvedValue(page2)
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)

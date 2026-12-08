@@ -2150,7 +2150,7 @@
     "aximote": {
       "title": "Importar desde Aximote",
       "beta": "Beta",
-      "intro": "Con Aximote Pro, cree un token de acceso personal en su aplicación y péguelo aquí. Runsten lee en segundo plano los viajes y las cargas del vehículo anteriores a su primera lectura y después olvida el token. Volver a importar reemplaza lo importado.",
+      "intro": "Con Aximote Pro, cree un token de acceso personal en su aplicación y péguelo aquí. Runsten lee en segundo plano los viajes y las cargas del vehículo anteriores a su primera lectura, y los viajes posteriores para completar los que Runsten leyó a la misma hora; después olvida el token. Volver a importar reemplaza lo importado.",
       "token": {
         "label": "Token de Aximote",
         "hint": "axm_pat_ seguido de 26 letras y dígitos. No se vuelve a mostrar."
@@ -2200,7 +2200,7 @@
     "portal": {
       "title": "Importar desde el Volvo Data Portal",
       "beta": "Beta",
-      "intro": "En la UE, la Ley de Datos permite solicitar a Volvo Cars los datos de su vehículo en su Data Portal: pida los viajes y los puntos de ruta. Volvo los prepara, a veces durante varias horas, y luego ofrece muchos archivos para descargar uno a uno: elíjalos todos aquí, tal cual. Solo se importan los viajes anteriores a la primera lectura del vehículo, con sus recorridos a partir de los puntos de ruta. Volver a importar los reemplaza.",
+      "intro": "En la UE, la Ley de Datos permite solicitar a Volvo Cars los datos de su vehículo en su Data Portal: pida los viajes y los puntos de ruta. Volvo los prepara, a veces durante varias horas, y luego ofrece muchos archivos para descargar uno a uno: elíjalos todos aquí, tal cual. Se importan los viajes anteriores a la primera lectura del vehículo, con sus recorridos a partir de los puntos de ruta; los posteriores completan los que Runsten leyó a la misma hora. Volver a importar los reemplaza.",
       "open": "Elegir los archivos",
       "link": "Volvo Data Portal",
       "newTab": "(se abre en una pestaña nueva)",
@@ -2224,7 +2224,7 @@
     "aaos": {
       "title": "Importar desde AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging es una aplicación para vehículos con Google integrado (Volvo, Polestar, Renault…) que registra cada viaje y lo sincroniza con su Google Drive. En Google Drive, descargue la carpeta del vehículo, dentro de AAOSLogging, una vez que la aplicación haya sincronizado: Drive genera un archivo ZIP; elíjalo aquí. Solo se importan los viajes anteriores a la primera lectura del vehículo, con sus recorridos, su nivel de carga y la temperatura exterior; la aplicación no registra las cargas. Volver a importar los reemplaza.",
+      "intro": "AAOS Logging es una aplicación para vehículos con Google integrado (Volvo, Polestar, Renault…) que registra cada viaje y lo sincroniza con su Google Drive. En Google Drive, descargue la carpeta del vehículo, dentro de AAOSLogging, una vez que la aplicación haya sincronizado: Drive genera un archivo ZIP; elíjalo aquí. Se importan los viajes anteriores a la primera lectura del vehículo, con sus recorridos, su nivel de carga y la temperatura exterior. Los posteriores completan los que Runsten leyó a la misma hora. La aplicación no registra las cargas. Volver a importar los reemplaza.",
       "open": "Elegir la exportación",
       "link": "AAOS Logging en Google Play",
       "newTab": "(se abre en una pestaña nueva)",
@@ -2301,7 +2301,7 @@
     "teslamate": {
       "title": "Importar desde TeslaMate",
       "beta": "Beta",
-      "intro": "Su historial de TeslaMate le acompaña: sus viajes con sus recorridos y sus cargas con su autonomía, en la que se basan las estimaciones de capacidad de la página de batería. Solo se importa el vehículo con el VIN de este vehículo, y solo lo que empezó antes de su primera lectura. Volver a importar lo reemplaza.",
+      "intro": "Su historial de TeslaMate le acompaña: sus viajes con sus recorridos y sus cargas con su autonomía, en la que se basan las estimaciones de capacidad de la página de batería. Solo se importa el vehículo con el VIN de este vehículo: lo que empezó antes de su primera lectura, y los viajes posteriores, que completan los que Runsten leyó a la misma hora. Volver a importar lo reemplaza.",
       "how": "Haga la copia de seguridad como indica la documentación de TeslaMate, en la carpeta de su docker-compose.yml, y elija aquí el archivo (puede estar comprimido con gzip):",
       "open": "Elegir la copia de seguridad",
       "backup": {

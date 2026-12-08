@@ -246,8 +246,9 @@ func (s *Server) registerImportJobs(api huma.API) {
 	huma.Register(api, s.sessionOperation(huma.Operation{
 		OperationID: "startImport", Method: http.MethodPost, Path: "/vehicles/{vehicle}/import-job",
 		Tags: []string{"events"}, Summary: "Import a vehicle's history from another application",
-		Description: "Creates the import, which runs in the background: its trips, then its charges, page by page, " +
-			"only what starts before the vehicle's first reading. Its progress and its report are read with " +
+		Description: "Creates the import, which runs in the background: its trips, then its charges, page by page. A charge " +
+			"is imported only when it starts before the vehicle's first reading; a trip that starts later is kept " +
+			"to complete the derived trip it matches (`completing`). Its progress and its report are read with " +
 			"`GET /vehicles/{vehicle}/import-job`. An event imported before is replaced. The token is kept encrypted " +
 			"until the import ends, then erased.",
 		DefaultStatus: http.StatusAccepted,

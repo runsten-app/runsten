@@ -173,8 +173,9 @@ func (s *Server) registerFileImports(api huma.API) {
 		Tags: []string{"events"}, Summary: "Import the files of the Volvo Data Portal",
 		Description: "The trips the Volvo Data Portal (data.volvocars.com) gave an owner who asked for their " +
 			"vehicle's data under the EU Data Act, with their tracks when the waypoints are among the files: every " +
-			"file the portal gave at once, as downloaded. Written at once: only what starts before the vehicle's " +
-			"first reading; a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together.",
+			"file the portal gave at once, as downloaded. Written at once: a trip that starts before the vehicle's " +
+			"first reading is listed as imported, a later one kept to complete the derived trip it matches " +
+			"(`completing`); a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together.",
 		Middlewares: huma.Middlewares{s.requireMultipart},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the files, more than 1,000 files or 32 MiB. " +
@@ -191,8 +192,9 @@ func (s *Server) registerFileImports(api huma.API) {
 		Description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google " +
 			"Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). " +
 			"Its newest generation is read, every archive checked against its commit. Of any brand: the export " +
-			"names no VIN, it is imported into the vehicle chosen. Written at once: only what starts before the " +
-			"vehicle's first reading; a trip imported before, the same tripId, is replaced. At most 512 MiB.",
+			"names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the " +
+			"vehicle's first reading is listed as imported, a later one kept to complete the derived trip it " +
+			"matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB.",
 		Middlewares: huma.Middlewares{s.multipart(maxAAOSLogging, teslaMateIdle)},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 512 MiB. " +

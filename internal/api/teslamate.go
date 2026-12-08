@@ -158,8 +158,9 @@ func (s *Server) registerTeslaMate(api huma.API) {
 		Description: "The drives, with their tracks, and the charging processes of the car of the vehicle's VIN in " +
 			"TeslaMate's backup: the plain file `pg_dump` writes (`docker compose exec -T database pg_dump -U " +
 			"teslamate teslamate > teslamate.bck`), as the body, maybe gzipped. Read as it comes, nothing kept of " +
-			"it: written at once at its end, only what starts before the vehicle's first reading; an event imported " +
-			"before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's " +
+			"it: written at once at its end, a charge only when it starts before the vehicle's first reading, a drive " +
+			"listed as imported when it does, else kept to complete the derived trip it matches (`completing`); " +
+			"an event imported before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's " +
 			"rated estimates rest on. At most 4 GiB as sent; one import per vehicle, and a few per instance, at once.",
 		RequestBody: &huma.RequestBody{
 			Required: true, Content: content,

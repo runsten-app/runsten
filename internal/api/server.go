@@ -53,7 +53,7 @@ type Reader interface {
 	ListTrips(ctx context.Context, accountID, vehicleID string, q EventQuery) ([]core.Trip, error)
 	FindTrip(ctx context.Context, accountID, vehicleID string, ref EventRef) (core.Trip, bool, error)
 	// TripTrack returns the track of an imported trip, when its source gave one, or of a
-	// derived trip, those of the imported trips completing it end to end (ADR 0057).
+	// derived trip, those of one app's trips completing it, end to end (ADR 0057).
 	TripTrack(ctx context.Context, accountID, vehicleID string, ref EventRef) (Track, bool, error)
 	// ListCharges and FindCharge read the charges with what their costs depend on.
 	ListCharges(ctx context.Context, accountID, vehicleID string, q EventQuery) (PricedCharges, error)

@@ -53,11 +53,11 @@ A value the car did not give says **Unknown**, never 0.
 
 ## Imported trips and charges
 
-A vehicle's history may start before Runsten read it: trips and charges imported from another app ([Importing your history](./importing.md)) are marked with it, "Imported from Aximote", "Imported from the Volvo Data Portal" or "Imported from AAOS Logging". Only what started before Runsten's first reading of the vehicle is imported, so they never duplicate the events Runsten saw. Their times and figures are the app's own: one time at each end, never a range, and the energy and cost it gave, when it gave them. A charge's cost is the app's when it is in your currency, else its place's tariff's.
+A vehicle's history may start before Runsten read it: trips and charges imported from another app ([Importing your history](./importing.md)) are marked with it, "Imported from Aximote", "Imported from the Volvo Data Portal" or "Imported from AAOS Logging". Only what started before Runsten's first reading of the vehicle is listed as imported, so they never duplicate the events Runsten saw. Their times and figures are the app's own: one time at each end, never a range, and the energy and cost it gave, when it gave them. A charge's cost is the app's when it is in your currency, else its place's tariff's.
 
 An imported trip with a track draws it on its map, where your instance shows maps and you have not hidden them; otherwise, as a trip Runsten read, it has its two ends only: Runsten draws no track of the trips it reads.
 
-A trip Runsten read can also be **completed** by an app that recorded it in the car, imported later ([what came after](./importing.md#how-an-import-works)): it says so, "Completed by AAOS Logging", shows the app's exact times instead of its windows, and draws the app's track. Its distance, energy and state of charge stay Runsten's, read from the car: an app in the car measures its distance by GPS, without the odometer, and may differ by a little.
+A trip Runsten read can also be **completed** by an app that recorded it in the car, imported later ([what came after](./importing.md#how-an-import-works)): it says so, "Completed by AAOS Logging", shows the app's exact times instead of its windows, and draws the app's track. Its distance, energy and state of charge stay Runsten's, read from the car: the app may measure its distance another way, and differ by a little.
 
 They count in the lists and the statistics like the others. The vehicle's settings list them by app, in **Import**, and delete one app's at once; what Runsten read stays.
 

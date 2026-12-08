@@ -29,26 +29,38 @@ type CompletingTrip struct {
 const CompletionSlack = 5 * time.Minute
 
 // Completes reports whether c completes t: t is an observed trip (neither reconstructed,
-// its bounds too wide to tell, nor imported) whose bounds, from Start.After to
-// End.Before, hold c's middle, and hold c within CompletionSlack. Derived trips never
-// overlap: an imported trip completes one of them at most.
+// its bounds too wide to tell, nor imported) whose bounds, from Start.After up to but
+// not including End.Before, hold c's middle, and hold c within CompletionSlack. Derived
+// trips never overlap, but two may share a reading, the end of one and the start of the
+// next: the bounds are half-open so that an imported trip completes one of them at most.
 func Completes(t Trip, c CompletingTrip) bool {
 	if t.Reconstructed || t.Import.OK || c.End.Before(c.Start) {
 		return false
 	}
 	mid := c.Start.Add(c.End.Sub(c.Start) / 2)
-	return !mid.Before(t.Start.After) && !mid.After(t.End.Before) &&
+	return !mid.Before(t.Start.After) && mid.Before(t.End.Before) &&
 		!c.Start.Before(t.Start.After.Add(-CompletionSlack)) && !c.End.After(t.End.Before.Add(CompletionSlack))
 }
 
 // CompleteTrips sets the Completion of each trip that the completing trips complete:
 // several when the car stopped briefly between two readings, which saw one trip. The
-// others are left as they are.
+// others are left as they are. Only the completing trips that start within a trip's
+// bounds, give or take CompletionSlack, are tried against it.
 func CompleteTrips(trips []Trip, completing []CompletingTrip) {
+	byStart := slices.Clone(completing)
+	slices.SortFunc(byStart, func(a, b CompletingTrip) int { return a.Start.Compare(b.Start) })
 	for i := range trips {
 		var c Completion
 		found := false
-		for _, it := range completing {
+		from := trips[i].Start.After.Add(-CompletionSlack)
+		to := trips[i].End.Before.Add(CompletionSlack)
+		first, _ := slices.BinarySearchFunc(byStart, from, func(c CompletingTrip, at time.Time) int {
+			return c.Start.Compare(at)
+		})
+		for _, it := range byStart[first:] {
+			if it.Start.After(to) {
+				break
+			}
 			if !Completes(trips[i], it) {
 				continue
 			}

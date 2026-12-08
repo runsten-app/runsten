@@ -90,8 +90,9 @@ func (s *Server) registerImports(api huma.API) {
 		OperationID: "listImports", Method: http.MethodGet, Path: "/vehicles/{vehicle}/imports", Tags: []string{"events"},
 		Summary: "The imports of a vehicle",
 		Description: "The trips and charges imported from other applications, by source. They are listed with the " +
-			"derived events (`imported`), and only events that start before the vehicle's first reading are imported: " +
-			"the two never overlap.",
+			"derived events (`imported`): only events that start before the vehicle's first reading, so that the two " +
+			"never overlap. The trips that start later are kept to complete the derived trips they match " +
+			"(`completing`), never listed.",
 	}, "Every import of the vehicle, by source.", map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errVehicle, http.StatusInternalServerError: errInternal,
 	}), s.listImports)

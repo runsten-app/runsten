@@ -16,6 +16,7 @@ func TestCompletes(t *testing.T) {
 	}
 	// Parked at 08:00, seen driving at 08:10, parked again at 08:40, seen so at 08:50.
 	derived := Trip{Start: Bounds{After: at("08:00"), Before: at("08:10")}, End: Bounds{After: at("08:40"), Before: at("08:50")}}
+	next := Trip{Start: Bounds{After: at("08:50"), Before: at("09:00")}, End: Bounds{After: at("09:20"), Before: at("09:30")}}
 	imported := func(from, to string) CompletingTrip {
 		return CompletingTrip{Source: "aaos_logging", SourceID: from, Start: at(from), End: at(to)}
 	}
@@ -33,6 +34,9 @@ func TestCompletes(t *testing.T) {
 		{name: "its middle out of the bounds", trip: derived, c: imported("08:47", "08:55")},
 		{name: "the next trip", trip: derived, c: imported("09:10", "09:30")},
 		{name: "ending before it starts", trip: derived, c: imported("08:30", "08:20")},
+		// Parked at 08:50 between two trips: its middle on that reading is the next one's.
+		{name: "its middle on the reading it ends at", trip: derived, c: imported("08:49", "08:51")},
+		{name: "its middle on the reading it starts at", trip: next, c: imported("08:49", "08:51"), want: true},
 		{name: "a reconstructed trip", trip: Trip{Reconstructed: true, Start: derived.Start, End: derived.End}, c: imported("08:04", "08:44")},
 		{name: "an imported trip", trip: Trip{Import: Some(Import{Source: "aximote"}, at("09:00")), Start: derived.Start, End: derived.End}, c: imported("08:04", "08:44")},
 	} {

@@ -12736,7 +12736,7 @@ paths:
       tags:
         - events
     post:
-      description: "Creates the import, which runs in the background: its trips, then its charges, page by page, only what starts before the vehicle's first reading. Its progress and its report are read with `GET /vehicles/{vehicle}/import-job`. An event imported before is replaced. The token is kept encrypted until the import ends, then erased."
+      description: "Creates the import, which runs in the background: its trips, then its charges, page by page. A charge is imported only when it starts before the vehicle's first reading; a trip that starts later is kept to complete the derived trip it matches (`completing`). Its progress and its report are read with `GET /vehicles/{vehicle}/import-job`. An event imported before is replaced. The token is kept encrypted until the import ends, then erased."
       operationId: startImport
       parameters:
         - description: The vehicle ID.
@@ -12809,7 +12809,7 @@ paths:
         - events
   /vehicles/{vehicle}/imports:
     get:
-      description: "The trips and charges imported from other applications, by source. They are listed with the derived events (`imported`), and only events that start before the vehicle's first reading are imported: the two never overlap."
+      description: "The trips and charges imported from other applications, by source. They are listed with the derived events (`imported`): only events that start before the vehicle's first reading, so that the two never overlap. The trips that start later are kept to complete the derived trips they match (`completing`), never listed."
       operationId: listImports
       parameters:
         - description: The vehicle ID.
@@ -12866,7 +12866,7 @@ paths:
         - events
   /vehicles/{vehicle}/imports/aaos_logging:
     post:
-      description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). Its newest generation is read, every archive checked against its commit. Of any brand: the export names no VIN, it is imported into the vehicle chosen. Written at once: only what starts before the vehicle's first reading; a trip imported before, the same tripId, is replaced. At most 512 MiB."
+      description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). Its newest generation is read, every archive checked against its commit. Of any brand: the export names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the vehicle's first reading is listed as imported, a later one kept to complete the derived trip it matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB."
       operationId: importAAOSLogging
       parameters:
         - description: The vehicle ID.
@@ -12964,7 +12964,7 @@ paths:
         - events
   /vehicles/{vehicle}/imports/teslamate:
     post:
-      description: "The drives, with their tracks, and the charging processes of the car of the vehicle's VIN in TeslaMate's backup: the plain file `pg_dump` writes (`docker compose exec -T database pg_dump -U teslamate teslamate > teslamate.bck`), as the body, maybe gzipped. Read as it comes, nothing kept of it: written at once at its end, only what starts before the vehicle's first reading; an event imported before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's rated estimates rest on. At most 4 GiB as sent; one import per vehicle, and a few per instance, at once."
+      description: "The drives, with their tracks, and the charging processes of the car of the vehicle's VIN in TeslaMate's backup: the plain file `pg_dump` writes (`docker compose exec -T database pg_dump -U teslamate teslamate > teslamate.bck`), as the body, maybe gzipped. Read as it comes, nothing kept of it: written at once at its end, a charge only when it starts before the vehicle's first reading, a drive listed as imported when it does, else kept to complete the derived trip it matches (`completing`); an event imported before replaced. A charge keeps its ranges, usable level and measured energy, which the battery's rated estimates rest on. At most 4 GiB as sent; one import per vehicle, and a few per instance, at once."
       operationId: importTeslaMate
       parameters:
         - description: The vehicle ID.
@@ -13068,7 +13068,7 @@ paths:
         - events
   /vehicles/{vehicle}/imports/volvo_data_portal:
     post:
-      description: "The trips the Volvo Data Portal (data.volvocars.com) gave an owner who asked for their vehicle's data under the EU Data Act, with their tracks when the waypoints are among the files: every file the portal gave at once, as downloaded. Written at once: only what starts before the vehicle's first reading; a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together."
+      description: "The trips the Volvo Data Portal (data.volvocars.com) gave an owner who asked for their vehicle's data under the EU Data Act, with their tracks when the waypoints are among the files: every file the portal gave at once, as downloaded. Written at once: a trip that starts before the vehicle's first reading is listed as imported, a later one kept to complete the derived trip it matches (`completing`); a trip imported before, the same start, is replaced. At most 1,000 files, 32 MiB together."
       operationId: importVolvoDataPortal
       parameters:
         - description: The vehicle ID.
@@ -14437,7 +14437,7 @@ paths:
         - events
   /vehicles/{vehicle}/trips/{id}/track:
     get:
-      description: "The path driven, as a GeoJSON LineString: an imported trip's, when the application it comes from gave one, or a trip read by Runsten's, the tracks of the imported trips completing it end to end (its `completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, `start_position` and `end_position`."
+      description: "The path driven, as a GeoJSON LineString: an imported trip's, when the application it comes from gave one, or a trip read by Runsten's, the tracks of one application's trips completing it, end to end (its `completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, `start_position` and `end_position`."
       operationId: getTripTrack
       parameters:
         - description: The vehicle ID.

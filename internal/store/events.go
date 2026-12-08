@@ -434,7 +434,7 @@ func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to 
 }
 
 // TripTrack implements api.Reader: an imported trip's track, or a derived trip's, the
-// tracks of the trips completing it end to end (ADR 0057).
+// tracks of one source's trips completing it, end to end (ADR 0057).
 func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref api.EventRef) (api.Track, bool, error) {
 	var t api.Track
 	found := false

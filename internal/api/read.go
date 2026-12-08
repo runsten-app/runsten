@@ -1113,8 +1113,8 @@ func (s *Server) registerReads(api huma.API) {
 		OperationID: "getTripTrack", Method: http.MethodGet, Path: "/vehicles/{vehicle}/trips/{id}/track", Tags: []string{"events"},
 		Summary: "The track of a trip",
 		Description: "The path driven, as a GeoJSON LineString: an imported trip's, when the application it comes from " +
-			"gave one, or a trip read by Runsten's, the tracks of the imported trips completing it end to end (its " +
-			"`completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, " +
+			"gave one, or a trip read by Runsten's, the tracks of one application's trips completing it, end to end " +
+			"(its `completion` tells whether it has one). Otherwise a trip read by Runsten has its two ends only, " +
 			"`start_position` and `end_position`.",
 	}, "The track.", map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errTrack, http.StatusInternalServerError: errInternal,
