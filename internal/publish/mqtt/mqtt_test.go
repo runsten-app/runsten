@@ -75,7 +75,7 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := srv.AddHook(&inOrder{ended: map[*mochi.Client]chan struct{}{}}, nil); err != nil {
+	if err := srv.AddHook(&inOrder{srv: srv, open: map[*mochi.Client]*session{}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := srv.AddListener(mqttlistener.New("test", ln)); err != nil {
@@ -106,50 +106,73 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 // what the closed connection had emptied or the next one published.
 type inOrder struct {
 	mochi.HookBase
-	mu    sync.Mutex
-	ended map[*mochi.Client]chan struct{} // the sessions established, closed as each ends
+	srv  *mochi.Server
+	mu   sync.Mutex
+	open map[*mochi.Client]*session // the sessions established, until each ends
+}
+
+// session is closed once the broker is done reading it; drops tells whether mochi then
+// removes its identifier from its clients, after OnDisconnect.
+type session struct {
+	ended chan struct{}
+	drops bool
 }
 
 func (*inOrder) ID() string { return "in-order" }
 
 func (*inOrder) Provides(b byte) bool {
-	return slices.Contains([]byte{mochi.OnSessionEstablish, mochi.OnSessionEstablished, mochi.OnDisconnect}, b)
+	return slices.Contains([]byte{mochi.OnSessionEstablish, mochi.OnDisconnect}, b)
 }
 
 // OnSessionEstablish waits, a few seconds at most, for the end of a session of the same
-// identifier still open: past that, it is taken over, as mochi does.
+// identifier still open, then for mochi to drop that session's entry: mochi removes it by
+// identifier once OnDisconnect returns, and would remove this one's if it were added
+// first. Past the deadline, the session is taken over, as mochi does. The session is
+// registered here, before its CONNACK, so that a client quick to close and come back finds
+// it. One whose CONNACK fails is never told ended: the next waits for the deadline.
 func (h *inOrder) OnSessionEstablish(cl *mochi.Client, _ mpackets.Packet) {
 	h.mu.Lock()
-	var open []chan struct{}
-	for other, ended := range h.ended {
+	var others []*session
+	var clients []*mochi.Client
+	for other, s := range h.open {
 		if other.ID == cl.ID {
-			open = append(open, ended)
+			others, clients = append(others, s), append(clients, other)
 		}
 	}
 	h.mu.Unlock()
 	deadline := time.After(5 * time.Second)
-	for _, ended := range open {
+wait:
+	for i, s := range others {
 		select {
-		case <-ended:
+		case <-s.ended:
 		case <-deadline:
-			return
+			break wait
+		}
+		for s.drops {
+			if cur, ok := h.srv.Clients.Get(cl.ID); !ok || cur != clients[i] {
+				break
+			}
+			select {
+			case <-time.After(time.Millisecond):
+			case <-deadline:
+				break wait
+			}
 		}
 	}
-}
-
-func (h *inOrder) OnSessionEstablished(cl *mochi.Client, _ mpackets.Packet) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.ended[cl] = make(chan struct{})
+	h.open[cl] = &session{ended: make(chan struct{})}
 }
 
-// OnDisconnect is called once the broker sent the session's testament, if it does.
-func (h *inOrder) OnDisconnect(cl *mochi.Client, _ error, _ bool) {
+// OnDisconnect is called once the broker sent the session's testament, if it does, and
+// before it drops the session's entry, when expire says it will.
+func (h *inOrder) OnDisconnect(cl *mochi.Client, _ error, expire bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if ended, ok := h.ended[cl]; ok {
-		close(ended)
-		delete(h.ended, cl)
+	if s, ok := h.open[cl]; ok {
+		s.drops = expire
+		close(s.ended)
+		delete(h.open, cl)
 	}
 }
 
