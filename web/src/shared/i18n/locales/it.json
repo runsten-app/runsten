@@ -297,7 +297,17 @@
       "bmw": "Importato da BMW CarData"
     },
     "importedHelp": "Importato da un’altra app o dal costruttore, da prima che Runsten leggesse il veicolo: orari e valori sono quelli di quella fonte.",
-    "importedTimesNote": "Gli orari sono quelli forniti dalla fonte, al minuto o più precisi: nessun intervallo."
+    "importedTimesNote": "Gli orari sono quelli forniti dalla fonte, al minuto o più precisi: nessun intervallo.",
+    "completedBy": {
+      "aximote": "Completato da Aximote",
+      "volvoCsv": "Completato dall’app Volvo Cars",
+      "volvoDataPortal": "Completato dal Volvo Data Portal",
+      "teslamate": "Completato da TeslaMate",
+      "aaosLogging": "Completato da AAOS Logging",
+      "other": "Completato da {source}"
+    },
+    "completedHelp": "Letto da Runsten e completato da una registrazione dello stesso viaggio fatta in auto: il percorso e gli orari esatti vengono da lì; distanza, energia e stato di carica restano quelli letti dall’auto.",
+    "completedTimesNote": "Gli orari sono quelli della registrazione, al minuto o più precisi: nessun intervallo."
   },
   "period": {
     "from": "Dal",
@@ -2275,6 +2285,8 @@
     "none": "Nulla importato.",
     "trips": "nessun viaggio | {n} viaggio | {n} viaggi",
     "charges": "nessuna ricarica | {n} ricarica | {n} ricariche",
+    "completing": "nessun viaggio che completa quelli di Runsten | {n} viaggio che completa quelli di Runsten | {n} viaggi che completano quelli di Runsten",
+    "completingReport": "Un viaggio successivo alla prima lettura del veicolo ({date}) completa quello letto da Runsten: percorso e orari esatti. | {n} viaggi successivi alla prima lettura del veicolo ({date}) completano quelli letti da Runsten: percorsi e orari esatti.",
     "span": "Da {from} a {to}",
     "cancel": "Annulla",
     "delete": {

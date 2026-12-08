@@ -9,6 +9,7 @@ export {
 } from './api/tripApi'
 export { usePurposeLabel } from './model/purposeLabel'
 export { tripKeys } from './model/queryKeys'
+export { tripTimes } from './model/times'
 export {
   purposes,
   type Mark,

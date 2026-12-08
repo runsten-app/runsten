@@ -35,6 +35,8 @@ const counts = (i: VehicleImport) =>
   [
     t('imports.trips', { n: i.trips }, i.trips),
     t('imports.charges', { n: i.charges }, i.charges),
+    // Only when some complete Runsten's trips: most imports hold the history before it.
+    ...(i.completing > 0 ? [t('imports.completing', { n: i.completing }, i.completing)] : []),
   ].join(' · ')
 const span = (i: VehicleImport) =>
   t('imports.span', { from: f.day(i.started_from), to: f.day(i.started_to) })

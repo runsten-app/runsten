@@ -297,7 +297,17 @@
       "bmw": "Importert fra BMW CarData"
     },
     "importedHelp": "Importert fra en annen app eller fra bilprodusenten, fra før Runsten leste bilen: tidspunktene og tallene er kildens egne.",
-    "importedTimesNote": "Tidspunktene er de kilden oppga, på minuttet eller bedre: ikke noe intervall."
+    "importedTimesNote": "Tidspunktene er de kilden oppga, på minuttet eller bedre: ikke noe intervall.",
+    "completedBy": {
+      "aximote": "Utfylt av Aximote",
+      "volvoCsv": "Utfylt av Volvo Cars-appen",
+      "volvoDataPortal": "Utfylt av Volvo Data Portal",
+      "teslamate": "Utfylt av TeslaMate",
+      "aaosLogging": "Utfylt av AAOS Logging",
+      "other": "Utfylt av {source}"
+    },
+    "completedHelp": "Lest av Runsten, utfylt med et opptak av samme tur gjort i bilen: ruten og de nøyaktige tidspunktene kommer derfra; distanse, energi og ladenivå er fortsatt de som ble lest fra bilen.",
+    "completedTimesNote": "Tidspunktene er opptakets, på minuttet eller bedre: ikke noe intervall."
   },
   "period": {
     "from": "Fra",
@@ -2275,6 +2285,8 @@
     "none": "Ingenting importert.",
     "trips": "ingen tur | {n} tur | {n} turer",
     "charges": "ingen lading | {n} lading | {n} ladinger",
+    "completing": "ingen tur som fyller ut Runstens | {n} tur som fyller ut Runstens | {n} turer som fyller ut Runstens",
+    "completingReport": "Én tur fra etter bilens første avlesning ({date}) fyller ut den Runsten leste: rute og nøyaktige tidspunkter. | {n} turer fra etter bilens første avlesning ({date}) fyller ut dem Runsten leste: ruter og nøyaktige tidspunkter.",
     "span": "Fra {from} til {to}",
     "cancel": "Avbryt",
     "delete": {

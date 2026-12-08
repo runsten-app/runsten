@@ -5,6 +5,7 @@ import { i18n } from '@/shared/i18n'
 import { TripList } from '@/widgets/trip-list'
 import page1 from '@fixtures/trips-page-1.json'
 import page2 from '@fixtures/trips-page-2.json'
+import completed from '@fixtures/trip-completed.json'
 import imported from '@fixtures/trip-imported.json'
 import costed from '@fixtures/trip-cost.json'
 import settings from '@fixtures/settings.json'
@@ -81,6 +82,14 @@ describe('TripList', () => {
     )
     expect(w.find('.end').text()).toBe('No more trips.')
     expect(w.find('.load-more').exists()).toBe(false)
+  })
+
+  it('shows the exact times of a trip a recording in the car completes', async () => {
+    fetchTrips.mockResolvedValue({ ...page2, items: [completed] })
+    const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
+    const row = w.find('a.trip-summary')
+    expect(row.find('.event-when').text()).toBe('06:58 → 07:39')
+    expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 62% → 55%')
   })
 
   it('names the row opened for the transition into its page, and only that one', async () => {

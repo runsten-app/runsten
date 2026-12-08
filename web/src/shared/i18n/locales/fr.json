@@ -297,7 +297,17 @@
       "bmw": "Importé de BMW CarData"
     },
     "importedHelp": "Importé d'une autre app ou du constructeur, d'avant que Runsten ne lise le véhicule : ses heures et ses chiffres sont ceux de cette source.",
-    "importedTimesNote": "Les heures sont celles que la source a données, à la minute ou mieux : pas d'intervalle."
+    "importedTimesNote": "Les heures sont celles que la source a données, à la minute ou mieux : pas d'intervalle.",
+    "completedBy": {
+      "aximote": "Complété par Aximote",
+      "volvoCsv": "Complété par l'app Volvo Cars",
+      "volvoDataPortal": "Complété par le Volvo Data Portal",
+      "teslamate": "Complété par TeslaMate",
+      "aaosLogging": "Complété par AAOS Logging",
+      "other": "Complété par {source}"
+    },
+    "completedHelp": "Lu par Runsten, complété par un enregistrement du même trajet fait dans la voiture : son tracé et ses heures exactes en viennent ; la distance, l'énergie et l'état de charge restent ceux lus dans la voiture.",
+    "completedTimesNote": "Les heures sont celles de l'enregistrement, à la minute ou mieux : pas d'intervalle."
   },
   "period": {
     "from": "Du",
@@ -2275,6 +2285,8 @@
     "none": "Rien d'importé.",
     "trips": "aucun trajet | {n} trajet | {n} trajets",
     "charges": "aucune charge | {n} charge | {n} charges",
+    "completing": "aucun trajet complétant ceux de Runsten | {n} trajet complétant ceux de Runsten | {n} trajets complétant ceux de Runsten",
+    "completingReport": "Un trajet d'après la première lecture du véhicule ({date}) complète celui que Runsten a lu : son tracé et ses heures exactes. | {n} trajets d'après la première lecture du véhicule ({date}) complètent ceux que Runsten a lus : leurs tracés et leurs heures exactes.",
     "span": "Du {from} au {to}",
     "cancel": "Annuler",
     "delete": {

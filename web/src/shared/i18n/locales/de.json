@@ -297,7 +297,17 @@
       "bmw": "Aus BMW CarData importiert"
     },
     "importedHelp": "Aus einer anderen App oder vom Hersteller importiert, aus der Zeit, bevor Runsten das Fahrzeug gelesen hat: Zeiten und Zahlen stammen von dieser Quelle.",
-    "importedTimesNote": "Die Zeiten sind die der Quelle, auf die Minute genau oder genauer: keine Spanne."
+    "importedTimesNote": "Die Zeiten sind die der Quelle, auf die Minute genau oder genauer: keine Spanne.",
+    "completedBy": {
+      "aximote": "Ergänzt durch Aximote",
+      "volvoCsv": "Ergänzt durch die Volvo Cars App",
+      "volvoDataPortal": "Ergänzt durch das Volvo Data Portal",
+      "teslamate": "Ergänzt durch TeslaMate",
+      "aaosLogging": "Ergänzt durch AAOS Logging",
+      "other": "Ergänzt durch {source}"
+    },
+    "completedHelp": "Von Runsten gelesen, ergänzt durch eine Aufzeichnung derselben Fahrt im Auto: Strecke und genaue Zeiten stammen daraus; Distanz, Energie und Ladezustand bleiben die aus dem Auto gelesenen.",
+    "completedTimesNote": "Die Zeiten sind die der Aufzeichnung, auf die Minute genau oder genauer: keine Spanne."
   },
   "period": {
     "from": "Von",
@@ -2275,6 +2285,8 @@
     "none": "Nichts importiert.",
     "trips": "keine Fahrt | {n} Fahrt | {n} Fahrten",
     "charges": "kein Ladevorgang | {n} Ladevorgang | {n} Ladevorgänge",
+    "completing": "keine Fahrt, die die von Runsten ergänzt | {n} Fahrt, die die von Runsten ergänzt | {n} Fahrten, die die von Runsten ergänzen",
+    "completingReport": "Eine Fahrt nach dem ersten Messwert des Fahrzeugs ({date}) ergänzt die von Runsten gelesene: Strecke und genaue Zeiten. | {n} Fahrten nach dem ersten Messwert des Fahrzeugs ({date}) ergänzen die von Runsten gelesenen: Strecken und genaue Zeiten.",
     "span": "Von {from} bis {to}",
     "cancel": "Abbrechen",
     "delete": {

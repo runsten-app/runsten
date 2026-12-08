@@ -297,7 +297,17 @@
       "bmw": "Imported from BMW CarData"
     },
     "importedHelp": "Imported from another app or from the car's maker, from before Runsten read the vehicle: its times and figures are that source's own.",
-    "importedTimesNote": "The times are those the source gave, to the minute or better: no range."
+    "importedTimesNote": "The times are those the source gave, to the minute or better: no range.",
+    "completedBy": {
+      "aximote": "Completed by Aximote",
+      "volvoCsv": "Completed by the Volvo Cars app",
+      "volvoDataPortal": "Completed by the Volvo Data Portal",
+      "teslamate": "Completed by TeslaMate",
+      "aaosLogging": "Completed by AAOS Logging",
+      "other": "Completed by {source}"
+    },
+    "completedHelp": "Read by Runsten, completed by a recording of the same trip made in the car: its route and exact times come from it; the distance, energy and state of charge stay those read from the car.",
+    "completedTimesNote": "The times are those the recording gave, to the minute or better: no range."
   },
   "period": {
     "from": "From",
@@ -2275,6 +2285,8 @@
     "none": "Nothing imported.",
     "trips": "no trip | {n} trip | {n} trips",
     "charges": "no charge | {n} charge | {n} charges",
+    "completing": "no trip completing Runsten's | {n} trip completing Runsten's | {n} trips completing Runsten's",
+    "completingReport": "One trip from after the vehicle's first reading ({date}) completes the one Runsten read: its route and exact times. | {n} trips from after the vehicle's first reading ({date}) complete those Runsten read: their routes and exact times.",
     "span": "From {from} to {to}",
     "cancel": "Cancel",
     "delete": {

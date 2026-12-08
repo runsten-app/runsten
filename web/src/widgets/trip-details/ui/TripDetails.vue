@@ -2,6 +2,7 @@
 import { mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { tripTimes } from '@/entities/trip'
 import { useTrip, useTripTrack } from '@/features/browse-trips'
 import { PurposePicker } from '@/features/mark-trip-purpose'
 import { isApiError } from '@/shared/api'
@@ -35,11 +36,12 @@ const { trip, isPending, error } = useTrip(
   () => props.id,
 )
 
-// An imported trip may have its track: read only where a map draws it.
+// An imported trip may have its track, and a trip Runsten read the one of the recording
+// completing it: read only where a map draws it.
 const { line } = useTripTrack(
   () => props.vehicle,
   () => props.id,
-  () => mapsOn.value && !!trip.value?.imported,
+  () => mapsOn.value && (!!trip.value?.imported || !!trip.value?.completion?.track),
 )
 
 // The heading names the day: times on it leave out their date.
@@ -109,6 +111,12 @@ const newPlace = (p: Position) => ({
       <ImportedBadge :source="trip.sources[0] ?? ''" class="mb-1" />
       <p class="text-body-medium">{{ t('event.importedHelp') }}</p>
     </v-alert>
+    <v-alert v-else-if="trip.completion" type="info" variant="tonal" class="completed-note mb-4">
+      <p class="text-title-small mb-1">
+        {{ trip.completion.sources.map((s) => f.completedBy(s)).join(' · ') }}
+      </p>
+      <p class="text-body-medium">{{ t('event.completedHelp') }}</p>
+    </v-alert>
 
     <v-row>
       <v-col cols="12">
@@ -120,12 +128,21 @@ const newPlace = (p: Position) => ({
           <v-card-title tag="h2" class="text-title-medium">{{ t('event.when') }}</v-card-title>
           <v-card-text>
             <dl class="facts">
-              <FactItem :label="t('event.start')" :value="f.bounds(trip.start, day)" />
-              <FactItem :label="t('event.end')" :value="f.bounds(trip.end, day)" />
-              <FactItem :label="t('event.duration')" :value="f.duration(trip.start, trip.end)" />
+              <FactItem :label="t('event.start')" :value="f.bounds(tripTimes(trip).start, day)" />
+              <FactItem :label="t('event.end')" :value="f.bounds(tripTimes(trip).end, day)" />
+              <FactItem
+                :label="t('event.duration')"
+                :value="f.duration(tripTimes(trip).start, tripTimes(trip).end)"
+              />
             </dl>
             <p class="note text-body-small text-medium-emphasis mt-3">
-              {{ trip.imported ? t('event.importedTimesNote') : t('event.boundsNote') }}
+              {{
+                trip.imported
+                  ? t('event.importedTimesNote')
+                  : trip.completion
+                    ? t('event.completedTimesNote')
+                    : t('event.boundsNote')
+              }}
             </p>
           </v-card-text>
         </v-card>

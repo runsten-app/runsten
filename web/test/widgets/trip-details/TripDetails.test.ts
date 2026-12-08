@@ -5,6 +5,7 @@ import { i18n } from '@/shared/i18n'
 import type { Stats } from '@/entities/stats'
 import { TripDetails } from '@/widgets/trip-details'
 import stats from '@fixtures/stats.json'
+import completed from '@fixtures/trip-completed.json'
 import imported from '@fixtures/trip-imported.json'
 import trip from '@fixtures/trip.json'
 import vehicle from '@fixtures/vehicle-model.json'
@@ -117,6 +118,32 @@ describe('TripDetails', () => {
       End: 'Rue de la République, Lyon',
     })
     expect(w.find('.imported-note').exists()).toBe(true)
+  })
+
+  it('tells a trip completed by a recording in the car, its exact times and its own figures', async () => {
+    const w = await mounted(completed)
+    const note = w.find('.completed-note')
+    expect(note.text()).toContain('Completed by AAOS Logging')
+    expect(note.text()).toContain(
+      'the distance, energy and state of charge stay those read from the car',
+    )
+    expect(w.find('.imported-note').exists()).toBe(false)
+    expect(facts(w, 'when')).toEqual({ Start: '06:58', End: '07:39', Duration: '41 mins' })
+    expect(w.find('.when .note').text()).toBe(
+      'The times are those the recording gave, to the minute or better: no range.',
+    )
+    expect(facts(w, 'figures')).toMatchObject({
+      Distance: '32 km',
+      Odometer: '12,400 km → 12,432 km',
+    })
+  })
+
+  it("reads the track of a completed trip where a map draws it, as an imported one's", async () => {
+    withMapTiles()
+    const w = await mounted(completed)
+    expect(fetchTripTrack).toHaveBeenCalledWith('v1', 'x')
+    expect(w.find('.positions .map-view').exists()).toBe(true)
+    w.unmount()
   })
 
   it('names the place of a position, else gives its coordinates, with a link to OpenStreetMap', async () => {

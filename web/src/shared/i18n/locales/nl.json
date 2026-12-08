@@ -297,7 +297,17 @@
       "bmw": "Import uit BMW CarData"
     },
     "importedHelp": "Geïmporteerd uit een andere app of van de fabrikant, van vóór Runsten het voertuig uitlas: de tijden en cijfers zijn die van die bron.",
-    "importedTimesNote": "De tijden zijn die van de bron, tot op de minuut of nauwkeuriger: geen marge."
+    "importedTimesNote": "De tijden zijn die van de bron, tot op de minuut of nauwkeuriger: geen marge.",
+    "completedBy": {
+      "aximote": "Aangevuld door Aximote",
+      "volvoCsv": "Aangevuld door de Volvo Cars-app",
+      "volvoDataPortal": "Aangevuld door Volvo Data Portal",
+      "teslamate": "Aangevuld door TeslaMate",
+      "aaosLogging": "Aangevuld door AAOS Logging",
+      "other": "Aangevuld door {source}"
+    },
+    "completedHelp": "Uitgelezen door Runsten, aangevuld met een opname van dezelfde rit in de auto: de route en de exacte tijden komen daaruit; afstand, energie en laadniveau blijven die uit de auto.",
+    "completedTimesNote": "De tijden zijn die van de opname, tot op de minuut of nauwkeuriger: geen marge."
   },
   "period": {
     "from": "Van",
@@ -2275,6 +2285,8 @@
     "none": "Niets geïmporteerd.",
     "trips": "geen rit | {n} rit | {n} ritten",
     "charges": "geen laadsessie | {n} laadsessie | {n} laadsessies",
+    "completing": "geen rit die die van Runsten aanvult | {n} rit die die van Runsten aanvult | {n} ritten die die van Runsten aanvullen",
+    "completingReport": "Eén rit van na de eerste uitlezing van het voertuig ({date}) vult de rit aan die Runsten uitlas: route en exacte tijden. | {n} ritten van na de eerste uitlezing van het voertuig ({date}) vullen de ritten aan die Runsten uitlas: routes en exacte tijden.",
     "span": "Van {from} tot {to}",
     "cancel": "Annuleren",
     "delete": {

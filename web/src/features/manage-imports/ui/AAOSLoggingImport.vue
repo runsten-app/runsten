@@ -85,6 +85,10 @@ const lines = computed(() => {
   const out = [t('imports.aaos.report.imported', { n: r.imported }, r.imported)]
   if (r.skipped > 0)
     out.push(t('imports.aaos.report.skipped', { n: r.skipped, date: f.day(r.cutoff) }, r.skipped))
+  if (r.completing > 0)
+    out.push(
+      t('imports.completingReport', { n: r.completing, date: f.day(r.cutoff) }, r.completing),
+    )
   if (r.invalid > 0) out.push(t('imports.aaos.report.invalid', { n: r.invalid }, r.invalid))
   return out
 })
