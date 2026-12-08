@@ -18,7 +18,7 @@ import (
 type fakeStore struct {
 	pending  []Claim
 	claims   []time.Time
-	resolved map[Claim]string
+	resolved map[Claim]core.Address
 	released []Claim
 	failSave error
 }
@@ -36,7 +36,7 @@ func (s *fakeStore) ClaimGeocoding(_ context.Context, at time.Time, lease time.D
 	return c, true, nil
 }
 
-func (s *fakeStore) ResolveAddress(_ context.Context, c Claim, address string, _ time.Time) error {
+func (s *fakeStore) ResolveAddress(_ context.Context, c Claim, address core.Address, _ time.Time) error {
 	if s.failSave != nil {
 		return s.failSave
 	}
@@ -54,12 +54,18 @@ type fakeGeocoder struct {
 	err   error
 }
 
-func (g *fakeGeocoder) Reverse(_ context.Context, p core.Position) (string, error) {
+// lyon is the fake geocoder's answer, from another source than OpenStreetMap.
+var lyon = core.Address{
+	Text:   "Rue de la République, Lyon",
+	Source: core.AddressSource{Name: "openaddresses", Attribution: "© OpenAddresses contributors"},
+}
+
+func (g *fakeGeocoder) Reverse(_ context.Context, p core.Position) (core.Address, error) {
 	g.asked = append(g.asked, p)
 	if g.err != nil {
-		return "", g.err
+		return core.Address{}, g.err
 	}
-	return "Rue de la République, Lyon", nil
+	return lyon, nil
 }
 
 func TestOnce(t *testing.T) {
@@ -67,7 +73,7 @@ func TestOnce(t *testing.T) {
 	clk := clock.NewManual(time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC))
 	home := Claim{AccountID: "a", Cell: core.GeoCell{LatE4: 457640, LonE4: 48357}}
 
-	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]string{}}
+	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]core.Address{}}
 	g := &fakeGeocoder{}
 	var logs bytes.Buffer
 	// No time in the log: its digits could pass for a coordinate.
@@ -84,7 +90,7 @@ func TestOnce(t *testing.T) {
 	if len(g.asked) != 1 || g.asked[0] != (core.Position{Lat: 45.764, Lon: 4.8357}) {
 		t.Errorf("asked %v: the center of the cell", g.asked)
 	}
-	if s.resolved[home] != "Rue de la République, Lyon" || !s.claims[0].Equal(clk.Now()) {
+	if s.resolved[home] != lyon || !s.claims[0].Equal(clk.Now()) {
 		t.Errorf("resolved %v, claimed at %v", s.resolved, s.claims)
 	}
 	// Nothing left: nothing asked.
@@ -119,7 +125,7 @@ func TestQuota(t *testing.T) {
 	ctx := context.Background()
 	clk := clock.NewManual(time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC))
 	home := Claim{AccountID: "a", Cell: core.GeoCell{LatE4: 457640, LonE4: 48357}}
-	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]string{}}
+	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]core.Address{}}
 	g := &fakeGeocoder{err: fmt.Errorf("reverse geocoding: %w", &QuotaError{Status: 402})}
 	w := New(s, g, clk, DefaultParams(), slog.New(slog.DiscardHandler))
 	if worked, err := w.Once(ctx); !worked || err != nil {
@@ -137,7 +143,7 @@ func TestQuota(t *testing.T) {
 		t.Errorf("paused: once = %v, %v, %d claims", worked, err, len(s.claims))
 	}
 	clk.Advance(time.Second)
-	if worked, err := w.Once(ctx); !worked || err != nil || s.resolved[home] == "" {
+	if worked, err := w.Once(ctx); !worked || err != nil || s.resolved[home].Text == "" {
 		t.Errorf("after the pause: once = %v, %v, resolved %v", worked, err, s.resolved)
 	}
 
@@ -156,7 +162,7 @@ func TestQuota(t *testing.T) {
 func TestQuotaNoPause(t *testing.T) {
 	clk := clock.NewManual(time.Date(2026, 9, 30, 8, 0, 0, 0, time.UTC))
 	home := Claim{AccountID: "a", Cell: core.GeoCell{LatE4: 457640, LonE4: 48357}}
-	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]string{}}
+	s := &fakeStore{pending: []Claim{home}, resolved: map[Claim]core.Address{}}
 	g := &fakeGeocoder{err: &QuotaError{Status: 402}}
 	params := DefaultParams()
 	params.QuotaPause = 0
@@ -223,7 +229,7 @@ func (s claimSignal) ClaimGeocoding(context.Context, time.Time, time.Duration, i
 	return Claim{}, false, nil
 }
 
-func (claimSignal) ResolveAddress(context.Context, Claim, string, time.Time) error { return nil }
+func (claimSignal) ResolveAddress(context.Context, Claim, core.Address, time.Time) error { return nil }
 
 func (claimSignal) ReleaseGeocoding(context.Context, Claim) error { return nil }
 

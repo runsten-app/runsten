@@ -32,19 +32,19 @@ type Store interface {
 	// claim is older than lease, attempted fewer than maxAttempts times; false when
 	// there is none.
 	ClaimGeocoding(ctx context.Context, at time.Time, lease time.Duration, maxAttempts int) (Claim, bool, error)
-	// ResolveAddress writes the address of a claimed cell, within its account; empty
-	// when the geocoder knows none.
-	ResolveAddress(ctx context.Context, c Claim, address string, at time.Time) error
+	// ResolveAddress writes the address of a claimed cell and its source, within its
+	// account; its text empty when the geocoder knows none.
+	ResolveAddress(ctx context.Context, c Claim, address core.Address, at time.Time) error
 	// ReleaseGeocoding gives a claimed cell back, its attempt not counted: the geocoder
 	// did not try it.
 	ReleaseGeocoding(ctx context.Context, c Claim) error
 }
 
-// Geocoder gives the address of a position: empty when it knows none, an error when it
-// could not answer (the cell is then retried), wrapping a *QuotaError when its quota is
-// spent (the worker then pauses).
+// Geocoder gives the address of a position and the data it found it in: its text empty
+// when it knows none, an error when it could not answer (the cell is then retried),
+// wrapping a *QuotaError when its quota is spent (the worker then pauses).
 type Geocoder interface {
-	Reverse(ctx context.Context, p core.Position) (string, error)
+	Reverse(ctx context.Context, p core.Position) (core.Address, error)
 }
 
 // Params are the worker's pace and retries.
@@ -99,7 +99,8 @@ func StatusError(status int, retryAfter string) error {
 }
 
 // Address is the street and the town of a geocoder's address components, keyed as
-// OpenStreetMap's (Nominatim's address, OpenCage's components): no house number, which a
+// OpenStreetMap's (Nominatim's address, OpenCage's components, Geoapify's properties, their
+// street as road): no house number, which a
 // position read within meters cannot tell, and whose place before or after the street
 // depends on the country. Without components: the first two parts of full, the full name.
 func Address(components map[string]string, full string) string {

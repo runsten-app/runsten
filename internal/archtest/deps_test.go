@@ -121,6 +121,7 @@ var allowed = map[string][]string{
 	"internal/bmw":               {"net/http", "encoding/json", "github.com/eclipse/paho.mqtt.golang", "go.yaml.in/yaml/v3", "internal/core"},
 	"internal/geocode/nominatim": {"net/http", "encoding/json", "internal/core", "internal/geocode"},
 	"internal/geocode/opencage":  {"net/http", "encoding/json", "internal/core", "internal/geocode"},
+	"internal/geocode/geoapify":  {"net/http", "encoding/json", "internal/core", "internal/geocode"},
 	"internal/aximote":           {"net/http", "encoding/json"},
 	// The latest release on GitHub, compared with the one running.
 	"internal/release": {"net/http", "encoding/json", "internal/platform/clock"},

@@ -4,13 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { TripSummary, tripTimes, type PurposeFilter, type Trip } from '@/entities/trip'
 import { useTrips } from '@/features/browse-trips'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposeMenu } from '@/features/mark-trip-purpose'
 import { useSettings } from '@/features/edit-settings'
 import { periodQuery } from '@/features/filter-period'
 import { useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
 import { groupByDay, openedEvent, openEvent, useFormat } from '@/shared/lib'
-import { TileSkeleton } from '@/shared/ui'
+import { AddressCredits, TileSkeleton } from '@/shared/ui'
 
 // TripList is Urd's list of trips: newest first, by day, a page at a time, of one purpose
 // or all. Each trip's purpose sits beside its link; selecting, a box before each trip
@@ -46,6 +47,10 @@ const groups = computed(() => {
   const byStart = trips.value.toSorted((a, b) => at(b) - at(a))
   return groupByDay(byStart, undefined, (t) => tripTimes(t).start.after)
 })
+// One line under the list credits the addresses it shows, not one per row.
+const credits = useAddressCredits(() =>
+  trips.value.flatMap((t) => [t.start_address_source, t.end_address_source]),
+)
 // The details keep the period, for the way back.
 const query = computed(() => ({ ...periodQuery(route.query), purpose: props.purpose }))
 const filtered = computed(() => !!(props.from || props.to || props.purpose))
@@ -115,5 +120,6 @@ const errorMessage = computed(() => {
       </v-btn>
       <p v-else class="end text-body-medium text-medium-emphasis">{{ t('trips.end') }}</p>
     </div>
+    <AddressCredits :credits class="text-center" />
   </div>
 </template>

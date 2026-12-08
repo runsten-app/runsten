@@ -18,9 +18,7 @@ const f = useFormat()
 const times = computed(() => tripTimes(props.trip))
 const figures = computed(() => {
   const trip = props.trip
-  const out = [
-    trip.distance_km === null ? t('trip.distanceUnknown') : f.quantity(trip.distance_km, 'km'),
-  ]
+  const out = [trip.distance_km === null ? t('trip.distanceUnknown') : f.distance(trip.distance_km)]
   // A reconstructed trip has no duration: it lies somewhere within its interval.
   if (!trip.reconstructed) out.push(f.duration(times.value.start, times.value.end))
   if (trip.start_soc_pct !== null || trip.end_soc_pct !== null)

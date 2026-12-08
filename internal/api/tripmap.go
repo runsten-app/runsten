@@ -26,11 +26,13 @@ type tripMapJSON struct {
 }
 
 type mapSpotJSON struct {
-	Position   positionJSON       `json:"position" doc:"The place's position, else the mean of the ends the spot gathers."`
-	Place      null[placeRefJSON] `json:"place" doc:"The place, null outside every place."`
-	Address    *string            `json:"address" doc:"Outside every place, the street and town of one of the ends the spot gathers, as start_address of a trip; null at a place, without a geocoder, and until it answered."`
-	Departures int                `json:"departures" minimum:"0"`
-	Arrivals   int                `json:"arrivals" minimum:"0"`
+	Position positionJSON       `json:"position" doc:"The place's position, else the mean of the ends the spot gathers."`
+	Place    null[placeRefJSON] `json:"place" doc:"The place, null outside every place."`
+	Address  *string            `json:"address" doc:"Outside every place, the street and town of one of the ends the spot gathers, as start_address of a trip; null at a place, without a geocoder, and until it answered."`
+	// AddressSource as a trip's start_address_source.
+	AddressSource null[addressSourceJSON] `json:"address_source" doc:"The data the instance's reverse geocoder found address in, whose credit goes with it; null with address."`
+	Departures    int                     `json:"departures" minimum:"0"`
+	Arrivals      int                     `json:"arrivals" minimum:"0"`
 }
 
 type mapLinkJSON struct {
@@ -94,11 +96,13 @@ func (s *Server) getTripMap(ctx context.Context, in *tripMapInput) (*body[tripMa
 	book := s.addresses(ctx, p.Places, firsts...)
 	for i, sp := range m.Spots {
 		var address *string
+		var source null[addressSourceJSON]
 		if i < len(firsts) {
 			address = book.of(firsts[i])
+			source = book.sourceOf(firsts[i], address)
 		}
 		out.Spots = append(out.Spots, mapSpotJSON{
-			Position: positionOf(sp.Position), Place: nullOf(sp.Place, placeRefOf), Address: address,
+			Position: positionOf(sp.Position), Place: nullOf(sp.Place, placeRefOf), Address: address, AddressSource: source,
 			Departures: sp.Departures, Arrivals: sp.Arrivals,
 		})
 	}

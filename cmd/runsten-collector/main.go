@@ -410,7 +410,7 @@ func run(args []string) error {
 	// The alerts on a vehicle's state, evaluated on each reading and every few minutes, and
 	// stated to MQTT's binary sensors.
 	alerts := &stateAlerts{
-		current: deriver.Current, records: deriver.Records, places: st.Places, targets: st.Targets,
+		current: deriver.Current, records: deriver.Records, lowSince: deriver.LowSince, places: st.Places, targets: st.Targets,
 		notifier: notifier, clk: clk, log: log,
 	}
 	der := variants{

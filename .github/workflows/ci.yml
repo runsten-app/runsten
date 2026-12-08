@@ -5,7 +5,9 @@
 # re-run alone. unit-go and unit-web run only when their side changed; integration and
 # system, which check the whole, whenever the code changed at all: a pull request of prose or
 # of the repository's tooling (templates, Dependabot, CodeRabbit, the other workflows) skips
-# them all. Task is the one pinned in tools/go.mod, so every job sets Go up.
+# them all. The documentation, which no job builds, gets the docs job alone: its links
+# checked in seconds, with Node and nothing else. Task is the one pinned in tools/go.mod, so
+# every job that runs it sets Go up.
 # Actions are pinned by SHA, kept up to date by Dependabot.
 name: ci
 
@@ -34,6 +36,7 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       go: ${{ steps.filter.outputs.go }}
       web: ${{ steps.filter.outputs.web }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       # With its credentials: on a push, the filter fetches the commit before it. The job runs
       # nothing of the repository's.
@@ -51,6 +54,7 @@ jobs:
             code: &code
               - '**'
               - '!**/*.md'
+              - '!documentation/**'
               - '!LICENSE'
               - '!.coderabbit.yaml'
               - '!.github/ISSUE_TEMPLATE/**'
@@ -68,6 +72,21 @@ jobs:
               - 'Taskfile.yml'
               - 'tools/**'
               - '.github/workflows/ci.yml'
+            docs:
+              - 'documentation/**'
+              - '.github/scripts/check-docs.mjs'
+
+  # The documentation's links: the sidebar's and the pages' own, each to a page that exists.
+  docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node .github/scripts/check-docs.mjs
 
   unit-go:
     needs: changes
@@ -101,7 +120,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/go.sum
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
           cache: npm
@@ -151,7 +170,7 @@ jobs:
             go.sum
             tools/go.sum
       # The browser tests run from web/node_modules, in the pinned Playwright image.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: web/.nvmrc
           cache: npm

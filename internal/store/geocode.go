@@ -13,10 +13,11 @@ import (
 )
 
 // Addresses implements api.Addresses: the addresses known of the cells, of the account,
-// and a request for those not asked for yet, which the geocoding worker then resolves.
-// A cell whose geocoder knew no address is left out, as one still unresolved.
-func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]string, error) {
-	out := map[core.GeoCell]string{}
+// with their sources, and a request for those not asked for yet, which the geocoding
+// worker then resolves. A cell whose geocoder knew no address is left out, as one still
+// unresolved. An address kept before its source was is OpenStreetMap's.
+func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error) {
+	out := map[core.GeoCell]core.Address{}
 	if len(cells) == 0 {
 		return out, nil
 	}
@@ -32,16 +33,22 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 			return err //nolint:wrapcheck // wrapped by inAccount
 		}
 		rows, err := tx.Query(ctx, `
-			SELECT g.lat_e4, g.lon_e4, g.address FROM geocoded_positions g
+			SELECT g.lat_e4, g.lon_e4, g.address, coalesce(g.source_name, ''),
+			  coalesce(g.source_attribution, ''), coalesce(g.source_url, '')
+			FROM geocoded_positions g
 			JOIN unnest($1::integer[], $2::integer[]) AS c (lat, lon) ON (g.lat_e4, g.lon_e4) = (c.lat, c.lon)
 			WHERE g.address <> ''`, lats, lons)
 		if err != nil {
 			return err //nolint:wrapcheck // wrapped by inAccount
 		}
 		var c core.GeoCell
-		var address string
-		_, err = pgx.ForEachRow(rows, []any{&c.LatE4, &c.LonE4, &address}, func() error {
-			out[c] = address
+		var a core.Address
+		src := &a.Source
+		_, err = pgx.ForEachRow(rows, []any{&c.LatE4, &c.LonE4, &a.Text, &src.Name, &src.Attribution, &src.URL}, func() error {
+			if a.Source.Attribution == "" {
+				a.Source = core.OpenStreetMap
+			}
+			out[c] = a
 			return nil
 		})
 		return err //nolint:wrapcheck // wrapped by inAccount
@@ -67,12 +74,13 @@ func (s *Store) ClaimGeocoding(ctx context.Context, at time.Time, lease time.Dur
 }
 
 // ResolveAddress implements geocode.Store, within the claim's account.
-func (s *Store) ResolveAddress(ctx context.Context, c geocode.Claim, address string, at time.Time) error {
+func (s *Store) ResolveAddress(ctx context.Context, c geocode.Claim, address core.Address, at time.Time) error {
 	err := s.inAccount(ctx, c.AccountID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
-			UPDATE geocoded_positions SET address = $3, resolved_at = $4, claimed_at = NULL
+			UPDATE geocoded_positions SET address = $3, resolved_at = $4, claimed_at = NULL,
+			  source_name = nullif($5, ''), source_attribution = nullif($6, ''), source_url = nullif($7, '')
 			WHERE account_id = runsten_current_account() AND lat_e4 = $1 AND lon_e4 = $2`,
-			c.Cell.LatE4, c.Cell.LonE4, address, at)
+			c.Cell.LatE4, c.Cell.LonE4, address.Text, at, address.Source.Name, address.Source.Attribution, address.Source.URL)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
 	if err != nil {

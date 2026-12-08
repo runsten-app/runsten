@@ -37,7 +37,7 @@ function tripParts(s: Totals['trips']): string[] {
     filtered.value ? t('stats.trips.inPeriod', s.count) : t('stats.trips.all', s.count),
   ]
   if (s.reconstructed) parts.push(t('stats.trips.reconstructed', s.reconstructed))
-  parts.push(f.quantity(s.distance_km, 'km'))
+  parts.push(f.distance(s.distance_km))
   if (s.distance_unknown) parts.push(t('stats.trips.distanceUnknown', s.distance_unknown))
   const c = s.consumption_kwh_per_100km
   parts.push(
@@ -84,7 +84,7 @@ const byPurpose = computed(() => {
     .map((p) => {
       const s = b[p]
       const name = purposeLabel(p)
-      const parts = [name, f.quantity(s.distance_km, 'km')]
+      const parts = [name, f.distance(s.distance_km)]
       const spokenParts = [...parts]
       if (currency && s.cost_unknown < s.count) {
         const a = f.amounts(s.cost, currency)

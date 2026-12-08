@@ -187,13 +187,13 @@ func TestChargePlaceToken(t *testing.T) {
 // every place; set outside, it keeps its own.
 func TestChargeAddressByHand(t *testing.T) {
 	places := []core.Place{{ID: "p1", Name: "Home", Position: home, RadiusM: 100}}
-	book := addressBook{core.CellOf(work): "Avenue Roger Salengro, Villeurbanne"}
+	book := addressBook{core.CellOf(work): villeurbanne}
 	c := core.Charge{Position: core.Some(work, h(4, 0))}
 	if got := chargeOf(c, places, core.Value[core.Cost]{}, book).Address; got == nil || *got != "Avenue Roger Salengro, Villeurbanne" {
 		t.Errorf("outside every place: %v", got)
 	}
 	c.PlaceMark = core.Value[core.PlaceMark]{V: core.PlaceMark{PlaceID: core.Value[string]{V: "p1", OK: true}}, OK: true}
-	if got := chargeOf(c, places, core.Value[core.Cost]{}, book).Address; got != nil {
-		t.Errorf("set at home by hand: %q", *got)
+	if got := chargeOf(c, places, core.Value[core.Cost]{}, book); got.Address != nil || got.AddressSource.ok {
+		t.Errorf("set at home by hand: %v, %+v", got.Address, got.AddressSource)
 	}
 }

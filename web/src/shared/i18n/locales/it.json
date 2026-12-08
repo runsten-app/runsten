@@ -26,6 +26,9 @@
     "atLeastValue": "almeno {value}",
     "atMost": "Al massimo"
   },
+  "addresses": {
+    "credits": "Indirizzi:"
+  },
   "cost": {
     "free": "Gratis",
     "range": "da {min} a {max}"

@@ -39,4 +39,4 @@ Runsten keeps every response it reads, and reads the health from them: what it l
 
 ## Home Assistant
 
-The health is published to your MQTT broker with the rest of the state: the pressures as sensors, the warnings as *problem* binary sensors ([Home Assistant and MQTT](./mqtt.md)).
+The health is published to your MQTT broker with the rest of the state: the pressures as sensors, the warnings as *problem* binary sensors ([MQTT](./mqtt.md)).

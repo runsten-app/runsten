@@ -5,11 +5,12 @@ import { useRoute } from 'vue-router'
 import { chargeAt, ChargeInProgressSummary, ChargeSummary } from '@/entities/charge'
 import { collectorStoppedAfter } from '@/entities/vehicle'
 import { useChargeInProgress, useCharges } from '@/features/browse-charges'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { periodQuery } from '@/features/filter-period'
 import { placeQuery } from '@/features/filter-place'
 import { isApiError } from '@/shared/api'
 import { groupByDay, openedEvent, openEvent, useFormat, useNow } from '@/shared/lib'
-import { TileSkeleton } from '@/shared/ui'
+import { AddressCredits, TileSkeleton } from '@/shared/ui'
 
 // ChargeList is Urd's list of charges: newest first, by day, a page at a time. The charge
 // in progress, no event of the list, comes first, while the period reaches the present,
@@ -38,6 +39,11 @@ const stale = computed(
 // A charge that resumes is still listed as it ended until the collector derives it
 // again: the one in progress stands for it.
 const groups = computed(() => groupByDay(charges.value.filter((c) => c.id !== live.value?.id)))
+// One line under the list credits the addresses it shows, not one per row.
+const credits = useAddressCredits(() => [
+  live.value?.address_source,
+  ...groups.value.flatMap((g) => g.items.map((c) => c.address_source)),
+])
 // The details keep the period and the place, for the way back.
 const query = computed(() => ({ ...periodQuery(route.query), ...placeQuery(route.query) }))
 const filtered = computed(() => !!(props.from || props.to))
@@ -107,4 +113,5 @@ const errorMessage = computed(() => {
       <p v-else class="end text-body-medium text-medium-emphasis">{{ t('charges.end') }}</p>
     </div>
   </div>
+  <AddressCredits :credits class="text-center" />
 </template>

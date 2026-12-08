@@ -3,6 +3,7 @@ package derive
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"testing"
 	"time"
@@ -523,6 +525,120 @@ func TestReadings(t *testing.T) {
 	}
 	if few, _ := d.Readings(context.Background(), "a", "v", c.Start.After, c.End.Before, 3); len(few) != 3 {
 		t.Errorf("limit 3: %d readings", len(few))
+	}
+}
+
+// TestLowSince: walking back in windows of the energy kinds finds the start that
+// core.LowSince finds in the whole history, at every hour of a day and every threshold.
+func TestLowSince(t *testing.T) {
+	_, d, day := play(t, "commute.yaml", 24*time.Hour)
+	ctx := context.Background()
+	from := day.Add(-time.Hour)
+	lows := 0
+	for h := time.Duration(1); h <= 24; h++ {
+		at := day.Add(h * time.Hour)
+		records, err := d.Records(ctx, "a", "v", from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		records = slices.DeleteFunc(records, func(r core.Record) bool { return r.FetchedAt.After(at) })
+		for threshold := 5.0; threshold <= 100; threshold += 5 {
+			want := core.LowSince(records, threshold)
+			got, err := d.LowSince(ctx, "a", "v", from, at, threshold)
+			if err != nil || !got.Equal(want) {
+				t.Errorf("at %s, under %v: %s, %v, want %s", at.Format(time.TimeOnly), threshold, got, err, want)
+			}
+			if !want.IsZero() {
+				lows++
+			}
+		}
+	}
+	if lows == 0 {
+		t.Error("no episode under a threshold: the test proves nothing")
+	}
+}
+
+// lowNorm reads {"soc": n} or {"range": n} from one energy kind of each.
+type lowNorm struct{ Normalizer }
+
+var (
+	lowSoC   = core.Kind{Source: "low", Endpoint: "soc"}
+	lowRange = core.Kind{Source: "low", Endpoint: "range"}
+)
+
+func (lowNorm) EnergyKinds() []core.Kind { return []core.Kind{lowSoC, lowRange} }
+func (lowNorm) StateKinds() []core.Kind  { return nil }
+func (lowNorm) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
+	var v struct {
+		SoC   *float64 `json:"soc"`
+		Range *float64 `json:"range"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return core.Snapshot{}, err //nolint:wrapcheck // a test's
+	}
+	switch {
+	case v.SoC != nil:
+		return core.Snapshot{Covers: core.FieldSoC, SoC: core.Some(*v.SoC, time.Time{})}, nil
+	case v.Range != nil:
+		return core.Snapshot{Covers: core.FieldRange, RangeKm: core.Some(*v.Range, time.Time{})}, nil
+	}
+	return core.Snapshot{}, fmt.Errorf("%s: nothing read", k)
+}
+
+// TestLowSinceRetainedRow: a response read again for a day (a range kept from its first
+// reading) moves no window back over the rise that ended the episode before.
+func TestLowSinceRetainedRow(t *testing.T) {
+	h := func(n int) time.Time {
+		return time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC).Add(time.Duration(n) * time.Hour)
+	}
+	st := newMemStore()
+	row := func(k core.Kind, fetched, checked time.Time, payload string) Snapshot {
+		return Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: []byte(payload)}
+	}
+	st.vehicle("v").rows[lowSoC] = []Snapshot{
+		row(lowSoC, h(-30), h(-30), `{"soc": 10}`), // an earlier episode
+		row(lowSoC, h(4), h(4), `{"soc": 50}`),     // the rise that ended it
+		row(lowSoC, h(8), h(24), `{"soc": 10}`),    // the episode in progress
+	}
+	st.vehicle("v").rows[lowRange] = []Snapshot{row(lowRange, h(0), h(24), `{"range": 40}`)}
+	d := New(st, lowNorm{}, core.DefaultParams(), nil, quiet)
+	if got, err := d.LowSince(context.Background(), "a", "v", h(-48), h(24), 20); err != nil || !got.Equal(h(8)) {
+		t.Errorf("LowSince = %s, %v, want %s", got, err, h(8))
+	}
+}
+
+// TestLowSinceDense: a window holding more responses than are read at once is halved
+// until it fits, and the walk finds the start core.LowSince finds in the whole history.
+func TestLowSinceDense(t *testing.T) {
+	at := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	st := newMemStore()
+	var rows []Snapshot
+	var records []core.Record
+	// A reading every 2 seconds over 4 hours: above the threshold, then under it for the
+	// last hour, with a reading at it 90 minutes before the end.
+	for i := range 7200 {
+		fetched := at.Add(-4 * time.Hour).Add(time.Duration(i+1) * 2 * time.Second)
+		soc := 30.0
+		switch left := at.Sub(fetched); {
+		case left == 90*time.Minute:
+			soc = 20
+		case left < time.Hour:
+			soc = 15
+		}
+		payload := fmt.Sprintf(`{"soc": %v}`, soc)
+		rows = append(rows, Snapshot{Kind: lowSoC, FetchedAt: fetched, CheckedAt: fetched, Payload: []byte(payload)})
+		records = append(records, core.Record{
+			FetchedAt: fetched, CheckedAt: fetched,
+			Snapshot: core.Snapshot{Covers: core.FieldSoC, SoC: core.Some(soc, time.Time{})},
+		})
+	}
+	st.vehicle("v").rows[lowSoC] = rows
+	d := New(st, lowNorm{}, core.DefaultParams(), nil, quiet)
+	for _, threshold := range []float64{10, 16, 20, 25, 40} {
+		want := core.LowSince(records, threshold)
+		if got, err := d.LowSince(context.Background(), "a", "v", at.Add(-30*24*time.Hour), at, threshold); err != nil || !got.Equal(want) {
+			t.Errorf("under %v: %s, %v, want %s", threshold, got, err, want)
+		}
 	}
 }
 

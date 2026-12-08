@@ -8,13 +8,19 @@ import page2 from '@fixtures/trips-page-2.json'
 import completed from '@fixtures/trip-completed.json'
 import imported from '@fixtures/trip-imported.json'
 import costed from '@fixtures/trip-cost.json'
+import instance from '@fixtures/instance.json'
 import settings from '@fixtures/settings.json'
 import unset from '@fixtures/settings-unset.json'
 import { heard, mountWith, seen, testRouter } from '@test/utils'
 
-const { fetchTrips, fetchSettings } = vi.hoisted(() => ({
+const { fetchTrips, fetchSettings, fetchInstance } = vi.hoisted(() => ({
   fetchTrips: vi.fn(),
   fetchSettings: vi.fn(),
+  fetchInstance: vi.fn(),
+}))
+vi.mock('@/entities/instance', async (original) => ({
+  ...(await original<typeof import('@/entities/instance')>()),
+  fetchInstance,
 }))
 vi.mock('@/entities/trip', async (original) => ({
   ...(await original<typeof import('@/entities/trip')>()),
@@ -29,6 +35,11 @@ beforeEach(() => {
   fetchTrips.mockReset()
   fetchSettings.mockReset()
   fetchSettings.mockResolvedValue(settings)
+  fetchInstance.mockReset()
+  fetchInstance.mockResolvedValue({
+    ...instance,
+    geocoder_credit: { text: 'Powered by Geoapify', url: 'https://www.geoapify.com/' },
+  })
 })
 
 const vehicle = 'v1'
@@ -152,6 +163,32 @@ describe('TripList', () => {
     expect(w.find('.route [aria-hidden]').text()).toBe(
       'Maison de Tante Agathe → Avenue Roger Salengro, Villeurbanne',
     )
+  })
+
+  it('credits the addresses it shows in one line under the list, not one per row', async () => {
+    const osm = { name: 'openstreetmap', attribution: '© OpenStreetMap contributors', url: null }
+    const oa = { name: 'openaddresses', attribution: '© OpenAddresses contributors', url: null }
+    const row = page2.items[0]
+    fetchTrips.mockResolvedValue({
+      ...page2,
+      items: [
+        { ...row, end_address: 'Rue Nationale, Lille', end_address_source: oa },
+        { ...row, id: 'b', start_address: 'Rue Faidherbe, Lille', start_address_source: osm },
+        { ...row, id: 'c', end_address: 'Rue Nationale, Lille', end_address_source: oa },
+      ],
+    })
+    const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
+    const lines = w.findAll('.address-credits')
+    expect(lines).toHaveLength(1)
+    expect(plain(lines[0]?.text())).toBe(
+      'Addresses: Powered by Geoapify · © OpenAddresses contributors · © OpenStreetMap contributors',
+    )
+  })
+
+  it('credits nothing without an address from the geocoder', async () => {
+    fetchTrips.mockResolvedValue(page1)
+    const w = await mounted()
+    expect(w.find('.address-credits').exists()).toBe(false)
   })
 
   it('tells a reconstructed trip, without a duration', async () => {

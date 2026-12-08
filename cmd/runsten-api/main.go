@@ -64,13 +64,14 @@
 //	                             about (default false)
 //	RUNSTEN_GEOCODER_URL         a reverse geocoder speaking RUNSTEN_GEOCODER_API's API, as
 //	                             https://nominatim.openstreetmap.org, or
-//	                             https://api.opencagedata.com?key=… (default none: no
+//	                             https://api.opencagedata.com?key=…, or
+//	                             https://api.geoapify.com?apiKey=… (default none: no
 //	                             address, no position leaves the instance). It is sent
 //	                             the positions outside the places, one per
 //	                             RUNSTEN_GEOCODER_INTERVAL (default 1s)
 //	RUNSTEN_GEOCODER_API         the API RUNSTEN_GEOCODER_URL speaks: nominatim (the
 //	                             default; LocationIQ, a Nominatim of one's own) or
-//	                             opencage (its key in the URL's query)
+//	                             opencage or geoapify (their key in the URL's query)
 //	RUNSTEN_PLEOS_API_URL        the Pleos Vehicle Data API, which checks a key and reads
 //	                             the Hyundais, Kias and Genesises when the flag source.pleos
 //	                             is on (default https://api.pleos.ai)
@@ -179,6 +180,7 @@ import (
 	"runsten/internal/flags/eval"
 	"runsten/internal/ford"
 	"runsten/internal/geocode"
+	"runsten/internal/geocode/geoapify"
 	"runsten/internal/geocode/nominatim"
 	"runsten/internal/geocode/opencage"
 	"runsten/internal/importer"
@@ -251,9 +253,11 @@ type config struct {
 	addr          string
 	restricted    bool
 	logLevel      slog.Level
-	// geocoder is the reverse geocoder, Nominatim's or OpenCage's; nil: no address.
+	// geocoder is the reverse geocoder, Nominatim's, OpenCage's or Geoapify's; nil: no address.
 	geocoder geocode.Geocoder
-	geocode  geocode.Params
+	// geocoderCredit is its own credit, shown near its addresses; nil: it requires none.
+	geocoderCredit *core.Credit
+	geocode        geocode.Params
 	// healthToken guards the health report; empty: no report.
 	healthToken string
 	// updateCheck: read the latest release on GitHub, to tell a newer one.
@@ -454,13 +458,14 @@ func run(args []string) error {
 		Brokers:            st,
 		// The collector checks the addresses again when it connects.
 		Webhooks: st, PublicDestinationsOnly: !cfg.privateDestinations,
-		Clock:         clock.Real{},
-		SecureCookies: cfg.secureCookies,
-		AppURL:        cfg.appURL,
-		Version:       version,
-		Releases:      releases,
-		Map:           mapTilesOf(cfg.mapTiles),
-		Log:           log,
+		Clock:          clock.Real{},
+		SecureCookies:  cfg.secureCookies,
+		AppURL:         cfg.appURL,
+		Version:        version,
+		Releases:       releases,
+		Map:            mapTilesOf(cfg.mapTiles),
+		GeocoderCredit: cfg.geocoderCredit,
+		Log:            log,
 	})
 	if cfg.geocoder != nil {
 		go geocode.New(st, cfg.geocoder, clock.Real{}, cfg.geocode, log).Run(ctx)
@@ -719,10 +724,10 @@ func loadConfig(getenv func(string) string) (config, error) {
 		}
 	}
 	cfg.geocode = geocode.DefaultParams()
-	if g, err := geocoder(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL")); err != nil {
+	if g, credit, err := geocoder(getenv("RUNSTEN_GEOCODER_API"), getenv("RUNSTEN_GEOCODER_URL")); err != nil {
 		errs = append(errs, err)
 	} else if g != nil {
-		cfg.geocoder = g
+		cfg.geocoder, cfg.geocoderCredit = g, credit
 	}
 	if v := getenv("RUNSTEN_GEOCODER_INTERVAL"); v != "" {
 		d, err := time.ParseDuration(v)
@@ -1197,28 +1202,39 @@ func privateDestinations(getenv func(string) string, def bool) (value, deprecate
 }
 
 // geocoder is the reverse geocoder at url speaking api's API (nominatim by default, or
-// opencage); nil without url, unless the API needs one.
-func geocoder(api, url string) (geocode.Geocoder, error) {
+// opencage or geoapify); nil without url, unless the API needs one. With it, its own
+// credit, which its terms require near its addresses: Geoapify's; nil for Nominatim and
+// OpenCage, whose addresses are credited to their data (OpenStreetMap) only.
+func geocoder(api, url string) (geocode.Geocoder, *core.Credit, error) {
 	hc := &http.Client{Timeout: 15 * time.Second}
 	switch api {
 	case "", "nominatim":
 		if url == "" {
-			return nil, nil
+			return nil, nil, nil
 		}
 		g, err := nominatim.New(url, hc)
 		if err != nil {
-			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
-		return g, nil
+		return g, nil, nil
 	case "opencage":
 		if url == "" {
-			return nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=opencage: https://api.opencagedata.com?key=…")
+			return nil, nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=opencage: https://api.opencagedata.com?key=…")
 		}
 		g, err := opencage.New(url, hc)
 		if err != nil {
-			return nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
 		}
-		return g, nil
+		return g, nil, nil
+	case "geoapify":
+		if url == "" {
+			return nil, nil, errors.New("RUNSTEN_GEOCODER_URL is required with RUNSTEN_GEOCODER_API=geoapify: https://api.geoapify.com?apiKey=…")
+		}
+		g, err := geoapify.New(url, hc)
+		if err != nil {
+			return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_URL: %w", err)
+		}
+		return g, &geoapify.Credit, nil
 	}
-	return nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim or opencage expected", api)
+	return nil, nil, fmt.Errorf("RUNSTEN_GEOCODER_API %q: nominatim, opencage or geoapify expected", api)
 }

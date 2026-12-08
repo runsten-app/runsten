@@ -26,6 +26,9 @@
     "atLeastValue": "minst {value}",
     "atMost": "Høyst"
   },
+  "addresses": {
+    "credits": "Adresser:"
+  },
   "cost": {
     "free": "Gratis",
     "range": "fra {min} til {max}"

@@ -19,3 +19,30 @@ func CellOf(p Position) GeoCell {
 func (c GeoCell) Center() Position {
 	return Position{Lat: float64(c.LatE4) / 1e4, Lon: float64(c.LonE4) / 1e4}
 }
+
+// AddressSource is the data a geocoder found an address in, as it tells it, and the
+// attribution that data's licence requires near the address: OpenStreetMap's for most,
+// another's for some (Geoapify answers from OpenAddresses, Who's On First…), which varies
+// from one address to the next. URL is the licence's page, empty when not told.
+type AddressSource struct {
+	Name, Attribution, URL string
+}
+
+// OpenStreetMap is the source of Nominatim's and OpenCage's addresses, and of those kept
+// before their source was.
+var OpenStreetMap = AddressSource{
+	Name: "openstreetmap", Attribution: "© OpenStreetMap contributors", URL: "https://www.openstreetmap.org/copyright",
+}
+
+// Address is a geocoder's address of a position and its source; Text empty when it knew
+// none.
+type Address struct {
+	Text   string
+	Source AddressSource
+}
+
+// Credit is a geocoder's own credit, which its terms require near its addresses besides
+// their source's (Geoapify's "Powered by Geoapify"): Text, linking to URL.
+type Credit struct {
+	Text, URL string
+}

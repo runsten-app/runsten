@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { tripTimes } from '@/entities/trip'
 import { useTrip, useTripTrack } from '@/features/browse-trips'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposePicker } from '@/features/mark-trip-purpose'
 import { isApiError } from '@/shared/api'
 import {
@@ -66,6 +67,9 @@ const positions = computed(() =>
         },
       ]
     : [],
+)
+const credits = useAddressCredits(() =>
+  trip.value ? [trip.value.start_address_source, trip.value.end_address_source] : [],
 )
 // An end is named by its place, else by its address, else by its coordinates.
 const name = (p: (typeof positions.value)[number]) => p.place?.name ?? p.address ?? null
@@ -154,7 +158,7 @@ const newPlace = (p: Position) => ({
           <v-card-title tag="h2" class="text-title-medium">{{ t('trip.figures') }}</v-card-title>
           <v-card-text>
             <dl class="facts">
-              <FactItem :label="t('trip.distance')" :value="f.quantity(trip.distance_km, 'km')" />
+              <FactItem :label="t('trip.distance')" :value="f.distance(trip.distance_km)" />
               <FactItem :label="t('trip.energy')" :value="f.quantity(trip.energy_kwh, 'kWh')" />
               <FactItem
                 :label="t('trip.soc')"
@@ -204,6 +208,7 @@ const newPlace = (p: Position) => ({
               :markers
               :line
               route
+              :credits
               class="mb-4"
             />
             <dl class="facts">

@@ -124,6 +124,9 @@ describe('formatDuration', () => {
     [205, 216, 'nb-NO', '3 t, 25 min – 3 t, 36 min'],
     [60, 60, 'en-GB', '1 hr'],
     [120, 120, 'fr-FR', '2 h'],
+    [0, 65, 'en-GB', '0 mins – 1 hr, 5 mins'],
+    [0, 431, 'de-DE', '0 Min. – 7 Std., 11 Min.'],
+    [0, 65, 'fr-FR', '0 min – 1 h et 5 min'],
   ])('%s to %s min in %s → %s', (from, to, locale, want) => {
     expect(plain(formatDuration({ min: from * min, max: to * min }, locale))).toBe(want)
   })
