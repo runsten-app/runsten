@@ -25,7 +25,7 @@ Runsten works end to end, but is young: expect changes between versions. For tho
 
 ## How it works
 
-- **The collector** reads each car through the API its manufacturer offers ([supported cars](#supported-cars)): more often while the car drives or charges (down to every minute), less while it is parked, within the limits each API sets; a Tesla at its own pace, so that it can sleep, and a BMW from CarData's stream as well. It stores every response as it came, and every credential it is given (tokens, keys, refresh tokens) encrypted.
+- **The collector** reads each car through the API its manufacturer offers ([supported cars](#supported-cars)), at a pace of its own for each, within the limits the API sets: most often while the car drives or charges (every minute, down to every 15 seconds for a Tesla or BMW's stream), mostly less while it is parked; a Tesla so that it can sleep. Each make's guide gives its pace. It stores every response as it came, and the credentials it keeps (tokens, keys) encrypted.
 - **Trips and charges** are worked out from those responses. A trip or a charge that happened while nothing could be read (an outage of the API, an exhausted quota) is still found, from the odometer or the state of charge, and marked as **reconstructed**. Since the responses are kept, the whole history can be worked out again after an update that improves it.
 - **The web interface** shows the car's state, its trips and charges, their costs from your tariffs, statistics and an estimate of the battery's capacity. It works on a phone as well as a desktop, in English, French, German, Italian, Dutch, Norwegian, Spanish and Swedish, light or dark; on a phone, it installs on the home screen like an app ([Installing it on a phone](./guide/index.md#installing-it-on-a-phone)).
 - **The API** (`/api/v1`) serves the same data to your own scripts.
@@ -42,8 +42,8 @@ Runsten shows what it read, and when:
 ## What you need
 
 - A Linux server with Docker: a NAS, a small VPS, or a Raspberry Pi 4 or 5 on a 64-bit system.
-- An electric car of a [supported brand](#supported-cars), with what its manufacturer asks of its owner: an account of its app, and for some makes a key, a credential or an application of your own on its developer portal. The make's guide, linked above, says which, and how to get it.
-- To read a Volvo, an application of your own on the [Volvo Cars developer portal](https://developer.volvocars.com/), for the instance: see [Your Volvo application](./self-hosting/volvo.md); and a car sold in a market the Volvo Cars API serves (Volvo publishes no list of them: a car of another market is refused by every call, and Runsten says so on its pages). Some sources are turned on by the instance first (Renault, Ford, the Polestar ID): their guide says how. The others need nothing of it.
+- An electric car of a [supported brand](#supported-cars), with what its manufacturer asks of its owner: an account of its app, and for some makes a key, a credential or an application of your own on its developer portal. The make's guide, linked above, says which, and how to get it. A Volvo needs its Volvo ID, and a car sold in a market the Volvo Cars API serves (Volvo publishes no list of them: a car of another market is refused by every call, and Runsten says so on its pages).
+- To read a Volvo, an application of your own on the [Volvo Cars developer portal](https://developer.volvocars.com/), for the instance: see [Your Volvo application](./self-hosting/volvo.md). Some sources are turned on by the instance first (Renault, Ford, the Polestar ID): their guide says how. The others need nothing of it.
 
 Then follow the [installation](./self-hosting/index.md).
 

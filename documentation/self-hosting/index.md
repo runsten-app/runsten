@@ -51,14 +51,14 @@ openssl rand -base64 32   # RUNSTEN_TOKEN_KEY
 ```
 
 ::: danger Keep a copy of RUNSTEN_TOKEN_KEY
-Put it in a password manager, apart from the backups. It encrypts the Volvo tokens, the Polestar credentials and the Tesla refresh tokens stored in the database and is stored nowhere else: without it, the tokens cannot be decrypted, the Volvo ID must be connected again and the Polestar credentials and Tesla tokens given again. The collected data does not depend on it.
+Put it in a password manager, apart from the backups. It encrypts the credentials of every make stored in the database (tokens, keys, refresh tokens) and is stored nowhere else: without it, they cannot be decrypted, and every car's connection must be made again. The collected data does not depend on it.
 :::
 
 A configuration error stops `api`, `collector` or `web` at startup, with the reason in `docker compose logs`. Compose itself refuses to start without the required variables.
 
 Maps are off by default: to show them, name a tile server ([Maps](./maps.md)). So are the addresses of the positions outside your places: to name them, choose a reverse geocoder ([Addresses](./addresses.md)).
 
-Then connect your car: [your Volvo ID](./volvo.md#connecting-your-volvo-id), [your Polestar credential](../guide/polestar.md#give-it-to-runsten), or [your Tesla refresh token](../guide/tesla.md#give-it-to-runsten).
+Then connect your car, as its make's guide says ([Supported cars](../index.md#supported-cars)): for a Volvo, [your Volvo ID](./volvo.md#connecting-your-volvo-id).
 
 ## What the stack exposes
 

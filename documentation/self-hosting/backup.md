@@ -16,7 +16,7 @@ Schedule it with the host's cron or the NAS scheduler, and copy the dumps off th
 
 The ZIP archives of the accounts' data are not in it: they are kept a week in the `exports` volume (or a bucket, `RUNSTEN_EXPORT_S3_*` in `.env`), and built again on demand.
 
-The tokens in them are encrypted with `RUNSTEN_TOKEN_KEY`: a dump restored without the key keeps all the data but loses the Volvo connection, the Polestar credentials and the Tesla refresh tokens, which are then connected and given again.
+The tokens in them are encrypted with `RUNSTEN_TOKEN_KEY`: a dump restored without the key keeps all the data but loses every car's connection, which is then made again.
 
 ## Restore
 
