@@ -2285,8 +2285,8 @@
     "none": "Nothing imported.",
     "trips": "no trip | {n} trip | {n} trips",
     "charges": "no charge | {n} charge | {n} charges",
-    "completing": "no trip completing Runsten's | {n} trip completing Runsten's | {n} trips completing Runsten's",
-    "completingReport": "One trip from after the vehicle's first reading ({date}) completes the one Runsten read: its route and exact times. | {n} trips from after the vehicle's first reading ({date}) complete those Runsten read: their routes and exact times.",
+    "completing": "no trip kept for Runsten's | {n} trip kept to complete Runsten's | {n} trips kept to complete Runsten's",
+    "completingReport": "One trip from after the vehicle's first reading ({date}) is kept to complete the one Runsten read at the same time. | {n} trips from after the vehicle's first reading ({date}) are kept to complete those Runsten read at the same time.",
     "span": "From {from} to {to}",
     "cancel": "Cancel",
     "delete": {

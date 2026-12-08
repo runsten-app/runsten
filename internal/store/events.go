@@ -458,8 +458,8 @@ func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref 
 	return t, found, err
 }
 
-// derivedTrack is the track of the derived trip ref: those of the trips completing it,
-// end to end in the order they started; none without one.
+// derivedTrack is the track of the derived trip ref: those of the trips of one source
+// completing it, end to end in the order they started (core.TrackOf); none without one.
 func derivedTrack(ctx context.Context, tx pgx.Tx, vehicleID string, ref api.EventRef) (api.Track, bool, error) {
 	where, args := eventRef(vehicleID, ref)
 	trips, err := scanTrips(ctx, tx, derivedTrips, where, args...)
@@ -472,10 +472,7 @@ func derivedTrack(ctx context.Context, tx pgx.Tx, vehicleID string, ref api.Even
 		return api.Track{}, false, err
 	}
 	t := api.Track{EndedAt: trip.End.Before}
-	for _, c := range core.CompletingOf(trip, completing) {
-		if !c.Track {
-			continue
-		}
+	for _, c := range core.TrackOf(trip, completing) {
 		var line [][2]float64
 		err := tx.QueryRow(ctx, `
 			SELECT k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
@@ -598,9 +595,6 @@ func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, f
 	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
 		var err error
 		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, from, to); err != nil {
-			return err
-		}
-		if err = completeTrips(ctx, tx, vehicleID, out.Trips); err != nil {
 			return err
 		}
 		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, from, to)

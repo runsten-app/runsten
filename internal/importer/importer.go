@@ -221,9 +221,10 @@ func (w *Worker) run(ctx context.Context, job *Job, log *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("%w: vehicle: %w", errSource, err)
 	}
-	// Only what starts before the cutoff is asked for: nothing is read that would be
-	// left. The store reads it again at each page, and decides.
-	q := aximote.Query{VehicleID: job.SourceVehicle, Until: cutoff, Cursor: job.Cursor, Limit: w.params.PageSize}
+	// Every trip is asked for: those after the cutoff complete the derived ones (ADR
+	// 0057). Only the charges that start before it are, since the others would be left.
+	// The store reads the cutoff again at each page, and decides.
+	q := aximote.Query{VehicleID: job.SourceVehicle, Cursor: job.Cursor, Limit: w.params.PageSize}
 	for {
 		page := Page{Step: job.Step}
 		switch job.Step {
@@ -240,7 +241,9 @@ func (w *Worker) run(ctx context.Context, job *Job, log *slog.Logger) error {
 				page.Step = StepCharges
 			}
 		case StepCharges:
-			p, err := w.source.Refuels(ctx, job.Token, q)
+			charges := q
+			charges.Until = cutoff
+			p, err := w.source.Refuels(ctx, job.Token, charges)
 			if err != nil {
 				return fmt.Errorf("%w: charges: %w", errSource, err)
 			}

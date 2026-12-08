@@ -71,12 +71,19 @@ func CompleteTrips(trips []Trip, completing []CompletingTrip) {
 	}
 }
 
-// CompletingOf returns those of the completing trips that complete t, in the order they
-// started: their tracks, end to end, are t's.
-func CompletingOf(t Trip, completing []CompletingTrip) []CompletingTrip {
+// TrackOf returns the completing trips whose tracks, end to end in the order they
+// started, are t's: those of one source, the first in order that gives a track. Two
+// sources may record the same drive: their tracks joined would draw it twice.
+func TrackOf(t Trip, completing []CompletingTrip) []CompletingTrip {
+	source := ""
+	for _, c := range completing {
+		if c.Track && Completes(t, c) && (source == "" || c.Source < source) {
+			source = c.Source
+		}
+	}
 	var out []CompletingTrip
 	for _, c := range completing {
-		if Completes(t, c) {
+		if c.Track && c.Source == source && Completes(t, c) {
 			out = append(out, c)
 		}
 	}

@@ -72,12 +72,18 @@ func TestCompleteTrips(t *testing.T) {
 			t.Errorf("trip %d: Completion = %+v, want %+v", i, trips[i].Completion, w)
 		}
 	}
-	got := CompletingOf(trips[0], completing)
+	// The same drive recorded by two apps: one's tracks only, never both end to end.
+	completing[0].Track = true
+	completing[2].Track = true
+	got := TrackOf(trips[0], completing)
 	var ids []string
 	for _, c := range got {
 		ids = append(ids, c.SourceID)
 	}
-	if want := []string{"a", "x", "b"}; !reflect.DeepEqual(ids, want) {
-		t.Errorf("CompletingOf = %v, want %v", ids, want)
+	if want := []string{"a", "b"}; !reflect.DeepEqual(ids, want) {
+		t.Errorf("TrackOf = %v, want %v", ids, want)
+	}
+	if got := TrackOf(trips[1], completing); len(got) != 0 {
+		t.Errorf("TrackOf a trip completed without a track = %v", got)
 	}
 }

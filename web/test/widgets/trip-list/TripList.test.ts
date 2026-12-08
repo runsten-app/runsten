@@ -92,6 +92,23 @@ describe('TripList', () => {
     expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 62% → 55%')
   })
 
+  it('puts a completed trip under the day of its exact start', async () => {
+    // Parked since before midnight, driven after it: the windows start the day before.
+    const late = {
+      ...completed,
+      start: { after: '2026-09-28T23:40:00Z', before: '2026-09-29T00:20:00Z' },
+      end: { after: '2026-09-29T00:50:00Z', before: '2026-09-29T00:55:00Z' },
+      completion: {
+        ...completed.completion,
+        start: '2026-09-29T00:12:00Z',
+        end: '2026-09-29T00:52:00Z',
+      },
+    }
+    fetchTrips.mockResolvedValue({ ...page2, items: [late] })
+    const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
+    expect(w.find('h2').text()).toBe('Tuesday, 29 September 2026')
+  })
+
   it('names the row opened for the transition into its page, and only that one', async () => {
     fetchTrips.mockResolvedValue(page2)
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)

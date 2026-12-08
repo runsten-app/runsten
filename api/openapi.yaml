@@ -2945,7 +2945,7 @@ components:
           minimum: 0
           type: integer
         completing:
-          description: "Its trips that started at or after the vehicle's first reading: not in the lists, they complete the trips Runsten read over the same period with their track and exact times."
+          description: "Its trips that started at or after the vehicle's first reading: not in the lists, kept to complete the trips Runsten read at the same time with their track and exact times; one that matches none stays aside."
           format: int64
           minimum: 0
           type: integer

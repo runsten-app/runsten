@@ -80,7 +80,7 @@ describe('ImportList', () => {
       { ...aximote, source: 'aaos_logging', trips: 2, charges: 0, completing: 14 },
     ])
     expect(w.find('.import .counts').text()).toBe(
-      "2 trips · no charge · 14 trips completing Runsten's",
+      "2 trips · no charge · 14 trips kept to complete Runsten's",
     )
   })
 

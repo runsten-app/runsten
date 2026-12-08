@@ -2285,8 +2285,8 @@
     "none": "Nichts importiert.",
     "trips": "keine Fahrt | {n} Fahrt | {n} Fahrten",
     "charges": "kein Ladevorgang | {n} Ladevorgang | {n} Ladevorgänge",
-    "completing": "keine Fahrt, die die von Runsten ergänzt | {n} Fahrt, die die von Runsten ergänzt | {n} Fahrten, die die von Runsten ergänzen",
-    "completingReport": "Eine Fahrt nach dem ersten Messwert des Fahrzeugs ({date}) ergänzt die von Runsten gelesene: Strecke und genaue Zeiten. | {n} Fahrten nach dem ersten Messwert des Fahrzeugs ({date}) ergänzen die von Runsten gelesenen: Strecken und genaue Zeiten.",
+    "completing": "keine Fahrt für die von Runsten behalten | {n} Fahrt behalten, um die von Runsten zu ergänzen | {n} Fahrten behalten, um die von Runsten zu ergänzen",
+    "completingReport": "Eine Fahrt nach dem ersten Messwert des Fahrzeugs ({date}) wird behalten, um die zur selben Zeit von Runsten gelesene zu ergänzen. | {n} Fahrten nach dem ersten Messwert des Fahrzeugs ({date}) werden behalten, um die zur selben Zeit von Runsten gelesenen zu ergänzen.",
     "span": "Von {from} bis {to}",
     "cancel": "Abbrechen",
     "delete": {

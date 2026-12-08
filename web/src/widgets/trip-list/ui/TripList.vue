@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { TripSummary, type PurposeFilter } from '@/entities/trip'
+import { TripSummary, tripTimes, type PurposeFilter } from '@/entities/trip'
 import { useTrips } from '@/features/browse-trips'
 import { PurposeMenu } from '@/features/mark-trip-purpose'
 import { useSettings } from '@/features/edit-settings'
@@ -39,7 +39,8 @@ const { settings } = useSettings()
 const { lacks } = useLimits()
 const costs = computed(() => !!settings.value?.currency && !lacks('costs'))
 
-const groups = computed(() => groupByDay(trips.value))
+// A completed trip is on the day its exact start was.
+const groups = computed(() => groupByDay(trips.value, undefined, (t) => tripTimes(t).start.after))
 // The details keep the period, for the way back.
 const query = computed(() => ({ ...periodQuery(route.query), purpose: props.purpose }))
 const filtered = computed(() => !!(props.from || props.to || props.purpose))

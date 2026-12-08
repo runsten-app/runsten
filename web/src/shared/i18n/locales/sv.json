@@ -2285,8 +2285,8 @@
     "none": "Inget importerat.",
     "trips": "ingen resa | {n} resa | {n} resor",
     "charges": "ingen laddning | {n} laddning | {n} laddningar",
-    "completing": "ingen resa som kompletterar Runstens | {n} resa som kompletterar Runstens | {n} resor som kompletterar Runstens",
-    "completingReport": "En resa från efter fordonets första avläsning ({date}) kompletterar den som Runsten läste: rutt och exakta tider. | {n} resor från efter fordonets första avläsning ({date}) kompletterar dem som Runsten läste: rutter och exakta tider.",
+    "completing": "ingen resa sparad för Runstens | {n} resa sparad för att komplettera Runstens | {n} resor sparade för att komplettera Runstens",
+    "completingReport": "En resa från efter fordonets första avläsning ({date}) sparas för att komplettera den som Runsten läste vid samma tid. | {n} resor från efter fordonets första avläsning ({date}) sparas för att komplettera dem som Runsten läste vid samma tid.",
     "span": "Från {from} till {to}",
     "cancel": "Avbryt",
     "delete": {

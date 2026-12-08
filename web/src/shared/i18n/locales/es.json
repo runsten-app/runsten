@@ -2285,8 +2285,8 @@
     "none": "Nada importado.",
     "trips": "ningún viaje | {n} viaje | {n} viajes",
     "charges": "ninguna carga | {n} carga | {n} cargas",
-    "completing": "ningún viaje que complete los de Runsten | {n} viaje que completa los de Runsten | {n} viajes que completan los de Runsten",
-    "completingReport": "Un viaje posterior a la primera lectura del vehículo ({date}) completa el que leyó Runsten: su recorrido y sus horas exactas. | {n} viajes posteriores a la primera lectura del vehículo ({date}) completan los que leyó Runsten: sus recorridos y sus horas exactas.",
+    "completing": "ningún viaje guardado para los de Runsten | {n} viaje guardado para completar los de Runsten | {n} viajes guardados para completar los de Runsten",
+    "completingReport": "Un viaje posterior a la primera lectura del vehículo ({date}) se guarda para completar el que Runsten leyó a la misma hora. | {n} viajes posteriores a la primera lectura del vehículo ({date}) se guardan para completar los que Runsten leyó a la misma hora.",
     "span": "De {from} a {to}",
     "cancel": "Cancelar",
     "delete": {

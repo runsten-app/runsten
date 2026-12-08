@@ -2285,8 +2285,8 @@
     "none": "Niets geïmporteerd.",
     "trips": "geen rit | {n} rit | {n} ritten",
     "charges": "geen laadsessie | {n} laadsessie | {n} laadsessies",
-    "completing": "geen rit die die van Runsten aanvult | {n} rit die die van Runsten aanvult | {n} ritten die die van Runsten aanvullen",
-    "completingReport": "Eén rit van na de eerste uitlezing van het voertuig ({date}) vult de rit aan die Runsten uitlas: route en exacte tijden. | {n} ritten van na de eerste uitlezing van het voertuig ({date}) vullen de ritten aan die Runsten uitlas: routes en exacte tijden.",
+    "completing": "geen rit bewaard voor die van Runsten | {n} rit bewaard om die van Runsten aan te vullen | {n} ritten bewaard om die van Runsten aan te vullen",
+    "completingReport": "Eén rit van na de eerste uitlezing van het voertuig ({date}) wordt bewaard om de rit aan te vullen die Runsten op hetzelfde moment uitlas. | {n} ritten van na de eerste uitlezing van het voertuig ({date}) worden bewaard om de ritten aan te vullen die Runsten op hetzelfde moment uitlas.",
     "span": "Van {from} tot {to}",
     "cancel": "Annuleren",
     "delete": {
