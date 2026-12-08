@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -368,7 +368,7 @@ func TestRelayTimeout(t *testing.T) {
 	if !ok {
 		t.Fatalf("handler %T", h)
 	}
-	srv.proxy.Transport = relayTransport(50 * time.Millisecond)
+	srv.wait = 50 * time.Millisecond
 
 	// Without the bound, the request would wait for the release, after the test.
 	rec := do(t, h, http.MethodGet, "/api/v1/vehicles", nil)
@@ -380,23 +380,63 @@ func TestRelayTimeout(t *testing.T) {
 	}
 }
 
-// TestRelayTransportWaits: the relay's transport bounds the wait for the headers, the
-// long uploads' waits for the import to end, and the bound leaves runsten-web the time
-// to send its 504 within its write timeout.
-func TestRelayTransportWaits(t *testing.T) {
+// TestRelayWait: the relay waits apiWait for the headers, which leaves runsten-web the
+// time to send its 504 within its write timeout, both counted from the request's arrival.
+func TestRelayWait(t *testing.T) {
 	h := newServer(t, nil, "")
 	srv, ok := h.(*server)
 	if !ok {
 		t.Fatalf("handler %T", h)
 	}
-	if tr, ok := srv.proxy.Transport.(*http.Transport); !ok || tr.ResponseHeaderTimeout != apiWait || tr.Proxy == nil {
-		t.Errorf("relay: %+v", srv.proxy.Transport)
-	}
-	if tr, ok := srv.imports.Transport.(*http.Transport); !ok || tr.ResponseHeaderTimeout != 0 || tr.Proxy == nil {
-		t.Errorf("imports: %+v", srv.imports.Transport)
+	if srv.wait != apiWait {
+		t.Errorf("wait %v, want %v", srv.wait, apiWait)
 	}
 	if write := httpserver.New(":0", h, quiet).WriteTimeout; apiWait > write-5*time.Second {
 		t.Errorf("apiWait %v leaves no time to answer 504 within the write timeout %v", apiWait, write)
+	}
+}
+
+// TestRelaySlowRequest: the wait counts from the request's arrival, as the server's write
+// timeout does: a request slow to send still gets its 504 while the connection can be
+// written, rather than a connection closed without an answer.
+func TestRelaySlowRequest(t *testing.T) {
+	release := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+	}))
+	defer hung.Close()
+	defer close(release)
+	api, _ := url.Parse(hung.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 200 * time.Millisecond
+	front := httptest.NewUnstartedServer(h)
+	front.Config.WriteTimeout = 300 * time.Millisecond // apiWait and the write timeout, scaled
+	front.Start()
+	defer front.Close()
+
+	pr, pw := io.Pipe()
+	go func() {
+		_, _ = pw.Write([]byte("first,"))
+		time.Sleep(150 * time.Millisecond) // a body slow to come
+		_, _ = pw.Write([]byte("then"))
+		_ = pw.Close()
+	}()
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, front.URL+"/api/v1/vehicles/v/places", pr)
+	resp, err := front.Client().Do(req)
+	if err != nil {
+		t.Fatalf("no answer: %v", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusGatewayTimeout {
+		t.Errorf("status %d, want 504", resp.StatusCode)
 	}
 }
 
@@ -416,7 +456,7 @@ func TestRelayImportsWait(t *testing.T) {
 	if !ok {
 		t.Fatalf("handler %T", h)
 	}
-	srv.proxy.Transport = relayTransport(50 * time.Millisecond)
+	srv.wait = 50 * time.Millisecond
 	front := httptest.NewServer(h)
 	defer front.Close()
 
@@ -442,39 +482,66 @@ func TestRelayImportsWait(t *testing.T) {
 	}
 }
 
-// TestRelayErrors: only the wait for the headers is a 504; a dial that times out is
-// runsten-api unreachable, a sender that stalls no fault of runsten-api's.
+// TestRelaySlowBody: once the headers came, the wait is over: a body that takes longer
+// than it to come is relayed whole.
+func TestRelaySlowBody(t *testing.T) {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, "first,")
+		w.(http.Flusher).Flush()
+		time.Sleep(150 * time.Millisecond) // past the wait
+		_, _ = io.WriteString(w, "then")
+	}))
+	defer backend.Close()
+	api, _ := url.Parse(backend.URL)
+	h := newServer(t, api, "")
+	srv, ok := h.(*server)
+	if !ok {
+		t.Fatalf("handler %T", h)
+	}
+	srv.wait = 50 * time.Millisecond
+	front := httptest.NewServer(h)
+	defer front.Close()
+
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, front.URL+"/api/v1/account/export.zip", http.NoBody)
+	resp, err := front.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if b, err := io.ReadAll(resp.Body); err != nil || string(b) != "first,then" {
+		t.Errorf("body %q, %v", b, err)
+	}
+}
+
+// TestRelayErrors: only the wait for the headers run out is a 504; a dial that times out
+// is runsten-api unreachable, a 502.
 func TestRelayErrors(t *testing.T) {
 	h := newServer(t, nil, "")
 	srv, ok := h.(*server)
 	if !ok {
 		t.Fatalf("handler %T", h)
 	}
+	waited, cancel := context.WithCancelCause(t.Context())
+	cancel(errNoAnswer)
+	left, leave := context.WithCancel(t.Context())
+	leave()
 	for name, c := range map[string]struct {
+		ctx  context.Context
 		err  error
 		want int
 	}{
-		"headers":  {timeout{}, http.StatusGatewayTimeout},
-		"wrapped":  {fmt.Errorf("relay: %w", timeout{}), http.StatusGatewayTimeout},
-		"dial":     {&net.OpError{Op: "dial", Net: "tcp", Err: timeout{}}, http.StatusBadGateway},
-		"stalled":  {&net.OpError{Op: "read", Net: "tcp", Err: timeout{}}, http.StatusBadGateway},
-		"refused":  {errors.New("connection refused"), http.StatusBadGateway},
-		"canceled": {context.Canceled, http.StatusBadGateway},
+		"no answer": {waited, context.Canceled, http.StatusGatewayTimeout},
+		"dial":      {t.Context(), &net.OpError{Op: "dial", Net: "tcp", Err: os.ErrDeadlineExceeded}, http.StatusBadGateway},
+		"refused":   {t.Context(), errors.New("connection refused"), http.StatusBadGateway},
+		"left":      {left, context.Canceled, http.StatusBadGateway},
 	} {
 		rec := httptest.NewRecorder()
-		srv.unavailable(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/vehicles", http.NoBody), c.err)
+		srv.unavailable(rec, httptest.NewRequestWithContext(c.ctx, http.MethodGet, "/api/v1/vehicles", http.NoBody), c.err)
 		if rec.Code != c.want {
 			t.Errorf("%s: %d, want %d", name, rec.Code, c.want)
 		}
 	}
 }
-
-// timeout is a net.Error that timed out, as the transport's wait for the headers.
-type timeout struct{}
-
-func (timeout) Error() string   { return "timeout awaiting response headers" }
-func (timeout) Timeout() bool   { return true }
-func (timeout) Temporary() bool { return true }
 
 // TestLongUpload: the upload of a backup or an export outlasts the server's read deadline, which the
 // relay lifts for it alone.
