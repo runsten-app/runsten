@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"testing"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"runsten/internal/oauth"
+	"runsten/internal/platform/secretbox"
 )
 
 const (
@@ -181,11 +183,62 @@ func TestAPIKeyBoundToAccount(t *testing.T) {
 	if k, err := s.AccountKey(ctx, b); err == nil {
 		t.Errorf("A's key opened in B's account: %q", k.Value)
 	}
-	if _, err := s.Connection(ctx, b); err == nil {
-		t.Error("A's key shown in B's account")
+	if c, err := s.Connection(ctx, b); err != nil || c.Key.Last4 != "" {
+		t.Errorf("A's key shown in B's account: %+v, %v", c.Key, err)
 	}
 	if k, err := s.AccountKey(ctx, a); err != nil || k.Value != keyA {
 		t.Errorf("A's own key: %q, %v", k.Value, err)
+	}
+}
+
+// TestAPIKeyUnreadable: after a restore with another RUNSTEN_TOKEN_KEY, the key can no
+// longer be opened, but the connection is read all the same, so that the Connection page
+// shows it, and the key is removed; a key set before its last four characters were kept
+// is shown without them.
+func TestAPIKeyUnreadable(t *testing.T) {
+	s, dbURL := testStore(t)
+	ctx := context.Background()
+	t0 := time.Date(2026, 9, 29, 8, 0, 0, 0, time.UTC)
+	a, _ := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	if _, err := s.SetAPIKey(ctx, a, keyA, t0); err != nil {
+		t.Fatal(err)
+	}
+	box, err := secretbox.New(bytes.Repeat([]byte{8}, secretbox.KeySize)) // another key
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored, err := Open(ctx, dbURL, box)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	if _, err := restored.AccountKey(ctx, a); err == nil {
+		t.Error("the key opened with another sealing key")
+	}
+	if c, err := restored.Connection(ctx, a); err != nil || c.Key.Last4 != "cdef" || !c.Key.SetAt.Equal(t0) {
+		t.Errorf("connection: %+v, %v", c, err)
+	}
+
+	db, err := pgx.Connect(ctx, dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = db.Close(ctx) }()
+	if _, err := db.Exec(ctx, "UPDATE connections SET api_key_last4 = NULL WHERE account_id = $1", a); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := s.Connection(ctx, a); err != nil || c.Key.Last4 != "cdef" {
+		t.Errorf("an older key, opened: %+v, %v", c.Key, err)
+	}
+	if c, err := restored.Connection(ctx, a); err != nil || c.Key.Last4 != "" || c.Key.SetAt.IsZero() {
+		t.Errorf("an older key, unreadable: %+v, %v", c.Key, err)
+	}
+
+	if err := restored.DeleteAPIKey(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := restored.Connection(ctx, a); err != nil || !c.Key.SetAt.IsZero() || !c.Connected {
+		t.Errorf("after the removal: %+v, %v", c, err)
 	}
 }
 

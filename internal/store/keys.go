@@ -105,15 +105,21 @@ func (s *Store) DeleteAPIKey(ctx context.Context, accountID string) error {
 	})
 }
 
-// Connection implements api.Keys: the account's connection, zero if it has none.
+// Connection implements api.Keys: the account's connection, zero if it has none. The
+// key is not opened: its last four characters are kept in plaintext, so that a key the
+// instance can no longer open (a restore with another RUNSTEN_TOKEN_KEY) leaves the
+// Connection page readable, where the owner replaces or removes it. A key set before
+// they were kept is opened for them, and shown without them if it cannot be.
 func (s *Store) Connection(ctx context.Context, accountID string) (api.Connection, error) {
 	var c api.Connection
 	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
 		var sealed []byte
+		var shown *string
 		var setAt, refusedAt *time.Time
 		err := tx.QueryRow(ctx, `
-			SELECT id, access_token IS NOT NULL, coalesce(reauth_reason, ''), api_key, api_key_set_at, api_key_refused_at
-			FROM connections WHERE provider = 'volvo'`).Scan(&c.ID, &c.Connected, &c.ReauthReason, &sealed, &setAt, &refusedAt)
+			SELECT id, access_token IS NOT NULL, coalesce(reauth_reason, ''), api_key, api_key_last4, api_key_set_at,
+				api_key_refused_at
+			FROM connections WHERE provider = 'volvo'`).Scan(&c.ID, &c.Connected, &c.ReauthReason, &sealed, &shown, &setAt, &refusedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -123,11 +129,12 @@ func (s *Store) Connection(ctx context.Context, accountID string) (api.Connectio
 		if sealed == nil {
 			return nil
 		}
-		key, err := s.openKey(accountID, sealed)
-		if err != nil {
-			return err
+		c.Key = api.KeyInfo{SetAt: setAt.UTC(), RefusedAt: utcOrZero(refusedAt)}
+		if shown != nil {
+			c.Key.Last4 = *shown
+		} else if key, err := s.openKey(accountID, sealed); err == nil {
+			c.Key.Last4 = key[max(0, len(key)-last4):]
 		}
-		c.Key = api.KeyInfo{Last4: key[max(0, len(key)-last4):], SetAt: setAt.UTC(), RefusedAt: utcOrZero(refusedAt)}
 		return nil
 	})
 	return c, err
