@@ -59,7 +59,7 @@ An account that gave an API key of its own on the Connection page gives the new 
 
 Volvo grants an application 10,000 calls a day per API (Connected Vehicle, Energy, Location), counted on its API key: every vehicle read with the same key spends the same quota.
 
-With the default intervals, a vehicle spends a few hundred calls a day parked, and up to about a thousand on a day of driving and charging. One application is then enough for the vehicles of a household. Shorter intervals (`RUNSTEN_POLL_*` in `.env`) or more vehicles spend more.
+The collector reads a Volvo every 10 minutes while it is parked and every minute while it drives or charges, its position, odometer and diagnostics every hour, its details once a day. With these default intervals, a vehicle spends a few hundred calls a day parked, and up to about a thousand on a day of driving and charging. One application is then enough for the vehicles of a household. Shorter intervals (`RUNSTEN_POLL_*` in `.env`) or more vehicles spend more.
 
 Runsten spreads 90 % of the quota over the day. Above it, the calls wait and the readings come less often; the Connection page tells when the quota is exhausted. Should your application be granted another quota, set it in `RUNSTEN_VOLVO_DAILY_QUOTA`.
 
