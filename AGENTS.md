@@ -236,6 +236,8 @@ internal/
                        rotated tokens (/gcdm/oauth/), the API (/customers/: mappings, basic data,
                        containers, telematic data, charging history, a picture, 50 calls a day); stream.go: its
                        MQTT stream, an embedded broker (mochi) with BMW's rules
+    mqttlistener/      the embedded broker's (mochi) listener, closed without the clients' lock that can
+                       deadlock mochi's own: the BMW stream's and the tests' that embed a broker
     polestaridapi/     HTTP handler mimicking the Polestar app's API (ADR 0042), under /polestar-id/:
                        the Polestar ID's sign-in (its form, ERR001, the code with PKCE, which a
                        failed exchange does not spend, refresh tokens rotated, access tokens of

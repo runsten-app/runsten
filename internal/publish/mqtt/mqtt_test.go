@@ -25,12 +25,12 @@ import (
 	"github.com/eclipse/paho.mqtt.golang/packets"
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
-	"github.com/mochi-mqtt/server/v2/listeners"
 	mpackets "github.com/mochi-mqtt/server/v2/packets"
 
 	"runsten/internal/core"
 	"runsten/internal/platform/clock"
 	"runsten/internal/publish"
+	"runsten/internal/simulator/mqttlistener"
 )
 
 const (
@@ -75,7 +75,10 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := srv.AddListener(listeners.NewNet("test", ln)); err != nil {
+	if err := srv.AddHook(&inOrder{srv: srv, open: map[*mochi.Client]*session{}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.AddListener(mqttlistener.New("test", ln)); err != nil {
 		t.Fatal(err)
 	}
 	if err := srv.Serve(); err != nil {
@@ -91,6 +94,111 @@ func startBroker(t *testing.T, cfg *tls.Config, ledger *auth.Ledger) *testBroker
 		t.Fatal(err)
 	}
 	return b
+}
+
+// inOrder has a session that takes over a client identifier wait until the broker is
+// done with the one it takes over, in the order the publisher's connections came. A
+// configuration changed closes its connection, its DISCONNECT sent, before the next one
+// opens under the same identifier: on a network, the broker reads that DISCONNECT first.
+// The embedded broker reads each connection in its own goroutine, on the loopback: the
+// next CONNECT may take the session over before the DISCONNECT is read, and mochi then
+// cuts the session and publishes its testament, the availability offline, retained over
+// what the closed connection had emptied or the next one published.
+type inOrder struct {
+	mochi.HookBase
+	srv  *mochi.Server
+	mu   sync.Mutex
+	open map[*mochi.Client]*session // the sessions established, until each ends and is dropped
+}
+
+// session is closed once the broker is done reading it; drops tells whether mochi then
+// removes its identifier from its clients, after OnDisconnect.
+type session struct {
+	ended chan struct{}
+	drops bool
+}
+
+func (*inOrder) ID() string { return "in-order" }
+
+func (*inOrder) Provides(b byte) bool {
+	return slices.Contains([]byte{mochi.OnSessionEstablish, mochi.OnDisconnect}, b)
+}
+
+// OnSessionEstablish waits, a few seconds at most, for the end of a session of the same
+// identifier still open, then for mochi to drop that session's entry: mochi removes it by
+// identifier once OnDisconnect returns, and would remove this one's if it were added
+// first. Past the deadline, the session is taken over, as mochi does. The session is
+// registered here, before its CONNACK, so that a client quick to close and come back finds
+// it. One whose CONNACK fails is never told ended: the next waits for the deadline. An
+// ended session that mochi dropped is forgotten here, once nothing can wait on it.
+func (h *inOrder) OnSessionEstablish(cl *mochi.Client, _ mpackets.Packet) {
+	h.mu.Lock()
+	var others []*session
+	var clients []*mochi.Client
+	for other, s := range h.open {
+		if other.ID == cl.ID {
+			others, clients = append(others, s), append(clients, other)
+		}
+	}
+	h.mu.Unlock()
+	deadline := time.After(5 * time.Second)
+wait:
+	for i, s := range others {
+		select {
+		case <-s.ended:
+		case <-deadline:
+			break wait
+		}
+		for s.drops {
+			if cur, ok := h.srv.Clients.Get(cl.ID); !ok || cur != clients[i] {
+				break
+			}
+			select {
+			case <-time.After(time.Millisecond):
+			case <-deadline:
+				break wait
+			}
+		}
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, other := range clients {
+		if h.dropped(other) {
+			delete(h.open, other)
+		}
+	}
+	h.open[cl] = &session{ended: make(chan struct{})}
+}
+
+// dropped tells whether a session ended and mochi no longer holds its entry, under h.mu.
+func (h *inOrder) dropped(cl *mochi.Client) bool {
+	s, ok := h.open[cl]
+	if !ok {
+		return true
+	}
+	select {
+	case <-s.ended:
+	default:
+		return false
+	}
+	cur, ok := h.srv.Clients.Get(cl.ID)
+	return !ok || cur != cl
+}
+
+// OnDisconnect is called once the broker sent the session's testament, if it does, and
+// before it drops the session's entry, when expire says it will. A session mochi drops
+// stays known until it has: a session of the same identifier that comes in between, before
+// mochi drops it, must find it and wait, or mochi would drop that one's entry instead.
+func (h *inOrder) OnDisconnect(cl *mochi.Client, _ error, expire bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s, ok := h.open[cl]; ok {
+		s.drops = expire
+		close(s.ended)
+		if !expire {
+			delete(h.open, cl)
+		}
+	}
 }
 
 // retained returns the messages the broker keeps under runsten/: an empty one removed
