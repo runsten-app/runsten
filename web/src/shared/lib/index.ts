@@ -45,6 +45,7 @@ export {
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
+  formatSignedQuantity,
   kilowatts,
   type Unit,
 } from './number-format'

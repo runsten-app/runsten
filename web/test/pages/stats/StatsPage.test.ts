@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { StatsPage } from '@/pages/stats'
+import factors from '@fixtures/consumption-factors.json'
 import stats from '@fixtures/stats.json'
 import vehicles from '@fixtures/vehicles.json'
 import { sessionKeys } from '@/entities/session'
@@ -23,12 +24,14 @@ vi.mock('@/pages/stats/extensions', () => ({
 }))
 const mocks = vi.hoisted(() => ({
   fetchStats: vi.fn(),
+  fetchConsumptionFactors: vi.fn(),
   fetchVehicles: vi.fn(),
   fetchSettings: vi.fn(),
 }))
 vi.mock('@/entities/stats', async (original) => ({
   ...(await original<typeof import('@/entities/stats')>()),
   fetchStats: mocks.fetchStats,
+  fetchConsumptionFactors: mocks.fetchConsumptionFactors,
 }))
 vi.mock('@/entities/settings', async (original) => ({
   ...(await original<typeof import('@/entities/settings')>()),
@@ -45,6 +48,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 8, 26, 10))
   Object.values(mocks).forEach((m) => m.mockReset())
   mocks.fetchStats.mockResolvedValue(stats)
+  mocks.fetchConsumptionFactors.mockResolvedValue(factors)
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
   mocks.fetchSettings.mockResolvedValue(settings)
 })
@@ -88,6 +92,14 @@ describe('StatsPage', () => {
     // distance and what each band consumed, and the consumption by temperature.
     expect(wrapper.findAll('.chart-frame')).toHaveLength(7)
     expect(wrapper.find('.view-toggle [aria-pressed="true"]').text()).toBe('Driving')
+    // Between the charts by interval and the distributions, what weighed on the
+    // consumption over the period, whatever its split.
+    expect(mocks.fetchConsumptionFactors).toHaveBeenCalledWith(vehicle, {
+      from: '2026-09-01T00:00:00.000Z',
+      to: '2026-10-01T00:00:00.000Z',
+    })
+    const cards = wrapper.findAll('.chart-frame, .stats-factors').map((c) => c.classes())
+    expect(cards.findIndex((c) => c.includes('stats-factors'))).toBe(4)
     expect(wrapper.find('.v-tab[aria-current="page"]').text()).toBe('Stats')
   })
 
@@ -110,6 +122,8 @@ describe('StatsPage', () => {
     expect(router.currentRoute.value.query.from).toBe('2026-09-01')
     await flushPromises()
     expect(titles()).toEqual(['Cost of charges', 'Cost per 100 km', 'Cost of charges by place'])
+    // The factors are the driving's.
+    expect(wrapper.find('.stats-factors').exists()).toBe(false)
     // A view the page does not know is the driving's.
     await router.replace({ query: { ...router.currentRoute.value.query, view: 'nope' } })
     await flushPromises()

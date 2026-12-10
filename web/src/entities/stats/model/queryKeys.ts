@@ -17,4 +17,7 @@ export const statsKeys = {
   // Under the vehicle's statistics: what refreshes them refreshes the stops too.
   parked: (vehicle: string, from?: string, to?: string) =>
     ['stats', vehicle, 'parked', from ?? null, to ?? null] as const,
+  // Under them too: the factors are fitted on the same trips.
+  factors: (vehicle: string, from?: string, to?: string) =>
+    ['stats', vehicle, 'factors', from ?? null, to ?? null] as const,
 }

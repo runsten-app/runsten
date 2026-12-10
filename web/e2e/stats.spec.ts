@@ -37,6 +37,16 @@ test('Stats: the totals and the charts of this month, each chart with its table'
   // by distance with what each band consumed.
   await expect(page.locator('.chart-frame')).toHaveCount(6)
   await expect(page.locator('.tile.cost')).toBeVisible()
+  // What weighed on the consumption: the errand's few trips, far below what the fit
+  // needs (imported trips do not count).
+  await expect(page.locator('.stats-factors h2')).toHaveText('What weighed on the consumption')
+  await expect(page.locator('.stats-factors .not-enough')).toHaveText(
+    /^Not enough trips yet: \d+ of the 100 usable trips it needs/,
+  )
+  await expect(page.locator('.stats-factors [role="meter"]')).toHaveAttribute(
+    'aria-label',
+    'Usable trips',
+  )
   await checkView(page, testInfo, 'stats')
 
   // The other views, in the URL; the focus stays on the view pressed.

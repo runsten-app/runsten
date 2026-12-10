@@ -4,6 +4,7 @@ import {
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
+  formatSignedQuantity,
   kilowatts,
   type Unit,
 } from '@/shared/lib'
@@ -104,5 +105,24 @@ describe('formatSignedPercent', () => {
     [-3, 'sv-SE', '−3 %'],
   ])('%s in %s → %s', (value, locale, want) => {
     expect(plain(formatSignedPercent(value, locale))).toBe(want)
+  })
+})
+
+describe('formatSignedQuantity', () => {
+  it.each<[number, Unit, string, string]>([
+    [3.132, 'kWhPer100km', 'en-GB', '+3.1 kWh/100 km'],
+    [-0.31, 'kWhPer100km', 'en-GB', '-0.3 kWh/100 km'],
+    // Rounded to zero: neither a cost nor a gain, and the unit's decimal kept.
+    [-0.014, 'kWhPer100km', 'en-GB', '0.0 kWh/100 km'],
+    [0.134, 'kWhPer100km', 'fr-FR', '+0,1 kWh/100 km'],
+    [-2, 'kWhPer100km', 'sv-SE', '−2,0 kWh/100 km'],
+    [-1.5, 'celsius', 'en-GB', '-1.5°C'],
+  ])('%s %s in %s → %s', (value, unit, locale, want) => {
+    expect(plain(formatSignedQuantity(value, unit, locale))).toBe(want)
+  })
+
+  it('leaves the unit out, for the low end of a range', () => {
+    expect(formatSignedQuantity(-0.31, 'kWhPer100km', 'en-GB', false)).toBe('-0.3')
+    expect(formatSignedQuantity(2.958, 'celsius', 'fr-FR', false)).toBe('+3,0')
   })
 })

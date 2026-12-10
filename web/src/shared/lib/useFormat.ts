@@ -37,6 +37,7 @@ import {
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,
+  formatSignedQuantity,
   type Unit,
 } from './number-format'
 import { currencyName, currencySymbol, formatPricePerKwh, type CurrencyUnit } from './price-format'
@@ -124,6 +125,10 @@ export function useFormat() {
     // method shows as one.
     signedPercent: (v: number | null) =>
       v === null ? unknown() : formatSignedPercent(v, intl.value),
+    // signedQuantity shows a change in its unit with its sign, none when it rounds to 0;
+    // without its unit, the number alone (a range's low end).
+    signedQuantity: (v: number, unit: Unit, withUnit?: boolean) =>
+      formatSignedQuantity(v, unit, intl.value, withUnit),
     price: (v: number, c: CurrencyUnit | null) => formatPricePerKwh(v, c, intl.value),
     // amount shows an amount in minor units; majorAmount one in major units (a chart's).
     amount: (minor: number, c: CurrencyUnit) => formatAmount(minor, c, intl.value),
