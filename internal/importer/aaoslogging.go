@@ -51,11 +51,12 @@ var aaosEnergySources = []string{"vehicle_sensor", "derived_battery_energy", "mi
 // convertAAOSTrip converts a trip of the export: an unfinished one is left out. Its ends
 // are the app's, else its route's; its state of charge and range those of its first and
 // last samples telling them, its outside temperature their mean. Its energy is the
-// net traction one, kept only when positive and of a known source: a trip that gained
-// energy, downhill, would read as none consumed. The app's distance is no odometer: the
-// trip has none. A trip of a hybrid, or of a car the app could not class, keeps neither
-// range nor energy: its range is fuel's and the battery's together, and its battery's
-// energy over its distance would read as all it consumed, the engine's left out.
+// app's net one (traction only when measured, aaoslogging.Trip.EnergyKWh), kept only
+// when positive and of a known source: a trip that gained energy, downhill, would read
+// as none consumed. The app's distance is no odometer: the trip has none. A trip of a
+// hybrid, or of a car the app could not class, keeps neither range nor energy: its range
+// is fuel's and the battery's together, and its battery's energy over its distance
+// would read as all it consumed, the engine's left out.
 func convertAAOSTrip(t aaoslogging.Trip, at time.Time) (ImportedTrip, bool) {
 	if t.End == nil || t.End.Before(t.Start) {
 		return ImportedTrip{}, false
