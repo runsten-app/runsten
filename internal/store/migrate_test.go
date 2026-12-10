@@ -24,10 +24,8 @@ func TestMigrations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// os.ReadDir sorts by file name: equal is in the same order too.
 	if len(got) == 0 || !slices.Equal(got, want) {
 		t.Fatalf("Migrations() = %v, want the directory's %v", got, want)
-	}
-	if !slices.IsSorted(got) {
-		t.Errorf("Migrations() not in file name order: %v", got)
 	}
 }
