@@ -8,6 +8,7 @@ import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import {
+  datedAt,
   kilowatts,
   openedEvent,
   openStreetMapUrl,
@@ -31,7 +32,7 @@ const { lacks } = useLimits()
 const noCosts = computed(() => lacks('costs'))
 
 const stale = computed(() => now.value - Date.parse(props.charge.read_at) > collectorStoppedAfter)
-const day = computed(() => f.dayKey(props.charge.start.after))
+const day = computed(() => f.dayKey(datedAt(props.charge)))
 // So far: from its start to its latest reading charging, which a pause leaves behind.
 const sofar = computed(() => ({
   after: props.charge.charging_at,
@@ -53,7 +54,7 @@ const costNote = computed(() => {
   <article class="charge-in-progress">
     <header class="mb-4" :class="{ 'vt-event': openedEvent === charge.id }">
       <h1 class="text-headline-small">{{ t('chargeInProgress.title') }}</h1>
-      <p class="text-body-large text-medium-emphasis">{{ f.day(charge.start.after) }}</p>
+      <p class="text-body-large text-medium-emphasis">{{ f.day(datedAt(charge)) }}</p>
     </header>
 
     <v-alert v-if="stale" type="warning" variant="tonal" class="stopped mb-4">

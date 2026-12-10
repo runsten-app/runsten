@@ -48,6 +48,7 @@ The car is read every few minutes, never continuously. So a time is the two read
 - **A duration** is every value those bounds allow: "38–45 min".
 - **A trip that never moved**, the car put in drive and back without its odometer or its position changing (to unplug, say), is not a trip.
 - **A reconstructed event** was never seen: the car drove or charged while nothing could be read (an outage, an exhausted quota), and the odometer or the state of charge revealed it afterwards. It says so, "Happened between 12:00 and 13:00", and has no duration.
+- **The day of an event** is the day Runsten knows it had started: the first reading that saw it under way, or, for a reconstructed event, the reading that revealed it. A car out of reach overnight (an underground car park) is last read in the evening, and its morning trip reads "6 Dec 2026, 23:49 – 7 Dec 2026, 06:58 → 06:59" under the morning's day, its earliest start told with its date. The details, the timeline, the report, the statement and the statistics put it on that same day.
 
 A value the car did not give says **Unknown**, never 0.
 

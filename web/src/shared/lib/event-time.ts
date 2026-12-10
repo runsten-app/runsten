@@ -2,6 +2,16 @@
 // between after and before, and nothing finer is known.
 export type Bounds = { after: string; before: string }
 
+// datedAt is the instant that dates an event, as the API counts and orders it: its
+// start.before, the first instant it had certainly started. An observed event's is the
+// first reading that saw it under way, a reconstructed one's the reading that revealed
+// it, an imported one's its exact start. Its start.after only says it had not started
+// yet: for a car out of reach overnight, the evening before. Its day is the event's day
+// everywhere: the lists, the details, the timeline, the report, the statistics.
+export function datedAt(event: { start: Bounds }): string {
+  return event.start.before
+}
+
 const minute = 60_000
 const hour = 60 * minute
 

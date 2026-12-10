@@ -13,7 +13,7 @@ import {
   usePeriodLabel,
   type StatementPeriod,
 } from '@/features/view-charge-statement'
-import { dayKey, useFormat } from '@/shared/lib'
+import { datedAt, dayKey, useFormat } from '@/shared/lib'
 
 // ChargeStatement is the charges at a place over a month or a quarter as a page to print,
 // or to save as PDF from the browser: for an employer who refunds the charging of a
@@ -131,9 +131,9 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
         </thead>
         <tbody>
           <tr v-for="c in charges" :key="c.id">
-            <td>{{ f.calendarDay(dayKey(c.start.after)) }}</td>
-            <td>{{ f.bounds(c.start, dayKey(c.start.after)) }}</td>
-            <td>{{ f.bounds(c.end, dayKey(c.start.after)) }}</td>
+            <td>{{ f.calendarDay(dayKey(datedAt(c))) }}</td>
+            <td>{{ f.bounds(c.start, dayKey(datedAt(c))) }}</td>
+            <td>{{ f.bounds(c.end, dayKey(datedAt(c))) }}</td>
             <td class="text-end">{{ kwh(c.energy_kwh) }}</td>
             <td>{{ basis(c) }}</td>
           </tr>

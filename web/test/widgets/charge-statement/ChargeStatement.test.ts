@@ -98,6 +98,19 @@ describe('ChargeStatement', () => {
     expect(w.find('.issued').text()).toMatch(/^Made with Runsten on /)
   })
 
+  it('dates a charge first seen after midnight by that day, its start told with its date', async () => {
+    const night = {
+      ...charge,
+      start: { after: '2026-09-28T21:30:00Z', before: '2026-09-29T00:10:00Z' },
+      end: { after: '2026-09-29T02:00:00Z', before: '2026-09-29T02:05:00Z' },
+    }
+    fetchChargeStatement.mockResolvedValue({ ...statement, charges: [night] })
+    const w = await mounted()
+    const cells = w.findAll('tbody td').map((c) => plain(seen(c.element)))
+    expect(cells[0]).toBe('29 Sept 2026')
+    expect(cells[1]).toContain('28 Sept 2026')
+  })
+
   // A history limit moves the API's from: the paper tells the day the charges start.
   it("prints the day the account's history starts, when within the period", async () => {
     fetchChargeStatement.mockResolvedValue({ ...full, from: '2026-09-15T00:00:00Z' })

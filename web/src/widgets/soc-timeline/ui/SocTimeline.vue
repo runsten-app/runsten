@@ -8,7 +8,7 @@ import { useCharges } from '@/features/browse-charges'
 import { useTrips } from '@/features/browse-trips'
 import { useSoftwareVersions } from '@/features/view-health'
 import { readingsOf, seriesLine, useSeries } from '@/features/view-series'
-import { timeTicks, useFormat, useNow, type Bounds } from '@/shared/lib'
+import { datedAt, timeTicks, useFormat, useNow, type Bounds } from '@/shared/lib'
 import { ChartFrame, type Band, type Point, type Series } from '@/shared/ui/chart'
 
 // SocTimeline draws the state of charge of the last 24 hours, or 7 days, as the vehicle
@@ -79,11 +79,12 @@ const known = computed(() =>
 // A band covers where the event may have been, from its earliest start to its latest
 // end, and solidly where it surely was; a reconstructed one is sure of nothing.
 type Event = { start: Bounds; end: Bounds; reconstructed: boolean }
-// What the pointer over a band tells first: the day it began, its times (the end's day only
-// when another), how long it lasted; as honest as its bounds. A reconstructed event, as
-// in the lists, is the one interval it lies within, with no duration.
+// What the pointer over a band tells first: the day it is dated on (datedAt, as in the
+// lists), its times (their day only when another), how long it lasted; as honest as its
+// bounds. A reconstructed event, as in the lists, is the one interval it lies within,
+// with no duration.
 function detail(start: Bounds, end: Bounds, reconstructed = false): string[] {
-  const day = f.dayKey(start.after)
+  const day = f.dayKey(datedAt({ start }))
   if (reconstructed)
     return [
       f.calendarDay(day),
@@ -312,7 +313,8 @@ const lines = computed<Series[]>(() => [
 ])
 
 // The days of the window, in the reader's time zone, each with its lowest and highest
-// reading and the events that started in it: the figures behind the chart.
+// reading and the events dated on it (datedAt), as the statistics count them: the
+// figures behind the chart.
 const table = computed(() => {
   const keys: string[] = []
   for (let d = start.value; d <= end.value; d += 3600_000) {
@@ -323,7 +325,7 @@ const table = computed(() => {
   if (!keys.includes(endKey)) keys.push(endKey)
   const ofDay = (k: string) => known.value.filter((r) => f.dayKey(r.at) === k).map((r) => r.soc_pct)
   const started = (events: Event[], k: string) =>
-    events.filter((e) => f.dayKey(e.start.after) === k).length
+    events.filter((e) => f.dayKey(datedAt(e)) === k).length
   const count = (v: number | null) => (v === null ? f.unknown() : f.number(v))
   const rows = keys.map((k) => {
     const socs = ofDay(k)

@@ -5,7 +5,7 @@ import { bandOf } from '@/entities/stats'
 import type { Trip } from '@/entities/trip'
 import { useVehicle } from '@/features/select-vehicle'
 import { useBandLabel, useStats } from '@/features/view-stats'
-import { parsePeriod, shortcutDays, useFormat } from '@/shared/lib'
+import { datedAt, parsePeriod, shortcutDays, useFormat } from '@/shared/lib'
 import { FactItem } from '@/shared/ui'
 
 // TripConsumption sets a trip's consumption beside its month's: the average of every
@@ -21,7 +21,8 @@ const bandLabel = useBandLabel()
 // figures for a moment, or for good when the read fails.
 const { vehicle: details } = useVehicle(() => props.vehicle)
 const hybrid = computed(() => details.value?.model.powertrain === 'plugin_hybrid')
-const days = computed(() => shortcutDays('thisMonth', new Date(props.trip.start.after)))
+// The month the trip is dated in, as the statistics count it (datedAt).
+const days = computed(() => shortcutDays('thisMonth', new Date(datedAt(props.trip))))
 const period = computed(() => parsePeriod(days.value.from, days.value.to))
 const { stats } = useStats(
   () => props.vehicle,
@@ -29,7 +30,7 @@ const { stats } = useStats(
   () => (period.value.valid ? period.value.to : undefined),
 )
 // The month's name alone: the trip's day is in the page's heading.
-const month = computed(() => f.month(new Date(props.trip.start.after).getMonth() + 1, 'long'))
+const month = computed(() => f.month(new Date(datedAt(props.trip)).getMonth() + 1, 'long'))
 
 // The trip's own, as the statistics count it: its energy over a positive distance.
 const own = computed(() => {

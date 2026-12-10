@@ -11,6 +11,7 @@ export { addressCredits, type AddressSource, type Credit } from './credits'
 export { formatAge, formatBucket, formatDateTime } from './date-format'
 export { decimalPlaces, parseDecimal } from './decimal'
 export {
+  datedAt,
   dayKey,
   formatBounds,
   formatDay,

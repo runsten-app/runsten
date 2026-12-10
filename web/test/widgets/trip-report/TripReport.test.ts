@@ -86,6 +86,17 @@ describe('TripReport', () => {
     expect(w.text()).toContain('2 trips have no known cost: they are left out of the total.')
   })
 
+  it('dates a trip first seen after a night out of reach by the morning', async () => {
+    const morning = {
+      ...costed,
+      start: { after: '2026-09-28T21:49:00Z', before: '2026-09-29T04:58:00Z' },
+      end: { after: '2026-09-29T04:59:00Z', before: '2026-09-29T05:00:00Z' },
+    }
+    fetchTrips.mockResolvedValue({ items: [morning], next_cursor: null })
+    const w = await mounted()
+    expect(plain(w.find('tbody td').text())).toBe('Tuesday, 29 September 2026')
+  })
+
   it('names the whole history and every purpose without a filter, and says when empty', async () => {
     fetchTrips.mockResolvedValue({ items: [], next_cursor: null })
     const w = await mounted()

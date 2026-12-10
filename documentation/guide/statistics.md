@@ -99,7 +99,7 @@ The temperature is the one the car measures where it stands, which in a garage o
 
 ## How the figures are counted
 
-- **Each trip and charge counts once**, in the interval it started in, never shared between two. The lists of trips and charges, instead, show every event that may overlap their period: the totals of a list and of a chart may differ for an event that crosses midnight or the end of a month.
+- **Each trip and charge counts once**, in the interval it started in, never shared between two. Its start is the first time Runsten knows it had started: the first reading that saw the car driving or charging, or, for an event never seen, the reading that revealed it. A car left out of reach overnight (an underground car park) is last read in the evening: its morning trip counts on the morning, where the list puts it. The lists of trips and charges, instead, show every event that may overlap their period: the totals of a list and of a chart may differ for an event that crosses midnight or the end of a month.
 - **A sum covers the known values**, and says how many events lacked one. An average over no known value is unknown.
 - **The odometer** is read from the trips (at their start and end) and the charges (at their end). It only moves while driving, so it holds over a day without a trip. The distance it tells over the period may differ from the sum of the trips: a trip whose distance is unknown is in the one, not in the other.
 - **Energies, consumption and the loss while parked are estimates** from the state of charge; the page says so.

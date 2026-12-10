@@ -265,6 +265,20 @@ describe('TripDetails', () => {
     expect(card.find('.stats-link').exists()).toBe(false)
   })
 
+  it('dates a trip first seen after a night out of reach by the morning, and its month', async () => {
+    // #565: last read at rest on the evening of 30 September, first seen driving on the
+    // morning of 1 October.
+    const w = await mounted({
+      ...trip,
+      start: { after: '2026-09-30T21:49:00Z', before: '2026-10-01T04:58:00Z' },
+      end: { after: '2026-10-01T04:59:00Z', before: '2026-10-01T05:00:00Z' },
+    })
+    expect(w.find('header').text()).toContain('Thursday, 1 October 2026')
+    // Its earliest start, on the day before, is told with its date.
+    expect(facts(w, 'when').Start).toContain('30 Sept 2026')
+    expect(facts(w, 'consumption')['Average of October']).toBe('16 kWh/100 km')
+  })
+
   it('shows no consumption until the vehicle tells its powertrain', async () => {
     fetchVehicle.mockReturnValue(new Promise(() => {}))
     expect((await mounted(trip)).find('.consumption').exists()).toBe(false)
