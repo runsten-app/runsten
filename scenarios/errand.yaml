@@ -1,6 +1,6 @@
 # Short errand: to the station during an API outage, DC fast charging there, then back
 # home. task compose-test reads a reconstructed trip, a charge and a trip through the API
-# and the web interface; all three are there about 90 s after the start, at ×60.
+# and the web interface; all three are there about 105 s after the start, at ×60.
 #
 # The way there, never seen driving, is revealed by the odometer, read right after the
 # charge ends: the collector reads it once a simulated hour when parked, and right after
@@ -8,7 +8,11 @@
 # readings (core.Params.SettleWindow, 15 minutes of the collector's clock, which is real
 # time in Compose), and an unseen trip within that window would be taken as part of it.
 # The first stop leaves time to create the user and connect the Volvo ID before the
-# outage. Fictitious coordinates (Lyon).
+# outage. The charge outlasts the outage by 27 simulated minutes: the collector, which
+# reads a parked vehicle every 10 s in Compose (real time), may see it only up to 10 s
+# after the outage ends, and the energy from the power needs it charging for a while. A
+# shorter charge was sometimes seen 2 or 3 s only, too briefly to measure.
+# Fictitious coordinates (Lyon).
 vin: YV1SMLT0000ER0001
 start: 2026-09-28T09:00:00Z
 vehicle:
@@ -28,10 +32,10 @@ places:
 steps:
   - park: { duration: 42m }
   - drive: { to: station, distanceKm: 6, duration: 10m } # 09:42 → 09:52, unseen
-  - charge: { type: DC, powerKW: 100, untilSoc: 80 } # 48.7 % → 80 %, 09:52 → about 10:07
+  - charge: { type: DC, powerKW: 50, untilSoc: 80 } # 48.7 % → 80 %, 09:52 → about 10:22
   - park: { duration: 3m }
-  - drive: { to: home, distanceKm: 12, duration: 20m } # about 10:10 → 10:30
-  - park: { duration: 32h } # → 18:30 the next day
+  - drive: { to: home, distanceKm: 12, duration: 20m } # about 10:25 → 10:45
+  - park: { duration: 31h45m } # → 18:30 the next day
   # A point of standby loss, crossed between 18:30 and 19:30: the first reading stored
   # after the trip home, which derives again and settles it with the charge (task
   # compose-test's webhooks). At ×60, 33 to 34 real minutes after the start: the trip
