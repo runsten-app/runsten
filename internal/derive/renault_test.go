@@ -123,6 +123,7 @@ func (renaultCatalog) NetCapacity(context.Context, string, string) (core.NetCapa
 // read every 10 minutes; the charges, by the battery's status. The calls stay within
 // Renault's 60 an hour, and the incremental derivation matches a rebuild.
 func TestRenaultDays(t *testing.T) {
+	t.Parallel()
 	st, d, _, calls := playRenault(t, 36*time.Hour, "renault5.yaml")
 	v := st.vehicle("r")
 	for hour, n := range calls.perHour {

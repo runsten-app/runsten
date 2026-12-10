@@ -132,6 +132,7 @@ var (
 // while parked: the trips are observed, not reconstructed, and the incremental
 // derivation matches a rebuild.
 func TestPolestarDay(t *testing.T) {
+	t.Parallel()
 	st, d, day := playFleet(t, 21*time.Hour, "polestar2.yaml")
 	checkPolestarDay(t, st, day)
 	checkRebuildOf(t, st, d, "p")
@@ -202,6 +203,7 @@ func checkPolestarDay(t *testing.T, st *memStore, day time.Time) {
 // TestFleetOfBothBrands: a Volvo and a Polestar of one account, each read through its
 // provider, derive the same events as alone.
 func TestFleetOfBothBrands(t *testing.T) {
+	t.Parallel()
 	st, d, day := playFleet(t, 23*time.Hour+30*time.Minute, "commute.yaml", "polestar2.yaml")
 	checkPolestarDay(t, st, day)
 	volvo := st.vehicle("v")
@@ -227,6 +229,7 @@ func TestFleetOfBothBrands(t *testing.T) {
 // tyres with their pressures, the Volvo's with a warning each, the service and the checks
 // of both; the Polestar's pressures over the day.
 func TestFleetHealth(t *testing.T) {
+	t.Parallel()
 	_, d, day := playFleet(t, 12*time.Hour, "commute.yaml", "polestar2.yaml")
 	ctx, now := context.Background(), day.Add(12*time.Hour)
 

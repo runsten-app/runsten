@@ -128,6 +128,7 @@ func (skodaCatalog) NetCapacity(context.Context, string, string) (core.NetCapaci
 // charging; the charges have their power. The calls never exceed Škoda's 20 an hour, and
 // the incremental derivation matches a rebuild.
 func TestSkodaDays(t *testing.T) {
+	t.Parallel()
 	st, d, day, calls := playSkoda(t, 36*time.Hour, "enyaq.yaml")
 	v := st.vehicle("s")
 	for hour, n := range calls.perHour {

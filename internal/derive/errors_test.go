@@ -52,6 +52,7 @@ func (s *scriptedStore) SaveChargeSessions(context.Context, string, string, stri
 }
 
 func TestStoreErrors(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	for name, st := range map[string]*scriptedStore{
 		"cursor":    {cursorErr: boom},
@@ -71,6 +72,7 @@ func TestStoreErrors(t *testing.T) {
 }
 
 func TestReadingsErrors(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	at := time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC)
 	d := New(&scriptedStore{snapErr: boom}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet)
@@ -87,6 +89,7 @@ func TestReadingsErrors(t *testing.T) {
 // A source that does not tell whether its vehicle sleeps reads nothing; another reads the
 // responses that tell it.
 func TestSleepReadings(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	at := time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC)
 	state := core.Kind{Source: tesla.Source, Endpoint: string(tesla.VehicleState)}
@@ -112,6 +115,7 @@ func (f failingCapacities) NetCapacity(context.Context, string, string) (core.Ne
 }
 
 func TestCapacitiesError(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	st := &scriptedStore{}
 	if err := New(st, volvo.Normalizer{}, core.DefaultParams(), failingCapacities{boom}, quiet).Update(context.Background(), "a", "v"); !errors.Is(err, boom) || st.saved != nil {
@@ -120,6 +124,7 @@ func TestCapacitiesError(t *testing.T) {
 }
 
 func TestUnreadableSnapshotSkipped(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC)
 	st := &scriptedStore{snaps: []Snapshot{
 		{Kind: kind(volvo.Odometer), FetchedAt: at, CheckedAt: at, Payload: []byte("{")},
@@ -137,6 +142,7 @@ func TestUnreadableSnapshotSkipped(t *testing.T) {
 func kind(ep volvo.Endpoint) core.Kind { return core.Kind{Source: volvo.Source, Endpoint: string(ep)} }
 
 func TestHealthErrors(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	at := time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC)
 	d := New(&scriptedStore{snapErr: boom}, volvo.Normalizer{}, core.DefaultParams(), nil, quiet)
