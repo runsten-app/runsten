@@ -40,11 +40,17 @@ type ShownLine = Line & {
   figure?: string
   interval?: string
   tone?: 'cost' | 'gain' | 'none'
+  // The interval holds zero: no visible effect, said.
+  noEffect?: boolean
   bar?: { insetInlineStart: string; inlineSize: string }
   whisker?: { insetInlineStart: string; inlineSize: string }
 }
 
 const kwh = (v: number) => f.signedQuantity(v, 'kWhPer100km')
+// zero is what reads 0.0: neither a cost nor a gain, whatever its sign underneath.
+const zero = (v: number) => kwh(v) === kwh(0)
+// trips counts usable trips, the number written in the reader's language.
+const trips = (n: number) => t('stats.factors.usedTrips', { n: f.number(n) }, n)
 const effectOf = (x: {
   effect_kwh_per_100km: number | null
   low_kwh_per_100km: number | null
@@ -136,7 +142,11 @@ function linesOf(r: ConsumptionFactors): Line[] {
       why: t('stats.factors.notTold'),
     })
   } else {
-    for (const x of [by.cold, by.heat]) if (x) lines.push(factorLine(x))
+    const cold = by.cold && factorLine(by.cold)
+    const heat = by.heat && factorLine(by.heat)
+    // Both rest on the mean outside temperature: told once, under the cold.
+    if (cold?.notes.length && heat) heat.notes = []
+    for (const l of [cold, heat]) if (l) lines.push(l)
   }
   const both = r.trip_length_and_speed
   const length = by.trip_length
@@ -145,10 +155,16 @@ function linesOf(r: ConsumptionFactors): Line[] {
     const notes = [
       condition(length),
       condition(speed),
-      t('stats.factors.offset', {
-        tripLength: kwh(length.effect_kwh_per_100km ?? 0),
-        speed: kwh(speed.effect_kwh_per_100km ?? 0),
-      }),
+      // Offsetting each other, as shown: neither reads 0.0.
+      zero(length.effect_kwh_per_100km ?? 0) || zero(speed.effect_kwh_per_100km ?? 0)
+        ? t('stats.factors.apart', {
+            tripLength: kwh(length.effect_kwh_per_100km ?? 0),
+            speed: kwh(speed.effect_kwh_per_100km ?? 0),
+          })
+        : t('stats.factors.offset', {
+            tripLength: kwh(length.effect_kwh_per_100km ?? 0),
+            speed: kwh(speed.effect_kwh_per_100km ?? 0),
+          }),
     ].filter((n): n is string => !!n)
     lines.push({
       key: 'trip-length-and-speed',
@@ -174,6 +190,15 @@ function linesOf(r: ConsumptionFactors): Line[] {
   return lines
 }
 
+// history tells the day the fit's window starts, when the history the account sees
+// starts it later than 24 months before the period's end: the fit reads nothing earlier.
+function history(r: ConsumptionFactors): string | undefined {
+  const window = new Date(r.fit.to)
+  window.setUTCMonth(window.getUTCMonth() - 24)
+  if (Date.parse(r.fit.from) <= window.getTime()) return undefined
+  return t('stats.factors.history', { day: f.day(r.fit.from) })
+}
+
 const view = computed(() => {
   const r = factors.value
   if (!r || r.status === 'no_consumption') return null
@@ -185,14 +210,15 @@ const view = computed(() => {
         need: f.number(r.fit.min_trips),
       }),
       level: r.fit.min_trips ? (r.fit.trips / r.fit.min_trips) * 100 : 0,
+      history: history(r),
     }
   if (r.status === 'not_enough_trips_in_period')
     return {
       status: r.status,
       text: t('stats.factors.notEnoughTripsInPeriod', {
-        trips: t('stats.factors.usedTrips', r.period.trips),
+        trips: trips(r.period.trips),
         distance: f.distance(r.period.distance_km),
-        needTrips: t('stats.factors.usedTrips', r.period.min_trips),
+        needTrips: trips(r.period.min_trips),
         needDistance: f.quantity(r.period.min_km, 'km'),
       }),
     }
@@ -203,8 +229,8 @@ const view = computed(() => {
     Number.EPSILON,
   )
   const at = (v: number) => 50 + (v / scale) * 50
-  const used = t('stats.factors.usedTrips', r.period.trips)
-  const fit = t('stats.factors.fitTrips', r.fit.trips)
+  const used = trips(r.period.trips)
+  const fit = t('stats.factors.fitTrips', { n: f.number(r.fit.trips) }, r.fit.trips)
   return {
     status: r.status,
     usual: f.quantity(r.usual_kwh_per_100km, 'kWhPer100km'),
@@ -215,14 +241,16 @@ const view = computed(() => {
       return {
         ...l,
         figure: kwh(e.effect),
+        // One value said once: an interval whose ends read alike tells nothing more.
         interval:
-          e.low === e.high
+          kwh(e.low) === kwh(e.high)
             ? undefined
             : t('stats.factors.interval', {
                 low: f.signedQuantity(e.low, 'kWhPer100km', false),
                 high: kwh(e.high),
               }),
-        tone: !e.significant ? 'none' : e.effect > 0 ? 'cost' : 'gain',
+        tone: !e.significant || zero(e.effect) ? 'none' : e.effect > 0 ? 'cost' : 'gain',
+        noEffect: !e.significant,
         bar: {
           insetInlineStart: `${Math.min(at(0), at(e.effect))}%`,
           inlineSize: `${Math.abs(at(e.effect) - at(0))}%`,
@@ -233,6 +261,7 @@ const view = computed(() => {
             : { insetInlineStart: `${at(e.low)}%`, inlineSize: `${at(e.high) - at(e.low)}%` },
       }
     }),
+    history: history(r),
     basis:
       r.period.trips === r.period.trips_total
         ? t('stats.factors.basisAll', { used, fit })
@@ -261,6 +290,9 @@ const view = computed(() => {
         <p class="usable text-body-small text-medium-emphasis mt-2 mb-0">
           {{ t('stats.factors.usable') }}
         </p>
+        <p v-if="view.history" class="history text-body-small text-medium-emphasis mt-2 mb-0">
+          {{ view.history }}
+        </p>
       </template>
       <p
         v-else-if="view.status === 'not_enough_trips_in_period'"
@@ -288,9 +320,7 @@ const view = computed(() => {
             </span>
             <span v-if="l.figure" class="figure">
               <span class="value">{{ l.figure }}</span>
-              <span v-if="l.tone === 'none'" class="note d-block">{{
-                t('stats.factors.noEffect')
-              }}</span>
+              <span v-if="l.noEffect" class="note d-block">{{ t('stats.factors.noEffect') }}</span>
               <span v-if="l.interval" class="note d-block">{{ l.interval }}</span>
             </span>
           </li>
@@ -300,6 +330,9 @@ const view = computed(() => {
           </li>
         </ul>
         <p class="basis text-body-small text-medium-emphasis mt-3 mb-0">{{ view.basis }}</p>
+        <p v-if="view.history" class="history text-body-small text-medium-emphasis mt-2 mb-0">
+          {{ view.history }}
+        </p>
       </template>
     </v-card-text>
   </v-card>
@@ -358,6 +391,8 @@ const view = computed(() => {
 .effect {
   position: absolute;
   inset-block: 0;
+  /* An effect too small to draw is a stub, never nothing. */
+  min-inline-size: 2px;
   background: rgb(var(--v-theme-chart-3));
 }
 .cost .effect {

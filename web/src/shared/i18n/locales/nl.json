@@ -853,7 +853,9 @@
       "notEnoughTrips": "Nog niet genoeg ritten: {have} van de {need} bruikbare ritten die nodig zijn in de 24 maanden vóór het einde van de periode.",
       "notEnoughTripsLabel": "Bruikbare ritten",
       "usable": "Een rit telt vanaf 2 km, als Runsten hem van begin tot eind heeft gezien, met een bekende en aannemelijke energie, zonder laadbeurt halverwege, en met zijn buitentemperatuur als de meeste ritten er een doorgeven: geen gereconstrueerde en geen geïmporteerde rit.",
-      "notEnoughTripsInPeriod": "Te weinig ritten in deze periode om iets te zeggen: {trips} over {distance}, terwijl er {needTrips} over {needDistance} nodig zijn."
+      "notEnoughTripsInPeriod": "Te weinig ritten in deze periode om iets te zeggen: {trips} over {distance}, terwijl er {needTrips} over {needDistance} nodig zijn.",
+      "apart": "Lengte: {tripLength}, snelheid: {speed}.",
+      "history": "Alleen geschat op de getoonde geschiedenis, vanaf {day}."
     }
   },
   "battery": {

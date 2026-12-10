@@ -853,7 +853,9 @@
       "notEnoughTrips": "Non ancora abbastanza viaggi: {have} dei {need} viaggi utilizzabili necessari nei 24 mesi prima della fine del periodo.",
       "notEnoughTripsLabel": "Viaggi utilizzabili",
       "usable": "Un viaggio conta da 2 km, quando Runsten lo ha visto dall’inizio alla fine, con un’energia nota e plausibile, senza una ricarica nel mezzo, e con la sua temperatura esterna quando la maggior parte dei viaggi ne comunica una: né un viaggio ricostruito né uno importato.",
-      "notEnoughTripsInPeriod": "Troppo pochi viaggi in questo periodo per dirlo: {trips} su {distance}, mentre servono {needTrips} su {needDistance}."
+      "notEnoughTripsInPeriod": "Troppo pochi viaggi in questo periodo per dirlo: {trips} su {distance}, mentre servono {needTrips} su {needDistance}.",
+      "apart": "Lunghezza: {tripLength}; velocità: {speed}.",
+      "history": "Stimato solo sulla cronologia mostrata, da {day}."
     }
   },
   "battery": {

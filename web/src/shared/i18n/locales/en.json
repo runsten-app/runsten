@@ -853,7 +853,9 @@
       "notEnoughTrips": "Not enough trips yet: {have} of the {need} usable trips it needs over the 24 months before the period's end.",
       "notEnoughTripsLabel": "Usable trips",
       "usable": "A trip counts from 2 km, when Runsten saw it from start to end, its energy known and plausible, without a charge in its middle, and with its outside temperature when most trips tell one: neither a reconstructed trip nor an imported one.",
-      "notEnoughTripsInPeriod": "Too few trips in this period to tell: {trips} over {distance}, where it takes {needTrips} over {needDistance}."
+      "notEnoughTripsInPeriod": "Too few trips in this period to tell: {trips} over {distance}, where it takes {needTrips} over {needDistance}.",
+      "apart": "Length: {tripLength}, speed: {speed}.",
+      "history": "Fitted on the history shown only, from {day}."
     }
   },
   "battery": {

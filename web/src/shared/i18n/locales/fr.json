@@ -853,7 +853,9 @@
       "notEnoughTrips": "Pas encore assez de trajets : {have} des {need} trajets exploitables nécessaires sur les 24 mois précédant la fin de la période.",
       "notEnoughTripsLabel": "Trajets exploitables",
       "usable": "Un trajet compte à partir de 2 km, quand Runsten l'a vu du début à la fin, avec une énergie connue et plausible, sans recharge au milieu, et avec sa température extérieure quand la plupart des trajets en donnent une : ni un trajet reconstitué, ni un trajet importé.",
-      "notEnoughTripsInPeriod": "Trop peu de trajets sur cette période pour le dire : {trips} sur {distance}, alors qu'il faut {needTrips} sur {needDistance}."
+      "notEnoughTripsInPeriod": "Trop peu de trajets sur cette période pour le dire : {trips} sur {distance}, alors qu'il faut {needTrips} sur {needDistance}.",
+      "apart": "Longueur : {tripLength}, vitesse : {speed}.",
+      "history": "Estimé sur l'historique affiché seulement, depuis le {day}."
     }
   },
   "battery": {

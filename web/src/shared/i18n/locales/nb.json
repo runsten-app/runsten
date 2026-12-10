@@ -853,7 +853,9 @@
       "notEnoughTrips": "Ikke nok turer ennå: {have} av de {need} brukbare turene som trengs de 24 månedene før periodens slutt.",
       "notEnoughTripsLabel": "Brukbare turer",
       "usable": "En tur teller fra 2 km, når Runsten så den fra start til slutt, med kjent og troverdig energi, uten lading underveis, og med utetemperatur når de fleste turene oppgir en: verken en rekonstruert tur eller en importert.",
-      "notEnoughTripsInPeriod": "For få turer i denne perioden til å si noe: {trips} over {distance}, mens det trengs {needTrips} over {needDistance}."
+      "notEnoughTripsInPeriod": "For få turer i denne perioden til å si noe: {trips} over {distance}, mens det trengs {needTrips} over {needDistance}.",
+      "apart": "Lengde: {tripLength}, fart: {speed}.",
+      "history": "Anslått bare ut fra historikken som vises, fra {day}."
     }
   },
   "battery": {

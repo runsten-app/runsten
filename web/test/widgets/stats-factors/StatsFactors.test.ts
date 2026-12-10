@@ -90,7 +90,8 @@ describe('StatsFactors', () => {
         'Trip length and speed',
         'Trips of 33 km, 31 km usually',
         '63 km/h on average, 62 km/h usually',
-        'Length: 0.0 kWh/100 km, speed: +0.1 kWh/100 km; they offset each other.',
+        // The length reads 0.0: offsetting nothing, as shown.
+        'Length: 0.0 kWh/100 km, speed: +0.1 kWh/100 km.',
       ],
       figure: '+0.1 kWh/100 km',
       figureNotes: ['Between +0.1 and +0.2 kWh/100 km, 9 times out of 10'],
@@ -145,6 +146,56 @@ describe('StatsFactors', () => {
     ])
     expect(line(w, 'trip_length').label).toEqual(['Trip length', 'Trips of 33 km, 31 km usually'])
     expect(line(w, 'speed').figure).toBe('+0.1 kWh/100 km')
+    // Significant, but reading 0.0: neither a cost nor a gain, and its interval, whose
+    // ends read alike, not said.
+    expect(line(w, 'trip_length')).toMatchObject({
+      figure: '0.0 kWh/100 km',
+      figureNotes: [],
+      none: true,
+      gain: false,
+    })
+  })
+
+  it('says both offset each other when neither reads 0.0', async () => {
+    const r = structuredClone(factors)
+    r.factors = r.factors.map((x) =>
+      x.factor === 'trip_length' ? { ...x, effect_kwh_per_100km: -0.62 } : x,
+    )
+    const w = await card(r)
+    expect(line(w, 'trip-length-and-speed').label.at(-1)).toBe(
+      'Length: -0.6 kWh/100 km, speed: +0.1 kWh/100 km; they offset each other.',
+    )
+  })
+
+  it('tells the outside temperature once, under the cold', async () => {
+    const w = await card(factors)
+    expect(line(w, 'heat').label).toEqual(['The heat (air conditioning)'])
+  })
+
+  it("names the start of the history the account sees, when it shortens the fit's window", async () => {
+    let w = await card(factors)
+    expect(w.find('.history').exists()).toBe(false)
+    const r = structuredClone(factors)
+    r.fit.from = '2025-07-01T00:00:00Z'
+    r.fit.trips = 1534
+    w = await card(r)
+    expect(w.find('.history').text()).toBe(
+      'Fitted on the history shown only, from Tuesday, 1 July 2025.',
+    )
+    // Every count in the reader's language.
+    expect(plain(w.find('.basis').text())).toBe(
+      "Over the period's 17 usable trips, against 1,534 trips over the 24 months before its end.",
+    )
+    w = await card({
+      ...r,
+      status: 'not_enough_trips',
+      fit: { ...r.fit, trips: 64 },
+      usual_kwh_per_100km: null,
+      actual_kwh_per_100km: null,
+      rest_kwh_per_100km: null,
+      trip_length_and_speed: null,
+    })
+    expect(w.find('.history').exists()).toBe(true)
   })
 
   it('says too few trips tell the outside temperature once, for the cold and the heat', async () => {

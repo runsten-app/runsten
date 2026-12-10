@@ -853,7 +853,9 @@
       "notEnoughTrips": "Inte tillräckligt med resor än: {have} av de {need} användbara resor som behövs under de 24 månaderna före periodens slut.",
       "notEnoughTripsLabel": "Användbara resor",
       "usable": "En resa räknas från 2 km, när Runsten såg den från början till slut, med känd och rimlig energi, utan laddning mitt i, och med utetemperatur när de flesta resor anger en: varken en rekonstruerad resa eller en importerad.",
-      "notEnoughTripsInPeriod": "För få resor under den här perioden för att säga något: {trips} på {distance}, där det behövs {needTrips} på {needDistance}."
+      "notEnoughTripsInPeriod": "För få resor under den här perioden för att säga något: {trips} på {distance}, där det behövs {needTrips} på {needDistance}.",
+      "apart": "Längd: {tripLength}, hastighet: {speed}.",
+      "history": "Uppskattat bara utifrån historiken som visas, från {day}."
     }
   },
   "battery": {
