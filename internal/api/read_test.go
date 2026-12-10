@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -560,8 +561,10 @@ func (m *memReader) ChargeHistory(ctx context.Context, acc string) ([]PricedChar
 	return out, m.err
 }
 
-// PeriodEvents keeps, like the store, the events dated in [from, to) (core.Dated), and the
-// latest one of each kind before from: Summarize keeps the latest of both.
+// PeriodEvents keeps, like the store, the events dated in [from, to) (core.Dated), with
+// the sequence around them: those that started (Start.After) from the earliest of them,
+// or from, up to to, and the latest one of each kind before: Summarize keeps the latest
+// of both.
 func (m *memReader) PeriodEvents(ctx context.Context, acc, vehicle string, from, to time.Time) (Period, error) {
 	var orphans []core.EnteredCost
 	for _, o := range m.orphans(acc) {
@@ -569,25 +572,42 @@ func (m *memReader) PeriodEvents(ctx context.Context, acc, vehicle string, from,
 			orphans = append(orphans, o.EnteredCost)
 		}
 	}
+	start := from
+	earliest := func(b core.Bounds) {
+		if d := core.Dated(b); !d.Before(from) && d.Before(to) && b.After.Before(start) {
+			start = b.After
+		}
+	}
+	for _, t := range m.trips[vehicle] {
+		earliest(t.Start)
+	}
+	for _, c := range m.charges[vehicle] {
+		earliest(c.Start)
+	}
 	return Period{
-		Trips:         inPeriod(m.trips[vehicle], from, to, tripBounds),
-		PricedCharges: m.priced(ctx, acc, vehicle, inPeriod(m.charges[vehicle], from, to, chargeBounds)),
+		Trips:         inPeriod(m.trips[vehicle], start, to, tripBounds),
+		PricedCharges: m.priced(ctx, acc, vehicle, inPeriod(m.charges[vehicle], start, to, chargeBounds)),
 		Orphans:       orphans,
 	}, m.err
 }
 
+// inPeriod keeps the events that started (Start.After) in [from, to), and the latest one
+// that started before from.
 func inPeriod[E any](events []E, from, to time.Time, bounds func(E) (core.Bounds, core.Bounds, EventKey)) []E {
 	var out []E
 	var prior []E
+	var priorStart time.Time
 	var priorKey EventKey
 	for _, e := range events {
 		start, _, key := bounds(e)
+		later := prior == nil || cmp.Or(start.After.Compare(priorStart), key.DetectedAt.Compare(priorKey.DetectedAt),
+			strings.Compare(key.Import, priorKey.Import)) > 0
 		switch {
-		case !core.Dated(start).Before(to):
-		case !core.Dated(start).Before(from):
+		case !start.After.Before(to):
+		case !start.After.Before(from):
 			out = append(out, e)
-		case prior == nil || compareKeys(key, priorKey) > 0:
-			prior, priorKey = []E{e}, key
+		case later:
+			prior, priorStart, priorKey = []E{e}, start.After, key
 		}
 	}
 	return append(out, prior...)

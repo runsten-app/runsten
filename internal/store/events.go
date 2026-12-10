@@ -578,14 +578,25 @@ func eventRef(vehicleID string, ref api.EventRef) (string, []any) {
 // importKey is what tells the imported events apart, as the API's IDs do.
 func importKey(source, sourceID string) string { return source + ":" + sourceID }
 
-// periodEvents keeps the events dated in [$2, $3) (core.Dated: their started_before),
-// and the latest one dated before $2: it opens the first parked interval of the period.
+// periodEvents keeps the events that started (started_after) in [$2, $3), and the
+// latest one that started before $2: the sequence the parked intervals run along, in the
+// order the events ran. $2 is periodStart's.
 func periodEvents(relation string) string {
-	return `vehicle_id = $1 AND started_before < $3 AND (started_before >= $2 OR (started_before, detected_at, import_key) = (
-		SELECT started_before, detected_at, import_key FROM ` + relation + ` WHERE vehicle_id = $1 AND started_before < $2
-		ORDER BY started_before DESC, detected_at DESC, import_key DESC LIMIT 1))
-	ORDER BY started_before, detected_at, import_key`
+	return `vehicle_id = $1 AND started_after < $3 AND (started_after >= $2 OR (started_after, detected_at, import_key) = (
+		SELECT started_after, detected_at, import_key FROM ` + relation + ` WHERE vehicle_id = $1 AND started_after < $2
+		ORDER BY started_after DESC, detected_at DESC, import_key DESC LIMIT 1))
+	ORDER BY started_after, detected_at, import_key`
 }
+
+// periodStart is where the sequence of the events of [from, to) starts: from, or the
+// earliest started_after of the events dated in it (core.Dated: their started_before),
+// of either kind, when one may have started before from. Summarize counts the events
+// dated in the period, and each parked interval where the event that ends it is dated:
+// it needs every event that ran from the first of them, and the one before (a trip the
+// odometer revealed late is dated after a charge seen meanwhile, but ran before it).
+const periodStart = `SELECT LEAST($2::timestamptz,
+	(SELECT min(started_after) FROM ` + tripEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3),
+	(SELECT min(started_after) FROM ` + chargeEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3))`
 
 // PeriodEvents implements api.Reader, derived and imported events. The events, the
 // costs' and the orphans are read from one snapshot, so that a derivation saved
@@ -593,11 +604,15 @@ func periodEvents(relation string) string {
 func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, from, to time.Time) (api.Period, error) {
 	var out api.Period
 	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var start time.Time
+		if err := tx.QueryRow(ctx, periodStart, vehicleID, from, to).Scan(&start); err != nil {
+			return fmt.Errorf("period's start: %w", err)
+		}
 		var err error
-		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, from, to); err != nil {
+		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, start, to); err != nil {
 			return err
 		}
-		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, from, to)
+		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, start, to)
 		if err != nil {
 			return err
 		}

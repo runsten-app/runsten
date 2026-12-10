@@ -52,7 +52,7 @@ func ClimateSpans(records []Record) []Interval {
 func on(v Value[bool]) bool { return v.OK && v.V }
 
 // ClimateWindows returns, oldest first, the parts of the parked intervals whose next event
-// starts in [from, to) where a climate seen running leaves them out of the rate
+// is dated in [from, to) (Dated, as Summarize counts them) where a climate seen running leaves them out of the rate
 // (climateWindow): the readings the statistics check. trips and charges are given as to
 // Summarize.
 func ClimateWindows(trips []Trip, charges []Charge, from, to time.Time, p Params) []Interval {
@@ -60,7 +60,7 @@ func ClimateWindows(trips []Trip, charges []Charge, from, to time.Time, p Params
 	var out []Interval
 	for i := 1; i < len(evs); i++ {
 		start, end := evs[i-1].end.Before, evs[i].start.After
-		if w, ok := climateWindow(start, end, p); ok && in(end, from, to) {
+		if w, ok := climateWindow(start, end, p); ok && in(Dated(evs[i].start), from, to) {
 			out = append(out, w)
 		}
 	}

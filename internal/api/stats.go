@@ -608,14 +608,15 @@ func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from
 	return core.ClimateSpans(records), nil
 }
 
-// firstStart is the earliest start of the events, or to without any.
+// firstStart is the earliest date of the events (core.Dated), or to without any: the
+// first instant the statistics count one.
 func firstStart(trips []core.Trip, charges []core.Charge, to time.Time) time.Time {
 	first := to
 	for _, t := range trips {
-		first = minTime(first, t.Start.After)
+		first = minTime(first, t.Dated())
 	}
 	for _, c := range charges {
-		first = minTime(first, c.Start.After)
+		first = minTime(first, c.Dated())
 	}
 	return first
 }

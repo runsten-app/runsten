@@ -58,8 +58,10 @@ type Reader interface {
 	// ListCharges and FindCharge read the charges with what their costs depend on.
 	ListCharges(ctx context.Context, accountID, vehicleID string, q EventQuery) (PricedCharges, error)
 	FindCharge(ctx context.Context, accountID, vehicleID string, ref EventRef) (PricedCharges, bool, error)
-	// PeriodEvents returns the events dated in [from, to) (core.Dated), and the latest one
-	// dated before from, with what the costs of the charges depend on.
+	// PeriodEvents returns the events dated in [from, to) (core.Dated), with the sequence
+	// the parked intervals run along around them: every event that started (Start.After)
+	// from the earliest of them, or from, up to to, and the latest one before; with what
+	// the costs of the charges depend on. Those dated outside the period count nowhere.
 	PeriodEvents(ctx context.Context, accountID, vehicleID string, from, to time.Time) (Period, error)
 	// ChargeHistory returns every charge of the account, by vehicle, each vehicle's with
 	// all its entered costs (Deciding empty), from one snapshot.

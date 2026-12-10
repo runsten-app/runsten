@@ -3317,7 +3317,7 @@ components:
           minItems: 1
           type: array
         window_start:
-          description: "The start of the window of the charges: 30 days before the trip's start.before, which ends it."
+          description: "The start of the window of the charges: 30 days before the trip's start.after, which ends it."
           format: date-time
           pattern: Z$
           type: string

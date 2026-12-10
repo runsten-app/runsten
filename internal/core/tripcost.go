@@ -72,7 +72,7 @@ func (pr Pricing) KWhPrice(charges []Charge, costs []Value[Cost], from, to time.
 	}
 	shares[len(pr.Places)].Type, shares[len(pr.Places)+1].Type = AC, DC
 	for i, c := range charges {
-		if !in(c.Dated(), from, to) {
+		if !in(c.Start.After, from, to) {
 			continue
 		}
 		var cost Value[Cost]
@@ -114,7 +114,7 @@ func (pr Pricing) KWhPrice(charges []Charge, costs []Value[Cost], from, to time.
 }
 
 // TripCosts gives the cost of each trip: its energy at the KWhPrice of the charges that
-// started (Dated) in the TripPriceWindow before the trip's, a trip that gained energy
+// started in the TripPriceWindow before its Start.After, a trip that gained energy
 // costing nothing. costs[i] is the cost of charges[i]. Unknown when the price is, or
 // the trip's energy.
 func (pr Pricing) TripCosts(trips []Trip, charges []Charge, costs []Value[Cost]) []Value[TripCost] {
@@ -123,7 +123,10 @@ func (pr Pricing) TripCosts(trips []Trip, charges []Charge, costs []Value[Cost])
 		if !t.EnergyKWh.OK {
 			continue
 		}
-		at := t.Dated()
+		// The charges that ran before it, by Start.After as the parked intervals, not by
+		// their dates: a trip the odometer revealed late is dated after a charge seen
+		// meanwhile, whose energy it did not use.
+		at := t.Start.After
 		price := pr.KWhPrice(charges, costs, at.Add(-TripPriceWindow), at)
 		if !price.OK {
 			continue

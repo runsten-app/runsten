@@ -342,7 +342,8 @@ func TestStatsJSON(t *testing.T) {
 		if err := json.Unmarshal([]byte(body), &s); err != nil {
 			t.Fatal(err)
 		}
-		if !s.To.Equal(h(12, 0)) || !s.From.Equal(h(1, 0)) || s.Totals.Trips.Count != 1 || s.Totals.Charges.Count != 1 {
+		// From the first event's date: the night charge, never seen, revealed at 04:00.
+		if !s.To.Equal(h(12, 0)) || !s.From.Equal(h(4, 0)) || s.Totals.Trips.Count != 1 || s.Totals.Charges.Count != 1 {
 			t.Errorf("stats = %+v", s)
 		}
 	})

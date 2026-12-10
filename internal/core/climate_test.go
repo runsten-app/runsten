@@ -90,3 +90,27 @@ func TestSummarizeParkedClimate(t *testing.T) {
 		t.Errorf("windows = %+v", got)
 	}
 }
+
+// The windows checked are those of the stops Summarize counts: a stop counts where the
+// event that ends it is dated. The night before a trip first seen after midnight, out of
+// reach until then, is the morning's.
+func TestClimateWindowsDated(t *testing.T) {
+	evening := drive(pt("2026-06-01 15:00"), pt("2026-06-01 15:30"), 10, 2, 80, 78)
+	morning := Trip{
+		DetectedAt: pt("2026-06-02 06:58"), Start: Bounds{pt("2026-06-01 23:49"), pt("2026-06-02 06:58")},
+		End: within(pt("2026-06-02 07:20"), 1), DistanceKm: val(10), StartSoC: val(77), EndSoC: val(75),
+	}
+	trips := []Trip{evening, morning}
+	day := func(d string) (time.Time, time.Time) {
+		from := pt("2026-06-" + d + " 00:00")
+		return from, from.AddDate(0, 0, 1)
+	}
+	from, to := day("02")
+	if got := ClimateWindows(trips, nil, from, to, DefaultParams()); len(got) != 1 {
+		t.Errorf("2 June: windows = %+v, want the night's", got)
+	}
+	from, to = day("01")
+	if got := ClimateWindows(trips, nil, from, to, DefaultParams()); len(got) != 0 {
+		t.Errorf("1 June: windows = %+v, want none", got)
+	}
+}

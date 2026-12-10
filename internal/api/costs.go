@@ -92,7 +92,8 @@ type PricedCharges struct {
 // Period are the events of a period, for its statistics, read like PricedCharges.
 type Period struct {
 	// Trips and PricedCharges.Charges are the events dated in the period (core.Dated),
-	// and the latest one dated before it (a trip or a charge), in no particular order.
+	// with those around them that the parked intervals need (Reader.PeriodEvents), in no
+	// particular order.
 	Trips []core.Trip
 	PricedCharges
 	// Orphans are the vehicle's entered costs that no charge takes, whenever entered.
