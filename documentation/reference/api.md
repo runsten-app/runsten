@@ -78,5 +78,5 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 - **Energies** are estimates: ΔSoC × `capacity_kwh`, with `capacity_source` `catalog_net` (the net capacity of the variant) or `api` (the capacity the car reports, a Volvo's).
 - **Durations** are `{"min", "max"}` in seconds.
 - **A cost** is `{"currency", "min_minor", "max_minor", "source", …}`, `min_minor = max_minor` when it is one amount; `source` is `tariff`, `entered`, or `imported` (what the app of an imported charge says it cost, in the account's currency).
-- **Statistics** count each event once, in the interval that holds its `start.after`; a sum's `_unknown` companion counts the events that lacked a value. At most 400 intervals; `tz` is an IANA time zone, `UTC` by default.
+- **An event is dated by its `start.before`**, the first instant it had certainly started (a reconstructed event's, the reading that revealed it): the lists are ordered by it, newest first, and the statistics count each event once, in the interval that holds it; a sum's `_unknown` companion counts the events that lacked a value. At most 400 intervals; `tz` is an IANA time zone, `UTC` by default.
 - **Errors** are `{"error": {"code": …, "message": …}}`.

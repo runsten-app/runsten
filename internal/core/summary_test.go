@@ -214,17 +214,25 @@ func TestSummarizeIntervals(t *testing.T) {
 
 func TestSummarizeAttachment(t *testing.T) {
 	from, to := pt("2026-06-01 00:00"), pt("2026-06-04 00:00")
+	// Out of reach overnight (an underground car park): the last reading at rest the
+	// evening before, the first seen driving in the morning.
+	morning := Trip{
+		DetectedAt: pt("2026-06-03 06:58"), Start: Bounds{pt("2026-06-02 23:49"), pt("2026-06-03 06:58")},
+		End: within(pt("2026-06-03 06:59"), 1), DistanceKm: val(3), EnergyKWh: val(1), StartSoC: val(75), EndSoC: val(75),
+	}
 	trips := []Trip{
 		drive(pt("2026-05-31 23:00"), pt("2026-05-31 23:30"), 10, 2, 80, 78), // before the period: parked only
 		drive(pt("2026-06-01 23:50"), pt("2026-06-02 00:10"), 20, 3, 78, 75), // across midnight: 1 June
-		drive(pt("2026-06-03 00:00"), pt("2026-06-03 00:20"), 3, 1, 75, 75),  // at midnight: 3 June
-		drive(pt("2026-06-03 23:59"), pt("2026-06-04 00:30"), 5, 1, 75, 74),  // last minute of 3 June
-		drive(pt("2026-06-04 00:00"), pt("2026-06-04 00:30"), 7, 1, 74, 73),  // at to: out
+		morning, // seen driving on 3 June: 3 June, not 2 June
+		drive(pt("2026-06-03 23:54"), pt("2026-06-04 00:20"), 5, 1, 75, 74), // seen at 23:59: 3 June
+		drive(pt("2026-06-03 23:58"), pt("2026-06-04 00:30"), 7, 1, 74, 73), // not seen before 00:03: out
 	}
 	s, err := Summarize(trips, nil, Costs{}, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
 	if err != nil {
 		t.Fatal(err)
 	}
+	// A parked interval counts where the event that ends it is dated: the night before
+	// the morning's trip on 3 June.
 	for i, want := range []struct{ count, parked int }{{1, 1}, {0, 0}, {2, 2}} {
 		b := s.Buckets[i].Stats
 		if b.Trips.Count != want.count || b.Parked.Intervals != want.parked {
@@ -234,6 +242,33 @@ func TestSummarizeAttachment(t *testing.T) {
 	}
 	if s.Totals.Trips.Count != 3 || s.Totals.Trips.DistanceKm != 28 {
 		t.Errorf("totals = %+v", s.Totals.Trips)
+	}
+}
+
+// A charge is dated as a trip: by the first reading that saw it charging, and a
+// reconstructed one by the reading that revealed it.
+func TestSummarizeDatesCharges(t *testing.T) {
+	from, to := pt("2026-06-01 00:00"), pt("2026-06-04 00:00")
+	charges := []Charge{
+		{ // plugged in out of reach, seen charging after midnight
+			DetectedAt: pt("2026-06-02 00:10"), Start: Bounds{pt("2026-06-01 23:30"), pt("2026-06-02 00:10")},
+			End: within(pt("2026-06-02 02:00"), 5), StartSoC: val(40), EndSoC: val(60), EnergySoCKWh: val(15),
+		},
+		{ // never seen: the morning's reading revealed it
+			DetectedAt: pt("2026-06-03 06:58"), Reconstructed: true,
+			Start: Bounds{pt("2026-06-02 22:00"), pt("2026-06-03 06:58")}, End: Bounds{pt("2026-06-02 22:00"), pt("2026-06-03 06:58")},
+			StartSoC: val(55), EndSoC: val(80), EnergySoCKWh: val(19),
+		},
+	}
+	s, err := Summarize(nil, charges, Costs{}, nil, nil, nil, from, to, paris, BucketDay, ChargesAt{}, DefaultParams())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, want := range []struct{ count, reconstructed int }{{0, 0}, {1, 0}, {1, 1}} {
+		b := s.Buckets[i].Charges
+		if b.Count != want.count || b.Reconstructed != want.reconstructed {
+			t.Errorf("day %d: %d charges, %d reconstructed, want %d and %d", i+1, b.Count, b.Reconstructed, want.count, want.reconstructed)
+		}
 	}
 }
 

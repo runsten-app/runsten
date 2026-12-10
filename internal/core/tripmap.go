@@ -89,12 +89,12 @@ func MapTrips(trips []Trip, places []Place, from, to time.Time) TripMap {
 	// Oldest first, whatever the order given: the same trips gather the same spots.
 	trips = slices.Clone(trips)
 	slices.SortStableFunc(trips, func(x, y Trip) int {
-		return cmp.Or(x.Start.After.Compare(y.Start.After), x.DetectedAt.Compare(y.DetectedAt))
+		return cmp.Or(x.Dated().Compare(y.Dated()), x.DetectedAt.Compare(y.DetectedAt))
 	})
 	type linkKey struct{ a, b int }
 	links := map[linkKey]*MapLink{}
 	for _, t := range trips {
-		if t.Start.After.Before(from) || !t.Start.After.Before(to) {
+		if !in(t.Dated(), from, to) {
 			continue
 		}
 		if !t.From.OK || !t.To.OK {

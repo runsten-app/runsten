@@ -59,7 +59,7 @@
       "max_minor": 906
     },
     "price": {
-      "window_start": "2026-08-29T06:55:00Z",
+      "window_start": "2026-08-29T07:01:00Z",
       "price_per_kwh": {
         "min": 0.48295,
         "max": 0.48295

@@ -614,6 +614,48 @@ func TestPeriodEvents(t *testing.T) {
 	}
 }
 
+// TestPeriodEventsDated: a period holds the events dated in it, by their started_before
+// (core.Dated), whatever their started_after: a trip first seen after a night out of
+// reach is the morning's, and a charge the morning's reading revealed too.
+func TestPeriodEventsDated(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, va := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	at := func(h int) time.Time { return t0.Add(time.Duration(h) * time.Hour) }
+	res := core.Result{
+		Trips: []core.Trip{{
+			DetectedAt: at(9), Start: core.Bounds{After: at(1), Before: at(9)},
+			End: core.Bounds{After: at(9).Add(time.Minute), Before: at(9).Add(2 * time.Minute)}, DistanceKm: some(1), Sources: fromVolvo,
+		}},
+		Charges: []core.Charge{{
+			DetectedAt: at(9), Reconstructed: true, Start: core.Bounds{After: at(1), Before: at(9)},
+			End: core.Bounds{After: at(1), Before: at(9)}, EnergySoCKWh: some(20), Sources: fromVolvo,
+		}},
+	}
+	if err := s.SaveDerivation(ctx, a, va, time.Time{}, res); err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name     string
+		from, to time.Time
+		want     int
+	}{
+		{"the night: none", at(0), at(8), 0},
+		{"the morning: both", at(8), at(10), 1},
+		{"after: the latest before", at(10), at(12), 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p, err := s.PeriodEvents(ctx, a, va, tt.from, tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(p.Trips) != tt.want || len(p.Charges) != tt.want {
+				t.Errorf("%d trips, %d charges; want %d of each", len(p.Trips), len(p.Charges), tt.want)
+			}
+		})
+	}
+}
+
 // TestReadsSeeOneSnapshot checks that the reads of the API see the database as it was
 // at their first statement: a derivation committed in the middle of a read shows in
 // none of its later statements. Under READ COMMITTED, the second count would see it.

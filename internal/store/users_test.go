@@ -388,7 +388,7 @@ func TestReads(t *testing.T) {
 		{"newest first", api.EventQuery{Limit: 10}, []time.Time{day(2), day(1), day(0)}},
 		{"limit", api.EventQuery{Limit: 2}, []time.Time{day(2), day(1)}},
 		{"no limit: every one", api.EventQuery{}, []time.Time{day(2), day(1), day(0)}},
-		{"after a key", api.EventQuery{Limit: 10, After: &api.EventKey{StartedAfter: last.Start.After, DetectedAt: last.DetectedAt}}, []time.Time{day(1), day(0)}},
+		{"after a key", api.EventQuery{Limit: 10, After: &api.EventKey{Dated: last.Dated(), DetectedAt: last.DetectedAt}}, []time.Time{day(1), day(0)}},
 		{"from: ended before it, out", api.EventQuery{Limit: 10, From: day(1).Add(41 * time.Minute)}, []time.Time{day(2)}},
 		{"from: may still run, in", api.EventQuery{Limit: 10, From: day(1).Add(40 * time.Minute)}, []time.Time{day(2), day(1)}},
 		{"to: started after it, out", api.EventQuery{Limit: 10, To: day(1).Add(-10 * time.Minute)}, []time.Time{day(0)}},

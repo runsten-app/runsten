@@ -447,7 +447,7 @@ func location(name string) (*time.Location, error) {
 }
 
 // getStats sums the events of a period: an event counts once, in the interval that
-// holds its start.after.
+// holds the instant that dates it (core.Dated: its start.before).
 func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON], error) {
 	v, err := s.accountVehicle(ctx, in.Vehicle)
 	if err != nil {
@@ -633,7 +633,8 @@ func (s *Server) registerStats(api huma.API) {
 		OperationID: "getVehicleStats", Method: http.MethodGet, Path: "/vehicles/{vehicle}/stats", Tags: []string{"stats"},
 		Summary: "The statistics of a vehicle over a period",
 		Description: "Totals of the trips, charges and parked intervals of the period, the odometer at its ends, and, with `bucket`, the same " +
-			"figures by day, week or month. An event counts once, in the interval that holds its `start.after`: " +
+			"figures by day, week or month. An event counts once, in the interval that holds its `start.before`, " +
+			"the first instant it had certainly started (a reconstructed event's, the reading that revealed it): " +
 			"unlike the lists, which keep the events that may overlap the period, an event across a limit counts " +
 			"only where it started. A sum covers the known values, and its `_unknown` companion counts the events " +
 			"that lacked one; a sum over no event is 0, an average `null`. Energies, consumption, costs and the " +

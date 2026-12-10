@@ -432,9 +432,9 @@ func pageEvents[E any](events []E, q EventQuery, bounds func(E) (core.Bounds, co
 	return out[:min(len(out), q.Limit)]
 }
 
-// compareKeys orders events as the store does: by start, detection, then import.
+// compareKeys orders events as the store does: by date (start.before), detection, then import.
 func compareKeys(a, b EventKey) int {
-	if c := a.StartedAfter.Compare(b.StartedAfter); c != 0 {
+	if c := a.Dated.Compare(b.Dated); c != 0 {
 		return c
 	}
 	if c := a.DetectedAt.Compare(b.DetectedAt); c != 0 {
@@ -560,7 +560,7 @@ func (m *memReader) ChargeHistory(ctx context.Context, acc string) ([]PricedChar
 	return out, m.err
 }
 
-// PeriodEvents keeps, like the store, the events that started in [from, to), and the
+// PeriodEvents keeps, like the store, the events dated in [from, to) (core.Dated), and the
 // latest one of each kind before from: Summarize keeps the latest of both.
 func (m *memReader) PeriodEvents(ctx context.Context, acc, vehicle string, from, to time.Time) (Period, error) {
 	var orphans []core.EnteredCost
@@ -583,8 +583,8 @@ func inPeriod[E any](events []E, from, to time.Time, bounds func(E) (core.Bounds
 	for _, e := range events {
 		start, _, key := bounds(e)
 		switch {
-		case !start.After.Before(to):
-		case !start.After.Before(from):
+		case !core.Dated(start).Before(to):
+		case !core.Dated(start).Before(from):
 			out = append(out, e)
 		case prior == nil || compareKeys(key, priorKey) > 0:
 			prior, priorKey = []E{e}, key
@@ -1236,9 +1236,9 @@ func (failingStates) Current(context.Context, string, string, time.Time) (core.C
 }
 
 func TestCursor(t *testing.T) {
-	k := EventKey{StartedAfter: h(6, 55).Add(123 * time.Microsecond), DetectedAt: h(7, 1)}
+	k := EventKey{Dated: h(6, 55).Add(123 * time.Microsecond), DetectedAt: h(7, 1)}
 	got, err := decodeCursor(encodeCursor(k))
-	if err != nil || !got.StartedAfter.Equal(k.StartedAfter) || !got.DetectedAt.Equal(k.DetectedAt) {
+	if err != nil || !got.Dated.Equal(k.Dated) || !got.DetectedAt.Equal(k.DetectedAt) {
 		t.Errorf("round trip: %+v, %v", got, err)
 	}
 }

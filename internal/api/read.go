@@ -569,7 +569,7 @@ func eventOf(detected time.Time, reconstructed bool, start, end core.Bounds, sou
 
 // eventKey is an event's position in the lists.
 func eventKey(start core.Bounds, detected time.Time, imp core.Value[core.Import]) EventKey {
-	k := EventKey{StartedAfter: start.After, DetectedAt: detected}
+	k := EventKey{Dated: core.Dated(start), DetectedAt: detected}
 	if imp.OK {
 		k.Import = imp.V.Source + ":" + imp.V.SourceID
 	}
@@ -734,7 +734,7 @@ func chargeAddress(c core.Charge, place null[placeRefJSON], book addressBook) *s
 	return addressOr(book.of(c.Position), place, c.Import.V.StartAddress)
 }
 
-// page is a page of a list, newest first (by start.after, then detected_at, then id).
+// page is a page of a list, newest first (by start.before, then detected_at, then id).
 type page[T any] struct {
 	Items      []T     `json:"items" nullable:"false"`
 	NextCursor *string `json:"next_cursor" doc:"The cursor of the next page; null on the last one."`
@@ -1095,7 +1095,8 @@ func (s *Server) registerReads(api huma.API) {
 	eventErrs := map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errEvent, http.StatusInternalServerError: errInternal,
 	}
-	const listDescription = "Newest first, by `start.after` then `detected_at`. Figures are `null` when the readings do not give them. " +
+	const listDescription = "Newest first, by `start.before` (the first instant the event had certainly started; " +
+		"a reconstructed event's, the reading that revealed it) then `detected_at`. Figures are `null` when the readings do not give them. " +
 		"The events derived from the readings and those imported from another application (`imported`) come in one list."
 
 	huma.Register(api, s.operation(huma.Operation{
@@ -1145,9 +1146,13 @@ func (s *Server) registerReads(api huma.API) {
 
 // A cursor is opaque to clients: the position of the last event of a page, in
 // microseconds since the epoch, then an imported event's source:id. A cursor without it,
-// of a derived event, is the one this API gave before events were imported.
+// of a derived event, is the one this API gave before events were imported. Before the
+// lists were ordered by start.before, it held the event's start.after: such a cursor is
+// still a position in the order: the events of one kind never overlap, so an event's
+// start.after is at or after the start.before of every older one, and at or before its
+// own and every newer one's.
 func encodeCursor(k EventKey) string {
-	raw := fmt.Appendf(nil, "%d.%d", k.StartedAfter.UnixMicro(), k.DetectedAt.UnixMicro())
+	raw := fmt.Appendf(nil, "%d.%d", k.Dated.UnixMicro(), k.DetectedAt.UnixMicro())
 	if k.Import != "" {
 		raw = fmt.Appendf(raw, ".%s", k.Import)
 	}
@@ -1165,7 +1170,7 @@ func decodeCursor(s string) (EventKey, error) {
 	}
 	started, err1 := strconv.ParseInt(parts[0], 10, 64)
 	detected, err2 := strconv.ParseInt(parts[1], 10, 64)
-	k := EventKey{StartedAfter: time.UnixMicro(started).UTC(), DetectedAt: time.UnixMicro(detected).UTC()}
+	k := EventKey{Dated: time.UnixMicro(started).UTC(), DetectedAt: time.UnixMicro(detected).UTC()}
 	if len(parts) == 3 {
 		source, sourceID, found := strings.Cut(parts[2], ":")
 		if !found || !sourcePattern.MatchString(source) || !sourceIDPattern.MatchString(sourceID) {

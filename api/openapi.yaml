@@ -1092,7 +1092,7 @@ components:
       additionalProperties: false
       properties:
         charges:
-          description: "The charges at the place that started in the period (start.after within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."
+          description: "The charges at the place that started in the period (start.before, the first instant each had certainly started, within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."
           items:
             $ref: "#/components/schemas/StatementCharge"
           type: array
@@ -3317,7 +3317,7 @@ components:
           minItems: 1
           type: array
         window_start:
-          description: "The start of the window of the charges: 30 days before the trip's start.after, which ends it."
+          description: "The start of the window of the charges: 30 days before the trip's start.before, which ends it."
           format: date-time
           pattern: Z$
           type: string
@@ -11900,7 +11900,7 @@ paths:
         - events
   /vehicles/{vehicle}/charges:
     get:
-      description: Newest first, by `start.after` then `detected_at`. Figures are `null` when the readings do not give them. The events derived from the readings and those imported from another application (`imported`) come in one list.
+      description: Newest first, by `start.before` (the first instant the event had certainly started; a reconstructed event's, the reading that revealed it) then `detected_at`. Figures are `null` when the readings do not give them. The events derived from the readings and those imported from another application (`imported`) come in one list.
       operationId: listCharges
       parameters:
         - description: The vehicle ID.
@@ -13943,7 +13943,7 @@ paths:
         - vehicles
   /vehicles/{vehicle}/stats:
     get:
-      description: "Totals of the trips, charges and parked intervals of the period, the odometer at its ends, and, with `bucket`, the same figures by day, week or month. An event counts once, in the interval that holds its `start.after`: unlike the lists, which keep the events that may overlap the period, an event across a limit counts only where it started. A sum covers the known values, and its `_unknown` companion counts the events that lacked one; a sum over no event is 0, an average `null`. Energies, consumption, costs and the loss of the state of charge are estimates. At most 400 intervals."
+      description: "Totals of the trips, charges and parked intervals of the period, the odometer at its ends, and, with `bucket`, the same figures by day, week or month. An event counts once, in the interval that holds its `start.before`, the first instant it had certainly started (a reconstructed event's, the reading that revealed it): unlike the lists, which keep the events that may overlap the period, an event across a limit counts only where it started. A sum covers the known values, and its `_unknown` companion counts the events that lacked one; a sum over no event is 0, an average `null`. Energies, consumption, costs and the loss of the state of charge are estimates. At most 400 intervals."
       operationId: getVehicleStats
       parameters:
         - description: The vehicle ID.
@@ -14224,7 +14224,7 @@ paths:
         - trips
   /vehicles/{vehicle}/trips:
     get:
-      description: Newest first, by `start.after` then `detected_at`. Figures are `null` when the readings do not give them. The events derived from the readings and those imported from another application (`imported`) come in one list.
+      description: Newest first, by `start.before` (the first instant the event had certainly started; a reconstructed event's, the reading that revealed it) then `detected_at`. Figures are `null` when the readings do not give them. The events derived from the readings and those imported from another application (`imported`) come in one list.
       operationId: listTrips
       parameters:
         - description: The vehicle ID.

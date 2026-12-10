@@ -36,11 +36,11 @@ func (s *Server) tripCostsOf(ctx context.Context, v Vehicle, model vehicleModel,
 	if l.NoCosts || len(trips) == 0 {
 		return out, nil
 	}
-	first, last := trips[0].Start.After, trips[0].Start.After
+	first, last := trips[0].Dated(), trips[0].Dated()
 	for _, t := range trips {
-		first, last = minTime(first, t.Start.After), maxTime(last, t.Start.After)
+		first, last = minTime(first, t.Dated()), maxTime(last, t.Dated())
 	}
-	// Every charge that started in the windows: the lists keep those that end after
+	// Every charge dated in the windows (core.Dated): the lists keep those that end after
 	// from, and TripCosts the ones that started in each trip's window.
 	q := EventQuery{From: first.Add(-core.TripPriceWindow - time.Second), To: last}
 	// The charges the account's history hides price nothing: it reads no more than it sees.
@@ -98,7 +98,7 @@ type priceShareJSON struct {
 }
 
 type kwhPriceJSON struct {
-	WindowStart time.Time        `json:"window_start" pattern:"Z$" doc:"The start of the window of the charges: 30 days before the trip's start.after, which ends it."`
+	WindowStart time.Time        `json:"window_start" pattern:"Z$" doc:"The start of the window of the charges: 30 days before the trip's start.before, which ends it."`
 	PricePerKWh pricePerKWhJSON  `json:"price_per_kwh" doc:"The average price of the kWh that reached the battery over the window: the costs of its charges over the energy they added, both on the battery's side."`
 	EnergyKWh   float64          `json:"energy_kwh" exclusiveMinimum:"0" doc:"The energy the charges added to the battery: energy_measured_kwh, else energy_soc_kwh (energy_power_kwh for a rise of the state of charge below 2 points), as their costs bill."`
 	Charges     int              `json:"charges" minimum:"1" doc:"The charges of the window the price rests on: those with both a cost (charges.cost, entered and imported ones included) and an energy."`

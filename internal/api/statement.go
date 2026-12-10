@@ -28,7 +28,7 @@ type chargeStatementJSON struct {
 	Place         placeRefJSON             `json:"place"`
 	From          time.Time                `json:"from" pattern:"Z$" doc:"The start of the period: the requested one, or the start of the history the account sees when it is later."`
 	To            time.Time                `json:"to" pattern:"Z$"`
-	Charges       []statementChargeJSON    `json:"charges" nullable:"false" doc:"The charges at the place that started in the period (start.after within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."`
+	Charges       []statementChargeJSON    `json:"charges" nullable:"false" doc:"The charges at the place that started in the period (start.before, the first instant each had certainly started, within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."`
 	EnergyKWh     float64                  `json:"energy_kwh" minimum:"0" doc:"The sum of the charges' energy_kwh, as rounded: the total of the statement."`
 	EnergyUnknown int                      `json:"energy_unknown" minimum:"0" doc:"The charges whose energy is unknown, left out of energy_kwh."`
 	Meter         null[statementMeterJSON] `json:"meter" doc:"The energy of the period from the place's meter: the readings closest to from and to, each at most 7 days away. null without two such readings, or on an instance that keeps none."`
@@ -113,8 +113,8 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	slices.Reverse(charges) // oldest first
 	var total float64
 	for _, c := range charges {
-		if c.Start.After.Before(from) {
-			continue // in the period before, where it started
+		if d := c.Dated(); d.Before(from) || !d.Before(to) {
+			continue // in the period it is dated in, where it started
 		}
 		row := statementChargeJSON{
 			EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),

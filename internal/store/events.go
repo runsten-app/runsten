@@ -544,7 +544,7 @@ func chargePage(ctx context.Context, tx pgx.Tx, vehicleID string, q api.EventQue
 			return out, nil
 		}
 		last := read[len(read)-1]
-		batch.After = &api.EventKey{StartedAfter: last.Start.After, DetectedAt: last.DetectedAt}
+		batch.After = &api.EventKey{Dated: last.Dated(), DetectedAt: last.DetectedAt}
 		if last.Import.OK {
 			batch.After.Import = importKey(last.Import.V.Source, last.Import.V.SourceID)
 		}
@@ -578,13 +578,13 @@ func eventRef(vehicleID string, ref api.EventRef) (string, []any) {
 // importKey is what tells the imported events apart, as the API's IDs do.
 func importKey(source, sourceID string) string { return source + ":" + sourceID }
 
-// periodEvents keeps the events that started in [$2, $3), and the latest one that
-// started before $2: it opens the first parked interval of the period.
+// periodEvents keeps the events dated in [$2, $3) (core.Dated: their started_before),
+// and the latest one dated before $2: it opens the first parked interval of the period.
 func periodEvents(relation string) string {
-	return `vehicle_id = $1 AND started_after < $3 AND (started_after >= $2 OR (started_after, detected_at, import_key) = (
-		SELECT started_after, detected_at, import_key FROM ` + relation + ` WHERE vehicle_id = $1 AND started_after < $2
-		ORDER BY started_after DESC, detected_at DESC, import_key DESC LIMIT 1))
-	ORDER BY started_after, detected_at, import_key`
+	return `vehicle_id = $1 AND started_before < $3 AND (started_before >= $2 OR (started_before, detected_at, import_key) = (
+		SELECT started_before, detected_at, import_key FROM ` + relation + ` WHERE vehicle_id = $1 AND started_before < $2
+		ORDER BY started_before DESC, detected_at DESC, import_key DESC LIMIT 1))
+	ORDER BY started_before, detected_at, import_key`
 }
 
 // PeriodEvents implements api.Reader, derived and imported events. The events, the
@@ -615,8 +615,9 @@ func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, f
 	return out, err
 }
 
-// eventPage returns the WHERE clause, order and limit of a page of events, newest first;
-// without a limit, every event.
+// eventPage returns the WHERE clause, order and limit of a page of events, newest first
+// by the instant that dates them (core.Dated: started_before); without a limit, every
+// event. From and To keep the events that may overlap the period, whatever their date.
 func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 	where, args := "vehicle_id = $1", []any{vehicleID}
 	arg := func(v any) string {
@@ -630,11 +631,11 @@ func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 		where += " AND started_after < " + arg(q.To)
 	}
 	if k := q.After; k != nil {
-		where += " AND (started_after, detected_at, import_key) < (" + arg(k.StartedAfter) + ", " + arg(k.DetectedAt) + ", " + arg(k.Import) + ")"
+		where += " AND (started_before, detected_at, import_key) < (" + arg(k.Dated) + ", " + arg(k.DetectedAt) + ", " + arg(k.Import) + ")"
 	}
 	// Not in the return statement: the order between arg's append and reading args
 	// there is unspecified.
-	where += " ORDER BY started_after DESC, detected_at DESC, import_key DESC"
+	where += " ORDER BY started_before DESC, detected_at DESC, import_key DESC"
 	if q.Limit > 0 {
 		where += " LIMIT " + arg(q.Limit)
 	}

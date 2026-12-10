@@ -380,7 +380,7 @@ func TestImportedEventsListed(t *testing.T) {
 			key = tr.Import.V.Source + ":" + tr.Import.V.SourceID
 		}
 		keys = append(keys, key)
-		q.After = &api.EventKey{StartedAfter: tr.Start.After, DetectedAt: tr.DetectedAt}
+		q.After = &api.EventKey{Dated: tr.Dated(), DetectedAt: tr.DetectedAt}
 		if tr.Import.OK {
 			q.After.Import = key
 		}

@@ -67,6 +67,19 @@ type Trip struct {
 	ConsumptionKWhPer100km Value[float64]
 }
 
+// Dated is the instant that dates an event, a trip or a charge: its Start.Before, the
+// first at which it had certainly started. An observed event's is the first reading
+// that saw it under way, a reconstructed one's the reading that revealed it (by then it
+// had certainly happened), an imported one's its exact start. Its Start.After only says
+// it had not started yet: for a vehicle out of reach overnight, the evening before.
+//
+// An event counts in the interval that holds it (the statistics, the periods), and the
+// lists are ordered by it. A trip's Completion does not move it.
+func Dated(start Bounds) time.Time { return start.Before }
+
+// Dated is the instant that dates the trip (the package's Dated).
+func (t Trip) Dated() time.Time { return Dated(t.Start) }
+
 // PowerSpan is the stretch of a charge's power integral that a battery capacity
 // estimate rests on: the energy and the SoC change are read at the same readings.
 type PowerSpan struct {
@@ -140,6 +153,9 @@ type Charge struct {
 	// its position. The derivation never sets it: the store reads it with the charge.
 	PlaceMark Value[PlaceMark]
 }
+
+// Dated is the instant that dates the charge (the package's Dated).
+func (c Charge) Dated() time.Time { return Dated(c.Start) }
 
 // ChargeSession is a charging session the vehicle's maker recorded, which Runsten reads
 // beside its readings (a BMW's chargingHistory): its own start and end, the energy it

@@ -109,7 +109,7 @@ type TripsByPurpose struct {
 func SumByPurpose(trips []Trip, purposes []Value[TripPurpose], costs []Value[TripCost], from, to time.Time) TripsByPurpose {
 	var out TripsByPurpose
 	for i, t := range trips {
-		if !in(t.Start.After, from, to) {
+		if !in(t.Dated(), from, to) {
 			continue
 		}
 		total := &out.None
