@@ -37,7 +37,7 @@ Below the charts by day, week or month, the driving view explains the period's c
 - **The rest**: what the factors do not tell (below).
 - **This period**: what the car used.
 
-Each factor is compared with the car's own usual conditions, not with an ideal: a month as cold as usual costs nothing for its cold, even in Norway, and a warm one shows a gain. Its figure is what it added (+) or took off (−), all else equal: "the cold: +3.1" means that, had the month been as warm as usual, with the same trips at the same speeds, the car would have used 3.1 kWh/100 km less. The usual consumption, plus each factor, plus the rest, is the period's consumption, to the rounding of each figure.
+Each factor is compared with the car's own usual conditions, not with an ideal: a month with its usual share of cold costs nothing for it, even in Norway, and a milder one shows a gain. Its figure is what it added (+) or took off (−), all else equal: "the cold: +3.1" means that, had the month been as warm as usual, with the same trips at the same speeds, the car would have used 3.1 kWh/100 km less. The usual consumption, plus each factor, plus the rest, is the period's consumption, to the rounding of each figure.
 
 ### The uncertainty
 
@@ -49,7 +49,7 @@ The length of the trips and their speed move together, short trips being slow in
 
 The weights are fitted on the car's own trips of the 24 months before the end of the period (the history your account sees, at most), never on other cars': a weighted least squares fit of each trip's consumption on its four conditions together, each trip weighing by its distance, as it weighs in the consumption of a period. Fitted together, each factor's weight is its own, the others held: winter trips are often shorter too, and the cold is not charged with what their length costs. The intervals allow for trips whose consumption scatters more than others (heteroskedasticity-consistent, HC3).
 
-A factor's figure is then its weight times the gap between the period's conditions and the usual ones, both averaged by distance: the outside temperature, the speed, and for the length of the trips its harmonic mean, which is what a fixed cost per trip sees. The card writes both under each factor ("-1.8 °C on average, 9.4 °C usually").
+A factor's figure is then its weight times the gap between the period's average of its term and the usual one, both averaged by distance. The terms are what the fit weighs: the degrees below 15 °C (none above it) for the cold, the degrees above 25 °C for the heat, the square of the speed, and the inverse of the distance, a fixed cost per trip. The card writes under each factor the plain means of its condition, which tell the direction ("-1.8 °C on average, 9.4 °C usually"); the figure rests on the terms: a month of 15 °C every day and one of 5 °C then 25 °C both average 15 °C, but only the second has degrees below 15 °C, and so a cost of cold.
 
 A trip's speed is its distance over its duration, known within the minute Runsten reads the car: it is unknown when the duration's bounds are more than one and a half times apart, or below 5 km/h (a trip that mostly waited), and such a trip then weighs nothing in the speed.
 
@@ -67,7 +67,7 @@ It takes 100 such trips over the 24 months: until then, the card says how many t
 ### When a factor has no figure
 
 - **Not told**: the cold and the heat need the outside temperature, which only some cars tell (a [Tesla](./tesla.md#its-temperatures)); a Volvo, a Polestar, a BMW or a Škoda tells none. When fewer than 80 % of the trips tell it, the temperature is no factor, and what it weighed stays in the rest; when more do, the trips without it are left out. No weather service fills it in: the trips' positions never leave your instance.
-- **Not enough variety**: a factor's weight shows in trips that differ in it. The cold needs 20 trips at least below 15 °C and 20 above; the heat 20 above 25 °C and 20 below; the length of the trips 20 under 10 km and 20 over 20 km; the speed, speeds spread over 15 km/h at least between their quartiles. A car that has seen no winter yet has no cost of cold; in a mild climate, the heat will mostly read so. What such a factor weighed stays in the rest.
+- **Not enough variety**: a factor's weight shows in trips that differ in it. The cold needs 20 trips at least below 15 °C and 20 above; the heat 20 above 25 °C and 20 below; the length of the trips 20 under 10 km and 20 over 20 km; the speed, 40 trips at least whose speed is known, their speeds spread over 15 km/h at least between their quartiles. A car that has seen no winter yet has no cost of cold; in a mild climate, the heat will mostly read so. What such a factor weighed stays in the rest.
 
 ### What it does not measure, and why
 

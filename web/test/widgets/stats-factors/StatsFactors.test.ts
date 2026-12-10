@@ -147,7 +147,7 @@ describe('StatsFactors', () => {
     expect(line(w, 'speed').figure).toBe('+0.1 kWh/100 km')
   })
 
-  it('says the vehicle does not tell the outside temperature once, for the cold and the heat', async () => {
+  it('says too few trips tell the outside temperature once, for the cold and the heat', async () => {
     const untold = {
       status: 'not_told' as const,
       effect_kwh_per_100km: null,
@@ -162,7 +162,7 @@ describe('StatsFactors', () => {
     expect(line(w, 'temperature')).toMatchObject({
       label: [
         'The cold and the heat',
-        'This vehicle does not tell the outside temperature: it stays in the rest.',
+        "Too few of this vehicle's trips tell the outside temperature: it stays in the rest.",
       ],
       figure: '',
       bar: false,
@@ -203,7 +203,7 @@ describe('StatsFactors', () => {
     const untold = await card(withFactors({ cold: { ...flat, status: 'not_told' } }))
     expect(line(untold, 'cold').label).toEqual([
       'The cold (and the season)',
-      'This vehicle does not tell it: it stays in the rest.',
+      "Too few of this vehicle's trips tell it: it stays in the rest.",
     ])
   })
 

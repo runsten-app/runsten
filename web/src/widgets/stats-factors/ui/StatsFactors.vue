@@ -358,7 +358,6 @@ const view = computed(() => {
 .effect {
   position: absolute;
   inset-block: 0;
-  border-radius: 3px;
   background: rgb(var(--v-theme-chart-3));
 }
 .cost .effect {

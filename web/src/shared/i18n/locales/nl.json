@@ -838,8 +838,8 @@
       "interval": "Tussen {low} en {high}, 9 op de 10 keer",
       "noEffect": "Geen zichtbaar effect",
       "offset": "Lengte: {tripLength}, snelheid: {speed}; ze heffen elkaar op.",
-      "notTold": "Dit voertuig geeft de buitentemperatuur niet door: die telt mee in de rest.",
-      "notToldOne": "Dit voertuig geeft die niet door: die telt mee in de rest.",
+      "notTold": "Te weinig ritten van dit voertuig geven de buitentemperatuur door: die telt mee in de rest.",
+      "notToldOne": "Te weinig ritten van dit voertuig geven die door: die telt mee in de rest.",
       "variety": {
         "cold": "Nog te weinig ritten onder en boven 15 °C om die te schatten: die telt mee in de rest.",
         "heat": "Nog te weinig ritten boven en onder 25 °C om die te schatten: die telt mee in de rest.",
@@ -852,7 +852,7 @@
       "basisAll": "Op basis van {used} in de periode, tegenover {fit} in de 24 maanden vóór het einde ervan.",
       "notEnoughTrips": "Nog niet genoeg ritten: {have} van de {need} bruikbare ritten die nodig zijn in de 24 maanden vóór het einde van de periode.",
       "notEnoughTripsLabel": "Bruikbare ritten",
-      "usable": "Een rit telt vanaf 2 km, als Runsten hem van begin tot eind heeft gezien, zonder laadbeurt halverwege: geen gereconstrueerde en geen geïmporteerde rit.",
+      "usable": "Een rit telt vanaf 2 km, als Runsten hem van begin tot eind heeft gezien, met een bekende en aannemelijke energie, zonder laadbeurt halverwege, en met zijn buitentemperatuur als de meeste ritten er een doorgeven: geen gereconstrueerde en geen geïmporteerde rit.",
       "notEnoughTripsInPeriod": "Te weinig ritten in deze periode om iets te zeggen: {trips} over {distance}, terwijl er {needTrips} over {needDistance} nodig zijn."
     }
   },

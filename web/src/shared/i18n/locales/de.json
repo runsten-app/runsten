@@ -838,8 +838,8 @@
       "interval": "Zwischen {low} und {high}, in 9 von 10 Fällen",
       "noEffect": "Kein erkennbarer Effekt",
       "offset": "Länge: {tripLength}, Geschwindigkeit: {speed}; sie gleichen sich aus.",
-      "notTold": "Dieses Fahrzeug meldet keine Außentemperatur: sie zählt zum Rest.",
-      "notToldOne": "Dieses Fahrzeug meldet ihn nicht: er zählt zum Rest.",
+      "notTold": "Zu wenige Fahrten dieses Fahrzeugs melden die Außentemperatur: sie zählt zum Rest.",
+      "notToldOne": "Zu wenige Fahrten dieses Fahrzeugs melden ihn: er zählt zum Rest.",
       "variety": {
         "cold": "Noch zu wenige Fahrten unter und über 15 °C, um ihn zu schätzen: er zählt zum Rest.",
         "heat": "Noch zu wenige Fahrten über und unter 25 °C, um ihn zu schätzen: er zählt zum Rest.",
@@ -852,7 +852,7 @@
       "basisAll": "Grundlage: {used} im Zeitraum, verglichen mit {fit} in den 24 Monaten vor seinem Ende.",
       "notEnoughTrips": "Noch nicht genug Fahrten: {have} von {need} nötigen verwertbaren Fahrten in den 24 Monaten vor dem Ende des Zeitraums.",
       "notEnoughTripsLabel": "Verwertbare Fahrten",
-      "usable": "Eine Fahrt zählt ab 2 km, wenn Runsten sie von Anfang bis Ende gesehen hat und dazwischen nicht geladen wurde: weder eine rekonstruierte noch eine importierte Fahrt.",
+      "usable": "Eine Fahrt zählt ab 2 km, wenn Runsten sie von Anfang bis Ende gesehen hat, ihre Energie bekannt und plausibel ist, dazwischen nicht geladen wurde und sie ihre Außentemperatur meldet, sofern die meisten Fahrten eine melden: weder eine rekonstruierte noch eine importierte Fahrt.",
       "notEnoughTripsInPeriod": "Zu wenige Fahrten in diesem Zeitraum für eine Aussage: {trips} über {distance}, nötig sind {needTrips} über {needDistance}."
     }
   },

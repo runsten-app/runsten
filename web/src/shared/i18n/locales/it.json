@@ -838,8 +838,8 @@
       "interval": "Tra {low} e {high}, 9 volte su 10",
       "noEffect": "Nessun effetto visibile",
       "offset": "Lunghezza: {tripLength}; velocità: {speed}. Si compensano.",
-      "notTold": "Questo veicolo non comunica la temperatura esterna: rientra nel resto.",
-      "notToldOne": "Questo veicolo non lo comunica: rientra nel resto.",
+      "notTold": "Troppo pochi viaggi di questo veicolo comunicano la temperatura esterna: rientra nel resto.",
+      "notToldOne": "Troppo pochi viaggi di questo veicolo lo comunicano: rientra nel resto.",
       "variety": {
         "cold": "Ancora troppo pochi viaggi sotto e sopra i 15 °C per stimarlo: rientra nel resto.",
         "heat": "Ancora troppo pochi viaggi sopra e sotto i 25 °C per stimarlo: rientra nel resto.",
@@ -852,7 +852,7 @@
       "basisAll": "Sui {used} del periodo, rispetto a {fit} nei 24 mesi prima della sua fine.",
       "notEnoughTrips": "Non ancora abbastanza viaggi: {have} dei {need} viaggi utilizzabili necessari nei 24 mesi prima della fine del periodo.",
       "notEnoughTripsLabel": "Viaggi utilizzabili",
-      "usable": "Un viaggio conta da 2 km, quando Runsten lo ha visto dall’inizio alla fine, senza una ricarica nel mezzo: né un viaggio ricostruito né uno importato.",
+      "usable": "Un viaggio conta da 2 km, quando Runsten lo ha visto dall’inizio alla fine, con un’energia nota e plausibile, senza una ricarica nel mezzo, e con la sua temperatura esterna quando la maggior parte dei viaggi ne comunica una: né un viaggio ricostruito né uno importato.",
       "notEnoughTripsInPeriod": "Troppo pochi viaggi in questo periodo per dirlo: {trips} su {distance}, mentre servono {needTrips} su {needDistance}."
     }
   },

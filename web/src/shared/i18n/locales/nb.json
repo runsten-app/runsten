@@ -838,8 +838,8 @@
       "interval": "Mellom {low} og {high}, 9 av 10 ganger",
       "noEffect": "Ingen synlig effekt",
       "offset": "Lengde: {tripLength}, fart: {speed}; de veier opp for hverandre.",
-      "notTold": "Denne bilen oppgir ikke utetemperaturen: den havner i resten.",
-      "notToldOne": "Denne bilen oppgir den ikke: den havner i resten.",
+      "notTold": "For få av bilens turer oppgir utetemperaturen: den havner i resten.",
+      "notToldOne": "For få av bilens turer oppgir den: den havner i resten.",
       "variety": {
         "cold": "Ennå for få turer under og over 15 °C til å anslå den: den havner i resten.",
         "heat": "Ennå for få turer over og under 25 °C til å anslå den: den havner i resten.",
@@ -852,7 +852,7 @@
       "basisAll": "Ut fra periodens {used}, mot {fit} de 24 månedene før periodens slutt.",
       "notEnoughTrips": "Ikke nok turer ennå: {have} av de {need} brukbare turene som trengs de 24 månedene før periodens slutt.",
       "notEnoughTripsLabel": "Brukbare turer",
-      "usable": "En tur teller fra 2 km, når Runsten så den fra start til slutt, uten lading underveis: verken en rekonstruert tur eller en importert.",
+      "usable": "En tur teller fra 2 km, når Runsten så den fra start til slutt, med kjent og troverdig energi, uten lading underveis, og med utetemperatur når de fleste turene oppgir en: verken en rekonstruert tur eller en importert.",
       "notEnoughTripsInPeriod": "For få turer i denne perioden til å si noe: {trips} over {distance}, mens det trengs {needTrips} over {needDistance}."
     }
   },

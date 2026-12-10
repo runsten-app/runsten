@@ -838,8 +838,8 @@
       "interval": "Entre {low} et {high}, 9 fois sur 10",
       "noEffect": "Pas d'effet visible",
       "offset": "Longueur : {tripLength}, vitesse : {speed} ; elles se compensent.",
-      "notTold": "Ce véhicule ne donne pas la température extérieure : elle compte dans le reste.",
-      "notToldOne": "Ce véhicule ne le donne pas : il compte dans le reste.",
+      "notTold": "Trop peu des trajets de ce véhicule donnent la température extérieure : elle compte dans le reste.",
+      "notToldOne": "Trop peu des trajets de ce véhicule le donnent : il compte dans le reste.",
       "variety": {
         "cold": "Pas encore assez de trajets sous et au-dessus de 15 °C pour l'estimer : il compte dans le reste.",
         "heat": "Pas encore assez de trajets au-dessus et en dessous de 25 °C pour l'estimer : il compte dans le reste.",
@@ -852,7 +852,7 @@
       "basisAll": "Sur les {used} de la période, face à {fit} sur les 24 mois précédant sa fin.",
       "notEnoughTrips": "Pas encore assez de trajets : {have} des {need} trajets exploitables nécessaires sur les 24 mois précédant la fin de la période.",
       "notEnoughTripsLabel": "Trajets exploitables",
-      "usable": "Un trajet compte à partir de 2 km, quand Runsten l'a vu du début à la fin, sans recharge au milieu : ni un trajet reconstitué, ni un trajet importé.",
+      "usable": "Un trajet compte à partir de 2 km, quand Runsten l'a vu du début à la fin, avec une énergie connue et plausible, sans recharge au milieu, et avec sa température extérieure quand la plupart des trajets en donnent une : ni un trajet reconstitué, ni un trajet importé.",
       "notEnoughTripsInPeriod": "Trop peu de trajets sur cette période pour le dire : {trips} sur {distance}, alors qu'il faut {needTrips} sur {needDistance}."
     }
   },

@@ -838,8 +838,8 @@
       "interval": "Mellan {low} och {high}, 9 gånger av 10",
       "noEffect": "Ingen synlig effekt",
       "offset": "Längd: {tripLength}, hastighet: {speed}; de tar ut varandra.",
-      "notTold": "Den här bilen anger inte utetemperaturen: den hamnar i resten.",
-      "notToldOne": "Den här bilen anger den inte: den hamnar i resten.",
+      "notTold": "För få av bilens resor anger utetemperaturen: den hamnar i resten.",
+      "notToldOne": "För få av bilens resor anger den: den hamnar i resten.",
       "variety": {
         "cold": "Ännu för få resor under och över 15 °C för att uppskatta den: den hamnar i resten.",
         "heat": "Ännu för få resor över och under 25 °C för att uppskatta den: den hamnar i resten.",
@@ -852,7 +852,7 @@
       "basisAll": "Utifrån periodens {used}, mot {fit} under de 24 månaderna före periodens slut.",
       "notEnoughTrips": "Inte tillräckligt med resor än: {have} av de {need} användbara resor som behövs under de 24 månaderna före periodens slut.",
       "notEnoughTripsLabel": "Användbara resor",
-      "usable": "En resa räknas från 2 km, när Runsten såg den från början till slut, utan laddning mitt i: varken en rekonstruerad resa eller en importerad.",
+      "usable": "En resa räknas från 2 km, när Runsten såg den från början till slut, med känd och rimlig energi, utan laddning mitt i, och med utetemperatur när de flesta resor anger en: varken en rekonstruerad resa eller en importerad.",
       "notEnoughTripsInPeriod": "För få resor under den här perioden för att säga något: {trips} på {distance}, där det behövs {needTrips} på {needDistance}."
     }
   },

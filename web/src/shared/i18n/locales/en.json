@@ -838,8 +838,8 @@
       "interval": "Between {low} and {high}, 9 times out of 10",
       "noEffect": "No visible effect",
       "offset": "Length: {tripLength}, speed: {speed}; they offset each other.",
-      "notTold": "This vehicle does not tell the outside temperature: it stays in the rest.",
-      "notToldOne": "This vehicle does not tell it: it stays in the rest.",
+      "notTold": "Too few of this vehicle's trips tell the outside temperature: it stays in the rest.",
+      "notToldOne": "Too few of this vehicle's trips tell it: it stays in the rest.",
       "variety": {
         "cold": "Too few trips yet below and above 15 °C to tell it: it stays in the rest.",
         "heat": "Too few trips yet above and below 25 °C to tell it: it stays in the rest.",
@@ -852,7 +852,7 @@
       "basisAll": "Over the period's {used}, against {fit} over the 24 months before its end.",
       "notEnoughTrips": "Not enough trips yet: {have} of the {need} usable trips it needs over the 24 months before the period's end.",
       "notEnoughTripsLabel": "Usable trips",
-      "usable": "A trip counts from 2 km, when Runsten saw it from start to end, without a charge in its middle: neither a reconstructed trip nor an imported one.",
+      "usable": "A trip counts from 2 km, when Runsten saw it from start to end, its energy known and plausible, without a charge in its middle, and with its outside temperature when most trips tell one: neither a reconstructed trip nor an imported one.",
       "notEnoughTripsInPeriod": "Too few trips in this period to tell: {trips} over {distance}, where it takes {needTrips} over {needDistance}."
     }
   },
