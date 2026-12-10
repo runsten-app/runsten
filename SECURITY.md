@@ -23,4 +23,5 @@ Runsten is young: only the latest release gets security fixes. Update with the s
 The code of this repository: the collector, the API, the web interface and the Compose stack.
 A self-hosted instance is its owner's to secure: keep it behind an https reverse proxy, as
 [Reverse proxy](documentation/self-hosting/reverse-proxy.md) describes, and its debug page on
-the loopback. The simulator is a development tool, not meant to be exposed.
+the loopback; [Security](documentation/self-hosting/security.md) says what Runsten stores and
+how, and what else is the owner's. The simulator is a development tool, not meant to be exposed.
