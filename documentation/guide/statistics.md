@@ -12,7 +12,8 @@ The **Stats** tab shows the totals of a period, this month by default, a shortcu
 - the energy charged, by AC and by DC;
 - with a currency, the cost of the charges: the lowest cost, with its uncertainty up to the highest;
 - with a currency, the driving cost and the cost per 100 km: what the period's trips used, each at the price of the kWh of the 30 days before it ([The cost of a trip](./costs.md#the-cost-of-a-trip)). It differs from the cost of the charges when a month charges and the next one drives;
-- the charge lost while parked, with the power it stands for and, for a car that tells it, the share of the time it slept.
+- the charge lost while parked, with the power it stands for and, for a car that tells it, the share of the time it slept;
+- what weighed on the consumption: the cold, the heat, the length of the trips and their speed, each against the car's usual conditions ([below](#what-weighed-on-the-consumption)).
 
 <Screen view="stats" alt="The Stats tab: distance, consumption, energy charged and cost, by day." />
 
@@ -23,6 +24,63 @@ Selecting a bar opens the trips or charges of its interval; a place's bar, the c
 For a car that tells its outside temperature (a [Tesla](./tesla.md#its-temperatures)), the driving view adds the consumption of its trips by band of 5 °C, from the coldest band holding a trip to the warmest: an electric car uses more in the cold, heating its battery and its cabin. Point at a band to see its trips, their distance and their average speed: a winter in town and a summer on the motorway differ by more than the temperature, and the speed tells them apart. The speed is a range, from its lowest to its highest, since the times of a trip are known within the minute Runsten reads the car. The table under the chart, for screen readers, holds the same figures.
 
 Each trip counts in the band of its average outside temperature. A trip without one is left out, and the chart says how many: one Runsten did not see (found from the odometer), an imported one, or one recorded before Runsten kept the temperature, until the instance rebuilds its trips and charges. So is a temperature below -60 °C or from 70 °C, taken for a wrong reading. A Volvo or a Polestar tells no temperature: their statistics have no such chart.
+
+## What weighed on the consumption
+
+Below the charts by day, week or month, the driving view explains the period's consumption: from what the car usually uses, what each factor added or took off, in kWh/100 km, down to what it used over the period.
+
+- **Usual for this vehicle**: its consumption in its usual conditions, those of its trips of the 24 months before the end of the period.
+- **The cold (and the season)**: degree by degree below 15 °C.
+- **The heat (air conditioning)**: degree by degree above 25 °C.
+- **Trip length**: each trip pays a fixed cost, warming its cabin and its battery, which weighs more on a short one.
+- **Speed**: the air's drag, which grows with the square of the speed.
+- **The rest**: what the factors do not tell (below).
+- **This period**: what the car used.
+
+Each factor is compared with the car's own usual conditions, not with an ideal: a month as cold as usual costs nothing for its cold, even in Norway, and a warm one shows a gain. Its figure is what it added (+) or took off (−), all else equal: "the cold: +3.1" means that, had the month been as warm as usual, with the same trips at the same speeds, the car would have used 3.1 kWh/100 km less. The usual consumption, plus each factor, plus the rest, is the period's consumption, to the rounding of each figure.
+
+### The uncertainty
+
+Each factor comes with its 90 % interval: "between +2.9 and +3.3, 9 times out of 10", drawn as a thin line across its bar. One that holds zero reads **No visible effect**, its bar grey: the factor's weight cannot be told from none over this period. It is shown all the same, never hidden. The rest has no interval: it is what is left.
+
+The length of the trips and their speed move together, short trips being slow in town: when one is a cost and the other a gain, they offset each other, and the card puts them on one line, with their joint interval, narrower than the two added up.
+
+### How it is computed
+
+The weights are fitted on the car's own trips of the 24 months before the end of the period (the history your account sees, at most), never on other cars': a weighted least squares fit of each trip's consumption on its four conditions together, each trip weighing by its distance, as it weighs in the consumption of a period. Fitted together, each factor's weight is its own, the others held: winter trips are often shorter too, and the cold is not charged with what their length costs. The intervals allow for trips whose consumption scatters more than others (heteroskedasticity-consistent, HC3).
+
+A factor's figure is then its weight times the gap between the period's conditions and the usual ones, both averaged by distance: the outside temperature, the speed, and for the length of the trips its harmonic mean, which is what a fixed cost per trip sees. The card writes both under each factor ("-1.8 °C on average, 9.4 °C usually").
+
+A trip's speed is its distance over its duration, known within the minute Runsten reads the car: it is unknown when the duration's bounds are more than one and a half times apart, or below 5 km/h (a trip that mostly waited), and such a trip then weighs nothing in the speed.
+
+### Which trips count
+
+A trip counts when:
+
+- Runsten saw it driving: a trip found from the odometer alone may hold several, and has no duration nor temperature; an imported one takes its energy from another application's estimate;
+- its energy and its distance are known, and it covered 2 km at least: shorter, its consumption would be the rounding of the state of charge;
+- the car did not charge in the middle of it: its energy would not be the drive's;
+- from 10 km, it used between 3 and 60 kWh/100 km: beyond, a reading is wrong. A shorter trip is kept whatever its consumption: a cold start may really use that much, and leaving the costly ones out would hide what the warm-up costs. For the same reason no trip is left out for a small change of its state of charge.
+
+It takes 100 such trips over the 24 months: until then, the card says how many there are. A period needs 10 of them over 100 km: fewer, its consumption scatters more than the factors weigh, and the card says the period has too few trips. The card says over how many of the period's trips it explains the consumption, which may differ a little from the tile's: the tile counts every trip.
+
+### When a factor has no figure
+
+- **Not told**: the cold and the heat need the outside temperature, which only some cars tell (a [Tesla](./tesla.md#its-temperatures)); a Volvo, a Polestar, a BMW or a Škoda tells none. When fewer than 80 % of the trips tell it, the temperature is no factor, and what it weighed stays in the rest; when more do, the trips without it are left out. No weather service fills it in: the trips' positions never leave your instance.
+- **Not enough variety**: a factor's weight shows in trips that differ in it. The cold needs 20 trips at least below 15 °C and 20 above; the heat 20 above 25 °C and 20 below; the length of the trips 20 under 10 km and 20 over 20 km; the speed, speeds spread over 15 km/h at least between their quartiles. A car that has seen no winter yet has no cost of cold; in a mild climate, the heat will mostly read so. What such a factor weighed stays in the rest.
+
+### What it does not measure, and why
+
+Runsten reads two points of a trip, its start and its end, never the way between. So the rest holds:
+
+- **the climbs**: Runsten keeps no altitude. Over a month, the round trips cancel out; a one-way trip to the mountains lands in the rest;
+- **the driving**: accelerations, braking and what it regenerates;
+- **the load and the weather**: passengers, luggage, a roof box, the wind, rain, the tyres' pressure;
+- **preconditioning on the plug**: a cabin warmed from the grid before leaving lowers the trip's consumption, unseen.
+
+"The cold" takes everything that comes with winter and that Runsten cannot tell apart from the temperature: winter tyres, wet or snowy roads, denser air. Hence its name, "and the season". The heat likewise takes the summer's air conditioning and whatever comes with it.
+
+The energy of a trip is itself an estimate, its change of state of charge times the battery's capacity, to a point: these are estimates on estimates. Read them as orders of magnitude, with their intervals. They are computed each time the page is shown, from the trips, and nothing is stored: a rebuild of the trips and charges changes them as it changes the statistics. A plug-in hybrid has no such card, as it has no consumption.
 
 ## The loss while parked
 
