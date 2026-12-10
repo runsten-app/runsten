@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -97,6 +98,10 @@ func TestMigrateIsIdempotent(t *testing.T) {
 	first, err := Migrate(ctx, dbURL)
 	if err != nil || len(first) == 0 {
 		t.Fatalf("first migration: %v, %v", first, err)
+	}
+	// On an empty database, every embedded migration is applied, as Migrations names them.
+	if embedded, err := Migrations(); err != nil || !slices.Equal(first, embedded) {
+		t.Errorf("first migration applied %v, Migrations() = %v, %v", first, embedded, err)
 	}
 	again, err := Migrate(ctx, dbURL)
 	if err != nil || len(again) != 0 {

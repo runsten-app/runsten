@@ -217,7 +217,7 @@ internal/
   archtest/            import graph allowlist (test only)
   store/               PostgreSQL: accounts, users, sessions, connections, vehicles, snapshots, trips,
                        charges, the imported ones (imports.go), the collector's status and API calls,
-                       the addresses, the export of an account; embedded migrations
+                       the addresses, the export of an account; embedded migrations (Migrations names them)
   debugui/             HTML debug page (ring buffer of calls, vehicle states), for developers
   web/                 HTTP handler of runsten-web: files, SPA fallback, <base href>, CSP with a nonce per
                        response, reverse proxy to runsten-api

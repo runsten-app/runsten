@@ -35,6 +35,18 @@ BEGIN
   END IF;
 END $$`
 
+// Migrations names the migrations the binary embeds, in the order Migrate applies them,
+// as schema_migrations records them (migrations/0001_init.sql): one embedded but not
+// recorded is pending.
+func Migrations() ([]string, error) {
+	names, err := fs.Glob(migrations, "migrations/*.sql")
+	if err != nil {
+		return nil, fmt.Errorf("migrations: %w", err)
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
 // Migrate applies pending migrations in file name order, within a single
 // transaction. It connects as the databaseURL user, who becomes the owner of the
 // tables.
@@ -49,11 +61,10 @@ func Migrate(ctx context.Context, databaseURL string) (applied []string, err err
 		return nil, fmt.Errorf("role runsten_app: %w", err)
 	}
 
-	names, err := fs.Glob(migrations, "migrations/*.sql")
+	names, err := Migrations()
 	if err != nil {
-		return nil, fmt.Errorf("migrations: %w", err)
+		return nil, err
 	}
-	sort.Strings(names)
 
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		// Lock: two instances starting together do not migrate at the same time.
