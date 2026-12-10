@@ -51,7 +51,7 @@ var aaosEnergySources = []string{"vehicle_sensor", "derived_battery_energy", "mi
 // convertAAOSTrip converts a trip of the export: an unfinished one is left out. Its ends
 // are the app's, else its route's; its state of charge and range those of its first and
 // last samples telling them, its outside temperature their mean. Its energy is the
-// battery's net one, kept only when positive and of a known source: a trip that gained
+// net traction one, kept only when positive and of a known source: a trip that gained
 // energy, downhill, would read as none consumed. The app's distance is no odometer: the
 // trip has none. A trip of a hybrid, or of a car the app could not class, keeps neither
 // range nor energy: its range is fuel's and the battery's together, and its battery's
