@@ -88,18 +88,16 @@ async function submit() {
       backup: backup.value,
       currency: withCosts.value && currency.value ? currency.value : undefined,
     })
-    if (!shown()) return
     report.value = done
     backup.value = null
     sent.value = false
     opened.value = false
     await nextTick()
-    document.getElementById(toggleId)?.focus()
+    if (shown()) document.getElementById(toggleId)?.focus()
     status.value = t('imports.teslamate.done')
   } catch {
-    if (!shown()) return
     await nextTick()
-    summaryRef.value?.focus()
+    if (shown()) summaryRef.value?.focus()
   }
 }
 

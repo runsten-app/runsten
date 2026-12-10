@@ -176,7 +176,7 @@ async function sentThenSwitched(source: (typeof sources)[number]) {
   props.vehicle = 'v2'
   await flushPromises()
   ;(document.activeElement as HTMLElement | null)?.blur()
-  return { w: wrapper, sent }
+  return { w: wrapper, sent, props }
 }
 
 // expectNothingOf checks the second vehicle's page tells nothing of the first's import:
@@ -208,6 +208,29 @@ describe('an import while another vehicle is shown', () => {
       sent.refuse(new ApiError(500, 'internal', 'internal'))
       await flushPromises()
       expectNothingOf(w)
+    })
+  }
+
+  for (const source of sources) {
+    it(`${source.name}: coming back finds it pending, then its report`, async () => {
+      const { w, sent, props } = await sentThenSwitched(source)
+      props.vehicle = 'v1'
+      await flushPromises()
+      expect(w.find('.v-btn--loading').exists()).toBe(true)
+      sent.settle(source.report)
+      await flushPromises()
+      expect(w.find('.import-report').exists()).toBe(true)
+      expect(source.api).toHaveBeenCalledTimes(1)
+    })
+
+    it(`${source.name}: coming back after it failed finds its error`, async () => {
+      const { w, sent, props } = await sentThenSwitched(source)
+      sent.refuse(new ApiError(500, 'internal', 'internal'))
+      await flushPromises()
+      props.vehicle = 'v1'
+      await flushPromises()
+      expect(w.find('.error-summary, .import-error').exists()).toBe(true)
+      expect(w.find('.import-report').exists()).toBe(false)
     })
   }
 

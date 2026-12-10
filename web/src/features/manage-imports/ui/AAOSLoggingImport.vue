@@ -69,18 +69,16 @@ async function submit() {
   }
   try {
     const done = await importExport(exported.value)
-    if (!shown()) return
     report.value = done
     exported.value = null
     sent.value = false
     opened.value = false
     await nextTick()
-    document.getElementById(toggleId)?.focus()
+    if (shown()) document.getElementById(toggleId)?.focus()
     status.value = t('imports.aaos.done')
   } catch {
-    if (!shown()) return
     await nextTick()
-    summaryRef.value?.focus()
+    if (shown()) summaryRef.value?.focus()
   }
 }
 
