@@ -9,14 +9,17 @@ import { shortcutDays } from '@/shared/lib'
 import { AppShell } from '@/widgets/app-shell'
 import { StatsCharts } from '@/widgets/stats-charts'
 import { StatsDistributions } from '@/widgets/stats-distributions'
+import { StatsFactors } from '@/widgets/stats-factors'
 import { StatsTiles } from '@/widgets/stats-tiles'
 import { costsUnavailable } from '../extensions'
 
 // StatsPage is the totals and the charts of a period: this month by day unless the URL
 // says otherwise. Where the account's offer leaves the statistics out, it says so. Below
 // the totals, one view of the charts at a time, driving by default: all at once were too
-// many to find one's way. The costs' view says why it has none, when it has none; where the
-// offer leaves them out, the hosted offer's build may show its own component instead.
+// many to find one's way. The driving view explains its consumption, factor by factor,
+// between the charts by interval and the distributions. The costs' view says why it has
+// none, when it has none; where the offer leaves them out, the hosted offer's build may
+// show its own component instead.
 defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const { days, period, setPeriod } = usePeriod()
@@ -68,6 +71,13 @@ watchEffect(() => {
         </v-alert>
         <template v-else>
           <StatsCharts :vehicle="vehicle" :from="period.from" :to="period.to" :bucket :view />
+          <!-- What weighed on the consumption the charts just showed: the period's, unsplit. -->
+          <StatsFactors
+            v-if="view === 'driving'"
+            :vehicle="vehicle"
+            :from="period.from"
+            :to="period.to"
+          />
           <StatsDistributions
             :vehicle="vehicle"
             :from="period.from"

@@ -95,3 +95,28 @@ export function formatSignedPercent(value: number, locale: string): string {
   const f = new Intl.NumberFormat(locale, { style: 'unit', unit: 'percent' })
   return value < 0 ? f.format(value) : `+${f.format(value)}`
 }
+
+// formatSignedQuantity shows a change in its unit with its sign ("+3.1 kWh/100 km", the
+// locale's minus below zero), always with the unit's decimals, so that a column of them
+// lines up; what rounds to zero has no sign: neither a cost nor a gain. Without its unit,
+// the number alone, for the low end of a range whose high end says it.
+export function formatSignedQuantity(
+  value: number,
+  unit: Unit,
+  locale: string,
+  withUnit = true,
+): string {
+  const digits = fractionDigits[unit]
+  const options = {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    signDisplay: 'exceptZero',
+  } as const
+  const unitName = intlUnits[unit]
+  if (!withUnit) return new Intl.NumberFormat(locale, options).format(value)
+  if (unitName)
+    return new Intl.NumberFormat(locale, { ...options, style: 'unit', unit: unitName }).format(
+      value,
+    )
+  return `${new Intl.NumberFormat(locale, options).format(value)}\u00a0${symbols[unit] ?? unit}`
+}
