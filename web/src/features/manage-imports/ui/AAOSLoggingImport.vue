@@ -7,6 +7,7 @@ import { isApiError } from '@/shared/api'
 import { useFormat } from '@/shared/lib'
 import { ErrorSummary } from '@/shared/ui'
 import { useImportAAOSLogging } from '../composables/useImportJob'
+import { useStillShown } from '../composables/useStillShown'
 
 // AAOSLoggingImport imports the export of AAOS Logging, an Android Automotive app that
 // records the car's trips and syncs them to the user's Google Drive: the ZIP Google
@@ -16,6 +17,7 @@ const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const f = useFormat()
 const { importExport, isPending, error, reset } = useImportAAOSLogging(() => props.vehicle)
+const shown = useStillShown()
 
 const fileId = 'aaos-export'
 const toggleId = 'aaos-import-toggle'
@@ -66,7 +68,9 @@ async function submit() {
     return
   }
   try {
-    report.value = await importExport(exported.value)
+    const done = await importExport(exported.value)
+    if (!shown()) return
+    report.value = done
     exported.value = null
     sent.value = false
     opened.value = false
@@ -74,6 +78,7 @@ async function submit() {
     document.getElementById(toggleId)?.focus()
     status.value = t('imports.aaos.done')
   } catch {
+    if (!shown()) return
     await nextTick()
     summaryRef.value?.focus()
   }

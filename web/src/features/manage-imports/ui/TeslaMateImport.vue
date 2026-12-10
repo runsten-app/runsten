@@ -7,6 +7,7 @@ import { isApiError } from '@/shared/api'
 import { useFormat } from '@/shared/lib'
 import { ErrorSummary } from '@/shared/ui'
 import { useAccountCurrency, useImportTeslaMate } from '../composables/useImportJob'
+import { useStillShown } from '../composables/useStillShown'
 
 // TeslaMateImport imports the backup of a TeslaMate instance, the file its documentation
 // tells every user to make: the drives with their tracks and the charges of the car of
@@ -18,6 +19,7 @@ const { t } = useI18n()
 const f = useFormat()
 const currency = useAccountCurrency()
 const { importBackup, isPending, phase, error, reset } = useImportTeslaMate(() => props.vehicle)
+const shown = useStillShown()
 
 const backupId = 'teslamate-backup'
 const toggleId = 'teslamate-import-toggle'
@@ -82,10 +84,12 @@ async function submit() {
     return
   }
   try {
-    report.value = await importBackup({
+    const done = await importBackup({
       backup: backup.value,
       currency: withCosts.value && currency.value ? currency.value : undefined,
     })
+    if (!shown()) return
+    report.value = done
     backup.value = null
     sent.value = false
     opened.value = false
@@ -93,6 +97,7 @@ async function submit() {
     document.getElementById(toggleId)?.focus()
     status.value = t('imports.teslamate.done')
   } catch {
+    if (!shown()) return
     await nextTick()
     summaryRef.value?.focus()
   }
