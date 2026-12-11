@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -74,6 +75,11 @@ func softwareVersionOf(v core.SoftwareVersion) softwareVersionJSON {
 
 // listSoftwareVersions reads a page of the vehicle's versions, newest first.
 func (s *Server) listSoftwareVersions(ctx context.Context, in *listInput) (*body[page[softwareVersionJSON]], error) {
+	// Their order is detected_at's, as ever: a cursor given before the lists of trips and
+	// charges were ordered by start.before still holds here.
+	if k, err := decodeCursor(in.Cursor); errors.Is(err, errCursorOrder) {
+		in.Cursor = encodeCursor(k)
+	}
 	return listEvents(ctx, s, in, func(acc string, v Vehicle, q EventQuery) ([]core.SoftwareVersion, error) {
 		return s.Reader.ListSoftwareVersions(ctx, acc, v.ID, q) //nolint:wrapcheck // logged by listEvents, never shown
 	}, func(v core.SoftwareVersion) EventKey { return EventKey{DetectedAt: v.DetectedAt} },

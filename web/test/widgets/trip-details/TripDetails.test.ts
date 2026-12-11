@@ -266,7 +266,7 @@ describe('TripDetails', () => {
   })
 
   it('dates a trip first seen after a night out of reach by the morning, and its month', async () => {
-    // #565: last read at rest on the evening of 30 September, first seen driving on the
+    // Last read at rest on the evening of 30 September, first seen driving on the
     // morning of 1 October.
     const w = await mounted({
       ...trip,

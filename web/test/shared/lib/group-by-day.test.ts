@@ -19,7 +19,7 @@ describe('groupByDay', () => {
     expect(groupByDay([a, b, c], 'Europe/Stockholm').map((g) => g.day)).toEqual(['2026-09-28'])
   })
 
-  // #565: out of reach overnight, last read at rest in the evening, first seen driving in
+  // Out of reach overnight, last read at rest in the evening, first seen driving in
   // the morning: the morning's trip.
   it('dates an event by its start.before, not its start.after', () => {
     const morning = { start: { after: '2026-12-06T22:49:04Z', before: '2026-12-07T05:58:34Z' } }

@@ -1161,8 +1161,10 @@ func encodeCursor(k EventKey) string {
 
 // cursorOrder starts the cursors of the lists ordered by date (start.before). Those given
 // before held the event's start.after, a position in another order: where an uncertain
-// window overlaps another event, it would skip events. They are refused
-// (errCursorOrder), the client lists again from the first page.
+// window overlaps another event, it would skip events. decodeCursor reads them and
+// tells them (errCursorOrder): the lists of trips and charges refuse them, the client
+// lists again from the first page; that of the software versions, whose order did not
+// change, takes them.
 const cursorOrder = "d."
 
 var errCursorOrder = errors.New("cursor of an earlier order of the lists")
@@ -1172,13 +1174,7 @@ func decodeCursor(s string) (EventKey, error) {
 	if err != nil {
 		return EventKey{}, fmt.Errorf("cursor: %w", err)
 	}
-	raw, ok := strings.CutPrefix(string(b), cursorOrder)
-	if !ok {
-		if c, _, _ := strings.Cut(raw, "."); c != "" && strings.Trim(c, "0123456789") == "" {
-			return EventKey{}, errCursorOrder
-		}
-		return EventKey{}, fmt.Errorf("cursor %q: malformed", raw)
-	}
+	raw, current := strings.CutPrefix(string(b), cursorOrder)
 	parts := strings.SplitN(raw, ".", 3)
 	if len(parts) < 2 {
 		return EventKey{}, fmt.Errorf("cursor %q: malformed", raw)
@@ -1195,6 +1191,9 @@ func decodeCursor(s string) (EventKey, error) {
 	}
 	if err1 != nil || err2 != nil {
 		return EventKey{}, fmt.Errorf("cursor %q: malformed", raw)
+	}
+	if !current {
+		return k, errCursorOrder
 	}
 	return k, nil
 }

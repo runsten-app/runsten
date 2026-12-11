@@ -591,7 +591,7 @@ func (s *Server) sleepOf(ctx context.Context, vehicleID string, p Period, to tim
 const maxClimateResponses = 20_000
 
 // climateOf reads the stretches the vehicle's readings saw the climate running within the
-// parts of the stops of p whose next event starts in [from, to) where it leaves them out of
+// parts of the stops of p whose next event is dated in [from, to) (core.Dated) where it leaves them out of
 // the rate (core.ClimateWindows).
 func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from, to time.Time) ([]core.Interval, error) {
 	stops := core.ClimateWindows(p.Trips, p.Charges, from, to, s.Params)

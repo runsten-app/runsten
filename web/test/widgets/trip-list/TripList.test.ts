@@ -104,7 +104,7 @@ describe('TripList', () => {
   })
 
   it('puts a trip first seen after a night out of reach under the morning', async () => {
-    // #565: last read at rest before midnight, first seen driving after it.
+    // Last read at rest before midnight, first seen driving after it.
     const morning = {
       ...page2.items[0],
       start: { after: '2026-09-28T21:49:00Z', before: '2026-09-29T04:58:00Z' },
