@@ -445,16 +445,16 @@ func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref 
 			return err
 		}
 		err := tx.QueryRow(ctx, `
-			SELECT t.ended_at, k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
+			SELECT t.started_at, t.ended_at, k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
 			WHERE t.vehicle_id = $1 AND t.source = $2 AND t.source_id = $3 AND NOT t.completing`,
-			vehicleID, ref.Source, ref.SourceID).Scan(&t.EndedAt, &t.Line)
+			vehicleID, ref.Source, ref.SourceID).Scan(&t.Dated, &t.EndedAt, &t.Line)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		found = err == nil
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
-	t.EndedAt = t.EndedAt.UTC()
+	t.Dated, t.EndedAt = t.Dated.UTC(), t.EndedAt.UTC()
 	return t, found, err
 }
 
@@ -471,7 +471,7 @@ func derivedTrack(ctx context.Context, tx pgx.Tx, vehicleID string, ref api.Even
 	if err != nil {
 		return api.Track{}, false, err
 	}
-	t := api.Track{EndedAt: trip.End.Before}
+	t := api.Track{Dated: trip.Dated(), EndedAt: trip.End.Before}
 	for _, c := range core.TrackOf(trip, completing) {
 		var line [][2]float64
 		err := tx.QueryRow(ctx, `
@@ -544,7 +544,7 @@ func chargePage(ctx context.Context, tx pgx.Tx, vehicleID string, q api.EventQue
 			return out, nil
 		}
 		last := read[len(read)-1]
-		batch.After = &api.EventKey{StartedAfter: last.Start.After, DetectedAt: last.DetectedAt}
+		batch.After = &api.EventKey{Dated: last.Dated(), DetectedAt: last.DetectedAt}
 		if last.Import.OK {
 			batch.After.Import = importKey(last.Import.V.Source, last.Import.V.SourceID)
 		}
@@ -578,8 +578,9 @@ func eventRef(vehicleID string, ref api.EventRef) (string, []any) {
 // importKey is what tells the imported events apart, as the API's IDs do.
 func importKey(source, sourceID string) string { return source + ":" + sourceID }
 
-// periodEvents keeps the events that started in [$2, $3), and the latest one that
-// started before $2: it opens the first parked interval of the period.
+// periodEvents keeps the events that started (started_after) in [$2, $3), and the
+// latest one that started before $2: the sequence the parked intervals run along, in the
+// order the events ran. $2 is periodStart's.
 func periodEvents(relation string) string {
 	return `vehicle_id = $1 AND started_after < $3 AND (started_after >= $2 OR (started_after, detected_at, import_key) = (
 		SELECT started_after, detected_at, import_key FROM ` + relation + ` WHERE vehicle_id = $1 AND started_after < $2
@@ -587,17 +588,31 @@ func periodEvents(relation string) string {
 	ORDER BY started_after, detected_at, import_key`
 }
 
+// periodStart is where the sequence of the events of [from, to) starts: from, or the
+// earliest started_after of the events dated in it (core.Dated: their started_before),
+// of either kind, when one may have started before from. Summarize counts the events
+// dated in the period, and each parked interval where the event that ends it is dated:
+// it needs every event that ran from the first of them, and the one before (a trip the
+// odometer revealed late is dated after a charge seen meanwhile, but ran before it).
+const periodStart = `SELECT LEAST($2::timestamptz,
+	(SELECT min(started_after) FROM ` + tripEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3),
+	(SELECT min(started_after) FROM ` + chargeEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3))`
+
 // PeriodEvents implements api.Reader, derived and imported events. The events, the
 // costs' and the orphans are read from one snapshot, so that a derivation saved
 // meanwhile cannot show half of its events, nor an entered cost both orphaned and taken.
 func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, from, to time.Time) (api.Period, error) {
 	var out api.Period
 	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var start time.Time
+		if err := tx.QueryRow(ctx, periodStart, vehicleID, from, to).Scan(&start); err != nil {
+			return fmt.Errorf("period's start: %w", err)
+		}
 		var err error
-		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, from, to); err != nil {
+		if out.Trips, err = scanTrips(ctx, tx, tripEvents, periodEvents(tripEvents), vehicleID, start, to); err != nil {
 			return err
 		}
-		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, from, to)
+		charges, err := scanChargesOf(ctx, tx, chargeEvents, periodEvents(chargeEvents), vehicleID, start, to)
 		if err != nil {
 			return err
 		}
@@ -615,8 +630,10 @@ func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, f
 	return out, err
 }
 
-// eventPage returns the WHERE clause, order and limit of a page of events, newest first;
-// without a limit, every event.
+// eventPage returns the WHERE clause, order and limit of a page of events, newest first
+// by the instant that dates them (core.Dated: started_before); without a limit, every
+// event. From and To keep the events that may overlap the period, whatever their date,
+// and those dated in it: a reconstructed event dated at From ended then.
 func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 	where, args := "vehicle_id = $1", []any{vehicleID}
 	arg := func(v any) string {
@@ -624,17 +641,18 @@ func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 		return "$" + strconv.Itoa(len(args))
 	}
 	if !q.From.IsZero() {
-		where += " AND ended_before > " + arg(q.From)
+		from := arg(q.From)
+		where += " AND (ended_before > " + from + " OR started_before >= " + from + ")"
 	}
 	if !q.To.IsZero() {
 		where += " AND started_after < " + arg(q.To)
 	}
 	if k := q.After; k != nil {
-		where += " AND (started_after, detected_at, import_key) < (" + arg(k.StartedAfter) + ", " + arg(k.DetectedAt) + ", " + arg(k.Import) + ")"
+		where += " AND (started_before, detected_at, import_key) < (" + arg(k.Dated) + ", " + arg(k.DetectedAt) + ", " + arg(k.Import) + ")"
 	}
 	// Not in the return statement: the order between arg's append and reading args
 	// there is unspecified.
-	where += " ORDER BY started_after DESC, detected_at DESC, import_key DESC"
+	where += " ORDER BY started_before DESC, detected_at DESC, import_key DESC"
 	if q.Limit > 0 {
 		where += " LIMIT " + arg(q.Limit)
 	}

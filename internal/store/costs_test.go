@@ -643,7 +643,7 @@ func TestEnteredCostsForPage(t *testing.T) {
 			checkPriced(t, priced)
 		})
 		last := charges[len(charges)-1]
-		after = &api.EventKey{StartedAfter: last.Start.After, DetectedAt: last.DetectedAt}
+		after = &api.EventKey{Dated: last.Dated(), DetectedAt: last.DetectedAt}
 	}
 	if naive != 2 {
 		t.Errorf("attaching over the page alone goes wrong on %d pages, want 2: the test lost its traps", naive)
@@ -988,7 +988,7 @@ func TestListChargesAtPlace(t *testing.T) {
 				return got
 			}
 			last := p.Charges[len(p.Charges)-1]
-			after = &api.EventKey{StartedAfter: last.Start.After, DetectedAt: last.DetectedAt}
+			after = &api.EventKey{Dated: last.Dated(), DetectedAt: last.DetectedAt}
 		}
 	}
 	newest := func(ts []time.Time) []time.Time {

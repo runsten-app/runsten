@@ -8,6 +8,7 @@ import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposePicker } from '@/features/mark-trip-purpose'
 import { isApiError } from '@/shared/api'
 import {
+  datedAt,
   formatCoordinate,
   formatCoordinates,
   openedEvent,
@@ -45,9 +46,9 @@ const { line } = useTripTrack(
   () => mapsOn.value && (!!trip.value?.imported || !!trip.value?.completion?.track),
 )
 
-// The heading names the day: times on it leave out their date.
-// A completed trip is on the day its exact start was.
-const day = computed(() => (trip.value ? f.dayKey(tripTimes(trip.value).start.after) : undefined))
+// The heading names the day the trip is dated on, as the list and the statistics do
+// (datedAt), a completed one too: times on it leave out their date.
+const day = computed(() => (trip.value ? f.dayKey(datedAt(trip.value)) : undefined))
 const positions = computed(() =>
   trip.value
     ? [
@@ -96,7 +97,7 @@ const newPlace = (p: Position) => ({
   <article v-else-if="trip" class="trip-details">
     <header class="mb-4" :class="{ 'vt-event': openedEvent === id }">
       <h1 class="text-headline-small">{{ t('trip.title') }}</h1>
-      <p class="text-body-large text-medium-emphasis">{{ f.day(tripTimes(trip).start.after) }}</p>
+      <p class="text-body-large text-medium-emphasis">{{ f.day(datedAt(trip)) }}</p>
     </header>
 
     <v-alert v-if="trip.reconstructed" type="info" variant="tonal" class="reconstructed-note mb-4">

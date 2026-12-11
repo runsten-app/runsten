@@ -614,6 +614,70 @@ func TestPeriodEvents(t *testing.T) {
 	}
 }
 
+// TestPeriodEventsDated: a period holds the events dated in it, by their started_before
+// (core.Dated), with the sequence the parked intervals run along around them, in the
+// order the events ran (started_after). A trip X; a trip T the odometer revealed late,
+// dated at 09:00 though it ran from 02:00; a charge C seen at 03:00, after T.
+func TestPeriodEventsDated(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, va := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	at := func(h int) time.Time { return t0.Add(time.Duration(h) * time.Hour) }
+	x := core.Trip{
+		DetectedAt: at(0).Add(5 * time.Minute), Start: core.Bounds{After: at(0), Before: at(0).Add(5 * time.Minute)},
+		End: core.Bounds{After: at(0).Add(30 * time.Minute), Before: at(0).Add(35 * time.Minute)}, DistanceKm: some(5), Sources: fromVolvo,
+	}
+	tr := core.Trip{
+		DetectedAt: at(9), Reconstructed: true, Start: core.Bounds{After: at(2), Before: at(9)},
+		End: core.Bounds{After: at(2), Before: at(9)}, DistanceKm: some(1), Sources: fromVolvo,
+	}
+	c := core.Charge{
+		DetectedAt: at(3).Add(5 * time.Minute), Start: core.Bounds{After: at(3), Before: at(3).Add(5 * time.Minute)},
+		End: core.Bounds{After: at(4), Before: at(4).Add(5 * time.Minute)}, EnergySoCKWh: some(20), Sources: fromVolvo,
+	}
+	if err := s.SaveDerivation(ctx, a, va, time.Time{}, core.Result{Trips: []core.Trip{x, tr}, Charges: []core.Charge{c}}); err != nil {
+		t.Fatal(err)
+	}
+	ids := func(p api.Period) (trips []time.Time, charges []time.Time) {
+		for _, t := range p.Trips {
+			trips = append(trips, t.DetectedAt)
+		}
+		for _, c := range p.Charges {
+			charges = append(charges, c.DetectedAt)
+		}
+		return trips, charges
+	}
+	for _, tt := range []struct {
+		name           string
+		from, to       time.Time
+		trips, charges []time.Time
+	}{
+		// C is dated in it: T, which ran before C, is read, so that X → T → C is the
+		// sequence, not X → C, which would take T's drop of SoC for a loss while parked.
+		{"C's period: X, T and C", at(1), at(8), []time.Time{x.DetectedAt, tr.DetectedAt}, []time.Time{c.DetectedAt}},
+		// T is dated in it: from where it ran, with the event before it, X.
+		{"T's period: X, T and C", at(8), at(10), []time.Time{x.DetectedAt, tr.DetectedAt}, []time.Time{c.DetectedAt}},
+		{"after: the latest of each", at(10), at(12), []time.Time{tr.DetectedAt}, []time.Time{c.DetectedAt}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p, err := s.PeriodEvents(ctx, a, va, tt.from, tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			trips, charges := ids(p)
+			slices.SortFunc(trips, time.Time.Compare)
+			if !reflect.DeepEqual(trips, tt.trips) || !reflect.DeepEqual(charges, tt.charges) {
+				t.Errorf("trips %v, charges %v; want %v and %v", trips, charges, tt.trips, tt.charges)
+			}
+		})
+	}
+	// T ended at 09:00, the instant that dates it: a list from then has it, as the
+	// period that starts then counts it.
+	if trips, err := s.ListTrips(ctx, a, va, api.EventQuery{From: at(9)}); err != nil || len(trips) != 1 || !trips[0].DetectedAt.Equal(tr.DetectedAt) {
+		t.Errorf("list from T's date: %v, %v", trips, err)
+	}
+}
+
 // TestReadsSeeOneSnapshot checks that the reads of the API see the database as it was
 // at their first statement: a derivation committed in the middle of a read shows in
 // none of its later statements. Under READ COMMITTED, the second count would see it.

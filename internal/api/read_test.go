@@ -2,7 +2,9 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -414,7 +416,7 @@ func pageEvents[E any](events []E, q EventQuery, bounds func(E) (core.Bounds, co
 	for _, e := range events {
 		start, end, key := bounds(e)
 		switch {
-		case !q.From.IsZero() && !end.Before.After(q.From):
+		case !q.From.IsZero() && !end.Before.After(q.From) && start.Before.Before(q.From):
 		case !q.To.IsZero() && !start.After.Before(q.To):
 		case q.After != nil && compareKeys(key, *q.After) >= 0:
 		default:
@@ -432,9 +434,9 @@ func pageEvents[E any](events []E, q EventQuery, bounds func(E) (core.Bounds, co
 	return out[:min(len(out), q.Limit)]
 }
 
-// compareKeys orders events as the store does: by start, detection, then import.
+// compareKeys orders events as the store does: by date (start.before), detection, then import.
 func compareKeys(a, b EventKey) int {
-	if c := a.StartedAfter.Compare(b.StartedAfter); c != 0 {
+	if c := a.Dated.Compare(b.Dated); c != 0 {
 		return c
 	}
 	if c := a.DetectedAt.Compare(b.DetectedAt); c != 0 {
@@ -485,7 +487,7 @@ func (m *memReader) TripTrack(_ context.Context, _, vehicle string, ref EventRef
 	}
 	for _, t := range m.trips[vehicle] {
 		if line, ok := m.tracks[key]; ok && isEvent(ref, t.DetectedAt, t.Import) {
-			return Track{EndedAt: t.End.Before, Line: line}, true, m.err
+			return Track{Dated: t.Dated(), EndedAt: t.End.Before, Line: line}, true, m.err
 		}
 	}
 	return Track{}, false, m.err
@@ -560,8 +562,10 @@ func (m *memReader) ChargeHistory(ctx context.Context, acc string) ([]PricedChar
 	return out, m.err
 }
 
-// PeriodEvents keeps, like the store, the events that started in [from, to), and the
-// latest one of each kind before from: Summarize keeps the latest of both.
+// PeriodEvents keeps, like the store, the events dated in [from, to) (core.Dated), with
+// the sequence around them: those that started (Start.After) from the earliest of them,
+// or from, up to to, and the latest one of each kind before: Summarize keeps the latest
+// of both.
 func (m *memReader) PeriodEvents(ctx context.Context, acc, vehicle string, from, to time.Time) (Period, error) {
 	var orphans []core.EnteredCost
 	for _, o := range m.orphans(acc) {
@@ -569,25 +573,42 @@ func (m *memReader) PeriodEvents(ctx context.Context, acc, vehicle string, from,
 			orphans = append(orphans, o.EnteredCost)
 		}
 	}
+	start := from
+	earliest := func(b core.Bounds) {
+		if d := core.Dated(b); !d.Before(from) && d.Before(to) && b.After.Before(start) {
+			start = b.After
+		}
+	}
+	for _, t := range m.trips[vehicle] {
+		earliest(t.Start)
+	}
+	for _, c := range m.charges[vehicle] {
+		earliest(c.Start)
+	}
 	return Period{
-		Trips:         inPeriod(m.trips[vehicle], from, to, tripBounds),
-		PricedCharges: m.priced(ctx, acc, vehicle, inPeriod(m.charges[vehicle], from, to, chargeBounds)),
+		Trips:         inPeriod(m.trips[vehicle], start, to, tripBounds),
+		PricedCharges: m.priced(ctx, acc, vehicle, inPeriod(m.charges[vehicle], start, to, chargeBounds)),
 		Orphans:       orphans,
 	}, m.err
 }
 
+// inPeriod keeps the events that started (Start.After) in [from, to), and the latest one
+// that started before from.
 func inPeriod[E any](events []E, from, to time.Time, bounds func(E) (core.Bounds, core.Bounds, EventKey)) []E {
 	var out []E
 	var prior []E
+	var priorStart time.Time
 	var priorKey EventKey
 	for _, e := range events {
 		start, _, key := bounds(e)
+		later := prior == nil || cmp.Or(start.After.Compare(priorStart), key.DetectedAt.Compare(priorKey.DetectedAt),
+			strings.Compare(key.Import, priorKey.Import)) > 0
 		switch {
 		case !start.After.Before(to):
 		case !start.After.Before(from):
 			out = append(out, e)
-		case prior == nil || compareKeys(key, priorKey) > 0:
-			prior, priorKey = []E{e}, key
+		case later:
+			prior, priorStart, priorKey = []E{e}, start.After, key
 		}
 	}
 	return append(out, prior...)
@@ -1236,10 +1257,21 @@ func (failingStates) Current(context.Context, string, string, time.Time) (core.C
 }
 
 func TestCursor(t *testing.T) {
-	k := EventKey{StartedAfter: h(6, 55).Add(123 * time.Microsecond), DetectedAt: h(7, 1)}
+	k := EventKey{Dated: h(6, 55).Add(123 * time.Microsecond), DetectedAt: h(7, 1)}
 	got, err := decodeCursor(encodeCursor(k))
-	if err != nil || !got.StartedAfter.Equal(k.StartedAfter) || !got.DetectedAt.Equal(k.DetectedAt) {
+	if err != nil || !got.Dated.Equal(k.Dated) || !got.DetectedAt.Equal(k.DetectedAt) {
 		t.Errorf("round trip: %+v, %v", got, err)
+	}
+	k.Import = "aaos:42"
+	if got, err := decodeCursor(encodeCursor(k)); err != nil || got.Import != k.Import {
+		t.Errorf("imported: %+v, %v", got, err)
+	}
+	// A cursor given when the lists were ordered by start.after is a position in that
+	// order: refused, not read as a date.
+	for _, old := range []string{"1790578500000123.1790578860000000", "1790578500000123.1790578860000000.aaos:42"} {
+		if _, err := decodeCursor(base64.RawURLEncoding.EncodeToString([]byte(old))); !errors.Is(err, errCursorOrder) {
+			t.Errorf("%s: %v", old, err)
+		}
 	}
 }
 

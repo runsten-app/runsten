@@ -364,10 +364,16 @@ func (s Summary) WithoutConsumption() Summary {
 // Summarize aggregates the trips and charges of a vehicle over [from, to), split by
 // bucket in loc (UTC if nil).
 //
-// An event counts in the interval that holds its Start.After: it counts once, whatever
-// the split, since its bounds do not tell when it crossed a boundary. trips and charges
-// are those starting in [from, to), plus the latest event before from, which opens the
-// first parked interval; any other event outside the period is ignored.
+// An event counts in the interval that holds the instant that dates it (Dated: its
+// Start.Before): it counts once, whatever the split, since its bounds do not tell when
+// it crossed a boundary. trips and charges are the sequence the parked intervals run
+// along (eventsOf, by start.after) around the events dated in [from, to): every event
+// that started from the earliest of those, or from from, and the latest one before,
+// which opens the first parked interval, as the store's PeriodEvents reads them. A trip
+// the odometer revealed late is dated after a charge seen meanwhile, but ran before it:
+// left out, its drop of SoC would count as a loss while parked. An event dated outside the period
+// counts nowhere, but opens or closes its parked intervals. A parked interval counts
+// where the event that ends it is dated.
 //
 // costs holds the costs of charges, in the same order, and the orphaned entered costs:
 // those whose WindowAfter lies in the period count apart; and the costs of trips, in
@@ -429,9 +435,9 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 		if i < len(costs.Trips) {
 			cost = costs.Trips[i]
 		}
-		add(t.Start.After, func(a *acc) { a.trip(t, cost) })
-		reading(t.Start.After, t.StartOdometerKm, t.EndOdometerKm)
-		if in(t.Start.After, from, to) {
+		add(t.Dated(), func(a *acc) { a.trip(t, cost) })
+		reading(t.Dated(), t.StartOdometerKm, t.EndOdometerKm)
+		if in(t.Dated(), from, to) {
 			dist.add(t)
 			temp.add(t)
 		}
@@ -441,12 +447,12 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 		if i < len(costs.Charges) {
 			cost = costs.Charges[i]
 		}
-		reading(c.Start.After, c.OdometerKm)
+		reading(c.Dated(), c.OdometerKm)
 		if !at.Keeps(c, places) {
 			continue
 		}
-		add(c.Start.After, func(a *acc) { a.charge(c, cost) })
-		if in(c.Start.After, from, to) {
+		add(c.Dated(), func(a *acc) { a.charge(c, cost) })
+		if in(c.Dated(), from, to) {
 			bySoC.add(c)
 			byPlace.add(c, cost)
 			chargeTemp.add(c)
@@ -464,8 +470,8 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 	sleep = sortedSpans(sleep)
 	for i := 1; i < len(evs); i++ {
 		iv := parkedOf(evs[i-1], evs[i], sleep, climate, p)
-		add(evs[i].start.After, func(a *acc) { a.parked(iv) })
-		if in(evs[i].start.After, from, to) {
+		add(Dated(evs[i].start), func(a *acc) { a.parked(iv) })
+		if in(Dated(evs[i].start), from, to) {
 			parkedTemp.add(iv)
 		}
 	}
@@ -806,7 +812,9 @@ type event struct {
 }
 
 // eventsOf are the trips and charges in the order the parked intervals run between them:
-// by start, then by detection.
+// by Start.After, then by detection. Not by the instant that dates them: a trip the
+// odometer revealed late (read hourly while parked) is dated after a charge seen
+// meanwhile, but it ran before it.
 func eventsOf(trips []Trip, charges []Charge) []event {
 	evs := make([]event, 0, len(trips)+len(charges))
 	for i, t := range trips {
@@ -858,15 +866,15 @@ type ParkedStop struct {
 }
 
 // ParkedStops are the parked intervals Summarize counts over [from, to): those whose
-// next event starts in it, in their order. trips and charges are given as to Summarize,
-// the latest event before from included; sleep and climate as well.
+// next event is dated in it, in their order. trips and charges are given as to Summarize,
+// the sequence around the events dated in the period; sleep and climate as well.
 func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, climate []Interval, from, to time.Time, p Params) []ParkedStop {
 	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)
 	var out []ParkedStop
 	for i := 1; i < len(evs); i++ {
 		prev, next := evs[i-1], evs[i]
-		if !in(next.start.After, from, to) {
+		if !in(Dated(next.start), from, to) {
 			continue
 		}
 		iv := parkedOf(prev, next, sleep, climate, p)

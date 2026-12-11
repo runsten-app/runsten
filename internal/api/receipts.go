@@ -198,7 +198,7 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 	visible := make([]ReceiptChargeCandidate, 0, len(data.Candidates))
 	positions := make([]core.Value[core.Position], 0, len(data.Candidates))
 	for _, c := range data.Candidates {
-		if l.hides(c.Charge.End) {
+		if l.hides(c.Charge.Start, c.Charge.End) {
 			continue
 		}
 		visible = append(visible, c)
@@ -364,7 +364,7 @@ func (s *Server) applyReceiptImport(ctx context.Context, in *receiptApplyInput) 
 			switch {
 			case err != nil:
 				return nil, s.internal("charge not read", err)
-			case !found || l.hides(p.Charges[0].End):
+			case !found || l.hides(p.Charges[0].Start, p.Charges[0].End):
 				return nil, apiError(http.StatusNotFound, codeNotFound, "no such vehicle or charge")
 			}
 		}

@@ -103,17 +103,17 @@ func (s *Server) getParked(ctx context.Context, in *parkedInput) (*body[parkedJS
 		t := p.Trips[r.Index]
 		return eventRefJSON{Kind: "trip", ID: eventOf(t.DetectedAt, t.Reconstructed, t.Start, t.End, t.Sources, t.Import).ID}
 	}
-	end := func(r core.EventRef) core.Bounds {
+	bounds := func(r core.EventRef) (core.Bounds, core.Bounds) {
 		if r.Charge {
-			return p.Charges[r.Index].End
+			return p.Charges[r.Index].Start, p.Charges[r.Index].End
 		}
-		return p.Trips[r.Index].End
+		return p.Trips[r.Index].Start, p.Trips[r.Index].End
 	}
 	for _, st := range core.ParkedStops(p.Trips, p.Charges, sleep, climate, out.From, to, s.Params) {
 		// The event before the period opens its first stop, but one before the history
 		// the account sees is not shown: neither its ID nor its end. The statistics count
 		// that stop's loss, never the event.
-		if l.hides(end(st.Before)) {
+		if l.hides(bounds(st.Before)) {
 			continue
 		}
 		share := core.Value[float64]{}

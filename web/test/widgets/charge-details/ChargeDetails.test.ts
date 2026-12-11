@@ -80,6 +80,17 @@ describe('ChargeDetails', () => {
     expect(w.find('.position a').attributes('href')).toContain('openstreetmap.org')
   })
 
+  it('dates a charge first seen after midnight by that day', async () => {
+    // Plugged in out of reach in the evening, first seen charging after midnight.
+    const w = await mounted({
+      ...charge,
+      start: { after: '2026-09-28T21:30:00Z', before: '2026-09-29T00:10:00Z' },
+      end: { after: '2026-09-29T02:00:00Z', before: '2026-09-29T02:05:00Z' },
+    })
+    expect(w.find('header').text()).toContain('Tuesday, 29 September 2026')
+    expect(facts(w, 'when').Start).toContain('28 Sept 2026')
+  })
+
   it('says no current for a car that tells none', async () => {
     const w = await mounted({ ...charge, max_current_a: null, phases: null })
     expect(Object.keys(facts(w, 'figures'))).toEqual(['Type', 'State of charge', 'Target'])

@@ -184,8 +184,7 @@ func ExplainConsumption(trips []Trip, charges []Charge, fit, period Interval, p 
 	out := ConsumptionFactors{Status: FactorsOK}
 	var fitTrips, periodTrips []factorTrip
 	for _, t := range trips {
-		inFit := !t.Start.After.Before(fit.From) && t.Start.After.Before(fit.To)
-		inPeriod := !t.Start.After.Before(period.From) && t.Start.After.Before(period.To)
+		inFit, inPeriod := in(t.Dated(), fit.From, fit.To), in(t.Dated(), period.From, period.To)
 		if inPeriod {
 			out.PeriodTripsTotal++
 		}

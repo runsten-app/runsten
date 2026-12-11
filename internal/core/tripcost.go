@@ -123,6 +123,9 @@ func (pr Pricing) TripCosts(trips []Trip, charges []Charge, costs []Value[Cost])
 		if !t.EnergyKWh.OK {
 			continue
 		}
+		// The charges that ran before it, by Start.After as the parked intervals, not by
+		// their dates: a trip the odometer revealed late is dated after a charge seen
+		// meanwhile, whose energy it did not use.
 		at := t.Start.After
 		price := pr.KWhPrice(charges, costs, at.Add(-TripPriceWindow), at)
 		if !price.OK {

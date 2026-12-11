@@ -58,8 +58,10 @@ type Reader interface {
 	// ListCharges and FindCharge read the charges with what their costs depend on.
 	ListCharges(ctx context.Context, accountID, vehicleID string, q EventQuery) (PricedCharges, error)
 	FindCharge(ctx context.Context, accountID, vehicleID string, ref EventRef) (PricedCharges, bool, error)
-	// PeriodEvents returns the events that started in [from, to), and the latest one that
-	// started before from, with what the costs of the charges depend on.
+	// PeriodEvents returns the events dated in [from, to) (core.Dated), with the sequence
+	// the parked intervals run along around them: every event that started (Start.After)
+	// from the earliest of them, or from, up to to, and the latest one before; with what
+	// the costs of the charges depend on. Those dated outside the period count nowhere.
 	PeriodEvents(ctx context.Context, accountID, vehicleID string, from, to time.Time) (Period, error)
 	// ChargeHistory returns every charge of the account, by vehicle, each vehicle's with
 	// all its entered costs (Deciding empty), from one snapshot.
@@ -172,7 +174,7 @@ type CollectionFailure struct {
 	Kind     string
 }
 
-// EventQuery selects a page of events, newest first (by Start.After, then DetectedAt,
+// EventQuery selects a page of events, newest first (by core.Dated, then DetectedAt,
 // then the import).
 type EventQuery struct {
 	// From and To keep the events that may have happened, at least partly, within
@@ -185,10 +187,11 @@ type EventQuery struct {
 	Place core.ChargesAt
 }
 
-// EventKey is the position of an event in the newest-first order.
+// EventKey is the position of an event in the newest-first order: by the instant that
+// dates it (core.Dated, its start.before), then its detection.
 type EventKey struct {
-	StartedAfter time.Time
-	DetectedAt   time.Time
+	Dated      time.Time
+	DetectedAt time.Time
 	// Import is an imported event's source and ID there, as source:id; empty for a
 	// derived one. Two sources may start events at the same time.
 	Import string
@@ -202,8 +205,9 @@ type EventRef struct {
 }
 
 // Track is the track of an imported trip: its points in order, each a longitude and a
-// latitude, and the end of the trip, which the history limit applies to.
+// latitude, and the trip's date (core.Dated) and end, which the history limit applies to.
 type Track struct {
+	Dated   time.Time
 	EndedAt time.Time
 	Line    [][2]float64
 }

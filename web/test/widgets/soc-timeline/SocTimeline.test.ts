@@ -167,6 +167,26 @@ describe('SocTimeline', () => {
     )
   })
 
+  it('dates a charge first seen after midnight by that day, in its band and in the table', async () => {
+    // Plugged in out of reach on the evening of the 27th, first seen charging on the 28th.
+    const night = {
+      ...charges.items[0],
+      start: { after: '2026-09-27T21:30:00Z', before: '2026-09-28T00:10:00Z' },
+      end: { after: '2026-09-28T02:00:00Z', before: '2026-09-28T02:05:00Z' },
+    }
+    mocks.fetchCharges.mockResolvedValue({ ...charges, items: [night] })
+    const w = await mounted()
+    const frame = w.findComponent({ name: 'ChartFrame' })
+    const bands = frame.props('bands') as Band[]
+    expect(plain(bands.find((b) => b.label === 'Charging')?.detail?.[0])).toBe('28 Sept 2026')
+    const labels = frame.props('labels') as string[]
+    const counts = (frame.props('tableSeries') as Series[]).find(
+      (s) => s.label === 'Charges started',
+    )
+    expect(counts?.data[labels.indexOf('27 Sept 2026')]).toBe(0)
+    expect(counts?.data[labels.indexOf('28 Sept 2026')]).toBe(1)
+  })
+
   it('joins the readings around a trip it was not followed on with a dashed line telling both ends', async () => {
     // The reconstructed trip lies within 12:00–13:00: read at 30% before it, 20% after.
     mocks.fetchSeries.mockResolvedValue({

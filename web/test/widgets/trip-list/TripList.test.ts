@@ -103,24 +103,39 @@ describe('TripList', () => {
     expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 62% → 55%')
   })
 
-  it('puts a completed trip under the day of its exact start', async () => {
-    // Parked since before midnight, driven after it: the windows start the day before.
+  it('puts a trip first seen after a night out of reach under the morning', async () => {
+    // Last read at rest before midnight, first seen driving after it.
+    const morning = {
+      ...page2.items[0],
+      start: { after: '2026-09-28T21:49:00Z', before: '2026-09-29T04:58:00Z' },
+      end: { after: '2026-09-29T04:59:00Z', before: '2026-09-29T05:00:00Z' },
+    }
+    fetchTrips.mockResolvedValue({ ...page2, items: [morning] })
+    const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
+    expect(w.find('h2').text()).toBe('Tuesday, 29 September 2026')
+    // Its earliest start, on the day before, is told with its date.
+    expect(w.find('.event-when').text()).toContain('28 Sept 2026')
+  })
+
+  it('puts a completed trip under the day it is dated on, not of its exact start', async () => {
+    // Seen driving just after midnight, recorded from just before it: the statistics
+    // count it on the 29th, by its start.before.
     const late = {
       ...completed,
-      start: { after: '2026-09-28T23:40:00Z', before: '2026-09-29T00:20:00Z' },
+      start: { after: '2026-09-28T23:40:00Z', before: '2026-09-29T00:03:00Z' },
       end: { after: '2026-09-29T00:50:00Z', before: '2026-09-29T00:55:00Z' },
       completion: {
         ...completed.completion,
-        start: '2026-09-29T00:12:00Z',
+        start: '2026-09-28T23:58:00Z',
         end: '2026-09-29T00:52:00Z',
       },
     }
     fetchTrips.mockResolvedValue({ ...page2, items: [late] })
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
-    expect(w.find('h2').text()).toBe('Tuesday, 29 September 2026')
+    expect(w.findAll('h2').map((h) => h.text())).toEqual(['Tuesday, 29 September 2026'])
   })
 
-  it('orders the trips by their exact starts, one heading a day', async () => {
+  it('orders the trips of a day by their exact starts, one heading a day', async () => {
     // The API orders trips by their windows: a recording may start B before A.
     const trip = (id: string, after: string, before: string, start?: string) => ({
       ...completed,
@@ -134,14 +149,16 @@ describe('TripList', () => {
     const c = trip('c', '2026-09-28T23:50:00Z', '2026-09-28T23:55:00Z')
     fetchTrips.mockResolvedValue({ ...page2, items: [b, a, c] })
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
-    expect(w.findAll('h2').map((h) => h.text())).toEqual([
-      'Tuesday, 29 September 2026',
-      'Monday, 28 September 2026',
-    ])
-    expect(w.findAll('a.trip-summary').map((r) => r.attributes('href')?.split('?')[0])).toEqual([
-      `/vehicles/${vehicle}/trips/a`,
-      `/vehicles/${vehicle}/trips/b`,
-      `/vehicles/${vehicle}/trips/c`,
+    const days = w.findAll('section.day').map((d) => ({
+      day: d.find('h2').text(),
+      trips: d.findAll('a.trip-summary').map((r) => r.attributes('href')?.split('?')[0]),
+    }))
+    expect(days).toEqual([
+      {
+        day: 'Tuesday, 29 September 2026',
+        trips: [`/vehicles/${vehicle}/trips/a`, `/vehicles/${vehicle}/trips/b`],
+      },
+      { day: 'Monday, 28 September 2026', trips: [`/vehicles/${vehicle}/trips/c`] },
     ])
   })
 

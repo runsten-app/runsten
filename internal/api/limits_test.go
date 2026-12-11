@@ -103,6 +103,15 @@ func TestLimits(t *testing.T) {
 	if resp, _ := get(t, noFollow(), base+"vehicles/"+car+"/charges/2026-09-28T18:30:00.000000Z", c); resp.status != http.StatusNotFound {
 		t.Errorf("a charge before the limit: %d", resp.status)
 	}
+	// The night charge, reconstructed, is dated at 04:00, when it ended: a limit then
+	// keeps it in the history, listed and found.
+	l.from = h(4, 0)
+	if got := ids(t, base+"vehicles/"+car+"/charges"); !slices.Contains(got, "04:00") {
+		t.Errorf("a charge dated at the limit, not listed: %v", got)
+	}
+	if resp, body := get(t, noFollow(), base+"vehicles/"+car+"/charges/2026-09-28T04:00:00.000000Z", c); resp.status != http.StatusOK {
+		t.Errorf("a charge dated at the limit: %d %s", resp.status, body)
+	}
 
 	t.Run("statistics from the limit on", func(t *testing.T) {
 		l.from = from

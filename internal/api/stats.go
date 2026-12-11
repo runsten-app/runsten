@@ -447,7 +447,7 @@ func location(name string) (*time.Location, error) {
 }
 
 // getStats sums the events of a period: an event counts once, in the interval that
-// holds its start.after.
+// holds the instant that dates it (core.Dated: its start.before).
 func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON], error) {
 	v, err := s.accountVehicle(ctx, in.Vehicle)
 	if err != nil {
@@ -591,7 +591,7 @@ func (s *Server) sleepOf(ctx context.Context, vehicleID string, p Period, to tim
 const maxClimateResponses = 20_000
 
 // climateOf reads the stretches the vehicle's readings saw the climate running within the
-// parts of the stops of p whose next event starts in [from, to) where it leaves them out of
+// parts of the stops of p whose next event is dated in [from, to) (core.Dated) where it leaves them out of
 // the rate (core.ClimateWindows).
 func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from, to time.Time) ([]core.Interval, error) {
 	stops := core.ClimateWindows(p.Trips, p.Charges, from, to, s.Params)
@@ -608,14 +608,15 @@ func (s *Server) climateOf(ctx context.Context, vehicleID string, p Period, from
 	return core.ClimateSpans(records), nil
 }
 
-// firstStart is the earliest start of the events, or to without any.
+// firstStart is the earliest date of the events (core.Dated), or to without any: the
+// first instant the statistics count one.
 func firstStart(trips []core.Trip, charges []core.Charge, to time.Time) time.Time {
 	first := to
 	for _, t := range trips {
-		first = minTime(first, t.Start.After)
+		first = minTime(first, t.Dated())
 	}
 	for _, c := range charges {
-		first = minTime(first, c.Start.After)
+		first = minTime(first, c.Dated())
 	}
 	return first
 }
@@ -633,7 +634,8 @@ func (s *Server) registerStats(api huma.API) {
 		OperationID: "getVehicleStats", Method: http.MethodGet, Path: "/vehicles/{vehicle}/stats", Tags: []string{"stats"},
 		Summary: "The statistics of a vehicle over a period",
 		Description: "Totals of the trips, charges and parked intervals of the period, the odometer at its ends, and, with `bucket`, the same " +
-			"figures by day, week or month. An event counts once, in the interval that holds its `start.after`: " +
+			"figures by day, week or month. An event counts once, in the interval that holds its `start.before`, " +
+			"the first instant it had certainly started (a reconstructed event's, the reading that revealed it): " +
 			"unlike the lists, which keep the events that may overlap the period, an event across a limit counts " +
 			"only where it started. A sum covers the known values, and its `_unknown` companion counts the events " +
 			"that lacked one; a sum over no event is 0, an average `null`. Energies, consumption, costs and the " +

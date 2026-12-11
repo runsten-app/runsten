@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -569,7 +570,7 @@ func eventOf(detected time.Time, reconstructed bool, start, end core.Bounds, sou
 
 // eventKey is an event's position in the lists.
 func eventKey(start core.Bounds, detected time.Time, imp core.Value[core.Import]) EventKey {
-	k := EventKey{StartedAfter: start.After, DetectedAt: detected}
+	k := EventKey{Dated: core.Dated(start), DetectedAt: detected}
 	if imp.OK {
 		k.Import = imp.V.Source + ":" + imp.V.SourceID
 	}
@@ -734,7 +735,7 @@ func chargeAddress(c core.Charge, place null[placeRefJSON], book addressBook) *s
 	return addressOr(book.of(c.Position), place, c.Import.V.StartAddress)
 }
 
-// page is a page of a list, newest first (by start.after, then detected_at, then id).
+// page is a page of a list, newest first (by start.before, then detected_at, then id).
 type page[T any] struct {
 	Items      []T     `json:"items" nullable:"false"`
 	NextCursor *string `json:"next_cursor" doc:"The cursor of the next page; null on the last one."`
@@ -743,7 +744,7 @@ type page[T any] struct {
 // listInput selects a page of events.
 type listInput struct {
 	Vehicle string    `path:"vehicle" doc:"The vehicle ID."`
-	From    time.Time `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
+	From    time.Time `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	// A cursor is opaque to clients: see encodeCursor.
 	Cursor string `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
@@ -764,6 +765,9 @@ func eventQuery(in *listInput) (EventQuery, error) {
 	}
 	if in.Cursor != "" {
 		k, err := decodeCursor(in.Cursor)
+		if errors.Is(err, errCursorOrder) {
+			return q, apiError(http.StatusBadRequest, codeInvalidParameter, "cursor: given before the lists were ordered by start.before; list again from the first page")
+		}
 		if err != nil {
 			return q, apiError(http.StatusBadRequest, codeInvalidParameter, "cursor: not a cursor returned by this API")
 		}
@@ -840,7 +844,7 @@ func tripPositions(trips ...core.Trip) []core.Value[core.Position] {
 // tripListInput is listInput with the purpose of the trips.
 type tripListInput struct {
 	Vehicle string            `path:"vehicle" doc:"The vehicle ID."`
-	From    time.Time         `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
+	From    time.Time         `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
 	To      time.Time         `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	Cursor  string            `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
 	Limit   int               `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"The maximum number of events of the page."`
@@ -915,7 +919,7 @@ func (s *Server) listTrips(ctx context.Context, in *tripListInput) (*body[page[t
 // chargeListInput is listInput with the place of the charges.
 type chargeListInput struct {
 	Vehicle string    `path:"vehicle" doc:"The vehicle ID."`
-	From    time.Time `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
+	From    time.Time `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept." example:"2026-09-28T00:00:00Z"`
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	Cursor  string    `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
 	Limit   int       `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"The maximum number of events of the page."`
@@ -965,7 +969,7 @@ func (s *Server) getTrip(ctx context.Context, in *eventInput) (*body[tripJSON], 
 			return core.Trip{}, false, err //nolint:wrapcheck // logged by getEvent, never shown
 		}
 		return s.Reader.FindTrip(ctx, acc, vehicle, ref)
-	}, func(t core.Trip) core.Bounds { return t.End }, func(t core.Trip, v Vehicle, l AccountLimits) (tripJSON, error) {
+	}, func(t core.Trip) (core.Bounds, core.Bounds) { return t.Start, t.End }, func(t core.Trip, v Vehicle, l AccountLimits) (tripJSON, error) {
 		costs, err := s.tripCosts(ctx, v, []core.Trip{t}, l)
 		if err != nil {
 			return tripJSON{}, s.internal("trip cost not read", err)
@@ -1017,7 +1021,7 @@ func (s *Server) getTripTrack(ctx context.Context, in *eventInput) (*body[trackJ
 	if err != nil {
 		return nil, err
 	}
-	if l.hides(core.Bounds{After: track.EndedAt, Before: track.EndedAt}) {
+	if l.hides(core.Bounds{After: track.Dated, Before: track.Dated}, core.Bounds{After: track.EndedAt, Before: track.EndedAt}) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such track")
 	}
 	return respond(trackJSON{Type: "LineString", Coordinates: each(func(p [2]float64) pointJSON { return p })(track.Line)}), nil
@@ -1049,7 +1053,7 @@ func eventRef(id, kind string) (EventRef, error) {
 }
 
 func getEvent[E, J any](ctx context.Context, s *Server, in *eventInput, kind string,
-	find func(accountID, vehicleID string, ref EventRef) (E, bool, error), end func(E) core.Bounds,
+	find func(accountID, vehicleID string, ref EventRef) (E, bool, error), bounds func(E) (start, end core.Bounds),
 	conv func(E, Vehicle, AccountLimits) (J, error),
 ) (*body[J], error) {
 	v, err := s.accountVehicle(ctx, in.Vehicle)
@@ -1071,7 +1075,7 @@ func getEvent[E, J any](ctx context.Context, s *Server, in *eventInput, kind str
 	if err != nil {
 		return nil, err
 	}
-	if l.hides(end(e)) {
+	if l.hides(bounds(e)) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such "+kind)
 	}
 	j, err := conv(e, v, l)
@@ -1095,7 +1099,8 @@ func (s *Server) registerReads(api huma.API) {
 	eventErrs := map[int]string{
 		http.StatusUnauthorized: errUnauthorized, http.StatusNotFound: errEvent, http.StatusInternalServerError: errInternal,
 	}
-	const listDescription = "Newest first, by `start.after` then `detected_at`. Figures are `null` when the readings do not give them. " +
+	const listDescription = "Newest first, by `start.before` (the first instant the event had certainly started; " +
+		"a reconstructed event's, the reading that revealed it) then `detected_at`. Figures are `null` when the readings do not give them. " +
 		"The events derived from the readings and those imported from another application (`imported`) come in one list."
 
 	huma.Register(api, s.operation(huma.Operation{
@@ -1143,29 +1148,40 @@ func (s *Server) registerReads(api huma.API) {
 	}, "The charge.", eventErrs), s.getCharge)
 }
 
-// A cursor is opaque to clients: the position of the last event of a page, in
-// microseconds since the epoch, then an imported event's source:id. A cursor without it,
-// of a derived event, is the one this API gave before events were imported.
+// A cursor is opaque to clients: the position of the last event of a page, after the
+// order's prefix (cursorOrder), its date and detection in microseconds since the epoch,
+// then an imported event's source:id.
 func encodeCursor(k EventKey) string {
-	raw := fmt.Appendf(nil, "%d.%d", k.StartedAfter.UnixMicro(), k.DetectedAt.UnixMicro())
+	raw := fmt.Appendf(nil, "%s%d.%d", cursorOrder, k.Dated.UnixMicro(), k.DetectedAt.UnixMicro())
 	if k.Import != "" {
 		raw = fmt.Appendf(raw, ".%s", k.Import)
 	}
 	return base64.RawURLEncoding.EncodeToString(raw)
 }
 
+// cursorOrder starts the cursors of the lists ordered by date (start.before). Those given
+// before held the event's start.after, a position in another order: where an uncertain
+// window overlaps another event, it would skip events. decodeCursor reads them and
+// tells them (errCursorOrder): the lists of trips and charges refuse them, the client
+// lists again from the first page; that of the software versions, whose order did not
+// change, takes them.
+const cursorOrder = "d."
+
+var errCursorOrder = errors.New("cursor of an earlier order of the lists")
+
 func decodeCursor(s string) (EventKey, error) {
-	raw, err := base64.RawURLEncoding.DecodeString(s)
+	b, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {
 		return EventKey{}, fmt.Errorf("cursor: %w", err)
 	}
-	parts := strings.SplitN(string(raw), ".", 3)
+	raw, current := strings.CutPrefix(string(b), cursorOrder)
+	parts := strings.SplitN(raw, ".", 3)
 	if len(parts) < 2 {
 		return EventKey{}, fmt.Errorf("cursor %q: malformed", raw)
 	}
 	started, err1 := strconv.ParseInt(parts[0], 10, 64)
 	detected, err2 := strconv.ParseInt(parts[1], 10, 64)
-	k := EventKey{StartedAfter: time.UnixMicro(started).UTC(), DetectedAt: time.UnixMicro(detected).UTC()}
+	k := EventKey{Dated: time.UnixMicro(started).UTC(), DetectedAt: time.UnixMicro(detected).UTC()}
 	if len(parts) == 3 {
 		source, sourceID, found := strings.Cut(parts[2], ":")
 		if !found || !sourcePattern.MatchString(source) || !sourceIDPattern.MatchString(sourceID) {
@@ -1175,6 +1191,9 @@ func decodeCursor(s string) (EventKey, error) {
 	}
 	if err1 != nil || err2 != nil {
 		return EventKey{}, fmt.Errorf("cursor %q: malformed", raw)
+	}
+	if !current {
+		return k, errCursorOrder
 	}
 	return k, nil
 }

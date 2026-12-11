@@ -5,7 +5,7 @@ import { usePurposeLabel, type PurposeFilter, type Trip } from '@/entities/trip'
 import { vehicleLabel } from '@/entities/vehicle'
 import { useAllTrips } from '@/features/browse-trips'
 import { useVehicle } from '@/features/select-vehicle'
-import { useFormat, type Spoken } from '@/shared/lib'
+import { datedAt, useFormat, type Spoken } from '@/shared/lib'
 import { SpokenText } from '@/shared/ui'
 
 // TripReport is a period's trips of one purpose as a page to print, or to save as PDF from
@@ -35,7 +35,13 @@ const vehicleName = computed(() => {
   const label = vehicleLabel(v)
   return label === v.vin ? v.vin : `${label} · ${v.vin}`
 })
-const rows = computed(() => [...trips.value].reverse())
+// The list keeps the trips that may overlap the period; the report, as the statistics,
+// those dated in it, so that no trip is claimed by two reports.
+const inPeriod = (tr: Trip) => {
+  const d = Date.parse(datedAt(tr))
+  return (!props.from || d >= Date.parse(props.from)) && (!props.to || d < Date.parse(props.to))
+}
+const rows = computed(() => trips.value.filter(inPeriod).reverse())
 const title = computed(() =>
   props.purpose
     ? t('report.titleOf', {
@@ -111,7 +117,7 @@ const totals = computed(() => {
         </thead>
         <tbody>
           <tr v-for="{ tr, cost } in lines" :key="tr.id">
-            <td>{{ f.day(tr.start.after) }}</td>
+            <td>{{ f.day(datedAt(tr)) }}</td>
             <td>{{ place(tr.start_place?.name, tr.start_address) }}</td>
             <td>{{ place(tr.end_place?.name, tr.end_address) }}</td>
             <td class="text-end">{{ odometer(tr) }}</td>

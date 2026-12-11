@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -96,9 +98,20 @@ func TestSoftwareVersionsJSON(t *testing.T) {
 	if len(p.Items) != 2 || p.NextCursor == nil {
 		t.Fatalf("first page: %+v", p)
 	}
-	read(base + "?limit=2&cursor=" + *p.NextCursor)
+	next := *p.NextCursor
+	read(base + "?limit=2&cursor=" + next)
 	if len(p.Items) != 1 || p.Items[0].Version != "2026.32.1" || p.NextCursor != nil {
 		t.Errorf("second page: %+v", p)
+	}
+	// A cursor given before the lists of events were ordered by start.before, without the
+	// order's prefix: the versions' order did not change, it still holds.
+	raw, err := base64.RawURLEncoding.DecodeString(next)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read(base + "?limit=2&cursor=" + base64.RawURLEncoding.EncodeToString(bytes.TrimPrefix(raw, []byte(cursorOrder))))
+	if len(p.Items) != 1 || p.Items[0].Version != "2026.32.1" {
+		t.Errorf("second page, an earlier cursor: %+v", p)
 	}
 	// A cursor not given by the API, a vehicle of no one.
 	if resp, body := get(t, noFollow(), base+"?cursor=nope", c); resp.status != http.StatusBadRequest {

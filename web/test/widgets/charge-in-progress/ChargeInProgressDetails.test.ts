@@ -59,6 +59,14 @@ describe('ChargeInProgressDetails', () => {
     expect(facts(none, 'figures')).not.toHaveProperty('Phases')
   })
 
+  it('is headed with the day it was first seen charging', async () => {
+    const w = await mounted('2026-09-29T00:30:00Z', {
+      ...open,
+      start: { after: '2026-09-28T21:30:00Z', before: '2026-09-29T00:10:00Z' },
+    })
+    expect(w.find('header').text()).toContain('Tuesday, 29 September 2026')
+  })
+
   it('shows what the charge added so far, its power and its cost so far', async () => {
     const w = await mounted('2026-09-28T23:13:00Z')
     expect(w.find('h1').text()).toBe('Charge in progress')

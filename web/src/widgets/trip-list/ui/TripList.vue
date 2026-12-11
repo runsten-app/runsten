@@ -40,12 +40,15 @@ const { settings } = useSettings()
 const { lacks } = useLimits()
 const costs = computed(() => !!settings.value?.currency && !lacks('costs'))
 
-// A completed trip is on the day its exact start was, and in its place by it: a few
-// minutes before its windows, maybe before a trip the API ordered after it.
+// Each trip is on the day it is dated on, as the statistics count it (datedAt), a
+// completed one too; within its day, a completed trip is in its place by its exact
+// start: a few minutes before its windows, maybe before a trip the API ordered after it.
 const groups = computed(() => {
   const at = (t: Trip) => Date.parse(tripTimes(t).start.after)
-  const byStart = trips.value.toSorted((a, b) => at(b) - at(a))
-  return groupByDay(byStart, undefined, (t) => tripTimes(t).start.after)
+  return groupByDay(trips.value).map((g) => ({
+    ...g,
+    items: g.items.toSorted((a, b) => at(b) - at(a)),
+  }))
 })
 // One line under the list credits the addresses it shows, not one per row.
 const credits = useAddressCredits(() =>
