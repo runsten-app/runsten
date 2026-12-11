@@ -7,6 +7,7 @@ import { isApiError } from '@/shared/api'
 import { useFormat } from '@/shared/lib'
 import { ErrorSummary } from '@/shared/ui'
 import { useImportVWDataAct } from '../composables/useImportJob'
+import { useStillShown } from '../composables/useStillShown'
 import { vwExportTooLarge } from '../model/validate'
 
 // VWDataActImport imports the one-time export of the Volkswagen group's EU Data Act
@@ -17,6 +18,7 @@ const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const f = useFormat()
 const { importExport, isPending, error, reset } = useImportVWDataAct(() => props.vehicle)
+const shown = useStillShown()
 
 const fileId = 'vw-export'
 const toggleId = 'vw-import-toggle'
@@ -71,16 +73,17 @@ async function submit() {
     return
   }
   try {
-    report.value = await importExport(exported.value)
+    const done = await importExport(exported.value)
+    report.value = done
     exported.value = null
     sent.value = false
     opened.value = false
     await nextTick()
-    document.getElementById(toggleId)?.focus()
+    if (shown()) document.getElementById(toggleId)?.focus()
     status.value = t('imports.vwDataAct.done')
   } catch {
     await nextTick()
-    summaryRef.value?.focus()
+    if (shown()) summaryRef.value?.focus()
   }
 }
 
