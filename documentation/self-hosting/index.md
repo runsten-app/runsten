@@ -69,6 +69,8 @@ Then connect your car, as its make's guide says ([Supported cars](../index.md#su
 
 Everything listens on the host's loopback: from another machine, go through an https reverse proxy, or an SSH tunnel (`ssh -L 8082:127.0.0.1:8082 server`).
 
+What Runsten stores and how, and what is yours to keep the instance safe: [Security](./security.md).
+
 ## Images
 
 Each release publishes `ghcr.io/runsten-app/runsten-api`, `runsten-collector` and `runsten-web`, for `linux/amd64` and `linux/arm64`, tagged with its version (`0.4.1`), its minor (`0.4`, which follows the fixes) and `latest`, each with its SBOM and provenance; the release's notes give their digests. `RUNSTEN_VERSION` in `.env` chooses the tag, `latest` when empty: set it to a release, so that an update is a choice: `deploy/update.sh` sets it ([Updating](./updating.md)).
