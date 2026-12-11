@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import AAOSLoggingImport from './AAOSLoggingImport.vue'
-import AximoteImport from './AximoteImport.vue'
-import TeslaMateImport from './TeslaMateImport.vue'
-import VolvoDataPortalImport from './VolvoDataPortalImport.vue'
-import VWDataActImport from './VWDataActImport.vue'
+import ImportTiles from './ImportTiles.vue'
 
 // ImportSources adds to a vehicle's history: from Aximote, for a Volvo from the files of
 // the Volvo Data Portal, for a Tesla from a TeslaMate backup, for a car with Google
 // built-in from AAOS Logging's export, for a car of the Volkswagen group from the export
 // of its EU Data Act portal. One tile, each source a part of it with its latest
-// report and its form; what was imported is listed apart (ImportList).
+// report and its form; what was imported is listed apart (ImportList). The page stays
+// while another vehicle is shown: each vehicle has its own tiles, so that a report, a
+// status, an error or an import pending stays with the vehicle it was sent for.
 const props = withDefaults(
   defineProps<{
     vehicle: string
@@ -31,24 +29,10 @@ const titleId = 'import-sources-title'
     <v-card-title :id="titleId" tag="h3" class="text-title-large">
       {{ t('imports.addTitle') }}
     </v-card-title>
-    <v-card-text class="pt-0">
-      <template v-if="tesla">
-        <TeslaMateImport :vehicle="props.vehicle" />
-        <v-divider class="my-6" />
-      </template>
-      <AximoteImport :vehicle="props.vehicle" />
-      <template v-if="volvo">
-        <v-divider class="my-6" />
-        <VolvoDataPortalImport :vehicle="props.vehicle" />
-      </template>
-      <template v-if="aaos">
-        <v-divider class="my-6" />
-        <AAOSLoggingImport :vehicle="props.vehicle" />
-      </template>
-      <template v-if="vwGroup">
-        <v-divider class="my-6" />
-        <VWDataActImport :vehicle="props.vehicle" />
-      </template>
-    </v-card-text>
+    <!-- Each vehicle's tiles, kept while another is shown: an import outlives the switch,
+         and coming back finds it pending, then its report or its error. -->
+    <KeepAlive>
+      <ImportTiles :key="props.vehicle" :vehicle="props.vehicle" :volvo :tesla :aaos :vw-group />
+    </KeepAlive>
   </v-card>
 </template>

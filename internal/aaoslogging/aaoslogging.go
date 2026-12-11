@@ -37,10 +37,13 @@ type Trip struct {
 	End   *time.Time // nil while the trip is unfinished
 	// DistanceKm is the app's, from the odometer, the GPS or the speed: not an odometer.
 	DistanceKm *float64
-	// EnergyKWh is the traction battery's net energy over the trip, regeneration
-	// included: negative when it gained. EnergySource tells where it comes from:
-	// vehicle_sensor, derived_battery_energy, mixed_vehicle_sensor_and_derived or
-	// unknown (or empty).
+	// EnergyKWh is the net energy over the trip, regeneration included: negative when
+	// it gained. EnergySource tells where it comes from: vehicle_sensor, the car's
+	// power readings, is traction energy only (Android Automotive exposes neither
+	// climate, battery conditioning nor the auxiliaries), less than what the battery
+	// lost; derived_battery_energy, from the battery's remaining energy, is an
+	// estimate of what it lost, auxiliaries included; mixed_vehicle_sensor_and_derived
+	// is both; unknown (or empty) is neither.
 	EnergyKWh    *float64
 	EnergySource string
 	// VehicleType is the app's class of the car on this trip: ELECTRIC, HYBRID, FUEL

@@ -3,9 +3,9 @@ package store
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"path"
 	"slices"
 	"strings"
@@ -165,9 +165,12 @@ func exportRows(ctx context.Context, tx pgx.Tx, w *bufio.Writer, t exportTable) 
 
 // latestMigration names the schema: its latest migration, without the extension.
 func latestMigration() (string, error) {
-	names, err := fs.Glob(migrations, "migrations/*.sql")
-	if err != nil || len(names) == 0 {
-		return "", fmt.Errorf("migrations: %w", err)
+	names, err := Migrations()
+	if err != nil {
+		return "", err
 	}
-	return strings.TrimSuffix(path.Base(slices.Max(names)), ".sql"), nil
+	if len(names) == 0 {
+		return "", errors.New("no migration embedded")
+	}
+	return strings.TrimSuffix(path.Base(names[len(names)-1]), ".sql"), nil
 }

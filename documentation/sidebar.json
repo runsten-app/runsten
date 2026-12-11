@@ -16,6 +16,7 @@
       { "text": "Addresses", "link": "/docs/self-hosting/addresses" },
       { "text": "Backup and restore", "link": "/docs/self-hosting/backup" },
       { "text": "Updating", "link": "/docs/self-hosting/updating" },
+      { "text": "Security", "link": "/docs/self-hosting/security" },
       { "text": "Feature flags", "link": "/docs/self-hosting/flags" },
       {
         "text": "Troubleshooting",

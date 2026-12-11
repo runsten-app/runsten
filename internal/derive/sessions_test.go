@@ -13,6 +13,7 @@ import (
 )
 
 func TestSessions(t *testing.T) {
+	t.Parallel()
 	st := newMemStore()
 	kind := core.Kind{Source: bmw.Source, Endpoint: string(bmw.ChargingHistory)}
 	day := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
@@ -65,6 +66,7 @@ func (n netOf) NetCapacity(context.Context, string, string) (core.NetCapacity, e
 // TestSessionsFailFirst: sessions that cannot be saved leave the events and the cursor
 // as they were, so that the next update reads the same responses again.
 func TestSessionsFailFirst(t *testing.T) {
+	t.Parallel()
 	boom := errors.New("boom")
 	kind := core.Kind{Source: bmw.Source, Endpoint: string(bmw.ChargingHistory)}
 	st := &scriptedStore{sessionsErr: boom, snaps: []Snapshot{{Kind: kind, Payload: []byte(`{"data": []}`)}}}

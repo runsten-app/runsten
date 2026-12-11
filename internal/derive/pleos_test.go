@@ -95,6 +95,7 @@ var (
 // car's own clock: the trips are observed, and the incremental derivation matches a
 // rebuild (the rule of TestIncrementalMatchesRebuild).
 func TestPleosDay(t *testing.T) {
+	t.Parallel()
 	st, d, day := playPleos(t, 27*time.Hour, "ev6.yaml")
 	v := st.vehicle("k")
 	if len(v.trips) != 2 {
@@ -153,6 +154,7 @@ func TestPleosDay(t *testing.T) {
 // pieces rebuilt from the state of charge, and none in progress after it. The
 // incremental derivation matches a rebuild.
 func TestPleosReservedCharging(t *testing.T) {
+	t.Parallel()
 	st := newMemStore()
 	v := st.vehicle("k")
 	d := New(st, Sources(volvo.Normalizer{}, pleos.Normalizer{}), core.DefaultParams(), pleosCatalog{}, quiet)

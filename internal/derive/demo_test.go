@@ -77,6 +77,7 @@ func inWeek(trips []core.Trip, charges []core.Charge, monday time.Time) ([]core.
 // two long drives with its fast charge, and the home charges, with the energies the net
 // capacity gives.
 func TestDemoHistory(t *testing.T) {
+	t.Parallel()
 	week, err := demo.New()
 	if err != nil {
 		t.Fatal(err)
@@ -154,6 +155,7 @@ func TestDemoHistory(t *testing.T) {
 // time, derives the same trips and charges as the history written after the fact for the
 // same days: the simulation depends on the instant alone.
 func TestDemoLiveAgreesWithHistory(t *testing.T) {
+	t.Parallel()
 	// Each window ends with the vehicle parked, charged or not charging: no event is open.
 	for _, tt := range []struct {
 		name  string
