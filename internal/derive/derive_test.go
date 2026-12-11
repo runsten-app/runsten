@@ -210,7 +210,9 @@ func (m *memStore) SaveDerivation(_ context.Context, _, vehicleID string, after 
 }
 
 // play runs the collector against a scenario of the repository, with incremental
-// derivation after each pass, until the given time past the scenario start day.
+// derivation after each pass, until the given time past the scenario start day. Each
+// call has its own simulator, clock and store: the package's tests run in parallel, as
+// they replay days of polling and are the slowest of the module under the race detector.
 func play(t *testing.T, file string, until time.Duration) (*memStore, *Deriver, time.Time) {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("../../scenarios", file)) //nolint:gosec // repository file
@@ -323,6 +325,7 @@ func logEvents(t *testing.T, st *memStore) {
 // TestCommute: home → work 07:00–07:40 (32 km), work → home 16:40–17:25 (33 km), AC
 // charge from 18:25 up to 80 %.
 func TestCommute(t *testing.T) {
+	t.Parallel()
 	st, d, day := play(t, "commute.yaml", 23*time.Hour+30*time.Minute)
 	logEvents(t, st)
 	v := st.vehicle("v")
@@ -411,6 +414,7 @@ var fromCatalog = core.Value[core.Capacity]{V: core.Capacity{KWh: 80, Source: co
 // TestMissedTrip: the API is down for the whole trip. The odometer and the position read
 // afterwards reveal a reconstructed trip, home → work.
 func TestMissedTrip(t *testing.T) {
+	t.Parallel()
 	st, d, day := play(t, "missed-trip.yaml", 21*time.Hour)
 	logEvents(t, st)
 	v := st.vehicle("v")
@@ -442,6 +446,7 @@ func TestMissedTrip(t *testing.T) {
 // TestLongTripDC: Lyon → service area (280 km), DC charge up to 80 %, service area →
 // Marseille (180 km). The ex90-like profile uploads no charging power.
 func TestLongTripDC(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "long-trip-dc.yaml", 21*time.Hour)
 	logEvents(t, st)
 	v := st.vehicle("v")
@@ -476,6 +481,7 @@ func TestLongTripDC(t *testing.T) {
 // TestInProgress reads the commute's AC charge while it charges: open, with what it
 // added so far, then, once over, the derived charge of the same ID.
 func TestInProgress(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "commute.yaml", 19*time.Hour)
 	net, _ := simCatalog{}.NetCapacity(context.Background(), "a", "v")
 	open, err := d.InProgress(context.Background(), "a", "v", net)
@@ -500,6 +506,7 @@ func TestInProgress(t *testing.T) {
 // TestReadings reads the energy states of the commute's AC charge: each read within its
 // bounds, in order, the power at the charger's while it charges.
 func TestReadings(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "commute.yaml", 23*time.Hour+30*time.Minute)
 	c := st.vehicle("v").charges[0]
 	got, err := d.Readings(context.Background(), "a", "v", c.Start.After, c.End.Before, 10_000)
@@ -531,6 +538,7 @@ func TestReadings(t *testing.T) {
 // TestLowSince: walking back in windows of the energy kinds finds the start that
 // core.LowSince finds in the whole history, at every hour of a day and every threshold.
 func TestLowSince(t *testing.T) {
+	t.Parallel()
 	_, d, day := play(t, "commute.yaml", 24*time.Hour)
 	ctx := context.Background()
 	from := day.Add(-time.Hour)
@@ -588,6 +596,7 @@ func (lowNorm) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
 // TestLowSinceRetainedRow: a response read again for a day (a range kept from its first
 // reading) moves no window back over the rise that ended the episode before.
 func TestLowSinceRetainedRow(t *testing.T) {
+	t.Parallel()
 	h := func(n int) time.Time {
 		return time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC).Add(time.Duration(n) * time.Hour)
 	}
@@ -610,6 +619,7 @@ func TestLowSinceRetainedRow(t *testing.T) {
 // TestLowSinceDense: a window holding more responses than are read at once is halved
 // until it fits, and the walk finds the start core.LowSince finds in the whole history.
 func TestLowSinceDense(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	st := newMemStore()
 	var rows []Snapshot
@@ -650,6 +660,7 @@ func TestLowSinceDense(t *testing.T) {
 // (its end is not seen). After midnight the odometer reveals the return trip,
 // reconstructed from work to home, and the end of the charge is read.
 func TestQuotaExhausted(t *testing.T) {
+	t.Parallel()
 	st, _, day := play(t, "quota-exhausted.yaml", 21*time.Hour)
 	logEvents(t, st)
 	v := st.vehicle("v")
@@ -697,6 +708,7 @@ func TestQuotaExhausted(t *testing.T) {
 // TestCurrent: at the end of the commute day, the vehicle is parked at home, charged
 // to 80 %.
 func TestCurrent(t *testing.T) {
+	t.Parallel()
 	_, d, day := play(t, "commute.yaml", 23*time.Hour)
 	now := day.Add(23 * time.Hour)
 	c, err := d.Current(context.Background(), "a", "v", now)
@@ -735,6 +747,7 @@ func TestCurrent(t *testing.T) {
 // TestCurrentIn: each interval is read on its own, and an interval the store answers
 // nothing for knows nothing.
 func TestCurrentIn(t *testing.T) {
+	t.Parallel()
 	at := time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC)
 	energy := Snapshot{
 		Kind: core.Kind{Source: volvo.Source, Endpoint: string(volvo.EnergyState)}, FetchedAt: at, CheckedAt: at,
@@ -765,6 +778,7 @@ func TestCurrentIn(t *testing.T) {
 // a reading after its arrival on; the doors are read every rare interval, the engine
 // every parked one, so the run starts within an hour of it. Locked and closed, never.
 func TestOpenSince(t *testing.T) {
+	t.Parallel()
 	_, d, day := play(t, "left-open.yaml", 5*time.Hour)
 	arrived := day.Add(time.Hour + 12*time.Minute + 20*time.Minute + 12*time.Minute)
 	now := day.Add(5 * time.Hour)
@@ -791,6 +805,7 @@ func TestOpenSince(t *testing.T) {
 // TestBatteryScenario: the battery scenario gives the battery page its current capacity,
 // one estimate per charge, each near the usable 64 kWh.
 func TestBatteryScenario(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "battery.yaml", 30*time.Hour)
 	v := st.vehicle("v")
 	checkRebuild(t, st, d)
@@ -810,6 +825,7 @@ func TestBatteryScenario(t *testing.T) {
 }
 
 func TestEX30CapacityEstimate(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "ex30.yaml", 23*time.Hour+30*time.Minute)
 	v := st.vehicle("v")
 	if len(v.charges) != 1 || !v.charges[0].Span.OK {

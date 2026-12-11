@@ -73,6 +73,7 @@ func storeAt(snaps []Snapshot, now time.Time, into *memStore) {
 // engines, holding an empty battery a point up and down on a 41 km trip, made none up.
 // The collector's incremental derivation finds what a rebuild does.
 func TestRealPlugInHybrids(t *testing.T) {
+	t.Parallel()
 	type charge struct{ start, end float64 }
 	tests := []struct {
 		name    string
@@ -144,6 +145,7 @@ func (n asElectric) Normalize(k core.Kind, raw []byte) (core.Snapshot, error) {
 // cable disconnected, and no charge is made of it; read as an electric car's, the same
 // responses would make one. Its charge on a socket is seen.
 func TestSimulatedPlugInHybrid(t *testing.T) {
+	t.Parallel()
 	st, d, _ := play(t, "v60-phev.yaml", 30*time.Hour)
 	checkRebuild(t, st, d)
 	v := st.vehicle("v")

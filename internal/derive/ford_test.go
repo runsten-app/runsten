@@ -164,6 +164,7 @@ func (fordCatalog) NetCapacity(context.Context, string, string) (core.NetCapacit
 // power, from the charger's voltage and current. No call is answered 429, two reads are
 // never within twenty seconds, and the incremental derivation matches a rebuild.
 func TestFordDays(t *testing.T) {
+	t.Parallel()
 	st, d, day, calls := playFord(t, 36*time.Hour, "puma.yaml")
 	v := st.vehicle("f")
 	if calls.limited > 0 {

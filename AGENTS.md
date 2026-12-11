@@ -573,7 +573,7 @@ The import graph is also checked by `internal/archtest` (`TestDependencies`, aft
 
 ## Tests
 
-- Table-driven tests. They must be deterministic: manual clock, injected randomness (`Faults.Rand`).
+- Table-driven tests. They must be deterministic: manual clock, injected randomness (`Faults.Rand`). The tests of `internal/derive`, which replay days of polling and were the longest of the race detector's pass, run in parallel (`t.Parallel()`): each with its own simulator, clock and store, nothing shared.
 - Store tests need PostgreSQL. `task test` starts it and sets `RUNSTEN_TEST_DATABASE_URL`, and each test gets a throwaway database.
 - Coverage is computed on `./internal/...`, with a minimum of 70% (currently about 96%). Do not let it drop.
 - The JSON contract of the API is in `internal/api/testdata/` and `api/openapi.yaml`, both written by `go test ./internal/api -update`; review the diff as an API change. `internal/api/openapi_test.go` checks:

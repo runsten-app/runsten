@@ -47,6 +47,7 @@ func (idCatalog) NetCapacity(context.Context, string, string) (core.NetCapacity,
 // measured (the cable, the type, the power read every minute), not inferred from the
 // state of charge alone. The incremental derivation matches a rebuild.
 func TestPolestarIDDay(t *testing.T) {
+	t.Parallel()
 	data, err := os.ReadFile("../../scenarios/polestar4-id.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -119,6 +120,7 @@ func TestPolestarIDDay(t *testing.T) {
 // gRPC (not granted) there is none: the rise stays a charge. Derived after each pass, as
 // the collector does, and checked against a rebuild.
 func TestPolestarIDParkedReestimate(t *testing.T) {
+	t.Parallel()
 	telematics := func(soc int, at time.Time) string {
 		return fmt.Sprintf(`{"data":{"carTelematicsV2":{"battery":[{"vin":"LPSYCZRE5RL000014",`+
 			`"batteryChargeLevelPercentage":%d,"estimatedDistanceToEmptyKm":%d,"chargingStatusV2":"CHARGING_STATUS_V2_IDLE",`+
