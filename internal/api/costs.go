@@ -408,7 +408,7 @@ func (s *Server) chargeAt(ctx context.Context, v Vehicle, ref EventRef) (*body[c
 	if err != nil {
 		return nil, err
 	}
-	if l.hides(p.Charges[0].End) {
+	if l.hides(p.Charges[0].Start, p.Charges[0].End) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such charge")
 	}
 	return respond(s.chargesOf(ctx, p, charger, l)[0]), nil

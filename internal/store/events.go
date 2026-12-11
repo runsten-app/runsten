@@ -445,16 +445,16 @@ func (s *Store) TripTrack(ctx context.Context, accountID, vehicleID string, ref 
 			return err
 		}
 		err := tx.QueryRow(ctx, `
-			SELECT t.ended_at, k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
+			SELECT t.started_at, t.ended_at, k.track -> 'coordinates' FROM imported_trips t JOIN imported_tracks k ON k.trip_id = t.id
 			WHERE t.vehicle_id = $1 AND t.source = $2 AND t.source_id = $3 AND NOT t.completing`,
-			vehicleID, ref.Source, ref.SourceID).Scan(&t.EndedAt, &t.Line)
+			vehicleID, ref.Source, ref.SourceID).Scan(&t.Dated, &t.EndedAt, &t.Line)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
 		found = err == nil
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
-	t.EndedAt = t.EndedAt.UTC()
+	t.Dated, t.EndedAt = t.Dated.UTC(), t.EndedAt.UTC()
 	return t, found, err
 }
 
@@ -471,7 +471,7 @@ func derivedTrack(ctx context.Context, tx pgx.Tx, vehicleID string, ref api.Even
 	if err != nil {
 		return api.Track{}, false, err
 	}
-	t := api.Track{EndedAt: trip.End.Before}
+	t := api.Track{Dated: trip.Dated(), EndedAt: trip.End.Before}
 	for _, c := range core.TrackOf(trip, completing) {
 		var line [][2]float64
 		err := tx.QueryRow(ctx, `

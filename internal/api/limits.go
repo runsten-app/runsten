@@ -116,9 +116,10 @@ func (s *Server) requireFeature(ctx huma.Context, next func(huma.Context), lacks
 	}
 }
 
-// hides reports whether an event that ended within end is before the history the
-// account sees, as the lists leave it out: a link to it, kept from before the limit,
-// finds nothing.
-func (l AccountLimits) hides(end core.Bounds) bool {
-	return !l.HistoryFrom.IsZero() && !end.Before.After(l.HistoryFrom)
+// hides reports whether an event that started and ended within start and end is before
+// the history the account sees, as the lists leave it out: it may have ended by then, and
+// is dated before (a reconstructed event dated at the limit ended then, and is shown). A
+// link to it, kept from before the limit, finds nothing.
+func (l AccountLimits) hides(start, end core.Bounds) bool {
+	return !l.HistoryFrom.IsZero() && !end.Before.After(l.HistoryFrom) && core.Dated(start).Before(l.HistoryFrom)
 }

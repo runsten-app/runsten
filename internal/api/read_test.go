@@ -487,7 +487,7 @@ func (m *memReader) TripTrack(_ context.Context, _, vehicle string, ref EventRef
 	}
 	for _, t := range m.trips[vehicle] {
 		if line, ok := m.tracks[key]; ok && isEvent(ref, t.DetectedAt, t.Import) {
-			return Track{EndedAt: t.End.Before, Line: line}, true, m.err
+			return Track{Dated: t.Dated(), EndedAt: t.End.Before, Line: line}, true, m.err
 		}
 	}
 	return Track{}, false, m.err

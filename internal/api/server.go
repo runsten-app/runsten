@@ -205,8 +205,9 @@ type EventRef struct {
 }
 
 // Track is the track of an imported trip: its points in order, each a longitude and a
-// latitude, and the end of the trip, which the history limit applies to.
+// latitude, and the trip's date (core.Dated) and end, which the history limit applies to.
 type Track struct {
+	Dated   time.Time
 	EndedAt time.Time
 	Line    [][2]float64
 }

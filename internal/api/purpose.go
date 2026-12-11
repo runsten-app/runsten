@@ -137,7 +137,7 @@ func (s *Server) putTripMarks(ctx context.Context, in *tripMarksInput) (*struct{
 		switch {
 		case err != nil:
 			return nil, s.internal("trip not read", err)
-		case !ok || l.hides(t.End):
+		case !ok || l.hides(t.Start, t.End):
 			return nil, apiError(http.StatusNotFound, codeNotFound, notFound)
 		}
 		if !t.Import.OK {

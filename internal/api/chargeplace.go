@@ -83,7 +83,7 @@ func (s *Server) chargeRef(ctx context.Context, v Vehicle, id string) (EventRef,
 	if err != nil {
 		return EventRef{}, err
 	}
-	if !found || l.hides(p.Charges[0].End) {
+	if !found || l.hides(p.Charges[0].Start, p.Charges[0].End) {
 		return EventRef{}, apiError(http.StatusNotFound, codeNotFound, "no such charge")
 	}
 	if c := p.Charges[0]; !c.Import.OK {

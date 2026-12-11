@@ -969,7 +969,7 @@ func (s *Server) getTrip(ctx context.Context, in *eventInput) (*body[tripJSON], 
 			return core.Trip{}, false, err //nolint:wrapcheck // logged by getEvent, never shown
 		}
 		return s.Reader.FindTrip(ctx, acc, vehicle, ref)
-	}, func(t core.Trip) core.Bounds { return t.End }, func(t core.Trip, v Vehicle, l AccountLimits) (tripJSON, error) {
+	}, func(t core.Trip) (core.Bounds, core.Bounds) { return t.Start, t.End }, func(t core.Trip, v Vehicle, l AccountLimits) (tripJSON, error) {
 		costs, err := s.tripCosts(ctx, v, []core.Trip{t}, l)
 		if err != nil {
 			return tripJSON{}, s.internal("trip cost not read", err)
@@ -1021,7 +1021,7 @@ func (s *Server) getTripTrack(ctx context.Context, in *eventInput) (*body[trackJ
 	if err != nil {
 		return nil, err
 	}
-	if l.hides(core.Bounds{After: track.EndedAt, Before: track.EndedAt}) {
+	if l.hides(core.Bounds{After: track.Dated, Before: track.Dated}, core.Bounds{After: track.EndedAt, Before: track.EndedAt}) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such track")
 	}
 	return respond(trackJSON{Type: "LineString", Coordinates: each(func(p [2]float64) pointJSON { return p })(track.Line)}), nil
@@ -1053,7 +1053,7 @@ func eventRef(id, kind string) (EventRef, error) {
 }
 
 func getEvent[E, J any](ctx context.Context, s *Server, in *eventInput, kind string,
-	find func(accountID, vehicleID string, ref EventRef) (E, bool, error), end func(E) core.Bounds,
+	find func(accountID, vehicleID string, ref EventRef) (E, bool, error), bounds func(E) (start, end core.Bounds),
 	conv func(E, Vehicle, AccountLimits) (J, error),
 ) (*body[J], error) {
 	v, err := s.accountVehicle(ctx, in.Vehicle)
@@ -1075,7 +1075,7 @@ func getEvent[E, J any](ctx context.Context, s *Server, in *eventInput, kind str
 	if err != nil {
 		return nil, err
 	}
-	if l.hides(end(e)) {
+	if l.hides(bounds(e)) {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such "+kind)
 	}
 	j, err := conv(e, v, l)
