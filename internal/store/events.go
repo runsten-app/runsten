@@ -632,7 +632,8 @@ func (s *Store) PeriodEvents(ctx context.Context, accountID, vehicleID string, f
 
 // eventPage returns the WHERE clause, order and limit of a page of events, newest first
 // by the instant that dates them (core.Dated: started_before); without a limit, every
-// event. From and To keep the events that may overlap the period, whatever their date.
+// event. From and To keep the events that may overlap the period, whatever their date,
+// and those dated in it: a reconstructed event dated at From ended then.
 func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 	where, args := "vehicle_id = $1", []any{vehicleID}
 	arg := func(v any) string {
@@ -640,7 +641,8 @@ func eventPage(vehicleID string, q api.EventQuery) (string, []any) {
 		return "$" + strconv.Itoa(len(args))
 	}
 	if !q.From.IsZero() {
-		where += " AND ended_before > " + arg(q.From)
+		from := arg(q.From)
+		where += " AND (ended_before > " + from + " OR started_before >= " + from + ")"
 	}
 	if !q.To.IsZero() {
 		where += " AND started_after < " + arg(q.To)

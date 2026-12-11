@@ -96,10 +96,14 @@ func TestChargeStatementCharges(t *testing.T) {
 	}
 
 	// The night charge, never seen, lies within [01:00, 04:00]: it is dated by the reading
-	// that revealed it, at 04:00. A period from 02:00 has it, one from 04:01 leaves it
-	// to the one before, and one that ends at 04:00 to the one after.
+	// that revealed it, at 04:00. A period from 02:00 has it, one from 04:00 too, though
+	// it ended then; one from 04:01 leaves it to the one before, and one that ends at
+	// 04:00 to the one after.
 	if s := readStatement(t, e, c, "&from=2026-09-28T02:00:00Z&to=2026-09-29T00:00:00Z"); len(s.Charges) != 2 {
 		t.Errorf("from 02:00: %+v", s)
+	}
+	if s := readStatement(t, e, c, "&from=2026-09-28T04:00:00Z&to=2026-09-29T00:00:00Z"); len(s.Charges) != 2 {
+		t.Errorf("from 04:00: %+v", s)
 	}
 	if s := readStatement(t, e, c, "&from=2026-09-28T04:01:00Z&to=2026-09-29T00:00:00Z"); len(s.Charges) != 1 {
 		t.Errorf("from 04:01: %+v", s)

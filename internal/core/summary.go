@@ -366,10 +366,14 @@ func (s Summary) WithoutConsumption() Summary {
 //
 // An event counts in the interval that holds the instant that dates it (Dated: its
 // Start.Before): it counts once, whatever the split, since its bounds do not tell when
-// it crossed a boundary. trips and charges are those dated in [from, to), plus the
-// latest event dated before from, which opens the first parked interval; any other
-// event outside the period is ignored. A parked interval counts where the event that
-// ends it is dated.
+// it crossed a boundary. trips and charges are the sequence the parked intervals run
+// along (eventsOf, by start.after) around the events dated in [from, to): every event
+// that started from the earliest of those, or from from, and the latest one before,
+// which opens the first parked interval, as the store's PeriodEvents reads them. A trip
+// the odometer revealed late is dated after a charge seen meanwhile, but ran before it:
+// left out, its drop of SoC would count as a loss while parked. An event dated outside the period
+// counts nowhere, but opens or closes its parked intervals. A parked interval counts
+// where the event that ends it is dated.
 //
 // costs holds the costs of charges, in the same order, and the orphaned entered costs:
 // those whose WindowAfter lies in the period count apart; and the costs of trips, in
@@ -863,7 +867,7 @@ type ParkedStop struct {
 
 // ParkedStops are the parked intervals Summarize counts over [from, to): those whose
 // next event is dated in it, in their order. trips and charges are given as to Summarize,
-// the latest event before from included; sleep and climate as well.
+// the sequence around the events dated in the period; sleep and climate as well.
 func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, climate []Interval, from, to time.Time, p Params) []ParkedStop {
 	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)

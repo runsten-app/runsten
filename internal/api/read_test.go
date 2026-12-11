@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -415,7 +416,7 @@ func pageEvents[E any](events []E, q EventQuery, bounds func(E) (core.Bounds, co
 	for _, e := range events {
 		start, end, key := bounds(e)
 		switch {
-		case !q.From.IsZero() && !end.Before.After(q.From):
+		case !q.From.IsZero() && !end.Before.After(q.From) && start.Before.Before(q.From):
 		case !q.To.IsZero() && !start.After.Before(q.To):
 		case q.After != nil && compareKeys(key, *q.After) >= 0:
 		default:
@@ -1260,6 +1261,17 @@ func TestCursor(t *testing.T) {
 	got, err := decodeCursor(encodeCursor(k))
 	if err != nil || !got.Dated.Equal(k.Dated) || !got.DetectedAt.Equal(k.DetectedAt) {
 		t.Errorf("round trip: %+v, %v", got, err)
+	}
+	k.Import = "aaos:42"
+	if got, err := decodeCursor(encodeCursor(k)); err != nil || got.Import != k.Import {
+		t.Errorf("imported: %+v, %v", got, err)
+	}
+	// A cursor given when the lists were ordered by start.after is a position in that
+	// order: refused, not read as a date.
+	for _, old := range []string{"1790578500000123.1790578860000000", "1790578500000123.1790578860000000.aaos:42"} {
+		if _, err := decodeCursor(base64.RawURLEncoding.EncodeToString([]byte(old))); !errors.Is(err, errCursorOrder) {
+			t.Errorf("%s: %v", old, err)
+		}
 	}
 }
 

@@ -671,6 +671,11 @@ func TestPeriodEventsDated(t *testing.T) {
 			}
 		})
 	}
+	// T ended at 09:00, the instant that dates it: a list from then has it, as the
+	// period that starts then counts it.
+	if trips, err := s.ListTrips(ctx, a, va, api.EventQuery{From: at(9)}); err != nil || len(trips) != 1 || !trips[0].DetectedAt.Equal(tr.DetectedAt) {
+		t.Errorf("list from T's date: %v, %v", trips, err)
+	}
 }
 
 // TestReadsSeeOneSnapshot checks that the reads of the API see the database as it was

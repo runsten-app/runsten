@@ -11910,12 +11910,12 @@ paths:
           schema:
             description: The vehicle ID.
             type: string
-        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
           explode: false
           in: query
           name: from
           schema:
-            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
             examples:
               - "2026-09-28T00:00:00Z"
             format: date-time
@@ -13795,12 +13795,12 @@ paths:
           schema:
             description: The vehicle ID.
             type: string
-        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
           explode: false
           in: query
           name: from
           schema:
-            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
             examples:
               - "2026-09-28T00:00:00Z"
             format: date-time
@@ -14234,12 +14234,12 @@ paths:
           schema:
             description: The vehicle ID.
             type: string
-        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
           explode: false
           in: query
           name: from
           schema:
-            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it. An event whose bounds straddle it is kept."
+            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
             examples:
               - "2026-09-28T00:00:00Z"
             format: date-time
