@@ -332,6 +332,172 @@ func TestDeriveSleepNarrowsStartAfter(t *testing.T) {
 			wantBefore: m(420),
 		},
 		{
+			// A Tesla's sleep window: awake and unread after the last odometer reading,
+			// it may have driven before falling asleep, and the trip's start odometer is
+			// that reading's.
+			name:   "awake and unread before asleep keeps trip start bound at last odometer reading",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(5, 15, sleep(Awake)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(10),
+			wantBefore: m(420),
+		},
+		{
+			name:   "awake and unread before asleep, without vehicle timestamps",
+			params: noVehicleTS,
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(5, 15, sleep(Awake)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(10),
+			wantBefore: m(420),
+		},
+		{
+			name:   "out of reach before asleep keeps trip start bound at last odometer reading",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(12, 15, sleep(Offline)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(10),
+			wantBefore: m(420),
+		},
+		{
+			// Read awake and the odometer read again since, unchanged: it did not drive
+			// unseen before falling asleep.
+			name:   "odometer read after the awake reading lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(5, 15, sleep(Awake)),
+				rec(16, 16, odo(100)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// One response tells the vehicle awake and its odometer (Pleos): nothing unread.
+			name:   "awake read with the odometer lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldSleep,
+					Engine:     Some(EngineStopped, time.Time{}),
+					OdometerKm: Some(100.0, time.Time{}),
+					Sleep:      Some(Awake, time.Time{}),
+				}),
+				rec(0, 10, loc(home, m(0))),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// The awake state and the odometer fetched at the same time, apart (a Tesla's
+			// vehicle and vehicle_data in one pass): nothing unread.
+			name:   "awake fetched with the odometer lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, sleep(Awake)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// No odometer read yet: the trip's start odometer is unknown, and an asleep
+			// reading still bounds its start.
+			name:   "out of reach before asleep without any odometer reading lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(5, 15, sleep(Offline)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// The odometer only confirmed, unchanged, after the awake reading.
+			name:   "odometer confirmed after the awake reading lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 16, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(5, 15, sleep(Awake)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// Never seen running: the trip the odometer reveals starts after its last
+			// reading, whatever the asleep readings.
+			name:   "awake and unread before asleep, the trip reconstructed",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(5, 15, sleep(Awake)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 420, engine(EngineStopped)),
+				rec(420, 420, odo(105)),
+				rec(420, 420, loc(work, m(420))),
+			},
+			wantAfter:  m(10),
+			wantBefore: m(420),
+		},
+		{
 			name:   "offline keeps trip start bound at last stopped engine",
 			params: DefaultParams(),
 			records: []Record{
