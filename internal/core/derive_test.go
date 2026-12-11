@@ -427,6 +427,41 @@ func TestDeriveSleepNarrowsStartAfter(t *testing.T) {
 			wantBefore: m(420),
 		},
 		{
+			// The awake state and the odometer fetched at the same time, apart (a Tesla's
+			// vehicle and vehicle_data in one pass): nothing unread.
+			name:   "awake fetched with the odometer lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(0, 10, engine(EngineStopped)),
+				rec(0, 10, sleep(Awake)),
+				rec(0, 10, odo(100)),
+				rec(0, 10, loc(home, m(0))),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
+			// No odometer read yet: the trip's start odometer is unknown, and an asleep
+			// reading still bounds its start.
+			name:   "out of reach before asleep without any odometer reading lets asleep narrow trip start bound",
+			params: DefaultParams(),
+			records: []Record{
+				rec(5, 15, sleep(Offline)),
+				rec(20, 400, sleep(Asleep)),
+				rec(420, 430, engine(EngineRunning)),
+				rec(431, 431, engine(EngineStopped)),
+				rec(431, 431, odo(105)),
+				rec(431, 431, loc(work, m(431))),
+			},
+			wantAfter:  m(400),
+			wantBefore: m(420),
+		},
+		{
 			name:   "offline keeps trip start bound at last stopped engine",
 			params: DefaultParams(),
 			records: []Record{

@@ -404,13 +404,14 @@ type detector struct {
 	st  state
 	res Result
 
-	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep)
+	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
 	lastNotCharging time.Time // last reading of a charging status other than charging
 	odoMark         state     // state at the last odometer reading
 	idleRun         energyRun // SoC since the last odometer reading
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
-	// its sleep window): an asleep reading then does not bound a trip's start.
+	// its sleep window): an asleep reading then does not bound a trip's start, whose
+	// odometer is that reading's. Without any odometer reading, it does.
 	unread time.Time
 
 	// outside is the outside temperature of the latest response fetched that tells one: a
@@ -508,12 +509,12 @@ func (d *detector) track(p point) {
 		// Undated, as a mean is: one fact of the trip, whichever response it comes from.
 		d.outside = Value[float64]{V: p.snap.OutsideTempC.V, OK: true}
 	}
-	sleep := c&FieldSleep != 0 && s.Sleep.OK
+	sleep, odo := c&FieldSleep != 0 && s.Sleep.OK, d.st.seenAt(FieldOdometer)
 	if sleep && s.Sleep.V != Asleep {
 		d.unread = p.at
 	}
 	if (c&FieldEngine != 0 && s.Engine.OK && s.Engine.V != EngineRunning) ||
-		(sleep && s.Sleep.V == Asleep && !d.unread.After(d.st.seenAt(FieldOdometer))) {
+		(sleep && s.Sleep.V == Asleep && (odo.IsZero() || !d.unread.After(odo))) {
 		d.lastNotRunning = p.at
 	}
 	if c&FieldCharging != 0 && s.Charging.OK && s.Charging.V != ChargingActive {
