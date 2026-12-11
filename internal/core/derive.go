@@ -395,7 +395,7 @@ func (r *energyRun) observe(s Snapshot, minRise float64) {
 
 // detector runs the trip and charge state machines over the readings, in time order.
 //
-// The trackers (st, lastNotRunning, lastNotCharging, odoMark, idleRun) depend only on
+// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, idleRun) depend only on
 // the readings, never on the machines: this is what lets a derivation resume from a
 // cursor by replaying the recent records.
 type detector struct {
@@ -408,6 +408,10 @@ type detector struct {
 	lastNotCharging time.Time // last reading of a charging status other than charging
 	odoMark         state     // state at the last odometer reading
 	idleRun         energyRun // SoC since the last odometer reading
+	// unread is the last reading of the vehicle awake or out of reach. Later than the last
+	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
+	// its sleep window): an asleep reading then does not bound a trip's start.
+	unread time.Time
 
 	// outside is the outside temperature of the latest response fetched that tells one: a
 	// trip's when none is fetched while it runs (a temperature that holds).
@@ -504,8 +508,12 @@ func (d *detector) track(p point) {
 		// Undated, as a mean is: one fact of the trip, whichever response it comes from.
 		d.outside = Value[float64]{V: p.snap.OutsideTempC.V, OK: true}
 	}
+	sleep := c&FieldSleep != 0 && s.Sleep.OK
+	if sleep && s.Sleep.V != Asleep {
+		d.unread = p.at
+	}
 	if (c&FieldEngine != 0 && s.Engine.OK && s.Engine.V != EngineRunning) ||
-		(c&FieldSleep != 0 && s.Sleep.OK && s.Sleep.V == Asleep) {
+		(sleep && s.Sleep.V == Asleep && !d.unread.After(d.st.seenAt(FieldOdometer))) {
 		d.lastNotRunning = p.at
 	}
 	if c&FieldCharging != 0 && s.Charging.OK && s.Charging.V != ChargingActive {
