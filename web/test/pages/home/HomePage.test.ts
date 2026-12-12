@@ -59,10 +59,11 @@ vi.mock('@/features/view-flags', async () => {
   }
 })
 
-// The extensions' choices and mentions: none in the public build, some in a test.
+// The extensions' choices, mentions and picture: none in the public build, some in a test.
 const ext = vi.hoisted(() => ({
   choices: [] as unknown[],
   mentions: null as Record<string, string> | null,
+  picture: null as unknown,
 }))
 vi.mock('@/pages/home/extensions', async () => {
   const { ref } = await import('vue')
@@ -72,12 +73,16 @@ vi.mock('@/pages/home/extensions', async () => {
       const m = ext.mentions
       return m && (() => ref(m))
     },
+    get extensionPicture() {
+      return ext.picture
+    },
   }
 })
 
 beforeEach(() => {
   ext.choices.length = 0
   ext.mentions = null
+  ext.picture = null
   flag.tesla = true
   flag.bmw = true
   flag.pleos = true
@@ -285,6 +290,24 @@ describe('HomePage', () => {
     expect(wrapper.find('a.hyundai').text()).toBe('Hyundai, Beta')
     const buttons = wrapper.findAll('.v-empty-state__actions a, .v-empty-state__actions button')
     expect(buttons.at(-1)?.classes()).toContain('none-of-these')
+  })
+
+  it('shows its icon above the title, without a picture of an extension', async () => {
+    fetchVehicles.mockResolvedValue([])
+    const { wrapper } = await home()
+    expect(wrapper.find('.v-empty-state__media .v-icon').exists()).toBe(true)
+  })
+
+  it("shows the extension's picture in place of the icon, as decoration", async () => {
+    // Two roots: an attribute given to the component would reach neither.
+    ext.picture = { template: '<div class="picture" /><div class="caption" />' }
+    fetchVehicles.mockResolvedValue([])
+    const { wrapper } = await home()
+    const hidden = wrapper.find('.v-empty-state__media [aria-hidden="true"]')
+    expect(hidden.find('.picture').exists()).toBe(true)
+    expect(hidden.find('.caption').exists()).toBe(true)
+    expect(wrapper.find('.v-empty-state__media .v-icon').exists()).toBe(false)
+    expect(wrapper.findAll('.makes a').length).toBeGreaterThan(0)
   })
 
   it('says when the vehicles cannot be loaded', async () => {
