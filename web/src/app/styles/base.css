@@ -126,8 +126,9 @@ html {
   opacity: 0;
 }
 
-/* Page titles, on the ground above the tiles: heavier and tighter than the text, so that
-   they read as the title beside figures set light and large. */
+/* Page titles: heavier and tighter than the text, so that they read as the title beside
+   figures set light and large. On the ground above the tiles, and the same on the sign-in
+   card and at the head of a printed document. */
 h1.text-headline-small {
   font-size: 1.625rem;
   font-weight: 600;
