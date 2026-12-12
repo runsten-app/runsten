@@ -299,11 +299,13 @@ describe('HomePage', () => {
   })
 
   it("shows the extension's picture in place of the icon, as decoration", async () => {
-    ext.picture = { template: '<div class="picture" />' }
+    // Two roots: an attribute given to the component would reach neither.
+    ext.picture = { template: '<div class="picture" /><div class="caption" />' }
     fetchVehicles.mockResolvedValue([])
     const { wrapper } = await home()
-    const picture = wrapper.find('.v-empty-state__media .picture')
-    expect(picture.attributes('aria-hidden')).toBe('true')
+    const hidden = wrapper.find('.v-empty-state__media [aria-hidden="true"]')
+    expect(hidden.find('.picture').exists()).toBe(true)
+    expect(hidden.find('.caption').exists()).toBe(true)
     expect(wrapper.find('.v-empty-state__media .v-icon').exists()).toBe(false)
     expect(wrapper.findAll('.makes a').length).toBeGreaterThan(0)
   })

@@ -124,7 +124,8 @@ watchEffect(() => {
     <v-progress-linear v-else-if="isPending || vehicles?.length" indeterminate />
     <v-empty-state v-else :icon="mdiCarOff" :headline="t('home.empty.title')" :text>
       <template v-if="extensionPicture" #media>
-        <component :is="extensionPicture" aria-hidden="true" />
+        <!-- Hidden by an element of the page's own, whatever the extension's roots. -->
+        <div aria-hidden="true"><component :is="extensionPicture" /></div>
       </template>
       <template #actions>
         <ul class="makes" :aria-label="t('home.makes')">
