@@ -1293,6 +1293,25 @@
       "internal": "Qualcosa è andato storto. Riprovate più tardi."
     }
   },
+  "vehicleSleep": {
+    "title": "Sospensione",
+    "help": "Minuti in cui l'auto resta parcheggiata e inattiva prima che Runsten sospenda le letture in tempo reale per lasciarla addormentare ({min}–{max}, predefinito {defaultMinutes}). Impostatelo sopra le vostre soste brevi abituali; l'auto resterà sveglia altrettanto più a lungo a ogni sosta.",
+    "field": "Attesa prima della sospensione",
+    "unit": "min",
+    "save": "Salva",
+    "reset": "Usa predefinito",
+    "saved": "Attesa salvata.",
+    "resetDone": "Attesa ripristinata al valore predefinito.",
+    "error": {
+      "summary": "Non è stato possibile salvare l'impostazione di sospensione",
+      "invalid": "Inserite un numero intero di minuti.",
+      "outOfRange": "Tra {min} e {max} minuti.",
+      "invalidBody": "Runsten ha rifiutato l'impostazione: {message}",
+      "notFound": "Questo veicolo non esiste più.",
+      "unavailable": "Runsten non è raggiungibile. Riprovate tra un momento.",
+      "internal": "Qualcosa è andato storto. Riprovate più tardi."
+    }
+  },
   "vehicleSettings": {
     "open": "Impostazioni del veicolo",
     "title": "Impostazioni del veicolo",

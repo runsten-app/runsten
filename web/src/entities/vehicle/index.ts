@@ -7,6 +7,7 @@ export {
   readingsCsvPath,
   setVehicleAlias,
   setVehicleModel,
+  setVehicleSleep,
   vehiclePicturePath,
 } from './api/vehicleApi'
 export {
@@ -52,6 +53,7 @@ export type {
   Model,
   ModelChoice,
   Sheet,
+  SleepChoice,
   Reading,
   Sleep,
   SoftwareUpdate,

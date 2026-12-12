@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { vehicleLabel, VehicleSheet } from '@/entities/vehicle'
 import { DeleteVehicle } from '@/features/delete-vehicle'
 import { VehicleModelForm } from '@/features/edit-vehicle-model'
+import { VehicleSleepForm } from '@/features/edit-vehicle-sleep'
 import { VehicleAliasForm } from '@/features/name-vehicle'
 import { ImportList, ImportSources } from '@/features/manage-imports'
 import { useVehicle } from '@/features/select-vehicle'
@@ -12,8 +13,8 @@ import { SubNav } from '@/shared/ui'
 import { AppShell } from '@/widgets/app-shell'
 
 // VehicleSettingsPage is one vehicle's, in two areas, each a route: the vehicle (the variant
-// and onboard charger the energies and costs rest on, the name the user gives it, its sheet,
-// then its deletion, last),
+// and onboard charger the energies and costs rest on, the name the user gives it, a Tesla's
+// sleep setting, its sheet, then its deletion, last),
 // and the
 // history imported from other applications (what it holds, then how to add to it). What
 // the account shares (currency, places, tariffs) stays in the settings.
@@ -68,6 +69,11 @@ const titleId = computed(() => `vehicle-settings-${props.area}-title`)
             </v-card-text>
           </v-card>
           <VehicleAliasForm :key="current.id" :vehicle="current" />
+          <VehicleSleepForm
+            v-if="['tesla', 'tesla_fleet'].includes(current.connection.provider)"
+            :key="`${current.id}-sleep`"
+            :vehicle="current"
+          />
           <!-- What the vehicle's source tells of it beyond its model; nothing when it tells none. -->
           <VehicleSheet :vehicle="current" />
           <!-- Destructive, so last, on a tile of its own. -->

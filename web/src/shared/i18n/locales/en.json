@@ -1293,6 +1293,25 @@
       "internal": "Something went wrong. Try again later."
     }
   },
+  "vehicleSleep": {
+    "title": "Sleep",
+    "help": "Minutes the car stands parked and idle before Runsten pauses live readings so it can fall asleep ({min} to {max}, default {defaultMinutes}). Raise it above your usual short stop; the car stays awake that much longer at every stop.",
+    "field": "Idle time before sleep",
+    "unit": "min",
+    "save": "Save",
+    "reset": "Use default",
+    "saved": "Idle time saved.",
+    "resetDone": "Idle time reset to default.",
+    "error": {
+      "summary": "The sleep setting could not be saved",
+      "invalid": "Enter a whole number of minutes.",
+      "outOfRange": "Between {min} and {max} minutes.",
+      "invalidBody": "Runsten refused the setting: {message}",
+      "notFound": "This vehicle no longer exists.",
+      "unavailable": "Runsten cannot be reached. Try again in a moment.",
+      "internal": "Something went wrong. Try again later."
+    }
+  },
   "vehicleSettings": {
     "open": "Vehicle settings",
     "title": "Vehicle settings",

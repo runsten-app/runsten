@@ -1293,6 +1293,25 @@
       "internal": "Une erreur s'est produite. Réessayez plus tard."
     }
   },
+  "vehicleSleep": {
+    "title": "Veille",
+    "help": "Minutes pendant lesquelles la voiture reste stationnée et inactive avant que Runsten ne suspende les lectures en direct pour la laisser s'endormir ({min} à {max}, par défaut {defaultMinutes}). Réglez-la au-dessus de vos arrêts courts habituels ; la voiture restera éveillée d'autant plus longtemps à chaque arrêt.",
+    "field": "Délai avant la veille",
+    "unit": "min",
+    "save": "Enregistrer",
+    "reset": "Utiliser la valeur par défaut",
+    "saved": "Délai enregistré.",
+    "resetDone": "Délai rétabli à la valeur par défaut.",
+    "error": {
+      "summary": "Le réglage de veille n'a pas pu être enregistré",
+      "invalid": "Saisissez un nombre entier de minutes.",
+      "outOfRange": "Entre {min} et {max} minutes.",
+      "invalidBody": "Runsten a refusé le réglage : {message}",
+      "notFound": "Ce véhicule n'existe plus.",
+      "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
+      "internal": "Une erreur s'est produite. Réessayez plus tard."
+    }
+  },
   "vehicleSettings": {
     "open": "Réglages du véhicule",
     "title": "Réglages du véhicule",

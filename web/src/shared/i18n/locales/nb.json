@@ -1293,6 +1293,25 @@
       "internal": "Noe gikk galt. Prøv igjen senere."
     }
   },
+  "vehicleSleep": {
+    "title": "Hvilemodus",
+    "help": "Minutter bilen står parkert og ubrukt før Runsten tar en pause i avlesningene så den kan sovne ({min} til {max}, standard {defaultMinutes}). Sett den over dine vanlige korte stopp; bilen holder seg våken tilsvarende lenger ved hvert stopp.",
+    "field": "Ventetid før hvilemodus",
+    "unit": "min",
+    "save": "Lagre",
+    "reset": "Bruk standard",
+    "saved": "Ventetiden er lagret.",
+    "resetDone": "Ventetiden er tilbakestilt til standard.",
+    "error": {
+      "summary": "Innstillingen for hvilemodus kunne ikke lagres",
+      "invalid": "Skriv inn et helt antall minutter.",
+      "outOfRange": "Mellom {min} og {max} minutter.",
+      "invalidBody": "Runsten avviste innstillingen: {message}",
+      "notFound": "Dette kjøretøyet finnes ikke lenger.",
+      "unavailable": "Runsten kan ikke nås. Prøv igjen om litt.",
+      "internal": "Noe gikk galt. Prøv igjen senere."
+    }
+  },
   "vehicleSettings": {
     "open": "Bilinnstillinger",
     "title": "Bilinnstillinger",
