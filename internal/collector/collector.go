@@ -72,6 +72,10 @@ type Target struct {
 	// Unshared is set when the vehicle is no longer shared with the connection's
 	// credential: it is not polled until it is listed again.
 	Unshared bool
+	// IdleBeforeSleep overrides the source's Sleep.IdleBefore when positive: how long
+	// the vehicle stands parked and awake before its sleep window opens. Zero: the
+	// source's default.
+	IdleBeforeSleep time.Duration
 }
 
 // ownKey reports whether the target's connection reads with its own application key.
@@ -1167,7 +1171,7 @@ func (c *Collector) observe(t Target, vs *vehicleState, src *source, ep Endpoint
 // transition.
 func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activity, now time.Time) {
 	if a.Asleep {
-		a.Driving, a.Charges = false, false
+		a.Driving, a.Charges, a.Busy = false, false, false
 	}
 	switch {
 	case a.Asleep && !vs.activity.Asleep:
@@ -1190,7 +1194,7 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 		m = charging
 	}
 	switch {
-	case m != parked || a.Asleep:
+	case m != parked || a.Asleep || a.Busy:
 		vs.idleSince = time.Time{}
 	case vs.idleSince.IsZero():
 		vs.idleSince = now

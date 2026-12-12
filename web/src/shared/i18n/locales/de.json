@@ -1293,6 +1293,25 @@
       "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später noch einmal."
     }
   },
+  "vehicleSleep": {
+    "title": "Ruhezustand",
+    "help": "Minuten, die das Fahrzeug geparkt und unbenutzt steht, bevor Runsten Live-Abfragen pausiert, damit es einschlafen kann ({min} bis {max}, Standard {defaultMinutes}). Wählen Sie einen Wert oberhalb Ihrer üblichen kurzen Stopps; das Fahrzeug bleibt bei jedem Halt entsprechend länger wach.",
+    "field": "Wartezeit vor dem Ruhezustand",
+    "unit": "Min.",
+    "save": "Speichern",
+    "reset": "Standard verwenden",
+    "saved": "Wartezeit gespeichert.",
+    "resetDone": "Wartezeit auf Standard zurückgesetzt.",
+    "error": {
+      "summary": "Die Einstellung zum Ruhezustand konnte nicht gespeichert werden",
+      "invalid": "Geben Sie eine ganze Zahl in Minuten ein.",
+      "outOfRange": "Zwischen {min} und {max} Minuten.",
+      "invalidBody": "Runsten hat die Einstellung abgelehnt: {message}",
+      "notFound": "Dieses Fahrzeug existiert nicht mehr.",
+      "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+      "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später noch einmal."
+    }
+  },
   "vehicleSettings": {
     "open": "Fahrzeugeinstellungen",
     "title": "Fahrzeugeinstellungen",

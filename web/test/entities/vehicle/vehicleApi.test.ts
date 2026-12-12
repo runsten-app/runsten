@@ -6,6 +6,7 @@ import {
   fetchVehicleState,
   setVehicleAlias,
   setVehicleModel,
+  setVehicleSleep,
   vehicleKeys,
 } from '@/entities/vehicle'
 import state from '@fixtures/state.json'
@@ -13,6 +14,7 @@ import variants from '@fixtures/variants.json'
 import named from '@fixtures/vehicle-alias.json'
 import chosen from '@fixtures/vehicle-model.json'
 import reauth from '@fixtures/vehicle-reauth-required.json'
+import sleepy from '@fixtures/vehicle-sleep.json'
 import vehicles from '@fixtures/vehicles.json'
 import { apiError, json, stubFetch } from '@test/http'
 
@@ -47,6 +49,12 @@ describe('vehicle API', () => {
     const requests = stubFetch({ [`PUT /vehicles/${named.id}/alias`]: () => json(named) })
     expect(await setVehicleAlias(named.id, { alias: 'Fleet car 12' })).toEqual(named)
     expect(await requests[0]?.json()).toEqual({ alias: 'Fleet car 12' })
+  })
+
+  it('writes the sleep idle time', async () => {
+    const requests = stubFetch({ [`PUT /vehicles/${sleepy.id}/sleep`]: () => json(sleepy) })
+    expect(await setVehicleSleep(sleepy.id, { idle_before_sleep_minutes: 10 })).toEqual(sleepy)
+    expect(await requests[0]?.json()).toEqual({ idle_before_sleep_minutes: 10 })
   })
 
   it('fails with the code of the contract', async () => {

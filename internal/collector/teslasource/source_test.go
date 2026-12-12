@@ -507,3 +507,52 @@ func TestCollectorDay(t *testing.T) {
 	}
 	t.Logf("calls: vehicle %d, vehicle_data %d", len(cc.at[tesla.VehicleState]), len(data))
 }
+
+func TestObserveBusy(t *testing.T) {
+	var src Source
+	data := collector.Endpoint(tesla.VehicleData)
+	state := collector.Endpoint(tesla.VehicleState)
+	cached := collector.Endpoint(tesla.VehicleDataCached)
+
+	for _, tt := range []struct {
+		name string
+		raw  string
+		want bool
+	}{
+		{"idle", `{"response":{"vehicle_state":{"is_user_present":false,"df":0},"climate_state":{"is_climate_on":false,"climate_keeper_mode":"off"}}}`, false},
+		{"user present", `{"response":{"vehicle_state":{"is_user_present":true}}}`, true},
+		{"door open", `{"response":{"vehicle_state":{"df":1}}}`, true},
+		{"trunk open", `{"response":{"vehicle_state":{"rt":1}}}`, true},
+		{"climate on", `{"response":{"climate_state":{"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":false}}}`, true},
+		{"preconditioning", `{"response":{"climate_state":{"is_preconditioning":true,"climate_keeper_mode":"off"}}}`, true},
+		{"sentry mode", `{"response":{"vehicle_state":{"sentry_mode":true}}}`, false},
+		{"dog mode", `{"response":{"climate_state":{"is_climate_on":true,"climate_keeper_mode":"dog"}}}`, false},
+		{"camp mode", `{"response":{"climate_state":{"is_climate_on":true,"climate_keeper_mode":"camp"}}}`, false},
+		{"COP cooling", `{"response":{"climate_state":{"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":true}}}`, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			a := collector.Activity{Busy: !tt.want} // must overwrite, never stick
+			if err := src.Observe(data, []byte(tt.raw), &a); err != nil {
+				t.Fatalf("Observe: %v", err)
+			}
+			if a.Busy != tt.want {
+				t.Errorf("Busy = %v, want %v", a.Busy, tt.want)
+			}
+		})
+	}
+
+	// VehicleState and VehicleDataCached leave Busy untouched (setActivity clears Busy when Asleep).
+	a := collector.Activity{Busy: true}
+	if err := src.Observe(cached, []byte(`{"response":{"vehicle_state":{"is_user_present":false}}}`), &a); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Busy {
+		t.Error("VehicleDataCached cleared Busy")
+	}
+	if err := src.Observe(state, []byte(`{"response":{"state":"online"}}`), &a); err != nil {
+		t.Fatal(err)
+	}
+	if !a.Busy || a.Asleep {
+		t.Errorf("VehicleState online: %+v", a)
+	}
+}

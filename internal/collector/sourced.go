@@ -133,15 +133,20 @@ func (c *Collector) held(t Target, src *source) bool {
 
 // resting reports whether the vehicle is left to sleep, so that spec, which would keep
 // it awake, is not read: the vehicle is asleep, or in its sleep window. The window opens
-// once the vehicle was parked and awake for src's Sleep.IdleBefore; should it stay
-// awake, the reads resume at the window's end, and the next opens as long after.
+// once the vehicle was parked and awake for Target.IdleBeforeSleep (or src's
+// Sleep.IdleBefore when zero); should it stay awake, the reads resume at the window's
+// end, and the next opens as long after.
 func (c *Collector) resting(t Target, vs *vehicleState, src *source, spec EndpointSpec, now time.Time) bool {
+	idle := src.Sleep.IdleBefore
+	if t.IdleBeforeSleep > 0 {
+		idle = t.IdleBeforeSleep
+	}
 	switch {
 	case !spec.Awake:
 		return false
 	case vs.activity.Asleep, now.Before(vs.sleepUntil):
 		return true
-	case src.Sleep.Window <= 0 || vs.idleSince.IsZero() || now.Sub(vs.idleSince) < src.Sleep.IdleBefore:
+	case src.Sleep.Window <= 0 || vs.idleSince.IsZero() || now.Sub(vs.idleSince) < idle:
 		return false
 	}
 	vs.sleepUntil = now.Add(src.Sleep.Window)

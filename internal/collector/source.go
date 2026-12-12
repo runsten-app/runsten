@@ -103,11 +103,11 @@ type Sleep struct {
 
 // Activity is what the responses tell of a vehicle's mode: the states of its engine
 // and of its charge as the provider names them, which the debug page shows, and whether
-// it drives or charges, or sleeps (asleep, or out of reach: it then neither drives nor
-// charges).
+// it drives, charges, is in use while parked (Busy: resets the idle time before a sleep
+// window), or sleeps (asleep, or out of reach: it then neither drives nor charges).
 type Activity struct {
-	Engine, Charging         string
-	Driving, Charges, Asleep bool
+	Engine, Charging               string
+	Driving, Charges, Busy, Asleep bool
 }
 
 // Source is a provider whose vehicles a connection reads with a credential of its own

@@ -226,8 +226,13 @@ func (s *Server) vehicleOf(ctx context.Context, v Vehicle) (vehicleJSON, error) 
 	if err != nil {
 		return vehicleJSON{}, err
 	}
+	var idle *int
+	if providerJSON(v.Provider).tesla() && v.IdleBeforeSleepMinutes > 0 {
+		n := v.IdleBeforeSleepMinutes
+		idle = &n
+	}
 	return vehicleJSON{
-		ID: v.ID, VIN: v.VIN, Alias: nonEmpty(v.Alias), Model: modelOf(m), Sheet: sheet, Connection: s.connectionOf(v), MarketRefusedAt: timeOrNil(v.MarketRefusedAt),
+		ID: v.ID, VIN: v.VIN, Alias: nonEmpty(v.Alias), IdleBeforeSleepMinutes: idle, Model: modelOf(m), Sheet: sheet, Connection: s.connectionOf(v), MarketRefusedAt: timeOrNil(v.MarketRefusedAt),
 		UnsharedAt: timeOrNil(v.UnsharedAt),
 		Collection: collectionOf(v),
 	}, nil

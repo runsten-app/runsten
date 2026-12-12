@@ -180,7 +180,12 @@ func (*Source) Observe(ep collector.Endpoint, raw []byte, a *collector.Activity)
 		if err != nil {
 			return err //nolint:wrapcheck // tesla's, which says what failed
 		}
+		busy, err := tesla.BusyOf(raw)
+		if err != nil {
+			return err //nolint:wrapcheck // tesla's, which says what failed
+		}
 		a.Asleep = false
+		a.Busy = busy
 		if s.Covers&core.FieldEngine != 0 && s.Engine.OK {
 			a.Engine, a.Driving = string(s.Engine.V), s.Engine.V == core.EngineRunning
 		}

@@ -1293,6 +1293,25 @@
       "internal": "Er is iets misgegaan. Probeer het later opnieuw."
     }
   },
+  "vehicleSleep": {
+    "title": "Slaapstand",
+    "help": "Minuten dat de auto geparkeerd en ongebruikt staat voordat Runsten het uitlezen pauzeert zodat hij kan gaan slapen ({min} tot {max}, standaard {defaultMinutes}). Zet dit boven uw gebruikelijke korte stop; de auto blijft bij elke stop zoveel langer wakker.",
+    "field": "Wachttijd voor slaapstand",
+    "unit": "min",
+    "save": "Opslaan",
+    "reset": "Standaard gebruiken",
+    "saved": "Wachttijd opgeslagen.",
+    "resetDone": "Wachttijd teruggezet op standaard.",
+    "error": {
+      "summary": "De slaapinstelling kon niet worden opgeslagen",
+      "invalid": "Voer een geheel aantal minuten in.",
+      "outOfRange": "Tussen {min} en {max} minuten.",
+      "invalidBody": "Runsten heeft de instelling geweigerd: {message}",
+      "notFound": "Dit voertuig bestaat niet meer.",
+      "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
+      "internal": "Er is iets misgegaan. Probeer het later opnieuw."
+    }
+  },
   "vehicleSettings": {
     "open": "Voertuiginstellingen",
     "title": "Voertuiginstellingen",
