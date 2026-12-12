@@ -7,7 +7,12 @@ import { useConnectionSettings } from '@/features/manage-api-key'
 import { useFlag } from '@/features/view-flags'
 import { useVehicles } from '@/features/select-vehicle'
 import { AppShell } from '@/widgets/app-shell'
-import { extensionChoices, extensionMakeMentions, type HomeMake } from '../extensions'
+import {
+  extensionChoices,
+  extensionMakeMentions,
+  extensionPicture,
+  type HomeMake,
+} from '../extensions'
 
 // Home leads to the vehicle of an account that has one; with several, it is the Garage,
 // which compares them (loaded on demand: Chart.js comes with it). Without one, it asks which
@@ -20,8 +25,8 @@ import { extensionChoices, extensionMakeMentions, type HomeMake } from '../exten
 // and the MINI, while source.bmw is; Hyundai, Kia and Genesis, while source.pleos is; Škoda,
 // while source.skoda is; Renault, while source.renault is (it also reads Dacia and Alpine,
 // told on its tab). A
-// downstream build may add its own choices under the makes, and a mention on a make's
-// tile (extensions.ts).
+// downstream build may add its own choices under the makes, a mention on a make's
+// tile, and a picture in place of the icon (extensions.ts).
 const { t } = useI18n()
 const router = useRouter()
 const { vehicles, isPending, error } = useVehicles()
@@ -118,6 +123,9 @@ watchEffect(() => {
     <GaragePage v-else-if="garage && vehicles" :vehicles />
     <v-progress-linear v-else-if="isPending || vehicles?.length" indeterminate />
     <v-empty-state v-else :icon="mdiCarOff" :headline="t('home.empty.title')" :text>
+      <template v-if="extensionPicture" #media>
+        <component :is="extensionPicture" aria-hidden="true" />
+      </template>
       <template #actions>
         <ul class="makes" :aria-label="t('home.makes')">
           <li v-for="tile in tiles" :key="tile.make">

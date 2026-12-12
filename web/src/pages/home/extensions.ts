@@ -25,3 +25,8 @@ export const extensionChoices: Component[] = []
 // short text shown on its tile under the make, in place of Beta.
 export const extensionMakeMentions:
   (() => Readonly<Ref<Partial<Record<HomeMake, string>>>>) | null = null
+
+// extensionPicture is none: the home of an account without a vehicle shows an icon above
+// its title. A downstream build sets a component shown in its place, such as a picture
+// of its own; it is decoration, which a screen reader passes over.
+export const extensionPicture: Component | null = null
