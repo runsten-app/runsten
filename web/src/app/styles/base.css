@@ -135,8 +135,13 @@ h1.text-headline-small {
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
+/* On a phone the title stays the largest text of its page: the section headings under
+   it step down with it. */
 @media (max-width: 599.98px) {
   h1.text-headline-small {
+    font-size: 1.375rem;
+  }
+  h2.text-title-large {
     font-size: 1.25rem;
   }
 }
