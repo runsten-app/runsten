@@ -429,3 +429,59 @@ func TestVehicleDataCachedErrors(t *testing.T) {
 		srv.Close()
 	}
 }
+
+func TestBusyOf(t *testing.T) {
+	wrap := func(vs, cs string) []byte {
+		var parts []string
+		if vs != "" {
+			parts = append(parts, `"vehicle_state":{`+vs+`}`)
+		}
+		if cs != "" {
+			parts = append(parts, `"climate_state":{`+cs+`}`)
+		}
+		return []byte(`{"response":{` + strings.Join(parts, ",") + `}}`)
+	}
+	for _, tt := range []struct {
+		name string
+		raw  []byte
+		want bool
+	}{
+		{"fixture idle", fixture(t, "vehicle_data.json"), false},
+		{"empty response", []byte(`{}`), false},
+		{"idle fields all off", wrap(`"is_user_present":false,"df":0,"dr":0,"pf":0,"pr":0,"ft":0,"rt":0,"sentry_mode":false`, `"is_climate_on":false,"is_preconditioning":false,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":false`), false},
+		{"user present", wrap(`"is_user_present":true`, ""), true},
+		{"driver front door open", wrap(`"df":1`, ""), true},
+		{"driver rear door open", wrap(`"dr":1`, ""), true},
+		{"passenger front door open", wrap(`"pf":1`, ""), true},
+		{"passenger rear door open", wrap(`"pr":1`, ""), true},
+		{"front trunk open", wrap(`"ft":1`, ""), true},
+		{"rear trunk open", wrap(`"rt":2`, ""), true},
+		{"windows open alone not busy", wrap(`"fd_window":1,"fp_window":2,"rd_window":1,"rp_window":1`, ""), false},
+		{"sentry mode alone not busy", wrap(`"sentry_mode":true`, ""), false},
+		{"climate on keeper off", wrap("", `"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":false`), true},
+		{"climate on keeper absent", wrap("", `"is_climate_on":true`), true},
+		{"preconditioning on keeper off", wrap("", `"is_preconditioning":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":false`), true},
+		{"climate on with COP enabled not cooling", wrap("", `"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection":"On","cabin_overheat_protection_actively_cooling":false`), true},
+		{"climate on in dog mode not busy", wrap("", `"is_climate_on":true,"climate_keeper_mode":"dog"`), false},
+		{"climate on in camp mode not busy", wrap("", `"is_climate_on":true,"climate_keeper_mode":"camp"`), false},
+		{"climate on in keep mode not busy", wrap("", `"is_climate_on":true,"climate_keeper_mode":"on"`), false},
+		{"preconditioning in dog mode not busy", wrap("", `"is_preconditioning":true,"climate_keeper_mode":"dog"`), false},
+		{"climate on with COP actively cooling not busy", wrap("", `"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":true`), false},
+		{"preconditioning with COP actively cooling not busy", wrap("", `"is_preconditioning":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":true`), false},
+		{"dog mode with user present is busy", wrap(`"is_user_present":true`, `"is_climate_on":true,"climate_keeper_mode":"dog"`), true},
+		{"COP cooling with door open is busy", wrap(`"rt":1`, `"is_climate_on":true,"climate_keeper_mode":"off","cabin_overheat_protection_actively_cooling":true`), true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := BusyOf(tt.raw)
+			if err != nil {
+				t.Fatalf("BusyOf: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("BusyOf = %v, want %v", got, tt.want)
+			}
+		})
+	}
+	if _, err := BusyOf([]byte(`{`)); err == nil {
+		t.Error("invalid JSON: no error")
+	}
+}

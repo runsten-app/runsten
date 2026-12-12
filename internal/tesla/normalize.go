@@ -118,13 +118,15 @@ type chargeState struct {
 // in °C whatever the car displays (gui_temperature_units), as the community documents
 // them; the real car read was set to °C, which does not tell.
 type climateState struct {
-	Timestamp       *int64   `json:"timestamp"`
-	OutsideTemp     *float64 `json:"outside_temp"`
-	InsideTemp      *float64 `json:"inside_temp"`
-	ClimateOn       *bool    `json:"is_climate_on"`
-	Preconditioning *bool    `json:"is_preconditioning"`
-	BatteryHeater   *bool    `json:"battery_heater"`
-	DriverTemp      *float64 `json:"driver_temp_setting"`
+	Timestamp         *int64   `json:"timestamp"`
+	OutsideTemp       *float64 `json:"outside_temp"`
+	InsideTemp        *float64 `json:"inside_temp"`
+	ClimateOn         *bool    `json:"is_climate_on"`
+	Preconditioning   *bool    `json:"is_preconditioning"`
+	BatteryHeater     *bool    `json:"battery_heater"`
+	DriverTemp        *float64 `json:"driver_temp_setting"`
+	ClimateKeeperMode *string  `json:"climate_keeper_mode"`
+	COPCooling        *bool    `json:"cabin_overheat_protection_actively_cooling"`
 }
 
 type driveState struct {
@@ -181,6 +183,7 @@ type vehicleState struct {
 	DriverRearWindow     *int  `json:"rd_window"`
 	PassengerRearWindow  *int  `json:"rp_window"`
 	Sentry               *bool `json:"sentry_mode"`
+	UserPresent          *bool `json:"is_user_present"`
 }
 
 // softwareUpdate is the update waiting for the car; an empty status when none waits.

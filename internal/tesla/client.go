@@ -238,6 +238,40 @@ func RHDOf(raw []byte) (rhd, ok bool) {
 	return *v.Response.VehicleConfig.RHD, true
 }
 
+// BusyOf reports whether a vehicle_data response shows the car in use while parked:
+// someone present, a door or a trunk open, or the climate or preconditioning running
+// while Climate Keeper is off and Cabin Overheat Protection is not cooling. Sentry Mode,
+// Climate Keeper (Keep, Dog, Camp) and Cabin Overheat Protection do not count: they can
+// run for hours.
+func BusyOf(raw []byte) (bool, error) {
+	v, err := parseVehicleData(raw)
+	if err != nil {
+		return false, fmt.Errorf("busy: %w", err)
+	}
+	if v.Response == nil {
+		return false, nil
+	}
+	if vs := v.Response.VehicleState; vs != nil {
+		if vs.UserPresent != nil && *vs.UserPresent {
+			return true, nil
+		}
+		for _, open := range []*int{vs.DriverFront, vs.DriverRear, vs.PassengerFront, vs.PassengerRear, vs.FrontTrunk, vs.RearTrunk} {
+			if open != nil && *open != 0 {
+				return true, nil
+			}
+		}
+	}
+	if c := v.Response.ClimateState; c != nil {
+		climateOn := (c.ClimateOn != nil && *c.ClimateOn) || (c.Preconditioning != nil && *c.Preconditioning)
+		keeperOff := c.ClimateKeeperMode == nil || *c.ClimateKeeperMode == "" || strings.EqualFold(*c.ClimateKeeperMode, "off")
+		copCooling := c.COPCooling != nil && *c.COPCooling
+		if climateOn && keeperOff && !copCooling {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // WithRHD adds the car's drive side to a response of vehicle_data_cached, which holds no
 // configuration: without it the doors and the windows cannot be told left from right.
 // The drive side is a fact of the car, read from an earlier vehicle_data.
