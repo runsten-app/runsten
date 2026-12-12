@@ -1293,6 +1293,25 @@
       "internal": "Algo ha fallado. Inténtelo de nuevo más tarde."
     }
   },
+  "vehicleSleep": {
+    "title": "Reposo",
+    "help": "Minutos que el coche permanece estacionado e inactivo antes de que Runsten pause las lecturas en directo para dejarlo dormir ({min} a {max}, por defecto {defaultMinutes}). Auméntelo por encima de sus paradas cortas habituales; el coche permanecerá despierto ese tiempo adicional en cada parada.",
+    "field": "Espera antes del reposo",
+    "unit": "min",
+    "save": "Guardar",
+    "reset": "Usar valor por defecto",
+    "saved": "Espera guardada.",
+    "resetDone": "Espera restablecida al valor por defecto.",
+    "error": {
+      "summary": "No se ha podido guardar el ajuste de reposo",
+      "invalid": "Introduzca un número entero de minutos.",
+      "outOfRange": "Entre {min} y {max} minutos.",
+      "invalidBody": "Runsten ha rechazado el ajuste: {message}",
+      "notFound": "Este vehículo ya no existe.",
+      "unavailable": "No se puede contactar con Runsten. Inténtelo de nuevo en un momento.",
+      "internal": "Algo ha fallado. Inténtelo de nuevo más tarde."
+    }
+  },
   "vehicleSettings": {
     "open": "Configuración del vehículo",
     "title": "Configuración del vehículo",

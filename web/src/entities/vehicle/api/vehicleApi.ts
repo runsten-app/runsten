@@ -1,5 +1,12 @@
 import { api, downloadPath, unwrap } from '@/shared/api'
-import type { AliasChoice, ModelChoice, State, VariantOption, Vehicle } from '../model/Vehicle'
+import type {
+  AliasChoice,
+  ModelChoice,
+  SleepChoice,
+  State,
+  VariantOption,
+  Vehicle,
+} from '../model/Vehicle'
 
 export async function fetchVehicles(): Promise<Vehicle[]> {
   return (await unwrap(api.GET('/vehicles'))).items
@@ -27,6 +34,12 @@ export function setVehicleModel(vehicle: string, choice: ModelChoice): Promise<V
 export function setVehicleAlias(vehicle: string, alias: AliasChoice): Promise<Vehicle> {
   return unwrap(
     api.PUT('/vehicles/{vehicle}/alias', { params: { path: { vehicle } }, body: alias }),
+  )
+}
+
+export function setVehicleSleep(vehicle: string, sleep: SleepChoice): Promise<Vehicle> {
+  return unwrap(
+    api.PUT('/vehicles/{vehicle}/sleep', { params: { path: { vehicle } }, body: sleep }),
   )
 }
 

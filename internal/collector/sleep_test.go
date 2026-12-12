@@ -25,6 +25,7 @@ type sleepyCar struct {
 	clk        clock.Clock
 	sleepAfter time.Duration
 	drives     func(at time.Time) bool
+	busy       func(at time.Time) bool
 	wakes      func(at time.Time) bool
 	dataErr    error // answered to carData when not nil
 	lastActive time.Time
@@ -34,7 +35,8 @@ type sleepyCar struct {
 func newSleepyCar(clk clock.Clock) *sleepyCar {
 	return &sleepyCar{
 		clk: clk, sleepAfter: 10 * time.Minute, lastActive: clk.Now(), calls: map[Endpoint][]time.Time{},
-		drives: func(time.Time) bool { return false }, wakes: func(time.Time) bool { return false },
+		drives: func(time.Time) bool { return false }, busy: func(time.Time) bool { return false },
+		wakes: func(time.Time) bool { return false },
 	}
 }
 
@@ -84,6 +86,9 @@ func (c *sleepyCar) Fetch(_ context.Context, _ string, ep Endpoint) ([]byte, err
 	if c.drives(now) {
 		return []byte("D"), nil
 	}
+	if c.busy(now) {
+		return []byte("B"), nil
+	}
 	return []byte("P"), nil
 }
 
@@ -93,6 +98,7 @@ func (*sleepyCar) Observe(ep Endpoint, raw []byte, a *Activity) error {
 		a.Asleep = string(raw) != "online"
 	case carData:
 		a.Asleep = false
+		a.Busy = string(raw) == "B"
 		a.Engine, a.Driving = string(raw), string(raw) == "D"
 	}
 	return nil
@@ -303,4 +309,88 @@ func TestAsleepEndpoint(t *testing.T) {
 	if n := countIn(car.calls[carCache], t0.Add(3*time.Hour+2*time.Minute), t0.Add(3*time.Hour+10*time.Minute)); n != 0 || len(car.calls[carCache]) < before {
 		t.Errorf("cache read %d times while the car is awake", n)
 	}
+}
+
+// TestSleepWindowBusy: a parked car in use resets its idle timer and defers the sleep
+// window; once idle again, the window opens IdleBefore later and the car falls asleep.
+func TestSleepWindowBusy(t *testing.T) {
+	c, car, _, clk := newSleepy(t)
+	t0 := clk.Now()
+	// Idle for 2 min (under IdleBefore), then busy for 8 min (t0+2m..t0+10m), then idle.
+	car.busy = func(at time.Time) bool { return !at.Before(t0.Add(2*time.Minute)) && at.Before(t0.Add(10*time.Minute)) }
+	run(t, c, clk, time.Hour)
+	// Data keeps being read throughout the busy period and for IdleBefore (3 min) after it.
+	if n := countIn(car.calls[carData], t0, t0.Add(13*time.Minute)); n < 12 || n > 14 {
+		t.Errorf("data read %d times while busy + idle before window, want 12 to 14", n)
+	}
+	// Once idle at t0+10m, the window opens at t0+13m and the car falls asleep.
+	if n := countIn(car.calls[carData], t0.Add(14*time.Minute), t0.Add(time.Hour)); n != 0 {
+		t.Errorf("data read %d times after the window opened: car never slept", n)
+	}
+	if vs := c.vehicles["p"]; !vs.activity.Asleep || vs.activity.Busy {
+		t.Errorf("after sleep: activity %+v, want asleep and not busy", vs.activity)
+	}
+}
+
+// TestSleepWindowIdleBeforeOverride: Target.IdleBeforeSleep overrides the source's
+// Sleep.IdleBefore, keeping short stops out of the sleep window while still letting a
+// car parked longer fall asleep.
+func TestSleepWindowIdleBeforeOverride(t *testing.T) {
+	c, car, st, clk := newSleepy(t)
+	st.targets[0].IdleBeforeSleep = 10 * time.Minute
+	t0 := clk.Now()
+	run(t, c, clk, time.Hour)
+	// Read every minute for 10 min (not stopped at the source's 3-min default).
+	if n := countIn(car.calls[carData], t0.Add(4*time.Minute), t0.Add(10*time.Minute)); n < 5 || n > 7 {
+		t.Errorf("minutes 4..10: data read %d times, want 5 to 7", n)
+	}
+	// After 10 min parked, the window opens and the car falls asleep.
+	if n := countIn(car.calls[carData], t0.Add(11*time.Minute), t0.Add(time.Hour)); n != 0 {
+		t.Errorf("data read %d times once the window opened", n)
+	}
+	if vs := c.vehicles["p"]; !vs.activity.Asleep {
+		t.Errorf("after sleep: activity %+v, want asleep", vs.activity)
+	}
+}
+
+// TestSleepWindowBusyCap: a Busy signal that stays true longer than maxBusy (a trunk
+// left open overnight, a stuck sensor) stops deferring the sleep window once maxBusy
+// passes, so the car can still fall asleep and does not spend the daily quota.
+func TestSleepWindowBusyCap(t *testing.T) {
+	t.Run("falls asleep once cap passes", func(t *testing.T) {
+		c, car, _, clk := newSleepy(t)
+		car.busy = func(time.Time) bool { return true }
+		t0 := clk.Now()
+		run(t, c, clk, 2*time.Hour)
+		// Read every minute during maxBusy (30 min) + IdleBefore (3 min).
+		if n := countIn(car.calls[carData], t0, t0.Add(33*time.Minute)); n < 32 || n > 34 {
+			t.Errorf("first 33 min: data read %d times, want 32 to 34", n)
+		}
+		// After 33 min the window opens, the car falls asleep, and busySince is cleared.
+		if n := countIn(car.calls[carData], t0.Add(34*time.Minute), t0.Add(2*time.Hour)); n != 0 {
+			t.Errorf("data read %d times after cap window opened: car never slept", n)
+		}
+		vs := c.vehicles["p"]
+		if !vs.activity.Asleep || vs.activity.Busy || !vs.busySince.IsZero() {
+			t.Errorf("after sleep: activity %+v, busySince %v", vs.activity, vs.busySince)
+		}
+	})
+
+	t.Run("stays awake across windows without resetting cap", func(t *testing.T) {
+		c, car, _, clk := newSleepy(t)
+		car.sleepAfter = 24 * time.Hour
+		car.busy = func(time.Time) bool { return true }
+		t0 := clk.Now()
+		run(t, c, clk, 70*time.Minute)
+		// First window: [33m, 48m]; resumed [48m, 51m]; second window: [51m, 66m].
+		if n := countIn(car.calls[carData], t0.Add(34*time.Minute), t0.Add(48*time.Minute)); n != 0 {
+			t.Errorf("data read %d times in first window", n)
+		}
+		if n := countIn(car.calls[carData], t0.Add(48*time.Minute), t0.Add(52*time.Minute)); n < 3 || n > 4 {
+			t.Errorf("data read %d times between windows, want 3 or 4", n)
+		}
+		if n := countIn(car.calls[carData], t0.Add(52*time.Minute), t0.Add(66*time.Minute)); n != 0 {
+			t.Errorf("data read %d times in second window: cap was reset", n)
+		}
+	})
 }

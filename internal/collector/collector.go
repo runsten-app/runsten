@@ -72,6 +72,10 @@ type Target struct {
 	// Unshared is set when the vehicle is no longer shared with the connection's
 	// credential: it is not polled until it is listed again.
 	Unshared bool
+	// IdleBeforeSleep overrides the source's Sleep.IdleBefore when positive: how long
+	// the vehicle stands parked and awake before its sleep window opens. Zero: the
+	// source's default.
+	IdleBeforeSleep time.Duration
 }
 
 // ownKey reports whether the target's connection reads with its own application key.
@@ -372,14 +376,21 @@ type vehicleState struct {
 	// local is the latest response of each Local endpoint (EndpointSpec.Local).
 	local map[Endpoint][]byte
 	// idleSince is since when the vehicle is seen parked and awake, zero otherwise;
-	// sleepUntil, the end of its sleep window (SourceSpec.Sleep).
-	idleSince, sleepUntil time.Time
+	// busySince, since when it is seen parked and busy (capped at maxBusy so a stuck
+	// signal cannot keep reading the car all day); sleepUntil, the end of its sleep
+	// window (SourceSpec.Sleep).
+	idleSince, busySince, sleepUntil time.Time
 	// drivingAt is the last reading that saw the vehicle drive. Until settleUntil, after
 	// a trip, a Source's settled endpoint whose upload is not newer than settleAfter is
 	// read again at the active pace: the provider may still hold what the vehicle sent
 	// while driving.
 	drivingAt, settleAfter, settleUntil time.Time
 }
+
+// maxBusy is how long a parked vehicle's Busy signal may keep its sleep window from
+// opening: a trunk left open overnight or a stuck sensor would otherwise keep the car
+// read every minute all day, spending the daily quota as Sentry Mode would.
+const maxBusy = 30 * time.Minute
 
 // settleFor is how long after a trip ends a Source's settled endpoints are read again
 // until the vehicle uploads them anew: less than core's SettleWindow (15 minutes), so
@@ -1167,7 +1178,7 @@ func (c *Collector) observe(t Target, vs *vehicleState, src *source, ep Endpoint
 // transition.
 func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activity, now time.Time) {
 	if a.Asleep {
-		a.Driving, a.Charges = false, false
+		a.Driving, a.Charges, a.Busy = false, false, false
 	}
 	switch {
 	case a.Asleep && !vs.activity.Asleep:
@@ -1190,7 +1201,14 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 		m = charging
 	}
 	switch {
-	case m != parked || a.Asleep:
+	case m != parked || a.Asleep || !a.Busy:
+		vs.busySince = time.Time{}
+	case vs.busySince.IsZero():
+		vs.busySince = now
+	}
+	busy := !vs.busySince.IsZero() && now.Sub(vs.busySince) < maxBusy
+	switch {
+	case m != parked || a.Asleep || busy:
 		vs.idleSince = time.Time{}
 	case vs.idleSince.IsZero():
 		vs.idleSince = now

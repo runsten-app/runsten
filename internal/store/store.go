@@ -138,7 +138,8 @@ func (s *Store) SetMarketRefused(ctx context.Context, accountID, vehicleID strin
 // ConnectionKey, PolestarCredential).
 func (s *Store) Targets(ctx context.Context) ([]collector.Target, error) {
 	rows, err := s.pool.Query(ctx, `SELECT account_id, vehicle_id, vin, connection_id, provider, coalesce(reauth_reason, ''),
-		api_key_set_at, api_key_refused, market_refused, credential_set_at, credential_refused, unshared
+		api_key_set_at, api_key_refused, market_refused, credential_set_at, credential_refused, unshared,
+		idle_before_sleep_minutes
 		FROM runsten_poll_targets()`)
 	if err != nil {
 		return nil, fmt.Errorf("vehicles to poll: %w", err)
@@ -146,12 +147,17 @@ func (s *Store) Targets(ctx context.Context) ([]collector.Target, error) {
 	var out []collector.Target
 	var t collector.Target
 	var keySetAt, credentialSetAt *time.Time
+	var idleMin *int
 	dest := []any{
 		&t.AccountID, &t.VehicleID, &t.VIN, &t.ConnectionID, &t.Provider, &t.ReauthReason, &keySetAt, &t.KeyRefused,
-		&t.MarketRefused, &credentialSetAt, &t.CredentialRefused, &t.Unshared,
+		&t.MarketRefused, &credentialSetAt, &t.CredentialRefused, &t.Unshared, &idleMin,
 	}
 	_, err = pgx.ForEachRow(rows, dest, func() error {
 		t.KeySetAt, t.CredentialSetAt = utcOrZero(keySetAt), utcOrZero(credentialSetAt)
+		t.IdleBeforeSleep = 0
+		if idleMin != nil {
+			t.IdleBeforeSleep = time.Duration(*idleMin) * time.Minute
+		}
 		out = append(out, t)
 		return nil
 	})
@@ -223,7 +229,8 @@ func (s *Store) queryVehicles(ctx context.Context, accountID, clause string, arg
 			SELECT v.id, v.vin, c.authorized_at, c.refreshed_at, c.reauth_at, coalesce(c.reauth_reason, ''),
 				c.api_key IS NOT NULL, c.api_key_refused_at IS NOT NULL, coalesce(v.variant_id, ''), v.ac_max_kw,
 				v.market_refused_at, c.provider, c.provider <> 'volvo' AND c.credential IS NULL,
-				c.credential_refused_at IS NOT NULL, v.unshared_at, coalesce(v.alias, ''), `+statusColumns+`
+				c.credential_refused_at IS NOT NULL, v.unshared_at, coalesce(v.alias, ''),
+				v.idle_before_sleep_minutes, `+statusColumns+`
 			FROM vehicles v JOIN connections c ON c.account_id = v.account_id AND c.id = v.connection_id
 			LEFT JOIN collector_status s ON s.vehicle_id = v.id `+clause, args...)
 		if err != nil {
@@ -233,11 +240,12 @@ func (s *Store) queryVehicles(ctx context.Context, accountID, clause string, arg
 		var authorized, refreshed, reauth *time.Time
 		var acMaxKW *float64
 		var marketRefused, unshared *time.Time
+		var idleMin *int
 		var st statusScan
 		dest := append([]any{
 			&v.ID, &v.VIN, &authorized, &refreshed, &reauth, &v.ReauthReason, &v.OwnKey, &v.KeyRefused,
 			&v.VariantID, &acMaxKW, &marketRefused, &v.Provider, &v.CredentialMissing, &v.CredentialRefused, &unshared,
-			&v.Alias,
+			&v.Alias, &idleMin,
 		}, st.dest()...)
 		_, err = pgx.ForEachRow(rows, dest, func() error {
 			v.AuthorizedAt, v.RefreshedAt, v.ReauthAt = utcOrZero(authorized), utcOrZero(refreshed), utcOrZero(reauth)
@@ -245,6 +253,10 @@ func (s *Store) queryVehicles(ctx context.Context, accountID, clause string, arg
 			v.ACMaxKW = core.Value[float64]{}
 			if acMaxKW != nil {
 				v.ACMaxKW = core.Value[float64]{V: *acMaxKW, OK: true}
+			}
+			v.IdleBeforeSleepMinutes = 0
+			if idleMin != nil {
+				v.IdleBeforeSleepMinutes = *idleMin
 			}
 			v.Collection = st.collection()
 			out = append(out, v)
@@ -302,6 +314,25 @@ func (s *Store) SetVehicleAlias(ctx context.Context, accountID, vehicleID, alias
 		tag, err := tx.Exec(ctx, "UPDATE vehicles SET alias = $2 WHERE id = $1", vehicleID, value)
 		if err != nil {
 			return fmt.Errorf("vehicle alias: %w", err)
+		}
+		if tag.RowsAffected() == 0 {
+			return api.ErrNotFound
+		}
+		return nil
+	})
+}
+
+// SetVehicleIdleBeforeSleep implements api.VehicleSleep: the idle time before a vehicle's
+// sleep window opens, in minutes (0: the source's default), checked by the API.
+func (s *Store) SetVehicleIdleBeforeSleep(ctx context.Context, accountID, vehicleID string, minutes int) error {
+	var value *int
+	if minutes > 0 {
+		value = &minutes
+	}
+	return s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "UPDATE vehicles SET idle_before_sleep_minutes = $2 WHERE id = $1", vehicleID, value)
+		if err != nil {
+			return fmt.Errorf("vehicle idle before sleep: %w", err)
 		}
 		if tag.RowsAffected() == 0 {
 			return api.ErrNotFound

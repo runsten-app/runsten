@@ -13,6 +13,8 @@ export type SourceLevel = VariantOption['levels']['gross_kwh']
 export type ModelChoice = components['schemas']['VehicleModelUpdate']
 // AliasChoice is the name the user gives the vehicle: null removes it.
 export type AliasChoice = components['schemas']['VehicleAlias']
+// SleepChoice is the idle time before a Tesla's sleep window: null resets it to the default.
+export type SleepChoice = components['schemas']['VehicleSleep']
 
 // Reading is one value of the state and when it was read: it held at fetched_at and again
 // at checked_at.

@@ -1293,6 +1293,25 @@
       "internal": "Något gick fel. Försök igen senare."
     }
   },
+  "vehicleSleep": {
+    "title": "Viloläge",
+    "help": "Minuter som bilen står parkerad och oanvänd innan Runsten pausar direktavläsningar så att den kan somna ({min} till {max}, standard {defaultMinutes}). Höj värdet över dina vanliga korta stopp; bilen hålls vaken motsvarande längre vid varje stopp.",
+    "field": "Väntetid före viloläge",
+    "unit": "min",
+    "save": "Spara",
+    "reset": "Använd standard",
+    "saved": "Väntetiden har sparats.",
+    "resetDone": "Väntetiden har återställts till standard.",
+    "error": {
+      "summary": "Inställningen för viloläge kunde inte sparas",
+      "invalid": "Ange ett helt antal minuter.",
+      "outOfRange": "Mellan {min} och {max} minuter.",
+      "invalidBody": "Runsten avvisade inställningen: {message}",
+      "notFound": "Det här fordonet finns inte längre.",
+      "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
+      "internal": "Något gick fel. Försök igen senare."
+    }
+  },
   "vehicleSettings": {
     "open": "Fordonsinställningar",
     "title": "Fordonsinställningar",

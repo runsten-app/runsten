@@ -246,3 +246,72 @@ func TestVehicleAlias(t *testing.T) {
 		t.Errorf("forty characters: %v", err)
 	}
 }
+
+// TestVehicleIdleBeforeSleep checks the idle time before sleep: written, read with the
+// vehicle, the list and Targets, reset to NULL, refused out of bounds, and confined to
+// the account.
+func TestVehicleIdleBeforeSleep(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, va := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, vb := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	idle := func(account, vehicle string) int {
+		t.Helper()
+		v, ok, err := s.Vehicle(ctx, account, vehicle)
+		if err != nil || !ok {
+			t.Fatalf("vehicle %s: %v, %v", vehicle, ok, err)
+		}
+		return v.IdleBeforeSleepMinutes
+	}
+	targetIdle := func(vehicle string) time.Duration {
+		t.Helper()
+		ts, err := s.Targets(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, tg := range ts {
+			if tg.VehicleID == vehicle {
+				return tg.IdleBeforeSleep
+			}
+		}
+		t.Fatalf("vehicle %s not in targets", vehicle)
+		return 0
+	}
+
+	if got := idle(a, va); got != 0 || targetIdle(va) != 0 {
+		t.Errorf("a new vehicle: %d, target %v", got, targetIdle(va))
+	}
+	for _, want := range []int{api.MinIdleBeforeSleepMinutes, 10, api.MaxIdleBeforeSleepMinutes, 0} {
+		if err := s.SetVehicleIdleBeforeSleep(ctx, a, va, want); err != nil {
+			t.Fatalf("%d: %v", want, err)
+		}
+		if got := idle(a, va); got != want {
+			t.Errorf("read %d, want %d", got, want)
+		}
+		if got := targetIdle(va); got != time.Duration(want)*time.Minute {
+			t.Errorf("target %v, want %dm", got, want)
+		}
+	}
+	if err := s.SetVehicleIdleBeforeSleep(ctx, a, va, 12); err != nil {
+		t.Fatal(err)
+	}
+	if vs, err := s.Vehicles(ctx, a); err != nil || len(vs) != 1 || vs[0].IdleBeforeSleepMinutes != 12 {
+		t.Errorf("vehicles = %+v, %v", vs, err)
+	}
+
+	if err := s.SetVehicleIdleBeforeSleep(ctx, a, vb, 10); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("write to B's vehicle: %v", err)
+	}
+	if got := idle(b, vb); got != 0 {
+		t.Errorf("B's vehicle written: %d", got)
+	}
+	for _, bad := range []int{0, 2, 31, -1} {
+		err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "UPDATE vehicles SET idle_before_sleep_minutes = $2 WHERE id = $1", va, bad)
+			return err
+		})
+		if err == nil {
+			t.Errorf("idle_before_sleep_minutes %d stored", bad)
+		}
+	}
+}

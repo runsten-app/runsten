@@ -50,6 +50,7 @@ describe('VehicleSettingsPage', () => {
       'delete-vehicle',
     ])
     expect(w.find('.vehicle-alias h3').text()).toBe('Alias')
+    expect(w.find('.vehicle-sleep').exists()).toBe(false)
     expect(w.find('.vehicle-sheet h3').text()).toBe('Specifications')
     expect(w.find('.import-list').exists()).toBe(false)
     expect(mocks.fetchVariants).toHaveBeenCalledWith(ex30?.id)
@@ -57,6 +58,16 @@ describe('VehicleSettingsPage', () => {
     expect(w.findAll('.v-tab')).toHaveLength(5)
     expect(w.find('.v-tab[aria-current="page"]').exists()).toBe(false)
   })
+
+  it.each(['tesla', 'tesla_fleet'] as const)(
+    'shows the sleep setting for a Tesla (%s)',
+    async (provider) => {
+      const tesla = { ...ex30, connection: { ...ex30?.connection, provider } }
+      mocks.fetchVehicle.mockResolvedValue(tesla)
+      const w = await page(ex30?.id ?? '')
+      expect(w.find('.vehicle-sleep h3').text()).toBe('Sleep')
+    },
+  )
 
   it.each([
     ['model', 'Vehicle'],

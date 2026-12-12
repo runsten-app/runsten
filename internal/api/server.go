@@ -151,6 +151,9 @@ type Vehicle struct {
 	ACMaxKW   core.Value[float64]
 	// Alias is the name the user gave the vehicle; empty: none.
 	Alias string
+	// IdleBeforeSleepMinutes is how long the vehicle stands parked and awake before its
+	// sleep window opens, in minutes; 0: the source's default.
+	IdleBeforeSleepMinutes int
 }
 
 // Collection is what the collector wrote of a vehicle after its latest pass: whether
@@ -231,6 +234,7 @@ type Config struct {
 	Settings Settings
 	Models   VehicleModels
 	Aliases  VehicleAliases
+	Sleep    VehicleSleep
 	Deletion VehicleDeletion
 	Costs    ChargeCosts
 	// ChargePlaces are the places the user set the charges at by hand.
@@ -431,6 +435,7 @@ func New(cfg Config) *Server {
 	s.registerTeslaMate(s.api)
 	s.registerModel(s.api)
 	s.registerAlias(s.api)
+	s.registerSleep(s.api)
 	s.registerSheet(s.api)
 	s.registerDeletion(s.api)
 	s.registerStats(s.api)
