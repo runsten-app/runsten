@@ -126,11 +126,12 @@ html {
   opacity: 0;
 }
 
-/* Page titles, on the ground above the tiles. */
+/* Page titles, on the ground above the tiles: heavier and tighter than the text, so that
+   they read as the title beside figures set light and large. */
 h1.text-headline-small {
   font-size: 1.625rem;
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   line-height: 1.2;
 }
 @media (max-width: 599.98px) {
