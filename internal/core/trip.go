@@ -135,13 +135,14 @@ func (d *detector) startTrip(p point, prev state) {
 	if after.IsZero() {
 		after = p.at
 	}
+	startSoC, startRange := d.startEnergy(prev.snap.SoC, prev.snap.RangeKm, d.st.snap.Engine.At)
 	tb := &tripBuilder{
 		t: Trip{
 			DetectedAt:      p.at,
 			Start:           Bounds{After: after, Before: d.narrow(p.at, after, d.st.snap.Engine.At)},
 			StartOdometerKm: prev.snap.OdometerKm,
-			StartSoC:        prev.snap.SoC,
-			StartRangeKm:    prev.snap.RangeKm,
+			StartSoC:        startSoC,
+			StartRangeKm:    startRange,
 			From:            prev.snap.Position,
 			OutsideTempC:    d.outside,
 		},
@@ -158,7 +159,11 @@ func (d *detector) startTrip(p point, prev state) {
 // reading. It started after that reading; its start values are those of that time.
 func (d *detector) reconstructTrip(p point, prev state) {
 	m := d.odoMark
-	after := d.unseenSince(prev)
+	after, fromCar := d.unseenSince(prev)
+	startSoC, startRange := m.snap.SoC, m.snap.RangeKm
+	if fromCar {
+		startSoC, startRange = d.startEnergy(startSoC, startRange, after)
+	}
 	// A trip that ended before the ended charge did was the drive to it, not away from
 	// it: the charge still waits for its position. One that may have ended after it
 	// leaves it waiting only for a position the vehicle recorded before it ended, which
@@ -178,8 +183,8 @@ func (d *detector) reconstructTrip(p point, prev state) {
 			Start:           Bounds{After: after},
 			End:             Bounds{After: after},
 			StartOdometerKm: prev.snap.OdometerKm,
-			StartSoC:        m.snap.SoC,
-			StartRangeKm:    m.snap.RangeKm,
+			StartSoC:        startSoC,
+			StartRangeKm:    startRange,
 			From:            m.snap.Position,
 			Capacity:        d.capacity(),
 		},
@@ -192,24 +197,41 @@ func (d *detector) reconstructTrip(p point, prev state) {
 	}
 }
 
+// startEnergy returns the state of charge and range for a trip whose start the vehicle
+// dated at at: soc and rng as read, unless VehicleTimestamps is on and the vehicle
+// measured soc after at. Then it returns the last level measured at or before at, or
+// absent when none was: a trip without energy is better than one at 0 %.
+func (d *detector) startEnergy(soc, rng Value[float64], at time.Time) (Value[float64], Value[float64]) {
+	if !d.p.VehicleTimestamps || at.IsZero() || !soc.OK || soc.At.IsZero() || !soc.At.After(at) {
+		return soc, rng
+	}
+	var best socReading
+	for _, r := range d.socHistory {
+		if !r.soc.At.After(at) && (!best.soc.OK || !r.soc.At.Before(best.soc.At)) {
+			best = r
+		}
+	}
+	return best.soc, best.rng
+}
+
 // unseenSince returns when the trip the odometer reveals started at the earliest: after
 // the previous odometer reading was last read. Unless the source kept returning it after
 // the vehicle recorded the new one (a source that returns the vehicle's last upload, the
 // vehicle uploading as it parks or charges), or may have (a source that may freeze,
 // Record.MayFreeze, whatever its checks: the vehicle drives without uploading): its
 // readings of the old one then tell nothing of the vehicle, and the trip started after
-// the vehicle recorded it. A new one stamped before the old one was even fetched, which
-// the source would have returned then, or an old one stamped after it was fetched, is on
-// another clock than the reads (a simulator's, a vehicle's ahead): the stamps tell
-// nothing.
-func (d *detector) unseenSince(prev state) time.Time {
+// the vehicle recorded it (the second return value is then true). A new one stamped
+// before the old one was even fetched, which the source would have returned then, or an
+// old one stamped after it was fetched, is on another clock than the reads (a
+// simulator's, a vehicle's ahead): the stamps tell nothing.
+func (d *detector) unseenSince(prev state) (time.Time, bool) {
 	checked, old, now := prev.seenAt(FieldOdometer), prev.snap.OdometerKm.At, d.st.snap.OdometerKm.At
 	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
 		!now.Before(prev.rowAt(FieldOdometer)) && !old.After(prev.rowAt(FieldOdometer)) &&
 		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
-		return old
+		return old, true
 	}
-	return checked
+	return checked, false
 }
 
 // resumeTrip continues a trip seen running again before it reached a new position. A

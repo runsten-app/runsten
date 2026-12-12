@@ -393,21 +393,38 @@ func (r *energyRun) observe(s Snapshot, minRise float64) {
 	}
 }
 
+// socReading is a state of charge and its paired range, dated by the vehicle's clock
+// (SoC.At): kept since the last odometer reading so that a trip whose start is dated
+// before a SoC already fetched can take the last level the vehicle measured before it
+// started.
+type socReading struct {
+	soc, rng Value[float64]
+}
+
+func socReadingOf(s Snapshot) socReading {
+	rng := s.RangeKm
+	if rng.OK && !rng.At.IsZero() && rng.At.After(s.SoC.At) {
+		rng = Value[float64]{}
+	}
+	return socReading{soc: s.SoC, rng: rng}
+}
+
 // detector runs the trip and charge state machines over the readings, in time order.
 //
-// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, idleRun) depend only on
-// the readings, never on the machines: this is what lets a derivation resume from a
-// cursor by replaying the recent records.
+// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, idleRun, socHistory)
+// depend only on the readings, never on the machines: this is what lets a derivation
+// resume from a cursor by replaying the recent records.
 type detector struct {
 	p   Params
 	net NetCapacity
 	st  state
 	res Result
 
-	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
-	lastNotCharging time.Time // last reading of a charging status other than charging
-	odoMark         state     // state at the last odometer reading
-	idleRun         energyRun // SoC since the last odometer reading
+	lastNotRunning  time.Time    // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
+	lastNotCharging time.Time    // last reading of a charging status other than charging
+	odoMark         state        // state at the last odometer reading
+	idleRun         energyRun    // SoC since the last odometer reading
+	socHistory      []socReading // vehicle-timestamped SoC readings since the last new odometer row
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
 	// its sleep window): an asleep reading then does not bound a trip's start, whose
@@ -523,6 +540,14 @@ func (d *detector) track(p point) {
 	if c&FieldOdometer != 0 {
 		d.odoMark = d.st
 		d.idleRun.reset(s)
+		if !p.confirm {
+			// Reset to the latest SoC as of this odometer row, matching what an
+			// incremental derivation sees when resuming from Cursor.From.
+			d.socHistory = d.socHistory[:0]
+			if s.SoC.OK && !s.SoC.At.IsZero() {
+				d.socHistory = append(d.socHistory, socReadingOf(s))
+			}
+		}
 	} else if c&FieldPosition != 0 && d.p.VehicleTimestamps && s.Position.OK && !s.Position.At.IsZero() &&
 		!s.Position.At.After(d.odoMark.seenAt(FieldOdometer)) && !s.Position.At.Before(d.odoMark.snap.Position.At) {
 		// Recorded by the vehicle before the odometer reading, though read after it: the
@@ -531,6 +556,12 @@ func (d *detector) track(p point) {
 		d.odoMark.snap.Position, d.odoMark.seen[i], d.odoMark.row[i] = s.Position, p.at, p.row
 	}
 	if c&FieldSoC != 0 {
+		if !p.confirm && s.SoC.OK && !s.SoC.At.IsZero() {
+			r := socReadingOf(s)
+			if n := len(d.socHistory); n == 0 || d.socHistory[n-1] != r {
+				d.socHistory = append(d.socHistory, r)
+			}
+		}
 		d.idleRun.observe(s, d.p.MinChargeSoC)
 		if d.trip != nil {
 			d.trip.run.observe(s, d.p.MinChargeSoC)
