@@ -2,6 +2,7 @@
   "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a01",
   "vin": "YV1SMLT0000DT0001",
   "alias": "Fleet car 12",
+  "idle_before_sleep_minutes": null,
   "model": {
     "family": "XC40",
     "model_year": 2021,

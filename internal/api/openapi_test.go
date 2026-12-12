@@ -300,6 +300,7 @@ var goldenRequests = map[string]string{
 	"variants.json":                     "GET /api/v1/vehicles/" + chosen + "/variants",
 	"vehicle-model.json":                "PUT /api/v1/vehicles/" + chosen + "/model",
 	"vehicle-alias.json":                "PUT /api/v1/vehicles/" + car + "/alias",
+	"vehicle-sleep.json":                "PUT /api/v1/vehicles/" + car + "/sleep",
 	"mqtt-none.json":                    "GET /api/v1/mqtt",
 	"mqtt.json":                         "GET /api/v1/mqtt",
 	"webhooks.json":                     "GET /api/v1/webhooks",

@@ -7643,6 +7643,14 @@ components:
         id:
           format: uuid
           type: string
+        idle_before_sleep_minutes:
+          description: "Whole minutes the vehicle stands parked and awake before its sleep window opens (PUT /vehicles/{vehicle}/sleep), when set by the user; null: the default (3 minutes for a Tesla), or a vehicle without a sleep window."
+          format: int64
+          maximum: 30
+          minimum: 3
+          type:
+            - integer
+            - "null"
         market_refused_at:
           description: "When the vendor's API refused the vehicle's market: the API does not serve the market it was sold in, nothing of it can be read, and it is no longer read. Connecting the Volvo ID again tries it again. null: served."
           format: date-time
@@ -7671,6 +7679,7 @@ components:
         - id
         - vin
         - alias
+        - idle_before_sleep_minutes
         - model
         - sheet
         - connection
@@ -7801,6 +7810,20 @@ components:
       required:
         - vehicle
         - kinds
+      type: object
+    VehicleSleep:
+      additionalProperties: false
+      properties:
+        idle_before_sleep_minutes:
+          description: Whole minutes the vehicle stands parked and awake before its sleep window opens, between 3 and 30. null resets it to the default (3 minutes).
+          format: int64
+          maximum: 30
+          minimum: 3
+          type:
+            - integer
+            - "null"
+      required:
+        - idle_before_sleep_minutes
       type: object
     VehicleTrip:
       additionalProperties: false
@@ -13781,6 +13804,79 @@ paths:
         - sessionSecure: []
         - accessToken: []
       summary: The energy states of a vehicle over a window
+      tags:
+        - vehicles
+  /vehicles/{vehicle}/sleep:
+    put:
+      description: How long a Tesla stands parked and awake before Runsten stops reading its live data for a sleep window, in whole minutes from 3 to 30. Raising it keeps short stops (such as a bakery or coffee stop) out of the sleep window, at the cost of keeping the car awake slightly longer at every stop. null resets it to the default (3 minutes).
+      operationId: putVehicleSleep
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleSleep"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+          description: The vehicle, with its sleep setting.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value. Also: `idle_before_sleep_minutes` outside 3 to 30."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_tesla`: only a Tesla has a sleep window."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Set a vehicle's idle time before sleep
       tags:
         - vehicles
   /vehicles/{vehicle}/software-versions:
