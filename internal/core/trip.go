@@ -137,7 +137,11 @@ func (d *detector) startTrip(p point, prev state) {
 	}
 	startSoC, startRange := prev.snap.SoC, prev.snap.RangeKm
 	if engAt := d.st.snap.Engine.At; !engAt.IsZero() && !engAt.Before(after) && !engAt.After(p.at) {
-		startSoC, startRange = d.startEnergy(startSoC, startRange, engAt)
+		var cur socReading
+		if p.snap.Covers&FieldSoC != 0 && d.st.snap.SoC.OK && !d.st.snap.SoC.At.IsZero() {
+			cur = socReadingOf(d.st.snap)
+		}
+		startSoC, startRange = d.startEnergy(startSoC, startRange, engAt, cur)
 	}
 	tb := &tripBuilder{
 		t: Trip{
@@ -202,17 +206,24 @@ func (d *detector) reconstructTrip(p point, prev state) {
 
 // startEnergy returns the state of charge and range for a trip whose start the vehicle
 // dated at at: soc and rng as read, unless VehicleTimestamps is on and the vehicle
-// measured soc after at. Then it returns the last level measured at or before at, or
-// absent when none was: a trip without energy is better than one at 0 %.
-func (d *detector) startEnergy(soc, rng Value[float64], at time.Time) (Value[float64], Value[float64]) {
+// measured soc after at. Then it returns the last level measured at or before at (from
+// socHistory or any eligible reading in extra, such as the current record), or absent
+// when none was: a trip without energy is better than one at 0 %.
+func (d *detector) startEnergy(soc, rng Value[float64], at time.Time, extra ...socReading) (Value[float64], Value[float64]) {
 	if !d.p.VehicleTimestamps || at.IsZero() || !soc.OK || soc.At.IsZero() || !soc.At.After(at) {
 		return soc, rng
 	}
 	var best socReading
-	for _, r := range d.socHistory {
-		if !r.soc.At.After(at) && (!best.soc.OK || !r.soc.At.Before(best.soc.At)) {
+	consider := func(r socReading) {
+		if r.soc.OK && !r.soc.At.IsZero() && !r.soc.At.After(at) && (!best.soc.OK || !r.soc.At.Before(best.soc.At)) {
 			best = r
 		}
+	}
+	for _, r := range d.socHistory {
+		consider(r)
+	}
+	for _, r := range extra {
+		consider(r)
 	}
 	return best.soc, best.rng
 }

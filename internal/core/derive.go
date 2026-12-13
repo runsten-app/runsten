@@ -193,7 +193,7 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 		if live && groupEnd && d.trip == nil && d.charge == nil && d.ended == nil && d.resumable == nil &&
 			d.installing.Before.IsZero() && (d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
 			!d.levels.dipping(d.st.snap.SoC, pt.at, d.p.MaxSoCDip) {
-			d.res.Cursor = Cursor{Settled: pt.at, From: d.odoRow}
+			d.res.Cursor = Cursor{Settled: pt.at, From: earliestSet(d.odoRow, d.seedRow)}
 		}
 	}
 	if d.trip != nil && d.trip.phase == tripEnding {
@@ -411,9 +411,9 @@ func socReadingOf(s Snapshot) socReading {
 
 // detector runs the trip and charge state machines over the readings, in time order.
 //
-// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, odoRow, idleRun,
-// socHistory) depend only on the readings, never on the machines: this is what lets a
-// derivation resume from a cursor by replaying the recent records.
+// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, odoRow, seedRow,
+// idleRun, socHistory) depend only on the readings, never on the machines: this is what
+// lets a derivation resume from a cursor by replaying the recent records.
 type detector struct {
 	p   Params
 	net NetCapacity
@@ -424,6 +424,7 @@ type detector struct {
 	lastNotCharging time.Time    // last reading of a charging status other than charging
 	odoMark         state        // state at the last odometer reading
 	odoRow          time.Time    // FetchedAt of the row where OdometerKm last changed
+	seedRow         time.Time    // earliest FetchedAt supplying the socHistory seed (SoC and paired RangeKm)
 	idleRun         energyRun    // SoC since the last odometer reading
 	socHistory      []socReading // vehicle-timestamped SoC readings since odoRow
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
@@ -544,11 +545,19 @@ func (d *detector) track(p point) {
 		d.idleRun.reset(s)
 		if !p.confirm && odoChanged {
 			// Reset to the latest SoC as of this odometer change, matching what an
-			// incremental derivation sees when resuming from Cursor.From (d.odoRow).
+			// incremental derivation sees when resuming from Cursor.From. Keep the
+			// seed's own FetchedAt so single-endpoint sources (like Ford) with partial
+			// odometer-only responses retain the earlier row that supplied SoC/range.
 			d.odoRow = p.row
+			d.seedRow = time.Time{}
 			d.socHistory = d.socHistory[:0]
 			if s.SoC.OK && !s.SoC.At.IsZero() {
-				d.socHistory = append(d.socHistory, socReadingOf(s))
+				r := socReadingOf(s)
+				d.socHistory = append(d.socHistory, r)
+				d.seedRow = d.st.rowAt(FieldSoC)
+				if r.rng.OK {
+					d.seedRow = earliestSet(d.seedRow, d.st.rowAt(FieldRange))
+				}
 			}
 		}
 	} else if c&FieldPosition != 0 && d.p.VehicleTimestamps && s.Position.OK && !s.Position.At.IsZero() &&
@@ -591,6 +600,17 @@ func later(a, b time.Time) time.Time {
 		return b
 	}
 	return a
+}
+
+// earliestSet returns the earliest non-zero time in ts, or zero if all are zero.
+func earliestSet(ts ...time.Time) time.Time {
+	var best time.Time
+	for _, t := range ts {
+		if !t.IsZero() && (best.IsZero() || t.Before(best)) {
+			best = t
+		}
+	}
+	return best
 }
 
 func diff(a, b Value[float64]) Value[float64] {

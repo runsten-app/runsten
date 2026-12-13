@@ -3184,6 +3184,26 @@ func TestTripStartSoCFromVehicleTimestamps(t *testing.T) {
 			energy:        val((74 - 72) * 0.8),
 		},
 		{
+			name: "observed: eligible SoC in same record as engine is selected when prior SoC is newer",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 0, engAt(EngineStopped, m(0))),
+				rec(0, 0, odoAt(1000, m(0))),
+				rec(0, 0, loc(home, m(0))),
+				// Prior SoC was measured at 80 (after engine start 15); the combined record
+				// at 90 carries Engine@15 together with SoC 42@5, which is eligible.
+				rec(80, 80, nrgAt(41, ChargingIdle, m(80))),
+				rec(90, 90, joined(engAt(EngineRunning, m(15)), nrgAt(42, ChargingIdle, m(5)))),
+				rec(95, 95, engAt(EngineStopped, m(95))),
+				rec(95, 95, odoAt(1020, m(95))),
+				rec(95, 95, loc(work, m(95))),
+			},
+			startSoC:   Some(42.0, m(5)),
+			startRange: Some(168.0, m(5)),
+			endSoC:     Some(41.0, m(80)),
+			energy:     val((42 - 41) * 0.8),
+		},
+		{
 			name: "reconstructed: parked charge before unseen drive keeps post-charge SoC",
 			records: []Record{
 				rec(0, 0, capacity(80)),
