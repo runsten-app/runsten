@@ -135,7 +135,10 @@ func (d *detector) startTrip(p point, prev state) {
 	if after.IsZero() {
 		after = p.at
 	}
-	startSoC, startRange := d.startEnergy(prev.snap.SoC, prev.snap.RangeKm, d.st.snap.Engine.At)
+	startSoC, startRange := prev.snap.SoC, prev.snap.RangeKm
+	if engAt := d.st.snap.Engine.At; !engAt.IsZero() && !engAt.Before(after) && !engAt.After(p.at) {
+		startSoC, startRange = d.startEnergy(startSoC, startRange, engAt)
+	}
 	tb := &tripBuilder{
 		t: Trip{
 			DetectedAt:      p.at,

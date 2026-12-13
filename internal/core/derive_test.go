@@ -3086,6 +3086,104 @@ func TestTripStartSoCFromVehicleTimestamps(t *testing.T) {
 			energy:        val(0),
 		},
 		{
+			name: "observed: out-of-order engine timestamp before asleep floor keeps polling-order SoC",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 10, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(0)),
+					OdometerKm: Some(100.0, m(0)),
+					Position:   Some(home, m(0)),
+				}),
+				rec(0, 10, nrgAt(62, ChargingIdle, m(0))),
+				rec(20, 400, sleep(Asleep)),
+				rec(410, 410, nrgAt(61, ChargingIdle, m(410))),
+				// Engine running fetched at 420 but stamped 390 (< asleep floor 400):
+				// rejected by narrow and must not discard 61% @ 410 for 62% @ 0.
+				rec(420, 420, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineRunning, m(390)),
+					OdometerKm: Some(101.0, m(420)),
+					Position:   Some(home, m(420)),
+				}),
+				rec(431, 431, nrgAt(55, ChargingIdle, m(431))),
+				rec(431, 431, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(431)),
+					OdometerKm: Some(105.0, m(431)),
+					Position:   Some(work, m(431)),
+				}),
+			},
+			startSoC:   Some(61.0, m(410)),
+			startRange: Some(244.0, m(410)),
+			endSoC:     Some(55.0, m(431)),
+			energy:     val((61 - 55) * 0.8),
+		},
+		{
+			name: "observed: trip-meter-only odometer row keeps prior SoC history",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 0, engAt(EngineStopped, m(0))),
+				rec(0, 0, Snapshot{
+					Covers:      FieldOdometer | FieldTripMeter,
+					OdometerKm:  Some(1000.0, m(0)),
+					TripMeterKm: Some(12.0, m(0)),
+				}),
+				rec(0, 0, loc(home, m(0))),
+				rec(0, 0, nrgAt(42, ChargingIdle, m(0))),
+				// A newer SoC arrives before an unrelated trip-meter-only odometer row
+				// (same OdometerKm = 1000); socHistory and Cursor.From must retain 42% @ 0.
+				rec(4, 4, nrgAt(41, ChargingIdle, m(15))),
+				rec(6, 6, Snapshot{
+					Covers:      FieldOdometer | FieldTripMeter,
+					OdometerKm:  Some(1000.0, m(0)),
+					TripMeterKm: Some(0.0, m(6)),
+				}),
+				recAt(m(80), m(80), nrgAt(33, ChargingIdle, m(80))),
+				recAt(m(80).Add(200*time.Millisecond), m(80).Add(200*time.Millisecond), engAt(EngineRunning, m(10))),
+				rec(81, 81, engAt(EngineStopped, m(81))),
+				rec(81, 81, odoAt(1043, m(81))),
+				rec(81, 81, loc(work, m(81))),
+			},
+			startSoC:   Some(42.0, m(0)),
+			startRange: Some(168.0, m(0)),
+			endSoC:     Some(33.0, m(80)),
+			energy:     val((42 - 33) * 0.8),
+		},
+		{
+			name: "reconstructed: trip-meter-only odometer row on frozen source keeps prior SoC history",
+			records: func() []Record {
+				rs := []Record{
+					rec(0, 0, capacity(80)),
+					rec(0, 0, Snapshot{
+						Covers:      FieldOdometer | FieldTripMeter,
+						OdometerKm:  Some(1000.0, m(0)),
+						TripMeterKm: Some(12.0, m(0)),
+					}),
+					rec(0, 0, loc(home, m(0))),
+					rec(0, 0, nrgAt(74, ChargingIdle, m(0))),
+					rec(119, 119, nrgAt(72, ChargingIdle, m(118))),
+					// New row because TripMeterKm reset while OdometerKm stayed at 1000.
+					rec(120, 120, Snapshot{
+						Covers:      FieldOdometer | FieldTripMeter,
+						OdometerKm:  Some(1000.0, m(0)),
+						TripMeterKm: Some(0.0, m(120)),
+					}),
+					rec(123, 123, odoAt(1016, m(122))),
+					rec(123, 123, loc(work, m(122))),
+				}
+				for i := range rs {
+					rs[i].MayFreeze = true
+				}
+				return rs
+			}(),
+			reconstructed: true,
+			startSoC:      Some(74.0, m(0)),
+			startRange:    Some(296.0, m(0)),
+			endSoC:        Some(72.0, m(118)),
+			energy:        val((74 - 72) * 0.8),
+		},
+		{
 			name: "reconstructed: parked charge before unseen drive keeps post-charge SoC",
 			records: []Record{
 				rec(0, 0, capacity(80)),
