@@ -215,7 +215,17 @@ func (d *detector) startEnergy(soc, rng Value[float64], at time.Time, extra ...s
 	}
 	var best socReading
 	consider := func(r socReading) {
-		if r.soc.OK && !r.soc.At.IsZero() && !r.soc.At.After(at) && (!best.soc.OK || !r.soc.At.Before(best.soc.At)) {
+		if !r.soc.OK || r.soc.At.IsZero() || r.soc.At.After(at) {
+			return
+		}
+		if !best.soc.OK || r.soc.At.After(best.soc.At) {
+			best = r
+			return
+		}
+		if r.soc.At.Equal(best.soc.At) {
+			if r.soc.V == best.soc.V && !r.rng.OK && best.rng.OK {
+				return
+			}
 			best = r
 		}
 	}
