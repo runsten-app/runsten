@@ -30,10 +30,16 @@ import { renewalDue as skodaRenewalDue } from '@/features/manage-skoda'
 import { rememberedVehicle, rememberVehicle, VehicleMenu } from '@/features/select-vehicle'
 import { useHealth } from '@/features/view-health'
 import { useLimits } from '@/features/view-limits'
+import { useReleaseAttention } from '@/features/view-release'
 import { CollectionNotice, useCollections } from '@/features/watch-collection'
 import { useNow } from '@/shared/lib'
 import { AttentionDot } from '@/shared/ui'
-import { extensionAttention, extensionMenuItems, extensionNotices } from '../extensions'
+import {
+  extensionAttention,
+  extensionMenuItems,
+  extensionNotices,
+  releaseAttention as releaseShown,
+} from '../extensions'
 
 // With a vehicle, the bar leads to its state (Verdandi) and its health, its battery's
 // included, its trips and its charges (Urd), and their statistics. Tabs on every screen: a single navigation stays at
@@ -113,10 +119,17 @@ const connectionAttention = computed(() =>
     ? t('connection.attention')
     : undefined,
 )
-// The menu's dot tells the connection first, else the first extension that asks.
+// A newer release than the instance runs, when it checks for them: a dot on the
+// settings, whose account's area tells it in About Runsten, until the instance runs it.
+const releaseAttention = useReleaseAttention(releaseShown)
+// The menu's dot tells the connection first, else the first extension that asks, else a
+// newer release: what the user can act on before what whoever runs the instance does.
 const extensionAttentions = extensionAttention.map((use) => use())
 const attention = computed(
-  () => connectionAttention.value ?? extensionAttentions.find((a) => a.value)?.value,
+  () =>
+    connectionAttention.value ??
+    extensionAttentions.find((a) => a.value)?.value ??
+    releaseAttention.value,
 )
 // The health is read on a vehicle's pages only: beyond them, the tabs are not shown.
 const { health } = useHealth(
@@ -194,8 +207,9 @@ const helpKey = '?'
             :aria-keyshortcuts="keys(',')"
             class="settings"
           >
-            <template v-if="shortcutsEnabled" #append>
-              <kbd class="menu-key" aria-hidden="true">,</kbd>
+            <template v-if="shortcutsEnabled || releaseAttention" #append>
+              <AttentionDot v-if="releaseAttention" :label="releaseAttention" />
+              <kbd v-if="shortcutsEnabled" class="menu-key" aria-hidden="true">,</kbd>
             </template>
           </v-list-item>
         </div>

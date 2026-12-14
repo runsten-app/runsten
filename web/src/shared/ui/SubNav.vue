@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
+import AttentionDot from './AttentionDot.vue'
 
 // SubNav leads to the areas of a settings page, each a route of its own: links in a <nav>,
 // the one shown marked by the router (aria-current="page"), never a tablist, whose roving
 // tabindex would leave them to the arrow keys. A column beside the content from md up,
 // its active item a neutral pill; on a phone, one row under the title, which scrolls
-// sideways rather than the page.
-defineProps<{ label: string; items: { to: RouteLocationRaw; label: string }[] }>()
+// sideways rather than the page. An item's attention puts a dot after its label, read
+// with it, as the menus' items do.
+defineProps<{
+  label: string
+  items: { to: RouteLocationRaw; label: string; attention?: string }[]
+}>()
 </script>
 
 <template>
   <nav class="sub-nav" :aria-label="label">
     <ul>
       <li v-for="item in items" :key="item.label">
-        <router-link :to="item.to" class="item text-body-large">{{ item.label }}</router-link>
+        <router-link :to="item.to" class="item text-body-large"
+          >{{ item.label }}<AttentionDot v-if="item.attention" :label="item.attention" class="dot"
+        /></router-link>
       </li>
     </ul>
   </nav>
@@ -35,6 +42,10 @@ ul {
   color: rgb(var(--v-theme-text-secondary));
   text-decoration: none;
   white-space: nowrap;
+}
+.dot {
+  margin-inline-start: 8px;
+  vertical-align: middle;
 }
 .item:hover {
   color: rgb(var(--v-theme-on-background));

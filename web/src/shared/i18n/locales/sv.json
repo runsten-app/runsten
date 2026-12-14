@@ -2521,7 +2521,10 @@
     "latest": "Ingen nyare version, kontrollerat {age}.",
     "unread": "Den senaste versionen har inte kunnat läsas in än.",
     "releases": "Alla versioner",
-    "newTab": "(öppnas i en ny flik)"
+    "newTab": "(öppnas i en ny flik)",
+    "attention": "En nyare version av Runsten har släppts",
+    "checkOn": "Den här instansen läser den senaste versionen från GitHubs API en gång om dagen. Förfrågan säger ingenting om ditt konto.",
+    "checkOff": "Den här instansen letar inte efter nyare versioner. Den som driver den kan slå på kontrollen (RUNSTEN_UPDATE_CHECK=true): en förfrågan om dagen till GitHubs API, som inte säger något om ditt konto."
   },
   "parked": {
     "stops": "{n} parkering | {n} parkeringar",

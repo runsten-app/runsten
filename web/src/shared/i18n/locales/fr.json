@@ -2521,7 +2521,10 @@
     "latest": "Aucune version plus récente, vérifié {age}.",
     "unread": "La dernière version n'a pas encore pu être lue.",
     "releases": "Toutes les versions",
-    "newTab": "(s'ouvre dans un nouvel onglet)"
+    "newTab": "(s'ouvre dans un nouvel onglet)",
+    "attention": "Une version plus récente de Runsten est sortie",
+    "checkOn": "Cette instance lit la dernière version sur l'API de GitHub une fois par jour. La requête ne dit rien de votre compte.",
+    "checkOff": "Cette instance ne vérifie pas s'il existe une version plus récente. La personne qui l'administre peut activer la vérification (RUNSTEN_UPDATE_CHECK=true) : une requête par jour à l'API de GitHub, qui ne dit rien de votre compte."
   },
   "parked": {
     "stops": "{n} arrêt | {n} arrêts",

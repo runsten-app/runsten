@@ -2521,7 +2521,10 @@
     "latest": "Keine neuere Version, geprüft: {age}.",
     "unread": "Die neueste Version konnte noch nicht gelesen werden.",
     "releases": "Alle Versionen",
-    "newTab": "(öffnet in einem neuen Tab)"
+    "newTab": "(öffnet in einem neuen Tab)",
+    "attention": "Eine neuere Version von Runsten ist erschienen",
+    "checkOn": "Diese Instanz liest einmal am Tag die neueste Version über die API von GitHub. Die Anfrage verrät nichts über Ihr Konto.",
+    "checkOff": "Diese Instanz sucht nicht nach neueren Versionen. Wer sie betreibt, kann die Prüfung einschalten (RUNSTEN_UPDATE_CHECK=true): eine Anfrage am Tag an die API von GitHub, die nichts über Ihr Konto verrät."
   },
   "parked": {
     "stops": "{n} Standzeit | {n} Standzeiten",
