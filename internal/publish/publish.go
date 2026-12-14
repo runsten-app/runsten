@@ -8,6 +8,7 @@
 package publish
 
 import (
+	"encoding/json"
 	"strconv"
 	"time"
 
@@ -134,6 +135,12 @@ func State(b Broker, vehicleID string, c core.Current) []Message {
 		{"preconditioning", running(n.Climate, func(c core.Climate) core.Value[bool] { return c.Preconditioning })},
 		{"battery_heater", running(n.Climate, func(c core.Climate) core.Value[bool] { return c.BatteryHeater })},
 		{"climate_setpoint_c", text(n.Climate.V.SetpointC, number)},
+		{"software_version", text(n.Software, str[string])},
+		{"software_update_status", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return string(u.Status) })},
+		{"software_update_version", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return u.Version })},
+		{"software_update_download_pct", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return text(u.DownloadPct, number) })},
+		{"software_update_install_pct", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return text(u.InstallPct, number) })},
+		{"software", text(n.Software, func(v string) string { return softwareJSON(v, n.SoftwareUpdate) })},
 	}
 	for _, p := range parts() {
 		values = append(values, struct{ name, payload string }{p.topic, text(p.value(n), str[string])})
@@ -177,6 +184,36 @@ func running(c core.Value[core.Climate], get func(core.Climate) core.Value[bool]
 
 // number writes a decimal number with a point, as short as it reads back the same.
 func number(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
+
+// softwareJSON is the software as Home Assistant's update entity reads it: the version
+// installed, the latest (the update's when one waits, else the one installed; null when
+// one waits whose version is not told), and the update's installation in progress.
+func softwareJSON(installed string, u core.Value[core.SoftwareUpdate]) string {
+	type software struct {
+		Installed  string   `json:"installed_version"`
+		Latest     *string  `json:"latest_version"`
+		InProgress bool     `json:"in_progress"`
+		Percentage *float64 `json:"update_percentage"`
+	}
+	out := software{Installed: installed, Latest: &installed}
+	if u.OK {
+		out.Latest = nil
+		if u.V.Version != "" {
+			out.Latest = &u.V.Version
+		}
+		if u.V.Status == core.UpdateInstalling {
+			out.InProgress = true
+			if u.V.InstallPct.OK {
+				out.Percentage = &u.V.InstallPct.V
+			}
+		}
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		panic(err) // strings and a finite number always marshal
+	}
+	return string(b)
+}
 
 func positionJSON(p core.Position) string {
 	return `{"latitude":` + number(p.Lat) + `,"longitude":` + number(p.Lon) + `}`

@@ -457,10 +457,10 @@ func TestPublish(t *testing.T) {
 	if w := cl.Properties.Will; w.TopicName != "runsten/status" || string(w.Payload) != "offline" || !w.Retain || w.Qos != 1 {
 		t.Errorf("testament = %+v", w)
 	}
-	// online, and the 34 values of the state, the doors' included, the 3 states of the
+	// online, and the 40 values of the state, the doors' included, the 3 states of the
 	// alerts, and the 15 of the health, the unknown ones empty
-	if n := len(b.takeAtLeast(t, 52)); n != 52 {
-		t.Errorf("%d messages on connection, want 52", n)
+	if n := len(b.takeAtLeast(t, 58)); n != 58 {
+		t.Errorf("%d messages on connection, want 58", n)
 	}
 
 	// Only the value that changed.
@@ -531,22 +531,27 @@ func TestPublishDiscovery(t *testing.T) {
 	if got := deviceName(t, b.retainedUnder("homeassistant/#")[batteryConfig]); got != "EX30 Extended Range · 2024" {
 		t.Errorf("device = %q", got)
 	}
-	// Neither the credential's nor the climate's: the vehicle tells neither.
+	// Neither the credential's, nor the climate's, nor the software's: the vehicle tells
+	// none.
 	if n := len(b.retainedUnder("homeassistant/#")); n != 29 {
 		t.Errorf("%d configurations, want 29", n)
 	}
-	// Once it tells its climate, its 6 entities.
+	// Once it tells its climate and its software, their 6 entities and the update.
 	climate := core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
-		Covers: core.FieldSoC | core.FieldEngine | core.FieldPosition | core.FieldClimate,
+		Covers: core.FieldSoC | core.FieldEngine | core.FieldPosition | core.FieldClimate | core.FieldSoftware,
 		SoC:    core.Some(80.0, t0), Engine: core.Some(core.EngineStopped, t0),
 		Position:     core.Some(core.Position{Lat: 59.3293, Lon: 18.0686}, t0),
 		OutsideTempC: core.Some(4.5, t0),
+		Software:     core.Some("2025.32.3", t0),
 	}}})
 	sts.current[vehicle] = climate
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "climate configured", func() bool { return len(b.retainedUnder("homeassistant/#")) == 35 })
+	eventually(t, "climate and software configured", func() bool { return len(b.retainedUnder("homeassistant/#")) == 36 })
+	if got := b.retained()[state+"software_version"]; got != "2025.32.3" {
+		t.Errorf("software_version = %q", got)
+	}
 	if got := b.retained()[state+"outside_temp_c"]; got != "4.5" {
 		t.Errorf("outside_temp_c = %q", got)
 	}

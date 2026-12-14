@@ -55,7 +55,7 @@ func TestLabels(t *testing.T) {
 // topics: testdata/discovery.json (go test ./internal/publish -update writes it).
 func TestDiscovery(t *testing.T) {
 	b := Broker{TopicPrefix: "runsten", DiscoveryPrefix: "homeassistant", PublishLocation: true}
-	m := Model{Variant: "EX30 Single Motor Extended Range", Family: "EX30", Brand: "Volvo", Year: 2025, Climate: true, Openings: 1<<len(parts()) - 1}
+	m := Model{Variant: "EX30 Single Motor Extended Range", Family: "EX30", Brand: "Volvo", Year: 2025, Climate: true, Software: true, Openings: 1<<len(parts()) - 1}
 	msgs := Discovery(b, vehicle, "EX30 Single Motor Extended Range · 2025", m, true)
 	var out bytes.Buffer
 	out.WriteString("{\n")
@@ -96,14 +96,14 @@ func TestDiscovery(t *testing.T) {
 	}
 
 	// Without the location, the device tracker's configuration is emptied, and so are the
-	// credential's for a vehicle read without one, and the climate's for a vehicle that
-	// does not tell it, as those of the doors for a vehicle that tells none, the lock
+	// credential's for a vehicle read without one, the climate's and the software's for a
+	// vehicle that does not tell them, as those of the doors for a vehicle that tells none, the lock
 	// alone for one that tells it; every configuration is emptied to remove the vehicle.
 	b.PublishLocation = false
-	m.Climate = false
+	m.Climate, m.Software = false, false
 	m.Openings = 1 // the lock, the first part
 	removed := RemoveDiscovery(b, vehicle)
-	optional := []string{"/outside_temperature/", "/cabin_temperature/", "/climate/", "/preconditioning/", "/battery_heater/", "/climate_setpoint/"}
+	optional := []string{"/outside_temperature/", "/cabin_temperature/", "/climate/", "/preconditioning/", "/battery_heater/", "/climate_setpoint/", "/update/"}
 	for _, p := range parts() {
 		if p.topic != "locked" {
 			optional = append(optional, "/"+p.topic+"/")
@@ -126,7 +126,7 @@ func TestDiscovery(t *testing.T) {
 
 func TestRemoveState(t *testing.T) {
 	msgs := RemoveState(broker(true), vehicle)
-	if len(msgs) != 38+15+2 {
+	if len(msgs) != 44+15+2 {
 		t.Fatalf("%d messages", len(msgs))
 	}
 	for _, m := range msgs {

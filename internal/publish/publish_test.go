@@ -74,6 +74,9 @@ func TestState(t *testing.T) {
 		"locked": "", "door_front_left": "", "door_front_right": "", "door_rear_left": "", "door_rear_right": "",
 		"hood": "", "tailgate": "", "tank_lid": "", "window_front_left": "", "window_front_right": "",
 		"window_rear_left": "", "window_rear_right": "", "sunroof": "", "sentry": "", "alarm_triggered": "", "openings_read_at": "",
+		// A Tesla's software, untold here: TestSoftware.
+		"software_version": "", "software_update_status": "", "software_update_version": "",
+		"software_update_download_pct": "", "software_update_install_pct": "", "software": "",
 	}
 	openings := func(readAt string) map[string]string {
 		return with(with(map[string]string{}, untold), map[string]string{
@@ -145,6 +148,52 @@ func TestState(t *testing.T) {
 	}
 }
 
+// TestSoftware: the software's version and the update waiting for it, in plain text and
+// as the JSON of Home Assistant's update entity.
+func TestSoftware(t *testing.T) {
+	t0 := time.Date(2026, 10, 4, 8, 0, 0, 0, time.UTC)
+	keys := []string{
+		"software_version", "software_update_status", "software_update_version",
+		"software_update_download_pct", "software_update_install_pct", "software",
+	}
+	for _, tt := range []struct {
+		name   string
+		update core.Value[core.SoftwareUpdate]
+		want   []string
+	}{
+		{"none waits", core.Value[core.SoftwareUpdate]{}, []string{
+			"2025.32.3", "", "", "", "",
+			`{"installed_version":"2025.32.3","latest_version":"2025.32.3","in_progress":false,"update_percentage":null}`,
+		}},
+		{"downloading", core.Some(core.SoftwareUpdate{
+			Status: core.UpdateDownloading, Version: "2025.38.1", DownloadPct: core.Some(45.0, time.Time{}), InstallPct: core.Some(0.0, time.Time{}),
+		}, t0), []string{
+			"2025.32.3", "downloading", "2025.38.1", "45", "0",
+			`{"installed_version":"2025.32.3","latest_version":"2025.38.1","in_progress":false,"update_percentage":null}`,
+		}},
+		{"installing", core.Some(core.SoftwareUpdate{
+			Status: core.UpdateInstalling, Version: "2025.38.1", DownloadPct: core.Some(100.0, time.Time{}), InstallPct: core.Some(12.5, time.Time{}),
+		}, t0), []string{
+			"2025.32.3", "installing", "2025.38.1", "100", "12.5",
+			`{"installed_version":"2025.32.3","latest_version":"2025.38.1","in_progress":true,"update_percentage":12.5}`,
+		}},
+		{"its version untold", core.Some(core.SoftwareUpdate{Status: core.UpdateUnknown}, t0), []string{
+			"2025.32.3", "unknown", "", "", "",
+			`{"installed_version":"2025.32.3","latest_version":null,"in_progress":false,"update_percentage":null}`,
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			n := core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("2025.32.3", t0), SoftwareUpdate: tt.update}
+			got := payloads(t, State(broker(true), vehicle, core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: n}})))
+			for i, k := range keys {
+				if got[k] != tt.want[i] {
+					t.Errorf("%s = %q, want %q", k, got[k], tt.want[i])
+				}
+			}
+		})
+	}
+}
+
 // TestStateOrder: the topics come in the contract's order, under the prefix.
 func TestStateOrder(t *testing.T) {
 	b := broker(true)
@@ -158,7 +207,9 @@ func TestStateOrder(t *testing.T) {
 		base + "battery_level", base + "range_km", base + "charging_status", base + "plug", base + "charge_type",
 		base + "charging_power_kw", base + "target_soc", base + "odometer_km", base + "engine", base + "location",
 		base + "read_at", base + "outside_temp_c", base + "cabin_temp_c", base + "climate", base + "preconditioning",
-		base + "battery_heater", base + "climate_setpoint_c", base + "locked", base + "door_front_left", base + "door_front_right",
+		base + "battery_heater", base + "climate_setpoint_c", base + "software_version", base + "software_update_status",
+		base + "software_update_version", base + "software_update_download_pct", base + "software_update_install_pct",
+		base + "software", base + "locked", base + "door_front_left", base + "door_front_right",
 		base + "door_rear_left", base + "door_rear_right", base + "hood", base + "tailgate", base + "tank_lid",
 		base + "window_front_left", base + "window_front_right", base + "window_rear_left", base + "window_rear_right",
 		base + "sunroof", base + "sentry", base + "alarm_triggered", base + "openings_read_at",
