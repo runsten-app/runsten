@@ -2536,7 +2536,7 @@
   sources:
     - url: https://www.kia.com/eu/new-cars/ev4/
       level: manufacturer
-      for: [gross_kwh]
+      for: [gross_kwh, dc_max_kw]
     - url: https://ev-database.org/car/3123/Kia-EV4-Hatchback-583-kWh
       level: secondary
       for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
