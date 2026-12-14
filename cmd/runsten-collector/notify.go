@@ -141,9 +141,9 @@ func (c credentials) run(ctx context.Context) {
 	}
 }
 
-// check tells of each account's credentials once, when the notifier sends.
+// check tells of each account's credentials once, when the notifier tells.
 func (c credentials) check(ctx context.Context) error {
-	if !c.notifier.Sends() {
+	if !c.notifier.Tells() {
 		return nil
 	}
 	accounts, err := c.accounts(ctx)

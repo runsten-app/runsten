@@ -175,9 +175,10 @@ type Notifier struct {
 	clk clock.Clock
 	log *slog.Logger
 
-	mu     sync.RWMutex
-	sender PushSender
-	hidden HiddenKinds
+	mu       sync.RWMutex
+	sender   PushSender
+	fallback Fallback
+	hidden   HiddenKinds
 	// timeout is Timeout, shorter in the tests.
 	timeout time.Duration
 }
@@ -197,6 +198,26 @@ func (n *Notifier) SetSender(s PushSender) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.sender = s
+}
+
+// Fallback tells an account that has no device some kinds of events by other means, such
+// as an email: an extension's.
+type Fallback interface {
+	// Takes tells whether it tells events of kind k: it must be quick.
+	Takes(k Kind) bool
+	// Tell is handed the delivery of an event of a kind it takes, recorded as a push's,
+	// once per key, with no device. Its errors are logged; a delivery is never handed again.
+	// It returns when its context ends, as PushSender.Send.
+	Tell(ctx context.Context, d Delivery) error
+}
+
+// SetFallback has the events of the kinds f takes told by f to an account without a
+// device, the user's preferences still applying: an extension's. Call it before the binary
+// serves. Without it an account without a device is told nothing.
+func (n *Notifier) SetFallback(f Fallback) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.fallback = f
 }
 
 // HiddenKinds tells, for an account, the kinds of notification an extension hides from it:
@@ -244,11 +265,34 @@ func (n *Notifier) Sends() bool {
 	return n.sender != nil
 }
 
+// Tells tells whether the Notifier may tell an event at all: a PushSender, or a Fallback.
+// An emitter that checks every account asks it first.
+func (n *Notifier) Tells() bool {
+	if n == nil {
+		return false
+	}
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	return n.sender != nil || n.fallback != nil
+}
+
+// teller is the sender, and the fallback when it takes the kind k (nil otherwise).
+func (n *Notifier) teller(k Kind) (PushSender, Fallback) {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	if n.fallback != nil && n.fallback.Takes(k) {
+		return n.sender, n.fallback
+	}
+	return n.sender, nil
+}
+
 // Wants tells whether an event of kind k about vehicleID (empty for an account's kind)
-// would be sent: a sender, a device, and the user's preference. An emitter asks it
-// first when an event costs reads to build.
+// would be told: the user's preference, and a sender and a device, or a fallback that
+// takes the kind and no device. An emitter asks it first when an event costs reads to
+// build.
 func (n *Notifier) Wants(ctx context.Context, accountID, vehicleID string, k Kind) (bool, error) {
-	if !n.Sends() {
+	sender, fallback := n.teller(k)
+	if sender == nil && fallback == nil {
 		return false, nil
 	}
 	s, ok := n.reg.Spec(k)
@@ -269,12 +313,15 @@ func (n *Notifier) Wants(ctx context.Context, accountID, vehicleID string, k Kin
 	if err != nil {
 		return false, fmt.Errorf("devices: %w", err)
 	}
-	return len(devices) > 0, nil
+	if len(devices) == 0 {
+		return fallback != nil, nil
+	}
+	return sender != nil, nil
 }
 
 // Notify tells e to the devices of its account, if the user wants to know of it: the
-// delivery is recorded, once per key, then handed to the PushSender. Without one,
-// nothing is done.
+// delivery is recorded, once per key, then handed to the PushSender; to the Fallback when
+// the account has no device and it takes e's kind. Without either, nothing is done.
 func (n *Notifier) Notify(ctx context.Context, e Event) error {
 	s, ok := n.reg.Spec(e.Kind)
 	switch {
@@ -285,10 +332,8 @@ func (n *Notifier) Notify(ctx context.Context, e Event) error {
 	case (s.Level == VehicleLevel) != (e.VehicleID != ""):
 		return fmt.Errorf("notification %s: a vehicle is required for a vehicle's kind, and only for one", e.Kind)
 	}
-	n.mu.RLock()
-	sender := n.sender
-	n.mu.RUnlock()
-	if sender == nil {
+	sender, fallback := n.teller(e.Kind)
+	if sender == nil && fallback == nil {
 		return nil
 	}
 	caller := ctx
@@ -308,7 +353,7 @@ func (n *Notifier) Notify(ctx context.Context, e Event) error {
 	if err != nil {
 		return fmt.Errorf("devices: %w", err)
 	}
-	if len(devices) == 0 {
+	if (len(devices) == 0 && fallback == nil) || (len(devices) > 0 && sender == nil) {
 		return nil
 	}
 	id, send, err := n.st.RecordDelivery(ctx, e, n.clk.Now(), PerVehicleHour)
@@ -316,6 +361,16 @@ func (n *Notifier) Notify(ctx context.Context, e Event) error {
 		return fmt.Errorf("record delivery: %w", err)
 	}
 	if !send {
+		return nil
+	}
+	if len(devices) == 0 {
+		if err := fallback.Tell(ctx, Delivery{ID: id, Event: e}); err != nil {
+			if caller.Err() == nil {
+				n.log.Warn("notification not told", "kind", string(e.Kind), "account", e.AccountID, "delivery", id, "err", err)
+			}
+			return nil
+		}
+		n.log.Info("notification told without a device", "kind", string(e.Kind), "account", e.AccountID, "delivery", id)
 		return nil
 	}
 	if err := sender.Send(ctx, Delivery{ID: id, Event: e, Devices: devices}); err != nil {

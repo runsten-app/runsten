@@ -188,6 +188,94 @@ func TestNothingToSend(t *testing.T) {
 	}
 }
 
+// fakeFallback tells the kinds it takes, and records the deliveries handed to it.
+type fakeFallback struct {
+	kinds []Kind
+	told  []Delivery
+	fail  error
+}
+
+func (f *fakeFallback) Takes(k Kind) bool { return slices.Contains(f.kinds, k) }
+
+func (f *fakeFallback) Tell(_ context.Context, d Delivery) error {
+	f.told = append(f.told, d)
+	return f.fail
+}
+
+// TestFallback: an account without a device is told the kinds the fallback takes, once
+// per key, the user's preferences applying; one with a device is pushed to, never told
+// by the fallback; a kind the fallback does not take is told to no one without a device.
+// A fallback alone, without a sender, tells too.
+func TestFallback(t *testing.T) {
+	st := &memStore{}
+	n, s, _ := newNotifier(st)
+	f := &fakeFallback{kinds: []Kind{NotCharged, CredentialRefused}}
+	n.SetFallback(f)
+	night := Event{Kind: NotCharged, AccountID: "a", VehicleID: "v1", Key: "2026-11-20", At: t0}
+	for range 2 {
+		if err := n.Notify(t.Context(), night); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(f.told) != 1 || f.told[0].ID == "" || f.told[0].Event.Key != night.Key || len(f.told[0].Devices) != 0 || len(s.sent) != 0 {
+		t.Errorf("without a device: told %+v, sent %+v", f.told, s.sent)
+	}
+	if wants, err := n.Wants(t.Context(), "a", "v1", NotCharged); err != nil || !wants {
+		t.Errorf("wants a kind the fallback takes: %v, %v", wants, err)
+	}
+
+	// A kind it does not take: nothing told, nothing recorded.
+	charge := Event{Kind: ChargeFinished, AccountID: "a", VehicleID: "v1", Key: "c", At: t0}
+	if err := n.Notify(t.Context(), charge); err != nil || len(f.told) != 1 || len(st.delivered) != 1 {
+		t.Errorf("a kind not taken: %v, told %d, recorded %d", err, len(f.told), len(st.delivered))
+	}
+	if wants, _ := n.Wants(t.Context(), "a", "v1", ChargeFinished); wants {
+		t.Error("wants a kind the fallback does not take, without a device")
+	}
+
+	// Turned off: nothing.
+	st.prefs = Preferences{Account: map[Kind]bool{CredentialRefused: false}}
+	refused := Event{Kind: CredentialRefused, AccountID: "a", Key: "c@1", At: t0}
+	if err := n.Notify(t.Context(), refused); err != nil || len(f.told) != 1 {
+		t.Errorf("turned off: %v, told %d", err, len(f.told))
+	}
+	st.prefs = Preferences{}
+
+	// With a device: pushed, the fallback not told.
+	st.devices = []Device{phone}
+	if err := n.Notify(t.Context(), refused); err != nil || len(f.told) != 1 || len(s.sent) != 1 {
+		t.Errorf("with a device: %v, told %d, sent %d", err, len(f.told), len(s.sent))
+	}
+
+	// A fallback alone: it tells, and a device is reached by no one.
+	st = &memStore{}
+	n = New(NewRegistry(), st, clock.NewManual(t0), quiet)
+	f = &fakeFallback{kinds: []Kind{CredentialRefused}, fail: errors.New("smtp down")}
+	n.SetFallback(f)
+	if !n.Tells() || n.Sends() {
+		t.Errorf("a fallback alone: tells %v, sends %v", n.Tells(), n.Sends())
+	}
+	if err := n.Notify(t.Context(), refused); err != nil || len(f.told) != 1 {
+		t.Errorf("a fallback alone: %v, told %d", err, len(f.told))
+	}
+	// Its failure is logged, the delivery not handed again.
+	if err := n.Notify(t.Context(), refused); err != nil || len(f.told) != 1 {
+		t.Errorf("handed again: %v, told %d", err, len(f.told))
+	}
+	st.devices = []Device{phone}
+	refused.Key = "c@2"
+	if err := n.Notify(t.Context(), refused); err != nil || len(f.told) != 1 || len(st.delivered) != 1 {
+		t.Errorf("a device without a sender: %v, told %d, recorded %d", err, len(f.told), len(st.delivered))
+	}
+	if wants, _ := n.Wants(t.Context(), "a", "", CredentialRefused); wants {
+		t.Error("wants with a device and no sender")
+	}
+	var none *Notifier
+	if none.Tells() {
+		t.Error("a nil Notifier tells")
+	}
+}
+
 // TestPerVehicleHour: a vehicle sends PerVehicleHour notifications at most in an hour;
 // those beyond are recorded held back, never sent later. The account's are not counted.
 func TestPerVehicleHour(t *testing.T) {
