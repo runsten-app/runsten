@@ -403,3 +403,56 @@ func TestPolestarStaleOdometerStartSoC(t *testing.T) {
 	}
 	checkRebuildOf(t, st, d, "p")
 }
+
+// TestPolestarFrozenOdometer: the portal returns the car's last upload, and the car may
+// drive without uploading. Read again at 14:30, the odometer the car recorded at 12:30
+// tells nothing of where it was then: it drove from 14:00, and uploaded the new odometer
+// at 14:33. The reconstructed trip starts after 12:30, at the level the car measured
+// before it, not after the 14:30 read, which would give it the arrival's level.
+func TestPolestarFrozenOdometer(t *testing.T) {
+	t.Parallel()
+	st := newMemStore()
+	v := st.vehicle("p")
+	d := New(st, Sources(volvo.Normalizer{}, polestar.Normalizer{}), core.DefaultParams(), fleetCatalog{}, quiet)
+	t0 := time.Date(2026, 12, 11, 11, 30, 0, 0, time.UTC) // 12:30 in Paris
+	at := t0.Add
+	kind := func(ep polestar.Domain) core.Kind { return core.Kind{Source: polestar.Source, Endpoint: string(ep)} }
+	put := func(ep polestar.Domain, fetched, checked time.Time, raw []byte) {
+		k := kind(ep)
+		v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: raw})
+	}
+	update := func() {
+		if err := d.Update(context.Background(), "a", "p"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Read hourly. Parked at 12:30: 74 % measured at 12:26, the odometer recorded at 12:30.
+	put(polestar.Battery, at(time.Hour), at(time.Hour), polestarBatteryJSON(74, 296, at(-4*time.Minute)))
+	put(polestar.Odometer, at(time.Hour), at(2*time.Hour), polestarOdometerJSON(10062, t0))
+	put(polestar.Location, at(time.Hour), at(time.Hour), polestarLocationJSON(psHome, t0))
+	update()
+
+	// At 14:30, mid-drive, the battery measured at 14:28; the odometer read again unchanged.
+	put(polestar.Battery, at(2*time.Hour), at(2*time.Hour), polestarBatteryJSON(72, 288, at(118*time.Minute)))
+	update()
+
+	// At 15:30, the odometer the car uploaded as it arrived at 14:33 (+15 km).
+	arrived := at(123 * time.Minute)
+	put(polestar.Odometer, at(3*time.Hour), at(3*time.Hour), polestarOdometerJSON(10077, arrived))
+	put(polestar.Location, at(3*time.Hour), at(3*time.Hour), polestarLocationJSON(psWork, arrived))
+	put(polestar.Battery, at(3*time.Hour), at(3*time.Hour), polestarBatteryJSON(72, 288, at(118*time.Minute)))
+	update()
+
+	if len(v.trips) != 1 {
+		t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
+	}
+	tr := v.trips[0]
+	if !tr.Reconstructed || !tr.Start.After.Equal(t0) {
+		t.Errorf("trip: reconstructed %v, started after %v, want after %v", tr.Reconstructed, tr.Start.After, t0)
+	}
+	if !near(tr.StartSoC, 74, 0) || !near(tr.EndSoC, 72, 0) {
+		t.Errorf("SoC %+v → %+v, want 74 → 72", tr.StartSoC, tr.EndSoC)
+	}
+	checkRebuildOf(t, st, d, "p")
+}

@@ -46,6 +46,12 @@ func (Normalizer) SleepKinds() []core.Kind { return nil }
 // ClimateKinds returns none: the Data Portal does not tell whether the climate runs.
 func (Normalizer) ClimateKinds() []core.Kind { return nil }
 
+// MayFreeze reports that the readings of the source may freeze: the Data Portal returns
+// the car's last upload of each domain, and the car may drive without uploading (seen
+// on a Polestar 2 over a whole drive): the portal keeps returning the odometer from
+// before it, which then bounds nothing.
+func (Normalizer) MayFreeze(source string) bool { return source == Source }
+
 // EnergyKinds returns the kinds holding the energy state: the state of charge, the range
 // and the charging power.
 func (Normalizer) EnergyKinds() []core.Kind { return kinds(Battery) }
