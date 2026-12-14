@@ -5,13 +5,15 @@ import type { Trip } from '@/entities/trip'
 import { useSettings } from '@/features/edit-settings'
 import { useVehicle } from '@/features/select-vehicle'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
-import { useFormat } from '@/shared/lib'
+import { dayKey, useFormat } from '@/shared/lib'
 import { FactItem, SpokenText, TileFigure } from '@/shared/ui'
 
 // TripCost is what a trip's energy cost: at the average price of the kWh that went into
 // the battery over the 30 days before it, the charges it rests on, and where their
 // energy was charged, each part with its price. Without the account's currency, a way
-// to choose one; where the account's offer leaves the costs out, said so.
+// to choose one; where the account's offer leaves the costs out, said so. Each part
+// leads to its charges: the list of its place, or outside every place, over the days of
+// the window, where the user enters a cost or finds the place to give a tariff.
 const props = defineProps<{ vehicle: string; trip: Trip }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -38,7 +40,18 @@ const cost = computed(() => {
   }
 })
 
-// shares are where the energy of the charges was charged, each with its part and price.
+// days are the days of the charges the price rests on, as the lists' period holds them:
+// from the window's start to the trip's, both in the reader's time zone.
+const days = computed(() => {
+  const c = props.trip.cost
+  return c ? { from: dayKey(c.price.window_start), to: dayKey(props.trip.start.after) } : {}
+})
+
+// shares are where the energy of the charges was charged, each with its part and price,
+// and the list of its charges. A place's share leads to that place's charges. AC and DC
+// elsewhere lead to every charge of those days: their charges may be outside every place
+// or without a position (an entered or imported cost), two groups of the list, which
+// does not split them by type either.
 const shares = computed(() => {
   const c = props.trip.cost
   if (!c) return []
@@ -49,6 +62,11 @@ const shares = computed(() => {
     const price = f.priceRange(s.price_per_kwh, c.currency)
     return {
       key: s.place?.id ?? s.type ?? String(i),
+      to: {
+        name: 'charges',
+        params: { vehicle: props.vehicle },
+        query: s.place ? { ...days.value, place: s.place.id } : days.value,
+      },
       pct,
       color: `rgb(var(--v-theme-chart-${(i % 5) + 1}))`,
       text: t('trip.cost.share', { name, share: f.quantity(pct, 'percent', 0), price: price.text }),
@@ -66,7 +84,7 @@ const notes = computed(() => {
   if (!c) {
     return [props.trip.energy_kwh === null ? t('trip.cost.noEnergy') : t('trip.cost.noPrice')]
   }
-  const out = [t('trip.cost.note')]
+  const out = [t('trip.cost.note'), t('trip.cost.change')]
   if (c.min_minor !== c.max_minor) out.push(t('trip.cost.rangeNote'))
   if (c.price.left_out) out.push(t('trip.cost.leftOut', c.price.left_out))
   if (hybrid.value) out.push(t('trip.cost.hybrid'))
@@ -131,7 +149,9 @@ const notes = computed(() => {
           <ul class="legend mt-2" :aria-label="t('trip.cost.split')">
             <li v-for="s in shares" :key="s.key" class="text-body-small text-medium-emphasis">
               <span class="swatch" :style="{ background: s.color }" aria-hidden="true" />
-              <SpokenText :text="s.text" :spoken="s.spoken" />
+              <router-link :to="s.to" class="share text-primary">
+                <SpokenText :text="s.text" :spoken="s.spoken" />
+              </router-link>
             </li>
           </ul>
         </template>

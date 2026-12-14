@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Where that energy was charged",
       "note": "The average price of the kWh that went into the battery over the 30 days before the trip, applied to its energy.",
+      "change": "The route plays no part: the cost rests on the trip's energy and the charges' prices. To change it, enter what a charge cost, or give its place a tariff.",
       "rangeNote": "A range: the times of some charges, and so their prices, are known only roughly.",
       "leftOut": "{n} charge without a cost or an energy is not counted. | {n} charges without a cost or an energy are not counted.",
       "noPrice": "No charge of the 30 days before the trip has both a cost and an energy: give your places a tariff, or enter what a charge cost.",

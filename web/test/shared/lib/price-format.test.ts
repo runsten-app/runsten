@@ -23,6 +23,18 @@ describe('formatPricePerKwh', () => {
     expect(plain(formatPricePerKwh(25.5, isk, 'en-GB'))).toBe('ISK 25.5/kWh')
   })
 
+  // An average computed from charges: one decimal past the currency's at most; a
+  // tariff's price keeps those it was typed with.
+  it.each([
+    ['en-GB', eur, 0.82609, '€0.826/kWh'],
+    ['en-GB', eur, 0.2, '€0.20/kWh'],
+    ['fr', eur, 0.48295, '0,483 €/kWh'],
+    ['en-GB', { code: 'ISK', minor_digits: 0 }, 27.456, 'ISK 27.5/kWh'],
+    ['en-GB', null, 0.82609, '0.826/kWh'],
+  ])('rounds an average in %s', (locale, currency, price, want) =>
+    expect(plain(formatPricePerKwh(price, currency, locale, true))).toBe(want),
+  )
+
   it('is a number without a currency', () => {
     expect(formatPricePerKwh(0.2142, null, 'fr')).toBe('0,2142/kWh')
   })

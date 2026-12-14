@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Dove è stata caricata quell'energia",
       "note": "Il prezzo medio del kWh entrato nella batteria nei 30 giorni prima del viaggio, applicato alla sua energia.",
+      "change": "Il percorso non conta: il costo si basa sull'energia del viaggio e sui prezzi delle ricariche. Per cambiarlo, inserisci quanto è costata una ricarica, o assegna una tariffa al suo luogo.",
       "rangeNote": "Un intervallo: gli orari di alcune ricariche, e quindi i loro prezzi, sono noti solo approssimativamente.",
       "leftOut": "{n} ricarica senza costo o senza energia non è contata. | {n} ricariche senza costo o senza energia non sono contate.",
       "noPrice": "Nessuna ricarica dei 30 giorni prima del viaggio ha sia un costo sia un'energia: assegna una tariffa ai tuoi luoghi, o inserisci quanto è costata una ricarica.",

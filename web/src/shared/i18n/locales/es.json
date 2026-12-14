@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Dónde se cargó esa energía",
       "note": "El precio medio del kWh que entró en la batería durante los 30 días anteriores al trayecto, aplicado a su energía.",
+      "change": "La ruta no influye: el coste se basa en la energía del trayecto y en los precios de las cargas. Para cambiarlo, introduce lo que costó una carga, o da una tarifa a su lugar.",
       "rangeNote": "Un intervalo: las horas de algunas cargas, y por tanto sus precios, solo se conocen de forma aproximada.",
       "leftOut": "{n} carga sin coste o sin energía no se cuenta. | {n} cargas sin coste o sin energía no se cuentan.",
       "noPrice": "Ninguna carga de los 30 días anteriores al trayecto tiene a la vez coste y energía: da una tarifa a tus lugares, o introduce lo que costó una carga.",
