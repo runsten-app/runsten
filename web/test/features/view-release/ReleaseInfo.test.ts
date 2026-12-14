@@ -45,6 +45,9 @@ describe('ReleaseInfo', () => {
     expect(w.find('.update').exists()).toBe(false)
     expect(w.find('.latest').text()).toMatch(/^No newer release, checked .+\.$/)
     expect(w.find('a.releases').exists()).toBe(false)
+    expect(w.find('.check').text()).toBe(
+      "This instance reads the latest release on GitHub's API once a day. The request says nothing about your account.",
+    )
   })
 
   // A check that has not succeeded yet claims nothing: the releases' page.
@@ -66,6 +69,8 @@ describe('ReleaseInfo', () => {
     expect(w.find('a.releases').attributes('href')).toBe(
       'https://github.com/runsten-app/runsten/releases',
     )
+    expect(w.find('.check').text()).toContain('This instance does not check for newer releases.')
+    expect(w.find('.check').text()).toContain('RUNSTEN_UPDATE_CHECK=true')
   })
 
   it('tells a failure', async () => {

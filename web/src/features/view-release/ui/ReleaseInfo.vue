@@ -7,7 +7,8 @@ import { useInstance } from '../composables/useInstance'
 // ReleaseInfo tells the release the instance runs and, when the instance checks for
 // them, a newer one with its notes and how to update; that none is out only once a read
 // succeeded, with its age. Without the check, or before a read, the releases' page:
-// nothing is asked of GitHub but by whoever opens it.
+// nothing is asked of GitHub but by whoever opens it. Below, whether the instance checks,
+// and what the check sends: off by default, it is whoever runs the instance who turns it on.
 const { t } = useI18n()
 const f = useFormat()
 const now = useNow()
@@ -64,6 +65,9 @@ const updating = 'https://runsten.app/docs/self-hosting/updating'
           {{ t('release.releases') }}<v-icon :icon="mdiOpenInNew" size="x-small" class="ms-1" />
           <span class="d-sr-only">{{ t('release.newTab') }}</span>
         </a>
+      </p>
+      <p class="text-body-small text-medium-emphasis mt-3 check">
+        {{ instance.update_check ? t('release.checkOn') : t('release.checkOff') }}
       </p>
     </template>
   </div>

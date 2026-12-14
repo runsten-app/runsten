@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Dónde se cargó esa energía",
       "note": "El precio medio del kWh que entró en la batería durante los 30 días anteriores al trayecto, aplicado a su energía.",
+      "change": "La ruta no influye: el coste se basa en la energía del trayecto y en los precios de las cargas. Para cambiarlo, introduce lo que costó una carga, o da una tarifa a su lugar.",
       "rangeNote": "Un intervalo: las horas de algunas cargas, y por tanto sus precios, solo se conocen de forma aproximada.",
       "leftOut": "{n} carga sin coste o sin energía no se cuenta. | {n} cargas sin coste o sin energía no se cuentan.",
       "noPrice": "Ninguna carga de los 30 días anteriores al trayecto tiene a la vez coste y energía: da una tarifa a tus lugares, o introduce lo que costó una carga.",
@@ -1693,7 +1694,7 @@
       "pausedPleos": "Pleos limitó el número de llamadas. La lectura se reanudará por sí sola.",
       "pausedSkoda": "Škoda limitó el número de llamadas. La lectura se reanudará por sí sola.",
       "pausedRenault": "Renault limitó el número de llamadas: puede que otra aplicación, Home Assistant por ejemplo, lea también la cuenta. La lectura se reanuda sola.",
-      "pausedFord": "Ford limitó el número de llamadas: puede que otra aplicación, Home Assistant o evcc por ejemplo, lea también el coche. La lectura se reanuda sola.",
+      "pausedFord": "Ford limitó el número de llamadas. La lectura se reanuda sola.",
       "credentialRefusedPleos": "Pleos rechazó la clave con la que se lee este coche: revocada o sustituida en el Playground, o caducada. Emita una nueva allí y désela en la página de conexión: lo ya leído se conserva.",
       "credentialRefusedSkoda": "Škoda rechazó la clave con la que se lee este coche: caducada o eliminada en la app MyŠkoda. Cree una nueva allí e indíquela en la página de conexión: lo leído se conserva.",
       "credentialRefusedRenault": "Renault rechazó el inicio de sesión con el que se lee este coche: contraseña cambiada, o sesión terminada. Vuelva a iniciar sesión en la página de conexión: lo leído se conserva.",
@@ -1710,7 +1711,7 @@
       "quotaPleos": "Runsten hace como máximo 2000 llamadas al día a la Pleos Vehicle Data API por clave, un tope propio (Pleos no publica ninguno): se agotaron. La lectura se reanudará por sí sola.",
       "quotaSkoda": "Runsten hace como máximo 2400 llamadas al día a la API pública de MyŠkoda por clave, por encima del límite propio de Škoda de 20 por hora y coche: se agotaron. La lectura se reanudará por sí sola.",
       "quotaRenault": "Runsten hace como máximo 1200 llamadas al día a la API de la app My Renault por cuenta, para mantenerse lejos de los límites no publicados de Renault: se agotaron. La lectura se reanuda sola.",
-      "quotaFord": "Runsten hace como máximo 2000 llamadas al día a FordConnect Query por coche, ya que Ford no publica ningún límite propio: se agotaron. La lectura se reanuda sola."
+      "quotaFord": "Runsten hace como máximo 2000 llamadas al día a FordConnect Query por coche, un tope propio (Ford no fija ninguno por día): se agotaron. La lectura se reanuda sola."
     },
     "facts": {
       "mode": "Modo de consulta",
@@ -2521,7 +2522,10 @@
     "latest": "No hay una versión más reciente (comprobado {age}).",
     "unread": "Aún no se pudo leer la última versión.",
     "releases": "Todas las versiones",
-    "newTab": "(se abre en una pestaña nueva)"
+    "newTab": "(se abre en una pestaña nueva)",
+    "attention": "Hay una versión más reciente de Runsten",
+    "checkOn": "Esta instancia consulta la última versión en la API de GitHub una vez al día. La solicitud no dice nada de su cuenta.",
+    "checkOff": "Esta instancia no comprueba si hay versiones más recientes. Quien la administra puede activar la comprobación (RUNSTEN_UPDATE_CHECK=true): una solicitud al día a la API de GitHub, que no dice nada de su cuenta."
   },
   "parked": {
     "stops": "{n} parada | {n} paradas",

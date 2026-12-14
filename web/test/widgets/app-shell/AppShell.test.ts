@@ -5,14 +5,19 @@ import { AppShell } from '@/widgets/app-shell'
 import health from '@fixtures/health.json'
 import unknown from '@fixtures/health-unknown.json'
 import vehicles from '@fixtures/vehicles.json'
+import instance from '@fixtures/instance.json'
+import withUpdate from '@fixtures/instance-update.json'
 import { mountWith, testRouter } from '@test/utils'
 
-const { fetchVehicle, fetchVehicles, fetchConnection, fetchHealth } = vi.hoisted(() => ({
-  fetchVehicle: vi.fn(),
-  fetchVehicles: vi.fn(),
-  fetchConnection: vi.fn(),
-  fetchHealth: vi.fn(),
-}))
+const { fetchVehicle, fetchVehicles, fetchConnection, fetchHealth, fetchInstance } = vi.hoisted(
+  () => ({
+    fetchVehicle: vi.fn(),
+    fetchVehicles: vi.fn(),
+    fetchConnection: vi.fn(),
+    fetchHealth: vi.fn(),
+    fetchInstance: vi.fn(),
+  }),
+)
 vi.mock('@/entities/vehicle', async (original) => ({
   ...(await original<typeof import('@/entities/vehicle')>()),
   fetchVehicle,
@@ -24,21 +29,30 @@ vi.mock('@/entities/health', async (original) => ({
   fetchHealth,
 }))
 
+vi.mock('@/entities/instance', async (original) => ({
+  ...(await original<typeof import('@/entities/instance')>()),
+  fetchInstance,
+}))
+
 vi.mock('@/entities/connection', async (original) => ({
   ...(await original<typeof import('@/entities/connection')>()),
   fetchConnection,
 }))
 
 // The extensions' notices and menu items: none in the public build, some in a test.
-const { notices, items, attentions } = vi.hoisted(() => ({
+const { notices, items, attentions, build } = vi.hoisted(() => ({
   notices: [] as unknown[],
   items: [] as unknown[],
   attentions: [] as unknown[],
+  build: { releaseAttention: true },
 }))
 vi.mock('@/widgets/app-shell/extensions', () => ({
   extensionNotices: notices,
   extensionMenuItems: items,
   extensionAttention: attentions,
+  get releaseAttention() {
+    return build.releaseAttention
+  },
 }))
 
 const display = vi.hoisted(() => ({ xs: false }))
@@ -55,6 +69,7 @@ beforeEach(() => {
   notices.length = 0
   items.length = 0
   attentions.length = 0
+  build.releaseAttention = true
   display.xs = false
   fetchVehicle.mockReset()
   fetchVehicle.mockResolvedValue(vehicles.items[0])
@@ -64,6 +79,8 @@ beforeEach(() => {
   fetchConnection.mockResolvedValue({ polestar: null })
   fetchHealth.mockReset()
   fetchHealth.mockResolvedValue(unknown)
+  fetchInstance.mockReset()
+  fetchInstance.mockResolvedValue(instance)
 })
 
 // menuItem opens the user menu and gives its item: the menu is teleported to the body.
@@ -215,6 +232,48 @@ describe('AppShell', () => {
   })
 
   // The pages under a vehicle rely on the bar to name it, the account's keep it.
+  // A newer release, when the instance checks for them: a dot on the menu and on the
+  // settings, which lead to About Runsten; after the connection's, which the user acts on.
+  it('puts a dot on the menu and on the settings while a newer release is out', async () => {
+    fetchVehicles.mockResolvedValue([vehicles.items[2]])
+    fetchInstance.mockResolvedValue(withUpdate)
+    const { wrapper, link } = await shell()
+    const label = 'A newer release of Runsten is out'
+    const description = wrapper.find('button.user-menu').attributes('aria-describedby')
+    expect(document.getElementById(String(description))?.textContent).toBe(label)
+    expect(link?.querySelector('.attention-dot')?.textContent).toBe(label)
+    expect(document.querySelector('a.connection .attention-dot')).toBeNull()
+  })
+
+  it('puts no dot once the instance runs the latest release', async () => {
+    fetchVehicles.mockResolvedValue([vehicles.items[2]])
+    const { wrapper } = await shell()
+    expect(fetchInstance).toHaveBeenCalled()
+    expect(wrapper.find('button.user-menu').attributes('aria-describedby')).toBeUndefined()
+    expect(document.querySelector('.attention-dot')).toBeNull()
+  })
+
+  it("tells the connection's attention before a newer release", async () => {
+    fetchInstance.mockResolvedValue(withUpdate)
+    const { wrapper } = await shell()
+    const description = wrapper.find('button.user-menu').attributes('aria-describedby')
+    expect(document.getElementById(String(description))?.textContent).toBe(
+      'The connection needs your attention',
+    )
+    expect(document.querySelector('a.settings .attention-dot')?.textContent).toBe(
+      'A newer release of Runsten is out',
+    )
+  })
+
+  it('reads nothing of the release where the build leaves it out', async () => {
+    fetchVehicles.mockResolvedValue([vehicles.items[2]])
+    fetchInstance.mockResolvedValue(withUpdate)
+    build.releaseAttention = false
+    const { wrapper } = await shell()
+    expect(fetchInstance).not.toHaveBeenCalled()
+    expect(wrapper.find('button.user-menu').attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('names the vehicle in the bar, on its pages and beyond them', async () => {
     const [, second, third] = vehicles.items
     const router = testRouter()

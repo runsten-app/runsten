@@ -1101,7 +1101,9 @@ func (c *Collector) status(t Target, vs *vehicleState) Status {
 		if spec.Awake {
 			blocks = append(blocks, vs.sleepUntil)
 		}
-		if l, ok := src.ext.(Limiter); ok {
+		if l, ok := src.ext.(EndpointLimiter); ok {
+			blocks = append(blocks, l.EndpointHeldUntil(t.VIN, spec.Endpoint))
+		} else if l, ok := src.ext.(Limiter); ok {
 			blocks = append(blocks, l.HeldUntil(t.VIN))
 		}
 		for _, block := range blocks {

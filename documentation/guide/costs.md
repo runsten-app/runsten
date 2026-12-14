@@ -99,14 +99,16 @@ Rules:
 
 ## The cost of a trip
 
-A trip costs its energy at the average price of the kWh that went into the battery over the **30 days before it**: what the vehicle's charges that started then cost, over the energy they added. Both are on the battery's side, so the losses of charging are in the price: "6 kWh at €0.48/kWh, €2.90". A trip after a week of fast charging costs more than one after a week at home, as on the bills; and a trip keeps its cost whatever period you look at.
+A trip costs its energy at the average price of the kWh that went into the battery over the **30 days before it**: what the vehicle's charges that started then cost, over the energy they added. Both are on the battery's side, so the losses of charging are in the price: "6 kWh at €0.483/kWh, €2.90". A trip after a week of fast charging costs more than one after a week at home, as on the bills; and a trip keeps its cost whatever period you look at.
 
 - Every charge with a cost counts: from a tariff, entered, or imported. A charge without a cost, or without an energy, is left out of the average, and the trip says how many.
 - When no charge of those 30 days has both a cost and an energy, the trip's cost is unknown, never zero. So is the cost of a trip whose energy is unknown (one Runsten found from the odometer alone).
 - The cost is shown as one amount when its lowest and highest lie within 10 % of each other, else as a range: the charges' costs it rests on are ranges.
 - With a distance, the trip also tells its cost per 100 km.
 
-The trip's page has a **Cost** card: the amount, the price per kWh, how many charges it rests on, and where their energy was charged: at each of your places, then AC and DC elsewhere, each with its price.
+The trip's page has a **Cost** card: the amount, the price per kWh, how many charges it rests on, and where their energy was charged: at each of your places, then AC and DC elsewhere, each with its price. An average price shows one decimal more than the currency's ("€0.483/kWh"); a tariff's keeps the decimals you typed.
+
+Each of those parts leads to its charges: the **Charges** list on that place over the 30 days before the trip; AC and DC elsewhere, every charge of those days, as their charges may be outside every place or without a position. That is where its price changes: enter what a charge cost, or create the place it was at and give it a tariff. The trip's route plays no part in its cost, only its energy and the charges' prices.
 
 A plug-in hybrid's trip costs the electricity it used only: the fuel is not counted, and it has no cost per 100 km, as it has no consumption.
 

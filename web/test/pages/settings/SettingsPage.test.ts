@@ -13,6 +13,7 @@ import mqtt from '@fixtures/mqtt.json'
 import mqttNone from '@fixtures/mqtt-none.json'
 import webhooks from '@fixtures/webhooks.json'
 import instance from '@fixtures/instance.json'
+import withUpdate from '@fixtures/instance-update.json'
 import { sessionKeys } from '@/entities/session'
 import session from '@fixtures/session.json'
 import { mountWith, testQueryClient } from '@test/utils'
@@ -74,6 +75,13 @@ vi.mock('@/pages/settings/extensions', () => ({
   extensionAccountSections: accountSections,
   extensionAccountActions: actions,
   get releaseSection() {
+    return build.releaseSection
+  },
+}))
+// A build that leaves the release out of the settings leaves the shell's dot out too.
+vi.mock('@/widgets/app-shell/extensions', async (original) => ({
+  ...(await original<typeof import('@/widgets/app-shell/extensions')>()),
+  get releaseAttention() {
     return build.releaseSection
   },
 }))
@@ -260,6 +268,15 @@ describe('SettingsPage', () => {
     const w = await page('account')
     const section = w.find('[aria-labelledby="settings-release-title"]')
     expect(section.find('.version').text()).toBe('Version 0.11.0')
+  })
+
+  it("puts a dot on the account's area while a newer release is out", async () => {
+    mocks.fetchSettings.mockResolvedValue(settings)
+    mocks.fetchInstance.mockResolvedValue(withUpdate)
+    const w = await page('costs')
+    const links = w.findAll('.sub-nav a')
+    expect(links.map((a) => a.find('.attention-dot').exists())).toEqual([false, false, false, true])
+    expect(links.at(3)?.find('.attention-dot').text()).toBe('A newer release of Runsten is out')
   })
 
   it('leaves the release out where the build does', async () => {

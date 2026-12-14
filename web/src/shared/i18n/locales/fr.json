@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Où cette énergie a été chargée",
       "note": "Le prix moyen du kWh entré dans la batterie pendant les 30 jours avant le trajet, appliqué à son énergie.",
+      "change": "L'itinéraire n'y est pour rien : le coût repose sur l'énergie du trajet et le prix des charges. Pour le changer, saisissez ce qu'une charge a coûté, ou donnez un tarif à son lieu.",
       "rangeNote": "Un intervalle : les heures de certaines charges, donc leurs prix, ne sont connues qu'à peu près.",
       "leftOut": "{n} charge sans coût ou sans énergie n'est pas comptée. | {n} charges sans coût ou sans énergie ne sont pas comptées.",
       "noPrice": "Aucune charge des 30 jours avant le trajet n'a à la fois un coût et une énergie : donnez un tarif à vos lieux, ou saisissez ce qu'une charge a coûté.",
@@ -1693,7 +1694,7 @@
       "pausedPleos": "Pleos a limité le nombre d'appels. La lecture reprend d'elle-même.",
       "pausedSkoda": "Škoda a limité le nombre d’appels. La lecture reprend d’elle-même.",
       "pausedRenault": "Renault a limité le nombre d’appels : le compte est peut-être lu aussi par une autre application, Home Assistant par exemple. La lecture reprend d’elle-même.",
-      "pausedFord": "Ford a limité le nombre d’appels : la voiture est peut-être lue aussi par une autre application, Home Assistant ou evcc par exemple. La lecture reprend d’elle-même.",
+      "pausedFord": "Ford a limité le nombre d’appels. La lecture reprend d’elle-même.",
       "credentialRefusedPleos": "Pleos a refusé la clé avec laquelle cette voiture est lue : révoquée ou remplacée dans le Playground, ou expirée. Créez-en une nouvelle là-bas et donnez-la sur la page Connexion : ce qui a été lu reste.",
       "credentialRefusedSkoda": "Škoda a refusé la clé avec laquelle cette voiture est lue : expirée, ou supprimée dans l’app MyŠkoda. Créez-en une nouvelle dans l’app et donnez-la sur la page Connexion : ce qui a été lu reste.",
       "credentialRefusedRenault": "Renault a refusé la connexion avec laquelle cette voiture est lue : mot de passe changé, ou session terminée. Reconnectez-vous sur la page Connexion : ce qui a été lu reste.",
@@ -1710,7 +1711,7 @@
       "quotaPleos": "Runsten fait au plus 2 000 appels par jour à la Pleos Vehicle Data API par clé, un plafond à lui (Pleos n'en publie aucun) : ils sont épuisés. La lecture reprend d'elle-même.",
       "quotaSkoda": "Runsten fait au plus 2 400 appels par jour à l’API publique MyŠkoda par clé, au-delà de la limite de Škoda de 20 par heure et par voiture : ils sont épuisés. La lecture reprend d’elle-même.",
       "quotaRenault": "Runsten fait au plus 1 200 appels par jour à l’API de l’app My Renault et par compte, pour rester loin des limites non publiées de Renault : ils sont épuisés. La lecture reprend d’elle-même.",
-      "quotaFord": "Runsten fait au plus 2 000 appels par jour à FordConnect Query par voiture, Ford ne publiant aucune limite : ils sont épuisés. La lecture reprend d’elle-même."
+      "quotaFord": "Runsten fait au plus 2 000 appels par jour à FordConnect Query par voiture, un plafond à lui (Ford n’en fixe aucun par jour) : ils sont épuisés. La lecture reprend d’elle-même."
     },
     "facts": {
       "mode": "Mode de lecture",
@@ -2521,7 +2522,10 @@
     "latest": "Aucune version plus récente, vérifié {age}.",
     "unread": "La dernière version n'a pas encore pu être lue.",
     "releases": "Toutes les versions",
-    "newTab": "(s'ouvre dans un nouvel onglet)"
+    "newTab": "(s'ouvre dans un nouvel onglet)",
+    "attention": "Une version plus récente de Runsten est sortie",
+    "checkOn": "Cette instance lit la dernière version sur l'API de GitHub une fois par jour. La requête ne dit rien de votre compte.",
+    "checkOff": "Cette instance ne vérifie pas s'il existe une version plus récente. La personne qui l'administre peut activer la vérification (RUNSTEN_UPDATE_CHECK=true) : une requête par jour à l'API de GitHub, qui ne dit rien de votre compte."
   },
   "parked": {
     "stops": "{n} arrêt | {n} arrêts",

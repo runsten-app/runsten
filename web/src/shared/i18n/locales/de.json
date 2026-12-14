@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Wo diese Energie geladen wurde",
       "note": "Der Durchschnittspreis der kWh, die in den 30 Tagen vor der Fahrt in die Batterie gingen, auf ihre Energie angewendet.",
+      "change": "Die Strecke spielt keine Rolle: Die Kosten beruhen auf der Energie der Fahrt und den Preisen der Ladevorgänge. Um sie zu ändern, tragen Sie ein, was ein Ladevorgang gekostet hat, oder geben Sie seinem Ort einen Tarif.",
       "rangeNote": "Eine Spanne: Die Zeiten mancher Ladevorgänge, und damit ihre Preise, sind nur ungefähr bekannt.",
       "leftOut": "{n} Ladevorgang ohne Kosten oder Energie wird nicht gezählt. | {n} Ladevorgänge ohne Kosten oder Energie werden nicht gezählt.",
       "noPrice": "Kein Ladevorgang der 30 Tage vor der Fahrt hat sowohl Kosten als auch eine Energie: Geben Sie Ihren Orten einen Tarif, oder tragen Sie ein, was ein Ladevorgang gekostet hat.",
@@ -1693,7 +1694,7 @@
       "pausedPleos": "Pleos hat die Zahl der Abrufe begrenzt. Das Lesen wird von selbst fortgesetzt.",
       "pausedSkoda": "Škoda hat die Zahl der Abrufe begrenzt. Das Lesen wird von selbst fortgesetzt.",
       "pausedRenault": "Renault hat die Zahl der Abrufe begrenzt: Möglicherweise liest auch eine andere Anwendung das Konto, etwa Home Assistant. Das Lesen setzt von selbst wieder ein.",
-      "pausedFord": "Ford hat die Zahl der Abrufe begrenzt: Möglicherweise liest auch eine andere Anwendung das Auto, etwa Home Assistant oder evcc. Das Lesen setzt von selbst wieder ein.",
+      "pausedFord": "Ford hat die Zahl der Abrufe begrenzt. Das Lesen setzt von selbst wieder ein.",
       "credentialRefusedPleos": "Pleos hat den Schlüssel abgelehnt, mit dem dieses Auto gelesen wird: im Playground entzogen oder ersetzt, oder abgelaufen. Stellen Sie dort einen neuen aus und geben Sie ihn auf der Verbindungsseite an: Das bereits Gelesene bleibt erhalten.",
       "credentialRefusedSkoda": "Škoda hat den Schlüssel abgelehnt, mit dem dieses Auto gelesen wird: abgelaufen oder in der MyŠkoda-App gelöscht. Legen Sie dort einen neuen an und geben Sie ihn auf der Verbindungsseite an: Das bereits Gelesene bleibt erhalten.",
       "credentialRefusedRenault": "Renault hat die Anmeldung abgelehnt, mit der dieses Auto gelesen wird: Passwort geändert oder Sitzung beendet. Melden Sie sich auf der Verbindungsseite neu an: Was gelesen wurde, bleibt.",
@@ -1710,7 +1711,7 @@
       "quotaPleos": "Runsten ruft die Pleos Vehicle Data API pro Schlüssel höchstens 2000-mal am Tag ab, eine eigene Grenze (Pleos gibt keine bekannt): Diese Abrufe sind aufgebraucht. Das Lesen wird von selbst fortgesetzt.",
       "quotaSkoda": "Runsten ruft die MyŠkoda Public API pro Schlüssel höchstens 2400-mal am Tag ab, über Škodas eigener Grenze von 20 pro Stunde und Auto: Diese Abrufe sind aufgebraucht. Das Lesen wird von selbst fortgesetzt.",
       "quotaRenault": "Runsten ruft die API der My-Renault-App höchstens 1.200-mal am Tag je Konto ab, um Renaults unveröffentlichte Grenzen nicht zu erreichen: Sie sind aufgebraucht. Das Lesen setzt von selbst wieder ein.",
-      "quotaFord": "Runsten ruft FordConnect Query höchstens 2.000-mal am Tag je Auto ab, da Ford selbst keine Grenze veröffentlicht: Sie sind aufgebraucht. Das Lesen setzt von selbst wieder ein."
+      "quotaFord": "Runsten ruft FordConnect Query höchstens 2.000-mal am Tag je Auto ab, eine eigene Obergrenze (Ford legt keine pro Tag fest): Sie sind aufgebraucht. Das Lesen setzt von selbst wieder ein."
     },
     "facts": {
       "mode": "Abrufmodus",
@@ -2521,7 +2522,10 @@
     "latest": "Keine neuere Version, geprüft: {age}.",
     "unread": "Die neueste Version konnte noch nicht gelesen werden.",
     "releases": "Alle Versionen",
-    "newTab": "(öffnet in einem neuen Tab)"
+    "newTab": "(öffnet in einem neuen Tab)",
+    "attention": "Eine neuere Version von Runsten ist erschienen",
+    "checkOn": "Diese Instanz liest einmal am Tag die neueste Version über die API von GitHub. Die Anfrage verrät nichts über Ihr Konto.",
+    "checkOff": "Diese Instanz sucht nicht nach neueren Versionen. Wer sie betreibt, kann die Prüfung einschalten (RUNSTEN_UPDATE_CHECK=true): eine Anfrage am Tag an die API von GitHub, die nichts über Ihr Konto verrät."
   },
   "parked": {
     "stops": "{n} Standzeit | {n} Standzeiten",

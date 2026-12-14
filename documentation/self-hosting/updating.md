@@ -6,7 +6,7 @@ description: "Update a self-hosted Runsten, and the notes of the updates that ch
 
 ## Knowing a release is out
 
-**Settings → Account → About Runsten** shows the release the instance runs. With `RUNSTEN_UPDATE_CHECK=true` in `.env`, `runsten-api` reads the latest release on GitHub once a day, and that section tells a newer one, with its notes. It is off by default: nothing is asked of GitHub, and the section only links to the [releases](https://github.com/runsten-app/runsten/releases). Either way, `deploy/update.sh --check` tells it on demand, and the health report (`/healthz/full`, with `RUNSTEN_HEALTH_TOKEN`) gives the version running.
+**Settings → Account → About Runsten** shows the release the instance runs, and whether the instance checks for newer ones. With `RUNSTEN_UPDATE_CHECK=true` in `.env`, `runsten-api` reads the latest release on GitHub once a day (one request to GitHub's API, which carries nothing about the accounts), and that section tells a newer one, with its notes and how to update. While one is out, a dot on the user menu, on its **Settings** and on the settings' **Account** leads there from every page; it goes once the instance runs that release. The check is off by default: nothing is asked of GitHub, no dot is shown, and the section says how to turn it on and links to the [releases](https://github.com/runsten-app/runsten/releases). Either way, `deploy/update.sh --check` tells it on demand, and the health report (`/healthz/full`, with `RUNSTEN_HEALTH_TOKEN`) gives the version running.
 
 ## With the update script
 

@@ -86,8 +86,9 @@
 //	                        charges (default 5m; 0 = only at a change, in simulated time)
 //	SIM_FORD_CLIENT_ID      the application FordConnect Query accepts (default
 //	                        fordapi.DevApplication's); SIM_FORD_CLIENT_SECRET, its secret
-//	SIM_FORD_MIN_GAP        least time between two calls of a grant, a call sooner
-//	                        answered 429 (default 10s; 0 = no limit), in simulated time
+//	SIM_FORD_MIN_GAP        least time between two calls of one endpoint with one access,
+//	                        a call sooner answered 429 (default 30s, Ford's stated limit;
+//	                        0 = no limit), in simulated time
 //	SIM_FORD_ACCESS_TTL     lifetime of the Ford accesses issued (default 20m; a second
 //	                        at least)
 //	SIM_FORD_SEND_EVERY     how often at most a Ford sends its state while it drives or

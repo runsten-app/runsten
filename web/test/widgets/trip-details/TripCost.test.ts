@@ -70,15 +70,20 @@ describe('TripCost', () => {
     expect(c.find('h2').text()).toBe('Cost')
     expect(seen(c.find('.amount').element)).toBe('€2.90 €9.06/100 km')
     expect(heard(c.find('.per-100km').element)).toBe('€9.06 per 100 km')
-    expect(seen(c.find('.price .value').element)).toBe('€0.48295/kWh')
+    expect(seen(c.find('.price .value').element)).toBe('€0.483/kWh')
     expect(seen(c.find('.basis .value').element)).toBe('1 charge in the 30 days before')
     expect(c.find('.bar').attributes('aria-hidden')).toBe('true')
     expect(c.findAll('.bar span')).toHaveLength(1)
     expect(c.find('.legend').attributes('aria-label')).toBe('Where that energy was charged')
     expect(c.findAll('.legend li').map((l) => seen(l.element))).toEqual([
-      'AC elsewhere 100% · €0.48295/kWh',
+      'AC elsewhere 100% · €0.483/kWh',
     ])
-    expect(notes(c)).toEqual([i18n.global.t('trip.cost.note')])
+    // Each part leads to its charges over the days of the window: elsewhere, every charge of
+    // those days, as they may be outside every place or without a position.
+    expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28',
+    ])
+    expect(notes(c)).toEqual([i18n.global.t('trip.cost.note'), i18n.global.t('trip.cost.change')])
   })
 
   it('splits the energy by place, then on DC elsewhere, and counts the charges left out', async () => {
@@ -90,7 +95,7 @@ describe('TripCost', () => {
       max_minor: 350,
       price: {
         ...trip.cost.price,
-        price_per_kwh: { min: 0.144, max: 0.16 },
+        price_per_kwh: { min: 0.14412, max: 0.16 },
         energy_kwh: 50,
         charges: 6,
         left_out: 1,
@@ -99,7 +104,7 @@ describe('TripCost', () => {
             place: { id: 'p1', name: 'Home' },
             type: null,
             energy_kwh: 39,
-            price_per_kwh: { min: 0.13, max: 0.13 },
+            price_per_kwh: { min: 0.12996, max: 0.12996 },
           },
           { place: null, type: 'DC', energy_kwh: 11, price_per_kwh: { min: 0.49, max: 0.49 } },
         ],
@@ -114,8 +119,13 @@ describe('TripCost', () => {
       'Home 78% · €0.13/kWh',
       'DC elsewhere 22% · €0.49/kWh',
     ])
+    expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=p1',
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28',
+    ])
     expect(notes(c)).toEqual([
       i18n.global.t('trip.cost.note'),
+      i18n.global.t('trip.cost.change'),
       i18n.global.t('trip.cost.rangeNote'),
       '1 charge without a cost or an energy is not counted.',
     ])
