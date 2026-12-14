@@ -430,11 +430,12 @@ type detector struct {
 	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
 	lastNotCharging time.Time // last reading of a charging status other than charging
 	// charged is when the vehicle was last read charging, as it dated that reading when
-	// its timestamps are trusted: parked then, whatever an odometer read again says.
-	charged    time.Time
-	odoMark    state        // state at the last odometer reading
-	idleRun    energyRun    // SoC since the last odometer reading
-	socHistory []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
+	// its timestamps are trusted, and chargedRow that reading's record: a drive an
+	// odometer read again hides may have been before or after it.
+	charged, chargedRow time.Time
+	odoMark             state        // state at the last odometer reading
+	idleRun             energyRun    // SoC since the last odometer reading
+	socHistory          []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
 	// its sleep window): an asleep reading then does not bound a trip's start, whose
@@ -552,7 +553,9 @@ func (d *detector) track(p point) {
 		if d.p.VehicleTimestamps && !s.Charging.At.IsZero() && s.Charging.At.Before(at) {
 			at = s.Charging.At
 		}
-		d.charged = later(d.charged, at)
+		if !at.Before(d.charged) {
+			d.charged, d.chargedRow = at, p.row
+		}
 	}
 	if c&FieldOdometer != 0 {
 		d.odoMark = d.st
@@ -597,8 +600,7 @@ func (d *detector) recordSoC(r socReading) {
 
 // pruneSoCHistory drops readings that no future startEnergy call can pick:
 //   - a reconstructed trip can only query at the current odometer's vehicle timestamp
-//     (old in unseenSince), or at the last charge read after it (charged), so only the
-//     last reading at or before each is needed;
+//     (old in unseenSince), so only the last reading at or before it is needed;
 //   - an observed trip can only query at or after obsFloor = later(lastNotRunning,
 //     seenAt(FieldOdometer)), so only readings after obsFloor plus the last one at or
 //     before obsFloor are needed.
@@ -611,13 +613,10 @@ func (d *detector) pruneSoCHistory() {
 	}
 	odoAt := d.st.snap.OdometerKm.At
 	obsFloor := later(d.lastNotRunning, d.st.seenAt(FieldOdometer))
-	keepOdo, keepObs, keepCharged := -1, -1, -1
+	keepOdo, keepObs := -1, -1
 	for i, r := range d.socHistory {
 		if !odoAt.IsZero() && !r.soc.At.After(odoAt) {
 			keepOdo = i
-		}
-		if !d.charged.IsZero() && !r.soc.At.After(d.charged) {
-			keepCharged = i
 		}
 		if !r.soc.At.After(obsFloor) {
 			keepObs = i
@@ -625,7 +624,7 @@ func (d *detector) pruneSoCHistory() {
 	}
 	kept := d.socHistory[:0]
 	for i, r := range d.socHistory {
-		if i == keepOdo || i == keepObs || i == keepCharged || r.soc.At.After(obsFloor) {
+		if i == keepOdo || i == keepObs || r.soc.At.After(obsFloor) {
 			kept = append(kept, r)
 		}
 	}
@@ -633,7 +632,8 @@ func (d *detector) pruneSoCHistory() {
 }
 
 // cursorFrom returns the earliest record FetchedAt an incremental derivation must replay
-// from: the latest odometer reading and the rows supplying the kept socHistory entries.
+// from: the latest odometer reading, the rows supplying the kept socHistory entries, and
+// the last charge read after that odometer's vehicle timestamp.
 // Zero before any odometer reading.
 func (d *detector) cursorFrom() time.Time {
 	from := d.st.rowAt(FieldOdometer)
@@ -642,6 +642,11 @@ func (d *detector) cursorFrom() time.Time {
 	}
 	for _, r := range d.socHistory {
 		from = earliestSet(from, r.row)
+	}
+	// A charge read after the odometer the vehicle recorded bears on the drive the next
+	// one reveals (reconstructTrip): replayed as long as it may.
+	if d.charged.After(d.st.snap.OdometerKm.At) {
+		from = earliestSet(from, d.chargedRow)
 	}
 	return from
 }

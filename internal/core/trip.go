@@ -169,11 +169,11 @@ func (d *detector) reconstructTrip(p point, prev state) {
 	after, fromCar := d.unseenSince(prev)
 	startSoC, startRange := m.snap.SoC, m.snap.RangeKm
 	switch {
-	case fromCar && after.After(prev.snap.OdometerKm.At):
-		// After a charge the odometer's reading did not see: the level it left.
-		if soc, rng := d.lastLevel(after); soc.OK {
-			startSoC, startRange = soc, rng
-		}
+	case fromCar && d.charged.After(after) && d.charged.Before(d.st.snap.OdometerKm.At):
+		// The vehicle charged after the odometer it had parked with, before the new one:
+		// nothing tells whether it drove before or after the charge, nor at which level
+		// it left. A trip without energy is better than one across a charge.
+		startSoC, startRange = Value[float64]{}, Value[float64]{}
 	case fromCar:
 		startSoC, startRange = d.startEnergy(startSoC, startRange, after)
 	}
@@ -219,12 +219,6 @@ func (d *detector) startEnergy(soc, rng Value[float64], at time.Time, extra ...s
 	if !d.p.VehicleTimestamps || at.IsZero() || !soc.OK || soc.At.IsZero() || !soc.At.After(at) {
 		return soc, rng
 	}
-	return d.lastLevel(at, extra...)
-}
-
-// lastLevel returns the last level the vehicle measured at or before at, from
-// socHistory or extra, or absent when none was.
-func (d *detector) lastLevel(at time.Time, extra ...socReading) (Value[float64], Value[float64]) {
 	var best socReading
 	consider := func(r socReading) {
 		if !r.soc.OK || r.soc.At.IsZero() || r.soc.At.After(at) {
@@ -265,10 +259,6 @@ func (d *detector) unseenSince(prev state) (time.Time, bool) {
 	if d.p.VehicleTimestamps && !old.IsZero() && !now.IsZero() && old.Before(now) &&
 		!now.Before(prev.rowAt(FieldOdometer)) && !old.After(prev.rowAt(FieldOdometer)) &&
 		(now.Before(checked) || prev.mayFreeze(FieldOdometer)) {
-		// A charge read after it, before the new one, kept the vehicle parked.
-		if d.charged.After(old) && d.charged.Before(now) {
-			return d.charged, true
-		}
 		return old, true
 	}
 	return checked, false

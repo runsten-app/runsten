@@ -465,9 +465,9 @@ func polestarChargingJSON(soc, rangeKm int, at time.Time) []byte {
 }
 
 // TestPolestarFrozenOdometerAfterCharge: the odometer the car recorded as it parked is
-// read again all day, while it charged. A drive the next odometer reveals started after
-// the charge, which the car was seen doing parked: never before it, at the level of its
-// last reading.
+// read again all day, while it charged. The drive the next odometer reveals may have
+// been before the charge (to a charger) or after it: it starts after the odometer the
+// car recorded, without a start level, never at the level from before the charge.
 func TestPolestarFrozenOdometerAfterCharge(t *testing.T) {
 	t.Parallel()
 	st := newMemStore()
@@ -510,8 +510,9 @@ func TestPolestarFrozenOdometerAfterCharge(t *testing.T) {
 		t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
 	}
 	tr := v.trips[0]
-	if tr.Start.After.Before(at(4, 0)) || !near(tr.StartSoC, 79, 0) || !near(tr.EndSoC, 75, 0) {
-		t.Errorf("trip started after %v, SoC %+v → %+v; want after the charge, at its last reading (79) → 75", tr.Start.After, tr.StartSoC, tr.EndSoC)
+	if !tr.Start.After.Equal(at(0, 0)) || tr.StartSoC.OK || tr.EnergyKWh.OK || !near(tr.EndSoC, 75, 0) {
+		t.Errorf("trip started after %v, SoC %+v → %+v, energy %+v; want after 08:00, no start level nor energy, → 75",
+			tr.Start.After, tr.StartSoC, tr.EndSoC, tr.EnergyKWh)
 	}
 	checkRebuildOf(t, st, d, "p")
 }
