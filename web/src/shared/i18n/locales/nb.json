@@ -1693,7 +1693,7 @@
       "pausedPleos": "Pleos har begrenset antall kall. Avlesningen fortsetter av seg selv.",
       "pausedSkoda": "Škoda begrenset antall kall. Avlesningen fortsetter av seg selv.",
       "pausedRenault": "Renault begrenset antall kall: kontoen kan også leses av et annet program, for eksempel Home Assistant. Lesingen gjenopptas av seg selv.",
-      "pausedFord": "Ford begrenset antall kall: bilen kan også leses av et annet program, for eksempel Home Assistant eller evcc. Lesingen gjenopptas av seg selv.",
+      "pausedFord": "Ford begrenset antall kall. Lesingen gjenopptas av seg selv.",
       "credentialRefusedPleos": "Pleos avviste nøkkelen denne bilen leses med: opphevet eller erstattet i Playground, eller utløpt. Opprett en ny der og oppgi den på tilkoblingssiden: det som er lest, blir værende.",
       "credentialRefusedSkoda": "Škoda avviste nøkkelen denne bilen leses med: utløpt, eller slettet i MyŠkoda-appen. Opprett en ny der og oppgi den på tilkoblingssiden: det som er lest, blir værende.",
       "credentialRefusedRenault": "Renault avviste innloggingen denne bilen leses med: passordet er endret, eller økten er avsluttet. Logg inn på nytt på tilkoblingssiden: det som er lest, blir værende.",
@@ -1710,7 +1710,7 @@
       "quotaPleos": "Runsten gjør høyst 2000 kall om dagen til Pleos Vehicle Data API per nøkkel, en grense Runsten har satt selv (Pleos gir ingen): de er brukt opp. Avlesningen fortsetter av seg selv.",
       "quotaSkoda": "Runsten gjør høyst 2400 kall om dagen til MyŠkoda Public API per nøkkel, over Škodas egen grense på 20 i timen per bil: de er brukt opp. Avlesningen fortsetter av seg selv.",
       "quotaRenault": "Runsten gjør høyst 1 200 kall i døgnet til API-et til My Renault-appen per konto, for å holde seg unna Renaults upubliserte grenser: de er brukt opp. Lesingen gjenopptas av seg selv.",
-      "quotaFord": "Runsten gjør høyst 2 000 kall om dagen til FordConnect Query per bil, siden Ford ikke offentliggjør noen egen grense: de er brukt opp. Lesingen gjenopptas av seg selv."
+      "quotaFord": "Runsten gjør høyst 2 000 kall om dagen til FordConnect Query per bil, en egen grense (Ford setter ingen per dag): de er brukt opp. Lesingen gjenopptas av seg selv."
     },
     "facts": {
       "mode": "Avlesningsmodus",

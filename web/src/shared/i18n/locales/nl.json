@@ -1693,7 +1693,7 @@
       "pausedPleos": "Pleos heeft het aantal aanroepen beperkt. Het uitlezen wordt vanzelf hervat.",
       "pausedSkoda": "Škoda heeft het aantal aanroepen beperkt. Het uitlezen wordt vanzelf hervat.",
       "pausedRenault": "Renault beperkte het aantal aanroepen: het account wordt misschien ook door een andere toepassing gelezen, bijvoorbeeld Home Assistant. Het lezen hervat vanzelf.",
-      "pausedFord": "Ford beperkte het aantal aanroepen: de auto wordt misschien ook door een andere toepassing gelezen, bijvoorbeeld Home Assistant of evcc. Het lezen hervat vanzelf.",
+      "pausedFord": "Ford beperkte het aantal aanroepen. Het lezen hervat vanzelf.",
       "credentialRefusedPleos": "Pleos heeft de sleutel geweigerd waarmee deze auto wordt uitgelezen: ingetrokken of vervangen in het Playground, of verlopen. Maak daar een nieuwe aan en geef die op de koppelingspagina: wat al is uitgelezen, blijft bewaard.",
       "credentialRefusedSkoda": "Škoda weigerde de sleutel waarmee deze auto wordt gelezen: verlopen, of verwijderd in de MyŠkoda-app. Maak er daar een nieuwe aan en geef die op de verbindingspagina: wat gelezen is, blijft.",
       "credentialRefusedRenault": "Renault weigerde de aanmelding waarmee deze auto wordt gelezen: wachtwoord gewijzigd, of sessie beëindigd. Meld u opnieuw aan op de verbindingspagina: wat gelezen is, blijft.",
@@ -1710,7 +1710,7 @@
       "quotaPleos": "Runsten doet hoogstens 2000 aanroepen per dag naar de Pleos Vehicle Data API per sleutel, een eigen plafond (Pleos publiceert er geen): die zijn op. Het uitlezen wordt vanzelf hervat.",
       "quotaSkoda": "Runsten doet hoogstens 2400 aanroepen per dag naar de MyŠkoda Public API per sleutel, boven Škoda’s eigen limiet van 20 per uur per auto: die zijn op. Het uitlezen wordt vanzelf hervat.",
       "quotaRenault": "Runsten doet hooguit 1.200 aanroepen per dag naar de API van de My Renault-app per account, om ver onder Renaults niet-gepubliceerde grenzen te blijven: ze zijn opgebruikt. Het lezen hervat vanzelf.",
-      "quotaFord": "Runsten doet hooguit 2.000 aanroepen per dag naar FordConnect Query per auto, aangezien Ford zelf geen limiet publiceert: ze zijn opgebruikt. Het lezen hervat vanzelf."
+      "quotaFord": "Runsten doet hooguit 2.000 aanroepen per dag naar FordConnect Query per auto, een eigen plafond (Ford stelt er geen per dag): ze zijn opgebruikt. Het lezen hervat vanzelf."
     },
     "facts": {
       "mode": "Uitleesmodus",

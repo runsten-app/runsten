@@ -1693,7 +1693,7 @@
       "pausedPleos": "Pleos begränsade antalet anrop. Läsningen återupptas av sig själv.",
       "pausedSkoda": "Škoda begränsade antalet anrop. Läsningen återupptas av sig själv.",
       "pausedRenault": "Renault begränsade antalet anrop: kontot kan också läsas av ett annat program, till exempel Home Assistant. Läsningen återupptas av sig själv.",
-      "pausedFord": "Ford begränsade antalet anrop: bilen kan också läsas av ett annat program, till exempel Home Assistant eller evcc. Läsningen återupptas av sig själv.",
+      "pausedFord": "Ford begränsade antalet anrop. Läsningen återupptas av sig själv.",
       "credentialRefusedPleos": "Pleos vägrade nyckeln som den här bilen läses med: återkallad eller utbytt i Playground, eller utgången. Skapa en ny där och ge den på anslutningssidan: det som redan lästs finns kvar.",
       "credentialRefusedSkoda": "Škoda nekade nyckeln som den här bilen läses med: utgången, eller borttagen i MyŠkoda-appen. Skapa en ny där och ange den på anslutningssidan: det som lästs finns kvar.",
       "credentialRefusedRenault": "Renault nekade inloggningen som den här bilen läses med: lösenordet har ändrats, eller sessionen har avslutats. Logga in igen på anslutningssidan: det som lästs finns kvar.",
@@ -1710,7 +1710,7 @@
       "quotaPleos": "Runsten gör högst 2000 anrop om dagen till Pleos Vehicle Data API per nyckel, ett eget tak (Pleos publicerar inget): de är förbrukade. Läsningen återupptas av sig själv.",
       "quotaSkoda": "Runsten gör högst 2 400 anrop om dagen till MyŠkoda Public API per nyckel, över Škodas egen gräns på 20 i timmen per bil: de är förbrukade. Läsningen återupptas av sig själv.",
       "quotaRenault": "Runsten gör högst 1 200 anrop per dygn till API:et i My Renault-appen per konto, för att hålla sig undan Renaults opublicerade gränser: de är förbrukade. Läsningen återupptas av sig själv.",
-      "quotaFord": "Runsten gör högst 2 000 anrop om dagen till FordConnect Query per bil, eftersom Ford inte publicerar någon egen gräns: de är förbrukade. Läsningen återupptas av sig själv."
+      "quotaFord": "Runsten gör högst 2 000 anrop om dagen till FordConnect Query per bil, ett eget tak (Ford sätter inget per dag): de är förbrukade. Läsningen återupptas av sig själv."
     },
     "facts": {
       "mode": "Läsläge",
