@@ -309,7 +309,7 @@
       "aaosLogging": "Utfylt av AAOS Logging",
       "other": "Utfylt av {source}"
     },
-    "completedHelp": "Lest av Runsten, utfylt med et opptak av samme tur gjort i bilen: ruten og de nøyaktige tidspunktene kommer derfra; distanse, energi og ladenivå er fortsatt de som ble lest fra bilen.",
+    "completedHelp": "Lest av Runsten, utfylt med et opptak av samme tur gjort i bilen: ruten, de nøyaktige tidspunktene og ladenivået bilen målte kommer derfra; distansen er fortsatt kilometertellerens.",
     "completedTimesNote": "Tidspunktene er opptakets, på minuttet eller bedre: ikke noe intervall."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Se statistikken for {month}"
     },
     "energyImportedNote": "Energien er den appen oppga.",
+    "energyCompletedNote": "Ladenivået er opptakets, og energien endringen i det ganger batterikapasiteten. Statistikken og kostnaden regner med verdiene Runsten leste.",
     "outsideTemp": "Utetemperatur (snitt)",
     "cost": {
       "title": "Kostnad",

@@ -37,7 +37,7 @@ func TestCompletes(t *testing.T) {
 		// Parked at 08:50 between two trips: its middle on that reading is the next one's.
 		{name: "its middle on the reading it ends at", trip: derived, c: imported("08:49", "08:51")},
 		{name: "its middle on the reading it starts at", trip: next, c: imported("08:49", "08:51"), want: true},
-		{name: "a reconstructed trip", trip: Trip{Reconstructed: true, Start: derived.Start, End: derived.End}, c: imported("08:04", "08:44")},
+		{name: "a reconstructed trip", trip: Trip{Reconstructed: true, Start: derived.Start, End: derived.End}, c: imported("08:04", "08:44"), want: true},
 		{name: "an imported trip", trip: Trip{Import: Some(Import{Source: "aximote"}, at("09:00")), Start: derived.Start, End: derived.End}, c: imported("08:04", "08:44")},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -89,5 +89,119 @@ func TestCompleteTrips(t *testing.T) {
 	}
 	if got := TrackOf(trips[1], completing); len(got) != 0 {
 		t.Errorf("TrackOf a trip completed without a track = %v", got)
+	}
+}
+
+// The levels the car measured: the first drive's start, the last one's end, their energy
+// on the derived trip's capacity. The API uploaded none around the drive, and the derived
+// trip read the arrival's level at both ends.
+func TestCompleteTripsLevels(t *testing.T) {
+	h := func(hour, minute int) time.Time { return time.Date(2026, 12, 11, hour, minute, 0, 0, time.UTC) }
+	soc := func(v float64) Value[float64] { return Value[float64]{V: v, OK: true} }
+	capacity := Value[Capacity]{V: Capacity{KWh: 79, Source: CapacityCatalogNet}, OK: true}
+	trip := Trip{
+		Sources: []string{"polestar"}, Start: Bounds{After: h(10, 29), Before: h(11, 30)}, End: Bounds{After: h(11, 30), Before: h(12, 30)},
+		StartSoC: soc(74), EndSoC: soc(74), Capacity: capacity,
+	}
+	for _, tt := range []struct {
+		name       string
+		completing []CompletingTrip
+		want       Completion
+	}{
+		{
+			name:       "one drive",
+			completing: []CompletingTrip{{Source: "aaos_logging", Start: h(10, 54), End: h(11, 29), StartSoC: soc(80), EndSoC: soc(74)}},
+			want: Completion{
+				Sources: []string{"aaos_logging"}, Start: h(10, 54), End: h(11, 29),
+				StartSoC: soc(80), EndSoC: soc(74), EnergyKWh: Value[float64]{V: 6.0 / 100 * 79, OK: true},
+			},
+		},
+		{
+			name: "a short stop",
+			completing: []CompletingTrip{
+				{Source: "aaos_logging", SourceID: "b", Start: h(11, 10), End: h(11, 29), StartSoC: soc(77), EndSoC: soc(74)},
+				{Source: "aaos_logging", SourceID: "a", Start: h(10, 54), End: h(11, 5), StartSoC: soc(80), EndSoC: soc(78)},
+			},
+			want: Completion{
+				Sources: []string{"aaos_logging"}, Start: h(10, 54), End: h(11, 29),
+				StartSoC: soc(80), EndSoC: soc(74), EnergyKWh: Value[float64]{V: 6.0 / 100 * 79, OK: true},
+			},
+		},
+		{
+			// Of two apps recording the same drive, the one that has the level.
+			name: "two sources, one without levels",
+			completing: []CompletingTrip{
+				{Source: "aximote", Start: h(10, 54), End: h(11, 29)},
+				{Source: "aaos_logging", Start: h(10, 54), End: h(11, 29), StartSoC: soc(80), EndSoC: soc(74)},
+			},
+			want: Completion{
+				Sources: []string{"aaos_logging", "aximote"}, Start: h(10, 54), End: h(11, 29),
+				StartSoC: soc(80), EndSoC: soc(74), EnergyKWh: Value[float64]{V: 6.0 / 100 * 79, OK: true},
+			},
+		},
+		{
+			name:       "without levels",
+			completing: []CompletingTrip{{Source: "aximote", Start: h(10, 54), End: h(11, 29)}},
+			want:       Completion{Sources: []string{"aximote"}, Start: h(10, 54), End: h(11, 29)},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			trips := []Trip{trip}
+			CompleteTrips(trips, tt.completing)
+			if want := (Value[Completion]{V: tt.want, OK: true}); !reflect.DeepEqual(trips[0].Completion, want) {
+				t.Errorf("Completion = %+v, want %+v", trips[0].Completion, want)
+			}
+			if trips[0].StartSoC != trip.StartSoC || trips[0].EnergyKWh != trip.EnergyKWh {
+				t.Errorf("the trip's own levels changed: %+v", trips[0])
+			}
+		})
+	}
+}
+
+// A reconstructed trip: Runsten never saw it driving, only its odometer. One drive of
+// each source completes it; one source's several, an outage's, none.
+func TestCompleteReconstructedTrip(t *testing.T) {
+	h := func(hour, minute int) time.Time { return time.Date(2026, 12, 11, hour, minute, 0, 0, time.UTC) }
+	soc := func(v float64) Value[float64] { return Value[float64]{V: v, OK: true} }
+	// The odometer the car recorded at 11:30, then the next one, read at 14:30.
+	trip := Trip{Reconstructed: true, Start: Bounds{After: h(11, 30), Before: h(14, 30)}, End: Bounds{After: h(11, 30), Before: h(14, 30)}}
+	drive := CompletingTrip{Source: "aaos_logging", SourceID: "a", Start: h(13, 0), End: h(13, 33), StartSoC: soc(73), EndSoC: soc(72), Track: true}
+	for _, tt := range []struct {
+		name       string
+		completing []CompletingTrip
+		want       Value[Completion]
+		track      []string
+	}{
+		{
+			name:       "one drive",
+			completing: []CompletingTrip{drive},
+			want:       Value[Completion]{V: Completion{Sources: []string{"aaos_logging"}, Start: h(13, 0), End: h(13, 33), Track: true, StartSoC: soc(73), EndSoC: soc(72)}, OK: true},
+			track:      []string{"a"},
+		},
+		{
+			name:       "the same drive recorded by two apps",
+			completing: []CompletingTrip{drive, {Source: "aximote", SourceID: "x", Start: h(13, 1), End: h(13, 33)}},
+			want:       Value[Completion]{V: Completion{Sources: []string{"aaos_logging", "aximote"}, Start: h(13, 0), End: h(13, 33), Track: true, StartSoC: soc(73), EndSoC: soc(72)}, OK: true},
+			track:      []string{"a"},
+		},
+		{
+			name:       "two drives",
+			completing: []CompletingTrip{drive, {Source: "aaos_logging", SourceID: "b", Start: h(12, 0), End: h(12, 20), Track: true}},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			trips := []Trip{trip}
+			CompleteTrips(trips, tt.completing)
+			if !reflect.DeepEqual(trips[0].Completion, tt.want) {
+				t.Errorf("Completion = %+v, want %+v", trips[0].Completion, tt.want)
+			}
+			var ids []string
+			for _, c := range TrackOf(trip, tt.completing) {
+				ids = append(ids, c.SourceID)
+			}
+			if !reflect.DeepEqual(ids, tt.track) {
+				t.Errorf("TrackOf = %v, want %v", ids, tt.track)
+			}
+		})
 	}
 }

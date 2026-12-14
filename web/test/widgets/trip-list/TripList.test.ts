@@ -100,7 +100,8 @@ describe('TripList', () => {
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
     const row = w.find('a.trip-summary')
     expect(row.find('.event-when').text()).toBe('06:58 → 07:39')
-    expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 62% → 55%')
+    // The levels the recording measured, not the trip's own.
+    expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 81% → 74%')
   })
 
   it('puts a trip first seen after a night out of reach under the morning', async () => {

@@ -287,8 +287,11 @@ func TestImportCompletesDerivedTrips(t *testing.T) {
 		t.Fatalf("%+v, %v", got, err)
 	}
 
+	// The first one's start level, the last one's end level, on the derived trip's capacity.
+	energy := core.Value[float64]{V: (80.0 - 74) / 100 * derived.Capacity.V.KWh, OK: derived.Capacity.OK}
 	want := core.Value[core.Completion]{V: core.Completion{
 		Sources: []string{"aaos_logging"}, Start: t0.Add(-5 * time.Minute), End: t0.Add(38 * time.Minute), Track: true,
+		StartSoC: some(80), EndSoC: some(74), EnergyKWh: energy,
 	}, OK: true}
 	trips, err := s.ListTrips(ctx, a, v, api.EventQuery{})
 	if err != nil || len(trips) != 1 {

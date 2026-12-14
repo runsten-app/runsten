@@ -5,6 +5,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { useFormat } from '@/shared/lib'
 import { EventWhen, ImportedBadge, ReconstructedBadge, SpokenText } from '@/shared/ui'
 import type { Trip } from '../model/Trip'
+import { tripLevels } from '../model/levels'
 import { tripTimes } from '../model/times'
 
 // TripSummary is a trip in a list, a link to its details: when, from where to where
@@ -14,15 +15,18 @@ const props = defineProps<{ trip: Trip; to: RouteLocationRaw; day?: string; cost
 const { t } = useI18n()
 const f = useFormat()
 
-// A trip completed by a recording made in the car shows its exact times.
+// A trip completed by a recording made in the car shows its exact times and levels.
 const times = computed(() => tripTimes(props.trip))
+// A reconstructed trip a recording completes is no longer somewhere within its interval.
+const within = computed(() => props.trip.reconstructed && !props.trip.completion)
 const figures = computed(() => {
   const trip = props.trip
   const out = [trip.distance_km === null ? t('trip.distanceUnknown') : f.distance(trip.distance_km)]
   // A reconstructed trip has no duration: it lies somewhere within its interval.
-  if (!trip.reconstructed) out.push(f.duration(times.value.start, times.value.end))
-  if (trip.start_soc_pct !== null || trip.end_soc_pct !== null)
-    out.push(f.change(trip.start_soc_pct, trip.end_soc_pct, 'percent'))
+  if (!within.value) out.push(f.duration(times.value.start, times.value.end))
+  const levels = tripLevels(trip)
+  if (levels.start_soc_pct !== null || levels.end_soc_pct !== null)
+    out.push(f.change(levels.start_soc_pct, levels.end_soc_pct, 'percent'))
   return out.join(' · ')
 })
 const cost = computed(() => {
@@ -51,7 +55,7 @@ const route = computed(() => {
 <template>
   <v-list-item :to="to" :lines="route ? 'three' : 'two'" class="trip-summary">
     <v-list-item-title class="text-title-medium">
-      <EventWhen :start="times.start" :end="times.end" :reconstructed="trip.reconstructed" :day />
+      <EventWhen :start="times.start" :end="times.end" :reconstructed="within" :day />
     </v-list-item-title>
     <v-list-item-subtitle v-if="route" class="route">
       <SpokenText :text="route.text" :spoken="route.spoken" />

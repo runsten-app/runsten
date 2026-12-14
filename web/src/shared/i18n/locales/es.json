@@ -309,7 +309,7 @@
       "aaosLogging": "Completado con AAOS Logging",
       "other": "Completado con {source}"
     },
-    "completedHelp": "Leído por Runsten y completado con una grabación del mismo viaje hecha en el coche: el recorrido y las horas exactas vienen de ella; la distancia, la energía y el nivel de carga siguen siendo los leídos del coche.",
+    "completedHelp": "Leído por Runsten y completado con una grabación del mismo viaje hecha en el coche: el recorrido, las horas exactas y el nivel de carga que midió el coche vienen de ella; la distancia sigue siendo la del cuentakilómetros.",
     "completedTimesNote": "Las horas son las de la grabación, al minuto o con más precisión: sin intervalo."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Ver las estadísticas de {month}"
     },
     "energyImportedNote": "La energía es la que indicó la aplicación.",
+    "energyCompletedNote": "El nivel de carga es el de la grabación, y la energía su variación multiplicada por la capacidad de la batería. Las estadísticas y el coste cuentan los valores leídos por Runsten.",
     "outsideTemp": "Temperatura exterior (promedio)",
     "cost": {
       "title": "Coste",

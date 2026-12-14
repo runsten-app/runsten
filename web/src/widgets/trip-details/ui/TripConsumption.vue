@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { bandOf } from '@/entities/stats'
-import type { Trip } from '@/entities/trip'
+import { tripLevels, type Trip } from '@/entities/trip'
 import { useVehicle } from '@/features/select-vehicle'
 import { useBandLabel, useStats } from '@/features/view-stats'
 import { datedAt, parsePeriod, shortcutDays, useFormat } from '@/shared/lib'
@@ -32,9 +32,11 @@ const { stats } = useStats(
 // The month's name alone: the trip's day is in the page's heading.
 const month = computed(() => f.month(new Date(datedAt(props.trip)).getMonth() + 1, 'long'))
 
-// The trip's own, as the statistics count it: its energy over a positive distance.
+// The trip's own: its energy over a positive distance, the one its figures show (a
+// completing recording's, when the API uploaded no level around the drive).
 const own = computed(() => {
-  const { energy_kwh: e, distance_km: d } = props.trip
+  const { energy_kwh: e } = tripLevels(props.trip)
+  const d = props.trip.distance_km
   return e === null || d === null || d <= 0 ? null : (e * 100) / d
 })
 // A reconstructed trip may hold several: no band holds it.

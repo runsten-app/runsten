@@ -309,7 +309,7 @@
       "aaosLogging": "Kompletterad av AAOS Logging",
       "other": "Kompletterad av {source}"
     },
-    "completedHelp": "Läst av Runsten, kompletterad med en inspelning av samma resa gjord i bilen: rutten och de exakta tiderna kommer därifrån; sträcka, energi och laddningsnivå är fortfarande de som lästes från bilen.",
+    "completedHelp": "Läst av Runsten, kompletterad med en inspelning av samma resa gjord i bilen: rutten, de exakta tiderna och laddningsnivån som bilen mätte kommer därifrån; sträckan är fortfarande vägmätarens.",
     "completedTimesNote": "Tiderna är inspelningens, på minuten eller bättre: inget intervall."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Se statistiken för {month}"
     },
     "energyImportedNote": "Energin är den som appen gav.",
+    "energyCompletedNote": "Laddningsnivån är inspelningens, och energin dess ändring gånger batteriets kapacitet. Statistiken och kostnaden räknar med de värden Runsten läste.",
     "outsideTemp": "Utetemperatur (medel)",
     "cost": {
       "title": "Kostnad",

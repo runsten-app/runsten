@@ -309,7 +309,7 @@
       "aaosLogging": "Completato da AAOS Logging",
       "other": "Completato da {source}"
     },
-    "completedHelp": "Letto da Runsten e completato da una registrazione dello stesso viaggio fatta in auto: il percorso e gli orari esatti vengono da lì; distanza, energia e stato di carica restano quelli letti dall’auto.",
+    "completedHelp": "Letto da Runsten e completato da una registrazione dello stesso viaggio fatta in auto: il percorso, gli orari esatti e lo stato di carica misurato dall’auto vengono da lì; la distanza resta quella del contachilometri.",
     "completedTimesNote": "Gli orari sono quelli della registrazione, al minuto o più precisi: nessun intervallo."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Vedi le statistiche di {month}"
     },
     "energyImportedNote": "L’energia è quella fornita dall’app.",
+    "energyCompletedNote": "Lo stato di carica è quello della registrazione, e l’energia la sua variazione moltiplicata per la capacità della batteria. Le statistiche e il costo contano i valori letti da Runsten.",
     "outsideTemp": "Temperatura esterna (media)",
     "cost": {
       "title": "Costo",

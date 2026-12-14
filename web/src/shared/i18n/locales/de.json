@@ -309,7 +309,7 @@
       "aaosLogging": "Ergänzt durch AAOS Logging",
       "other": "Ergänzt durch {source}"
     },
-    "completedHelp": "Von Runsten gelesen, ergänzt durch eine Aufzeichnung derselben Fahrt im Auto: Strecke und genaue Zeiten stammen daraus; Distanz, Energie und Ladezustand bleiben die aus dem Auto gelesenen.",
+    "completedHelp": "Von Runsten gelesen, ergänzt durch eine Aufzeichnung derselben Fahrt im Auto: Strecke, genaue Zeiten und der vom Auto gemessene Ladezustand stammen daraus; die Distanz bleibt die des Kilometerzählers.",
     "completedTimesNote": "Die Zeiten sind die der Aufzeichnung, auf die Minute genau oder genauer: keine Spanne."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Statistik für {month} ansehen"
     },
     "energyImportedNote": "Die Energie ist die von der App angegebene.",
+    "energyCompletedNote": "Der Ladezustand ist der der Aufzeichnung, die Energie seine Änderung mal die Batteriekapazität. Statistiken und Kosten rechnen mit den von Runsten gelesenen Werten.",
     "outsideTemp": "Außentemperatur (Durchschnitt)",
     "cost": {
       "title": "Kosten",
