@@ -2932,6 +2932,443 @@ func TestChargeOutsideTemp(t *testing.T) {
 	}
 }
 
+// A trip's start state of charge is never one the car measured after the drive started
+// (the engine's timestamp) nor after the odometer that bounds a reconstructed trip's
+// start: it is the last level measured at or before that time, or absent when none was.
+// Without the vehicle's timestamps, the polling order stands as before.
+func TestTripStartSoCFromVehicleTimestamps(t *testing.T) {
+	engAt := func(e EngineState, at time.Time) Snapshot {
+		return Snapshot{Covers: FieldEngine, Engine: Some(e, at)}
+	}
+	odoAt := func(km float64, at time.Time) Snapshot {
+		return Snapshot{Covers: FieldOdometer, OdometerKm: Some(km, at)}
+	}
+	nrgAt := func(soc float64, st ChargingStatus, at time.Time) Snapshot {
+		s := nrg(soc, st)
+		s.SoC.At, s.RangeKm.At, s.UsableSoC.At = at, at, at
+		s.Charging.At, s.Connection.At, s.TargetSoC.At = at, at, at
+		return s
+	}
+	recAt := func(f, c time.Time, s Snapshot) Record {
+		return Record{FetchedAt: f, CheckedAt: c, Snapshot: s}
+	}
+	noTimestamps := func(p *Params) { p.VehicleTimestamps = false }
+
+	// Observed trip: parked at minute 0 (42 %), drive starts at minute 10 and is first
+	// read at minute 80 with the battery fetched 200 ms before the engine.
+	observedBase := []Record{
+		rec(0, 0, capacity(80)),
+		rec(0, 0, engAt(EngineStopped, m(0))),
+		rec(0, 0, odoAt(1000, m(0))),
+		rec(0, 0, loc(home, m(0))),
+		rec(0, 0, nrgAt(42, ChargingIdle, m(0))),
+		recAt(m(80), m(80), nrgAt(33, ChargingIdle, m(80))),
+		recAt(m(80).Add(200*time.Millisecond), m(80).Add(200*time.Millisecond), engAt(EngineRunning, m(10))),
+		rec(81, 81, engAt(EngineStopped, m(81))),
+		rec(81, 81, odoAt(1043, m(81))),
+		rec(81, 81, loc(work, m(81))),
+	}
+
+	// Reconstructed trip: parked at minute 0 (74 %), battery drops to 72 % at minute 118
+	// (fetched at 119), old odometer confirmed unchanged at 120, new odometer stamped 118
+	// fetched at 123.
+	reconstructedBase := []Record{
+		rec(0, 0, capacity(80)),
+		rec(0, 120, odoAt(1000, m(0))),
+		rec(0, 0, loc(home, m(0))),
+		rec(0, 0, nrgAt(74, ChargingIdle, m(0))),
+		rec(119, 119, nrgAt(72, ChargingIdle, m(118))),
+		rec(123, 123, odoAt(1016, m(118))),
+		rec(123, 123, loc(work, m(118))),
+	}
+
+	tests := []struct {
+		name          string
+		records       []Record
+		params        func(*Params)
+		reconstructed bool
+		startSoC      Value[float64]
+		startRange    Value[float64]
+		endSoC        Value[float64]
+		energy        Value[float64]
+	}{
+		{
+			name:       "observed: battery fetched before driving takes level measured before engine",
+			records:    observedBase,
+			startSoC:   Some(42.0, m(0)),
+			startRange: Some(168.0, m(0)),
+			endSoC:     Some(33.0, m(80)),
+			energy:     val((42 - 33) * 0.8),
+		},
+		{
+			name: "observed: picks latest level measured at or before engine start",
+			records: append(slices.Clone(observedBase[:5]),
+				append([]Record{rec(5, 5, nrgAt(40, ChargingIdle, m(5)))}, observedBase[5:]...)...,
+			),
+			startSoC:   Some(40.0, m(5)),
+			startRange: Some(160.0, m(5)),
+			endSoC:     Some(33.0, m(80)),
+			energy:     val((40 - 33) * 0.8),
+		},
+		{
+			name:    "observed: no level measured before engine start leaves start SoC absent",
+			records: slices.Concat(observedBase[:4], observedBase[5:]),
+			endSoC:  Some(33.0, m(80)),
+		},
+		{
+			name:       "observed: vehicle timestamps ignored keeps polling order",
+			records:    observedBase,
+			params:     noTimestamps,
+			startSoC:   Some(33.0, m(80)),
+			startRange: Some(132.0, m(80)),
+			endSoC:     Some(33.0, m(80)),
+			energy:     val(0),
+		},
+		{
+			name: "observed: source without vehicle timestamps keeps polling order",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 0, engine(EngineStopped)),
+				rec(0, 0, odo(1000)),
+				rec(0, 0, loc(home, time.Time{})),
+				rec(0, 0, nrg(42, ChargingIdle)),
+				recAt(m(80), m(80), nrg(33, ChargingIdle)),
+				recAt(m(80).Add(200*time.Millisecond), m(80).Add(200*time.Millisecond), engine(EngineRunning)),
+				rec(81, 81, engine(EngineStopped)),
+				rec(81, 81, odo(1043)),
+				rec(81, 81, loc(work, time.Time{})),
+			},
+			startSoC:   val(33),
+			startRange: val(132),
+			endSoC:     val(33),
+			energy:     val(0),
+		},
+		{
+			name:          "reconstructed: stale odometer confirmation takes level measured before old odometer",
+			records:       reconstructedBase,
+			reconstructed: true,
+			startSoC:      Some(74.0, m(0)),
+			startRange:    Some(296.0, m(0)),
+			endSoC:        Some(72.0, m(118)),
+			energy:        val((74 - 72) * 0.8),
+		},
+		{
+			name:          "reconstructed: no level measured before old odometer leaves start SoC absent",
+			records:       slices.Concat(reconstructedBase[:3], reconstructedBase[4:]),
+			reconstructed: true,
+			endSoC:        Some(72.0, m(118)),
+		},
+		{
+			name: "reconstructed: frozen source takes level measured before old odometer",
+			records: func() []Record {
+				rs := slices.Clone(reconstructedBase)
+				// New odometer stamped after the check; MayFreeze still bounds start by old odometer.
+				rs[5] = rec(123, 123, odoAt(1016, m(122)))
+				for i := range rs {
+					rs[i].MayFreeze = true
+				}
+				return rs
+			}(),
+			reconstructed: true,
+			startSoC:      Some(74.0, m(0)),
+			startRange:    Some(296.0, m(0)),
+			endSoC:        Some(72.0, m(118)),
+			energy:        val((74 - 72) * 0.8),
+		},
+		{
+			name:          "reconstructed: vehicle timestamps ignored keeps polling order",
+			records:       reconstructedBase,
+			params:        noTimestamps,
+			reconstructed: true,
+			startSoC:      Some(72.0, m(118)),
+			startRange:    Some(288.0, m(118)),
+			endSoC:        Some(72.0, m(118)),
+			energy:        val(0),
+		},
+		{
+			name: "observed: out-of-order engine timestamp before asleep floor keeps polling-order SoC",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 10, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(0)),
+					OdometerKm: Some(100.0, m(0)),
+					Position:   Some(home, m(0)),
+				}),
+				rec(0, 10, nrgAt(62, ChargingIdle, m(0))),
+				rec(20, 400, sleep(Asleep)),
+				rec(410, 410, nrgAt(61, ChargingIdle, m(410))),
+				// Engine running fetched at 420 but stamped 390 (< asleep floor 400):
+				// rejected by narrow and must not discard 61% @ 410 for 62% @ 0.
+				rec(420, 420, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineRunning, m(390)),
+					OdometerKm: Some(101.0, m(420)),
+					Position:   Some(home, m(420)),
+				}),
+				rec(431, 431, nrgAt(55, ChargingIdle, m(431))),
+				rec(431, 431, Snapshot{
+					Covers:     FieldEngine | FieldOdometer | FieldPosition,
+					Engine:     Some(EngineStopped, m(431)),
+					OdometerKm: Some(105.0, m(431)),
+					Position:   Some(work, m(431)),
+				}),
+			},
+			startSoC:   Some(61.0, m(410)),
+			startRange: Some(244.0, m(410)),
+			endSoC:     Some(55.0, m(431)),
+			energy:     val((61 - 55) * 0.8),
+		},
+		{
+			name: "observed: trip-meter-only odometer row keeps prior SoC history",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 0, engAt(EngineStopped, m(0))),
+				rec(0, 0, Snapshot{
+					Covers:      FieldOdometer | FieldTripMeter,
+					OdometerKm:  Some(1000.0, m(0)),
+					TripMeterKm: Some(12.0, m(0)),
+				}),
+				rec(0, 0, loc(home, m(0))),
+				rec(0, 0, nrgAt(42, ChargingIdle, m(0))),
+				// A newer SoC arrives before an unrelated trip-meter-only odometer row
+				// (same OdometerKm = 1000); socHistory and Cursor.From must retain 42% @ 0.
+				rec(4, 4, nrgAt(41, ChargingIdle, m(15))),
+				rec(6, 6, Snapshot{
+					Covers:      FieldOdometer | FieldTripMeter,
+					OdometerKm:  Some(1000.0, m(0)),
+					TripMeterKm: Some(0.0, m(6)),
+				}),
+				recAt(m(80), m(80), nrgAt(33, ChargingIdle, m(80))),
+				recAt(m(80).Add(200*time.Millisecond), m(80).Add(200*time.Millisecond), engAt(EngineRunning, m(10))),
+				rec(81, 81, engAt(EngineStopped, m(81))),
+				rec(81, 81, odoAt(1043, m(81))),
+				rec(81, 81, loc(work, m(81))),
+			},
+			startSoC:   Some(42.0, m(0)),
+			startRange: Some(168.0, m(0)),
+			endSoC:     Some(33.0, m(80)),
+			energy:     val((42 - 33) * 0.8),
+		},
+		{
+			name: "reconstructed: trip-meter-only odometer row on frozen source keeps prior SoC history",
+			records: func() []Record {
+				rs := []Record{
+					rec(0, 0, capacity(80)),
+					rec(0, 0, Snapshot{
+						Covers:      FieldOdometer | FieldTripMeter,
+						OdometerKm:  Some(1000.0, m(0)),
+						TripMeterKm: Some(12.0, m(0)),
+					}),
+					rec(0, 0, loc(home, m(0))),
+					rec(0, 0, nrgAt(74, ChargingIdle, m(0))),
+					rec(119, 119, nrgAt(72, ChargingIdle, m(118))),
+					// New row because TripMeterKm reset while OdometerKm stayed at 1000.
+					rec(120, 120, Snapshot{
+						Covers:      FieldOdometer | FieldTripMeter,
+						OdometerKm:  Some(1000.0, m(0)),
+						TripMeterKm: Some(0.0, m(120)),
+					}),
+					rec(123, 123, odoAt(1016, m(122))),
+					rec(123, 123, loc(work, m(122))),
+				}
+				for i := range rs {
+					rs[i].MayFreeze = true
+				}
+				return rs
+			}(),
+			reconstructed: true,
+			startSoC:      Some(74.0, m(0)),
+			startRange:    Some(296.0, m(0)),
+			endSoC:        Some(72.0, m(118)),
+			energy:        val((74 - 72) * 0.8),
+		},
+		{
+			name: "observed: eligible SoC in same record as engine is selected when prior SoC is newer",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 0, engAt(EngineStopped, m(0))),
+				rec(0, 0, odoAt(1000, m(0))),
+				rec(0, 0, loc(home, m(0))),
+				// Prior SoC was measured at 80 (after engine start 15); the combined record
+				// at 90 carries Engine@15 together with SoC 42@5, which is eligible.
+				rec(80, 80, nrgAt(41, ChargingIdle, m(80))),
+				rec(90, 90, joined(engAt(EngineRunning, m(15)), nrgAt(42, ChargingIdle, m(5)))),
+				rec(95, 95, engAt(EngineStopped, m(95))),
+				rec(95, 95, odoAt(1020, m(95))),
+				rec(95, 95, loc(work, m(95))),
+			},
+			startSoC:   Some(42.0, m(5)),
+			startRange: Some(168.0, m(5)),
+			endSoC:     Some(41.0, m(80)),
+			energy:     val((42 - 41) * 0.8),
+		},
+		{
+			name: "reconstructed: parked charge before unseen drive keeps post-charge SoC",
+			records: []Record{
+				rec(0, 0, capacity(80)),
+				rec(0, 120, odoAt(1000, m(0))),
+				rec(0, 0, loc(home, m(0))),
+				rec(0, 0, nrgAt(40, ChargingIdle, m(0))),
+				rec(30, 30, nrgAt(55, ChargingActive, m(30))),
+				rec(90, 90, nrgAt(80, ChargingDone, m(90))),
+				rec(150, 150, nrgAt(74, ChargingIdle, m(150))),
+				rec(150, 150, odoAt(1020, m(150))),
+				rec(150, 150, loc(work, m(150))),
+			},
+			reconstructed: true,
+			startSoC:      Some(80.0, m(90)),
+			startRange:    Some(320.0, m(90)),
+			endSoC:        Some(74.0, m(150)),
+			energy:        val((80 - 74) * 0.8),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := DefaultParams()
+			if tt.params != nil {
+				tt.params(&p)
+			}
+			full := derived(t, tt.records, Cursor{}, p, nil)
+			if len(full.Trips) != 1 {
+				t.Fatalf("trips %+v, want 1", full.Trips)
+			}
+			tr := full.Trips[0]
+			if tr.Reconstructed != tt.reconstructed {
+				t.Errorf("reconstructed %v, want %v", tr.Reconstructed, tt.reconstructed)
+			}
+			if tr.StartSoC != tt.startSoC || tr.StartRangeKm != tt.startRange {
+				t.Errorf("start SoC %+v, range %+v; want %+v, %+v", tr.StartSoC, tr.StartRangeKm, tt.startSoC, tt.startRange)
+			}
+			if tr.EndSoC != tt.endSoC {
+				t.Errorf("end SoC %+v, want %+v", tr.EndSoC, tt.endSoC)
+			}
+			if tr.EnergyKWh.OK != tt.energy.OK || (tt.energy.OK && math.Abs(tr.EnergyKWh.V-tt.energy.V) > 1e-9) {
+				t.Errorf("energy %+v, want %+v", tr.EnergyKWh, tt.energy)
+			}
+			trips, charges := deriveIncrementally(t, tt.records, p)
+			if !reflect.DeepEqual(trips, full.Trips) || !reflect.DeepEqual(charges, full.Charges) {
+				t.Errorf("incremental:\n%+v\n%+v\nfull:\n%+v\n%+v", trips, charges, full.Trips, full.Charges)
+			}
+		})
+	}
+}
+
+// TestParkedCursorFromBounded checks that a parked vehicle polled repeatedly in a single
+// response (odometer unchanged, engine stopped, SoC and range) keeps Cursor.From near
+// the latest record instead of growing the replay window over days, while incremental
+// derivation and full rebuild still agree—including on a trip after the parked period.
+func TestParkedCursorFromBounded(t *testing.T) {
+	const (
+		step    = 10 * time.Minute
+		parkEnd = 72 * time.Hour
+	)
+	atRec := func(at time.Time, s Snapshot) Record {
+		return Record{FetchedAt: at, CheckedAt: at, Snapshot: s}
+	}
+	parked := func(stamp func(time.Time) time.Time, dropSoC bool) []Record {
+		rs := []Record{rec(0, 0, capacity(80))}
+		for d := time.Duration(0); d <= parkEnd; d += step {
+			at := t0.Add(d)
+			st := stamp(at)
+			soc := 80.0
+			if dropSoC {
+				soc -= float64(d / (24 * time.Hour))
+			}
+			rs = append(rs, atRec(at, Snapshot{
+				Covers:     FieldOdometer | FieldEngine | FieldSoC | FieldRange | FieldPosition,
+				OdometerKm: Some(1000.0, st),
+				Engine:     Some(EngineStopped, st),
+				SoC:        Some(soc, st),
+				RangeKm:    Some(soc*4, st),
+				Position:   Some(home, st),
+			}))
+		}
+		return rs
+	}
+	parkedAt := func(d time.Duration, odo, soc float64, pos Position) Record {
+		at := t0.Add(d)
+		return atRec(at, Snapshot{
+			Covers:     FieldOdometer | FieldEngine | FieldSoC | FieldRange | FieldPosition,
+			OdometerKm: Some(odo, at),
+			Engine:     Some(EngineStopped, at),
+			SoC:        Some(soc, at),
+			RangeKm:    Some(soc*4, at),
+			Position:   Some(pos, at),
+		})
+	}
+
+	tests := []struct {
+		name     string
+		records  []Record
+		wantFrom time.Time
+		wantTrip Value[float64] // expected StartSoC when a trip follows
+	}{
+		{
+			name:     "parked 3 days with advancing timestamps",
+			records:  parked(func(at time.Time) time.Time { return at }, true),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name:     "parked 3 days with repeated timestamps",
+			records:  parked(func(time.Time) time.Time { return t0 }, false),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name:     "parked 3 days undated",
+			records:  parked(func(time.Time) time.Time { return time.Time{} }, true),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name: "late observed trip after 3 days parked",
+			records: append(
+				parked(func(at time.Time) time.Time { return at }, true),
+				// 72h had SoC 77% @ 72h; drive starts at 72h+5m, SoC read at 72h+25m before engine ON arrives at 72h+30m.
+				atRec(t0.Add(parkEnd+25*time.Minute), Snapshot{
+					Covers:  FieldSoC | FieldRange,
+					SoC:     Some(71.0, t0.Add(parkEnd+25*time.Minute)),
+					RangeKm: Some(284.0, t0.Add(parkEnd+25*time.Minute)),
+				}),
+				atRec(t0.Add(parkEnd+30*time.Minute), Snapshot{
+					Covers: FieldEngine,
+					Engine: Some(EngineRunning, t0.Add(parkEnd+5*time.Minute)),
+				}),
+				parkedAt(parkEnd+35*time.Minute, 1030, 71, work),
+				// Past settle window so the cursor advances after the trip too.
+				parkedAt(parkEnd+60*time.Minute, 1030, 71, work),
+				parkedAt(parkEnd+70*time.Minute, 1030, 71, work),
+			),
+			wantFrom: t0.Add(parkEnd + 60*time.Minute),
+			wantTrip: Some(77.0, t0.Add(parkEnd)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := DefaultParams()
+			full := derived(t, tt.records, Cursor{}, p, nil)
+			if !full.Cursor.From.Equal(tt.wantFrom) {
+				t.Errorf("Cursor.From = %v, want %v", full.Cursor.From, tt.wantFrom)
+			}
+			if tt.wantTrip.OK {
+				if len(full.Trips) != 1 || full.Trips[0].StartSoC != tt.wantTrip {
+					t.Fatalf("trips %+v, want 1 with StartSoC %+v", full.Trips, tt.wantTrip)
+				}
+			} else if len(full.Trips) != 0 {
+				t.Fatalf("trips %+v, want 0", full.Trips)
+			}
+			inc := incremental(t, tt.records, p)
+			if !reflect.DeepEqual(inc.Trips, full.Trips) || !reflect.DeepEqual(inc.Charges, full.Charges) {
+				t.Errorf("incremental:\n%+v\n%+v\nfull:\n%+v\n%+v", inc.Trips, inc.Charges, full.Trips, full.Charges)
+			}
+			if inc.Cursor != full.Cursor {
+				t.Errorf("incremental cursor %+v, full %+v", inc.Cursor, full.Cursor)
+			}
+		})
+	}
+}
+
 // derived returns Derive's result on records, and checks on the way that every event it
 // derives has a source when every reading has one: the store refuses an event without
 // (trips.sources, charges.sources), and fails the vehicle's whole derivation with it.

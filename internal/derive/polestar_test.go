@@ -270,3 +270,136 @@ func TestFleetHealth(t *testing.T) {
 		}
 	}
 }
+
+func polestarBatteryJSON(soc, rangeKm int, at time.Time) []byte {
+	return []byte(`{"data":{"vin":"LPSVSEDE5RL000001","timestamp":{"seconds":"` + strconv.FormatInt(at.Unix(), 10) +
+		`"},"batteryChargeLevelPercentage":` + strconv.Itoa(soc) + `,"estimatedDistanceToEmptyKm":` + strconv.Itoa(rangeKm) +
+		`,"chargerConnectionStatus":"CHARGER_CONNECTION_STATUS_DISCONNECTED","chargingStatusV2":"CHARGING_STATUS_V2_IDLE"}}`)
+}
+
+func polestarAvailabilityJSON(mode string, at time.Time) []byte {
+	return []byte(`{"data":{"vin":"LPSVSEDE5RL000001","timestamp":{"seconds":"` + strconv.FormatInt(at.Unix(), 10) +
+		`"},"availabilityStatus":"AVAILABILITY_STATUS_AVAILABLE","usageMode":"USAGE_MODE_` + mode + `"}}`)
+}
+
+func polestarOdometerJSON(km int, at time.Time) []byte {
+	return []byte(`{"data":{"vin":"LPSVSEDE5RL000001","timestamp":{"seconds":"` + strconv.FormatInt(at.Unix(), 10) +
+		`"},"odometerMeters":` + strconv.Itoa(km*1000) + `}}`)
+}
+
+func polestarLocationJSON(p core.Position, at time.Time) []byte {
+	return []byte(`{"data":{"vin":"LPSVSEDE5RL000001","timestamp":{"seconds":"` + strconv.FormatInt(at.Unix(), 10) +
+		`"},"coordinate":{"latitude":` + strconv.FormatFloat(p.Lat, 'f', 4, 64) +
+		`,"longitude":` + strconv.FormatFloat(p.Lon, 'f', 4, 64) + `}}}`)
+}
+
+// TestPolestarLateDrivingStartSoC: on the Polestar Data Portal, the battery is fetched
+// before the availability in the same pass. When DRIVING is first seen late in a trip,
+// the start SoC must come from the reading measured before the drive started, not from
+// the arrival battery fetched milliseconds earlier.
+func TestPolestarLateDrivingStartSoC(t *testing.T) {
+	t.Parallel()
+	st := newMemStore()
+	v := st.vehicle("p")
+	d := New(st, Sources(volvo.Normalizer{}, polestar.Normalizer{}), core.DefaultParams(), fleetCatalog{}, quiet)
+	t0 := time.Date(2026, 12, 11, 6, 45, 0, 0, time.UTC)
+	at := t0.Add
+	kind := func(ep polestar.Domain) core.Kind { return core.Kind{Source: polestar.Source, Endpoint: string(ep)} }
+	put := func(ep polestar.Domain, fetched, checked time.Time, raw []byte) {
+		k := kind(ep)
+		v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: raw})
+	}
+	update := func() {
+		if err := d.Update(context.Background(), "a", "p"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Parked at home at 06:45 with 42 %.
+	put(polestar.Battery, t0, t0, polestarBatteryJSON(42, 168, t0))
+	put(polestar.Availability, t0, t0, polestarAvailabilityJSON("INACTIVE", t0))
+	put(polestar.Odometer, t0, t0, polestarOdometerJSON(10000, t0))
+	put(polestar.Location, t0, t0, polestarLocationJSON(psHome, t0))
+	update()
+
+	// Drive 06:47–08:00 (43 km, 42 % → 33 %); first seen at 07:59 with battery fetched
+	// 200 ms before availability.
+	late := at(74 * time.Minute)
+	put(polestar.Battery, late, late, polestarBatteryJSON(33, 132, late))
+	put(polestar.Availability, late.Add(200*time.Millisecond), late.Add(200*time.Millisecond), polestarAvailabilityJSON("DRIVING", at(2*time.Minute)))
+	update()
+
+	// Arrived at work at 08:00.
+	end := at(75 * time.Minute)
+	put(polestar.Availability, end, end, polestarAvailabilityJSON("INACTIVE", end))
+	put(polestar.Odometer, end, end, polestarOdometerJSON(10043, end))
+	put(polestar.Location, end, end, polestarLocationJSON(psWork, end))
+	update()
+
+	if len(v.trips) != 1 {
+		t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
+	}
+	tr := v.trips[0]
+	if tr.Reconstructed || !near(tr.DistanceKm, 43, 0.1) {
+		t.Errorf("trip: reconstructed %v, distance %+v", tr.Reconstructed, tr.DistanceKm)
+	}
+	if !near(tr.StartSoC, 42, 0) || !near(tr.EndSoC, 33, 0) || !near(tr.EnergyKWh, (42-33)*0.79, 0.01) {
+		t.Errorf("SoC %+v → %+v, energy %+v; want 42 → 33 (%.2f kWh)", tr.StartSoC, tr.EndSoC, tr.EnergyKWh, (42-33)*0.79)
+	}
+	checkRebuildOf(t, st, d, "p")
+}
+
+// TestPolestarStaleOdometerStartSoC: on the Polestar Data Portal, the odometer can lag
+// behind the battery. An unchanged odometer confirmed after the arrival battery arrives
+// must not overwrite the reconstructed trip's start SoC with the arrival level.
+func TestPolestarStaleOdometerStartSoC(t *testing.T) {
+	t.Parallel()
+	st := newMemStore()
+	v := st.vehicle("p")
+	d := New(st, Sources(volvo.Normalizer{}, polestar.Normalizer{}), core.DefaultParams(), fleetCatalog{}, quiet)
+	t0 := time.Date(2026, 12, 11, 12, 29, 0, 0, time.UTC)
+	at := t0.Add
+	kind := func(ep polestar.Domain) core.Kind { return core.Kind{Source: polestar.Source, Endpoint: string(ep)} }
+	put := func(ep polestar.Domain, fetched, checked time.Time, raw []byte) {
+		k := kind(ep)
+		v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: raw})
+	}
+	update := func() {
+		if err := d.Update(context.Background(), "a", "p"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Parked at 12:29 with 74 %.
+	put(polestar.Battery, t0, t0, polestarBatteryJSON(74, 296, t0))
+	put(polestar.Odometer, t0, t0, polestarOdometerJSON(10062, t0))
+	put(polestar.Location, t0, t0, polestarLocationJSON(psHome, t0))
+	update()
+
+	// Unseen 16 km drive ends at 14:28 with 72 %; battery updates at 14:29.
+	arrived := at(119 * time.Minute)
+	put(polestar.Battery, at(120*time.Minute), at(120*time.Minute), polestarBatteryJSON(72, 288, arrived))
+	update()
+
+	// At 14:30 the odometer still returns the 12:29 reading, extending its CheckedAt.
+	odoKind := kind(polestar.Odometer)
+	v.rows[odoKind][0].CheckedAt = at(121 * time.Minute)
+	update()
+
+	// At 14:33 the new odometer (+16 km, stamped at arrival 14:28) arrives.
+	put(polestar.Odometer, at(124*time.Minute), at(124*time.Minute), polestarOdometerJSON(10078, arrived))
+	put(polestar.Location, at(124*time.Minute), at(124*time.Minute), polestarLocationJSON(psWork, arrived))
+	update()
+
+	if len(v.trips) != 1 {
+		t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
+	}
+	tr := v.trips[0]
+	if !tr.Reconstructed || !near(tr.DistanceKm, 16, 0.1) {
+		t.Errorf("trip: reconstructed %v, distance %+v", tr.Reconstructed, tr.DistanceKm)
+	}
+	if !near(tr.StartSoC, 74, 0) || !near(tr.EndSoC, 72, 0) || !near(tr.EnergyKWh, (74-72)*0.79, 0.01) {
+		t.Errorf("SoC %+v → %+v, energy %+v; want 74 → 72 (%.2f kWh)", tr.StartSoC, tr.EndSoC, tr.EnergyKWh, (74-72)*0.79)
+	}
+	checkRebuildOf(t, st, d, "p")
+}

@@ -224,3 +224,104 @@ func TestFordDays(t *testing.T) {
 	}
 	checkRebuildOf(t, st, d, "f")
 }
+
+// TestFordPartialTelemetryStartSoC: Ford serves every telemetry metric from one endpoint
+// and may omit metrics in a response. Partial updates must retain the baseline SoC row
+// across cursor settlement and keep a historical paired range when a repeated SoC arrives
+// without range, matching a full rebuild.
+func TestFordPartialTelemetryStartSoC(t *testing.T) {
+	t.Parallel()
+	t0 := time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC)
+	at := t0.Add
+	ts := func(d time.Duration) string { return at(d).Format(time.RFC3339) }
+	k := core.Kind{Source: ford.Source, Endpoint: string(ford.Telemetry)}
+	gk := core.Kind{Source: ford.Source, Endpoint: string(ford.Garage)}
+	garage := `{"vehicles":[{"vin":"WF0PXXGCHPRL00001","modelName":"Puma Gen-E","modelYear":"2026"}]}`
+
+	type step struct {
+		at      time.Duration
+		payload string
+	}
+	tests := []struct {
+		name       string
+		steps      []step
+		startSoC   float64
+		startRange float64
+		endSoC     float64
+	}{
+		{
+			name: "odometer-only response retains baseline SoC across cursor settle",
+			steps: []step{
+				{0, `{"metrics":{` +
+					`"ignitionStatus":{"value":"OFF","updateTime":"` + ts(0) + `"},` +
+					`"odometer":{"value":1000,"updateTime":"` + ts(0) + `"},` +
+					`"xevBatteryStateOfCharge":{"value":42,"updateTime":"` + ts(0) + `"},` +
+					`"xevBatteryRange":{"value":168,"updateTime":"` + ts(0) + `"},` +
+					`"position":{"value":{"location":{"lat":45.7640,"lon":4.8357},"gpsDimension":"3D"},"updateTime":"` + ts(0) + `"}}}`},
+				// Partial odometer-only response (< MinTripKm, SoC omitted).
+				{10 * time.Minute, `{"metrics":{"odometer":{"value":1000.5,"updateTime":"` + ts(10*time.Minute) + `"}}}`},
+				// Battery drops to 33 % @ 80; cursor settles on the earlier row.
+				{80 * time.Minute, `{"metrics":{"xevBatteryStateOfCharge":{"value":33,"updateTime":"` + ts(80*time.Minute) + `"},"xevBatteryRange":{"value":132,"updateTime":"` + ts(80*time.Minute) + `"}}}`},
+				// Delayed ignition ON stamped minute 15 (within [10, 90]).
+				{90 * time.Minute, `{"metrics":{"ignitionStatus":{"value":"ON","updateTime":"` + ts(15*time.Minute) + `"}}}`},
+				{95 * time.Minute, `{"metrics":{` +
+					`"ignitionStatus":{"value":"OFF","updateTime":"` + ts(95*time.Minute) + `"},` +
+					`"odometer":{"value":1043,"updateTime":"` + ts(95*time.Minute) + `"},` +
+					`"position":{"value":{"location":{"lat":45.7980,"lon":4.8300},"gpsDimension":"3D"},"updateTime":"` + ts(95*time.Minute) + `"}}}`},
+			},
+			startSoC:   42,
+			startRange: 168,
+			endSoC:     33,
+		},
+		{
+			name: "repeated SoC without range keeps historical paired range",
+			steps: []step{
+				{0, `{"metrics":{` +
+					`"ignitionStatus":{"value":"OFF","updateTime":"` + ts(0) + `"},` +
+					`"odometer":{"value":1000,"updateTime":"` + ts(0) + `"},` +
+					`"position":{"value":{"location":{"lat":45.7640,"lon":4.8357},"gpsDimension":"3D"},"updateTime":"` + ts(0) + `"}}}`},
+				{5 * time.Minute, `{"metrics":{"xevBatteryStateOfCharge":{"value":42,"updateTime":"` + ts(5*time.Minute) + `"},"xevBatteryRange":{"value":168,"updateTime":"` + ts(5*time.Minute) + `"}}}`},
+				{80 * time.Minute, `{"metrics":{"xevBatteryStateOfCharge":{"value":41,"updateTime":"` + ts(80*time.Minute) + `"},"xevBatteryRange":{"value":164,"updateTime":"` + ts(80*time.Minute) + `"}}}`},
+				// Combined record repeats SoC 42@5 without range alongside Engine ON@15.
+				{90 * time.Minute, `{"metrics":{"ignitionStatus":{"value":"ON","updateTime":"` + ts(15*time.Minute) + `"},"xevBatteryStateOfCharge":{"value":42,"updateTime":"` + ts(5*time.Minute) + `"}}}`},
+				{95 * time.Minute, `{"metrics":{` +
+					`"ignitionStatus":{"value":"OFF","updateTime":"` + ts(95*time.Minute) + `"},` +
+					`"odometer":{"value":1020,"updateTime":"` + ts(95*time.Minute) + `"},` +
+					`"position":{"value":{"location":{"lat":45.7980,"lon":4.8300},"gpsDimension":"3D"},"updateTime":"` + ts(95*time.Minute) + `"}}}`},
+			},
+			startSoC:   42,
+			startRange: 168,
+			endSoC:     41,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			st := newMemStore()
+			v := st.vehicle("f")
+			d := New(st, Sources(volvo.Normalizer{}, ford.Normalizer{}), core.DefaultParams(), fordCatalog{}, quiet)
+			v.rows[gk] = append(v.rows[gk], Snapshot{Kind: gk, FetchedAt: t0, CheckedAt: t0, Payload: []byte(garage)})
+			for _, s := range tt.steps {
+				fetched := at(s.at)
+				v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: fetched, Payload: []byte(s.payload)})
+				if err := d.Update(context.Background(), "a", "f"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(v.trips) != 1 {
+				t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
+			}
+			tr := v.trips[0]
+			if tr.Reconstructed || !near(tr.StartSoC, tt.startSoC, 0) || !near(tr.StartRangeKm, tt.startRange, 0) || !near(tr.EndSoC, tt.endSoC, 0) {
+				t.Errorf("trip SoC %+v (range %+v) → %+v; want %v (%v) → %v",
+					tr.StartSoC, tr.StartRangeKm, tr.EndSoC, tt.startSoC, tt.startRange, tt.endSoC)
+			}
+			wantEnergy := (tt.startSoC - tt.endSoC) * 0.43
+			if !near(tr.EnergyKWh, wantEnergy, 0.01) {
+				t.Errorf("energy %+v, want %.2f kWh", tr.EnergyKWh, wantEnergy)
+			}
+			checkRebuildOf(t, st, d, "f")
+		})
+	}
+}
