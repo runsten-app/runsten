@@ -427,11 +427,15 @@ type detector struct {
 	st  state
 	res Result
 
-	lastNotRunning  time.Time    // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
-	lastNotCharging time.Time    // last reading of a charging status other than charging
-	odoMark         state        // state at the last odometer reading
-	idleRun         energyRun    // SoC since the last odometer reading
-	socHistory      []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
+	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
+	lastNotCharging time.Time // last reading of a charging status other than charging
+	// charged is when the vehicle was last read charging, as it dated that reading when
+	// its timestamps are trusted, and chargedRow that reading's record: a drive an
+	// odometer read again hides may have been before or after it.
+	charged, chargedRow time.Time
+	odoMark             state        // state at the last odometer reading
+	idleRun             energyRun    // SoC since the last odometer reading
+	socHistory          []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
 	// its sleep window): an asleep reading then does not bound a trip's start, whose
@@ -544,6 +548,15 @@ func (d *detector) track(p point) {
 	if c&FieldCharging != 0 && s.Charging.OK && s.Charging.V != ChargingActive {
 		d.lastNotCharging = p.at
 	}
+	if c&FieldCharging != 0 && !p.confirm && s.Charging.OK && s.Charging.V == ChargingActive {
+		at := p.at
+		if d.p.VehicleTimestamps && !s.Charging.At.IsZero() && s.Charging.At.Before(at) {
+			at = s.Charging.At
+		}
+		if !at.Before(d.charged) {
+			d.charged, d.chargedRow = at, p.row
+		}
+	}
 	if c&FieldOdometer != 0 {
 		d.odoMark = d.st
 		d.idleRun.reset(s)
@@ -619,7 +632,8 @@ func (d *detector) pruneSoCHistory() {
 }
 
 // cursorFrom returns the earliest record FetchedAt an incremental derivation must replay
-// from: the latest odometer reading and the rows supplying the kept socHistory entries.
+// from: the latest odometer reading, the rows supplying the kept socHistory entries, and
+// the last charge read after that odometer's vehicle timestamp.
 // Zero before any odometer reading.
 func (d *detector) cursorFrom() time.Time {
 	from := d.st.rowAt(FieldOdometer)
@@ -628,6 +642,11 @@ func (d *detector) cursorFrom() time.Time {
 	}
 	for _, r := range d.socHistory {
 		from = earliestSet(from, r.row)
+	}
+	// A charge read after the odometer the vehicle recorded bears on the drive the next
+	// one reveals (reconstructTrip): replayed as long as it may.
+	if d.charged.After(d.st.snap.OdometerKm.At) {
+		from = earliestSet(from, d.chargedRow)
 	}
 	return from
 }

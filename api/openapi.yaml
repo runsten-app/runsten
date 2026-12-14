@@ -1596,6 +1596,24 @@ components:
           format: date-time
           pattern: Z$
           type: string
+        end_range_km:
+          description: The range the car displayed with end_soc_pct, as for start_range_km.
+          format: double
+          type:
+            - number
+            - "null"
+        end_soc_pct:
+          description: The state of charge the car measured as the last of them ended, as for start_soc_pct.
+          format: double
+          type:
+            - number
+            - "null"
+        energy_kwh:
+          description: "An estimate, not a measurement: the change from start_soc_pct to end_soc_pct × the trip's capacity_kwh. The trip's own energy_kwh stays the one the statistics and the cost count. null without either level or the capacity."
+          format: double
+          type:
+            - number
+            - "null"
         sources:
           description: The applications the completing trips were imported from, sorted, in the vocabulary of the events' sources.
           examples:
@@ -1609,6 +1627,18 @@ components:
           format: date-time
           pattern: Z$
           type: string
+        start_range_km:
+          description: The range the car displayed with start_soc_pct, as the application recorded it.
+          format: double
+          type:
+            - number
+            - "null"
+        start_soc_pct:
+          description: The state of charge the car measured as the first of them started, as the application recorded it. null when it recorded none.
+          format: double
+          type:
+            - number
+            - "null"
         track:
           description: "One of them has a track: GET …/trips/{id}/track draws one application's, end to end."
           type: boolean
@@ -1617,6 +1647,11 @@ components:
         - start
         - end
         - track
+        - start_soc_pct
+        - end_soc_pct
+        - start_range_km
+        - end_range_km
+        - energy_kwh
       type: object
     Connection:
       additionalProperties: false
@@ -6915,7 +6950,7 @@ components:
               type: string
             - type: "null"
         completion:
-          description: "What trips imported from another application over the same period tell of this derived trip: its exact times and its track (GET …/track). The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. null for an imported or reconstructed trip, and when none completes it."
+          description: "What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, each with a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."
           oneOf:
             - $ref: "#/components/schemas/Completion"
             - type: "null"

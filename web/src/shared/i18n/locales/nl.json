@@ -309,7 +309,7 @@
       "aaosLogging": "Aangevuld door AAOS Logging",
       "other": "Aangevuld door {source}"
     },
-    "completedHelp": "Uitgelezen door Runsten, aangevuld met een opname van dezelfde rit in de auto: de route en de exacte tijden komen daaruit; afstand, energie en laadniveau blijven die uit de auto.",
+    "completedHelp": "Uitgelezen door Runsten, aangevuld met een opname van dezelfde rit in de auto: de route, de exacte tijden en het door de auto gemeten laadniveau komen daaruit; de afstand blijft die van de kilometerteller.",
     "completedTimesNote": "De tijden zijn die van de opname, tot op de minuut of nauwkeuriger: geen marge."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "Bekijk de statistieken van {month}"
     },
     "energyImportedNote": "De energie is die van de app.",
+    "energyCompletedNote": "Het laadniveau is dat van de opname, en de energie de verandering ervan maal de batterijcapaciteit. De statistieken en de kosten rekenen met de waarden die Runsten uitlas.",
     "outsideTemp": "Buitentemperatuur (gemiddeld)",
     "cost": {
       "title": "Kosten",

@@ -350,6 +350,9 @@ func TestNormalizer(t *testing.T) {
 	if got := n.EnergyKinds(); len(got) != 1 || got[0] != (core.Kind{Source: Source, Endpoint: "battery"}) {
 		t.Errorf("energy kinds %v", got)
 	}
+	if !n.MayFreeze(Source) || n.MayFreeze("volvo") {
+		t.Error("the portal's readings not told they may freeze")
+	}
 	odo := fixture(t, "telemetry/odometer.json")
 	got, err := n.Normalize(core.Kind{Source: Source, Endpoint: "odometer"}, odo)
 	if err != nil || !got.OdometerKm.OK || got.OdometerKm.V != 122952.704 {

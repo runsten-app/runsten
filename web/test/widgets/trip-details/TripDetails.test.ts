@@ -120,13 +120,11 @@ describe('TripDetails', () => {
     expect(w.find('.imported-note').exists()).toBe(true)
   })
 
-  it('tells a trip completed by a recording in the car, its exact times and its own figures', async () => {
+  it('tells a trip completed by a recording in the car, its exact times and levels', async () => {
     const w = await mounted(completed)
     const note = w.find('.completed-note')
     expect(note.text()).toContain('Completed by AAOS Logging')
-    expect(note.text()).toContain(
-      'the distance, energy and state of charge stay those read from the car',
-    )
+    expect(note.text()).toContain("the distance stays the odometer's")
     expect(w.find('.imported-note').exists()).toBe(false)
     expect(facts(w, 'when')).toEqual({ Start: '06:58', End: '07:39', Duration: '41 mins' })
     expect(w.find('.when .note').text()).toBe(
@@ -135,7 +133,36 @@ describe('TripDetails', () => {
     expect(facts(w, 'figures')).toMatchObject({
       Distance: '32 km',
       Odometer: '12,400 km → 12,432 km',
+      'State of charge': '81% → 74%',
+      Range: '324 km → 296 km',
+      'Energy (estimated)': '4.5 kWh',
     })
+    // Its energy over the distance: 4.48 kWh over 32 km.
+    expect(facts(w, 'consumption')['This trip (estimated)']).toBe('14 kWh/100 km')
+    expect(w.find('.figures .note').text()).toBe(
+      "The state of charge is the recording's, and the energy its change times the battery capacity. The statistics and the cost count Runsten's own readings.",
+    )
+  })
+
+  it("keeps the trip's own levels when the recording has none", async () => {
+    const w = await mounted({
+      ...completed,
+      completion: {
+        ...completed.completion,
+        start_soc_pct: null,
+        end_soc_pct: null,
+        energy_kwh: null,
+      },
+    })
+    expect(facts(w, 'figures')).toMatchObject({ 'State of charge': '62% → 55%' })
+    expect(w.find('.figures .note').text()).toContain('No meter is read.')
+  })
+
+  it('gives a reconstructed trip a recording completes its exact times', async () => {
+    const w = await mounted({ ...completed, reconstructed: true })
+    expect(w.find('.reconstructed-note').exists()).toBe(false)
+    expect(w.find('.completed-note').exists()).toBe(true)
+    expect(facts(w, 'when')).toEqual({ Start: '06:58', End: '07:39', Duration: '41 mins' })
   })
 
   it("reads the track of a completed trip where a map draws it, as an imported one's", async () => {

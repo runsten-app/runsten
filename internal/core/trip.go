@@ -168,7 +168,13 @@ func (d *detector) reconstructTrip(p point, prev state) {
 	m := d.odoMark
 	after, fromCar := d.unseenSince(prev)
 	startSoC, startRange := m.snap.SoC, m.snap.RangeKm
-	if fromCar {
+	switch {
+	case fromCar && d.charged.After(after) && d.charged.Before(d.st.snap.OdometerKm.At):
+		// The vehicle charged after the odometer it had parked with, before the new one:
+		// nothing tells whether it drove before or after the charge, nor at which level
+		// it left. A trip without energy is better than one across a charge.
+		startSoC, startRange = Value[float64]{}, Value[float64]{}
+	case fromCar:
 		startSoC, startRange = d.startEnergy(startSoC, startRange, after)
 	}
 	// A trip that ended before the ended charge did was the drive to it, not away from

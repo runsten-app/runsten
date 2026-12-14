@@ -2,7 +2,7 @@
 import { mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { tripTimes } from '@/entities/trip'
+import { tripLevels, tripTimes } from '@/entities/trip'
 import { useTrip, useTripTrack } from '@/features/browse-trips'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { PurposePicker } from '@/features/mark-trip-purpose'
@@ -45,6 +45,11 @@ const { line } = useTripTrack(
   () => props.id,
   () => mapsOn.value && (!!trip.value?.imported || !!trip.value?.completion?.track),
 )
+
+// The levels the car measured: a completing recording's when it has them.
+const levels = computed(() => (trip.value ? tripLevels(trip.value) : undefined))
+// A reconstructed trip a recording completes has its exact times: no interval to show.
+const within = computed(() => !!trip.value?.reconstructed && !trip.value.completion)
 
 // The heading names the day the trip is dated on, as the list and the statistics do
 // (datedAt), a completed one too: times on it leave out their date.
@@ -100,7 +105,7 @@ const newPlace = (p: Position) => ({
       <p class="text-body-large text-medium-emphasis">{{ f.day(datedAt(trip)) }}</p>
     </header>
 
-    <v-alert v-if="trip.reconstructed" type="info" variant="tonal" class="reconstructed-note mb-4">
+    <v-alert v-if="within" type="info" variant="tonal" class="reconstructed-note mb-4">
       <div class="d-flex flex-wrap align-center ga-2 mb-1">
         <ReconstructedBadge />
         <EventWhen
@@ -129,7 +134,7 @@ const newPlace = (p: Position) => ({
         <PurposePicker :vehicle :trip />
       </v-col>
 
-      <v-col v-if="!trip.reconstructed" cols="12" md="6">
+      <v-col v-if="!within" cols="12" md="6">
         <v-card class="h-100 when">
           <v-card-title tag="h2" class="text-title-medium">{{ t('event.when') }}</v-card-title>
           <v-card-text>
@@ -160,14 +165,18 @@ const newPlace = (p: Position) => ({
           <v-card-text>
             <dl class="facts">
               <FactItem :label="t('trip.distance')" :value="f.distance(trip.distance_km)" />
-              <FactItem :label="t('trip.energy')" :value="f.quantity(trip.energy_kwh, 'kWh')" />
+              <FactItem :label="t('trip.energy')" :value="f.quantity(levels?.energy_kwh, 'kWh')" />
               <FactItem
                 :label="t('trip.soc')"
-                :value="f.change(trip.start_soc_pct, trip.end_soc_pct, 'percent')"
+                :value="
+                  f.change(levels?.start_soc_pct ?? null, levels?.end_soc_pct ?? null, 'percent')
+                "
               />
               <FactItem
                 :label="t('trip.range')"
-                :value="f.change(trip.start_range_km, trip.end_range_km, 'km')"
+                :value="
+                  f.change(levels?.start_range_km ?? null, levels?.end_range_km ?? null, 'km')
+                "
               />
               <FactItem
                 :label="t('trip.odometer')"
@@ -184,7 +193,9 @@ const newPlace = (p: Position) => ({
               {{
                 trip.imported && trip.capacity_kwh === null
                   ? t('trip.energyImportedNote')
-                  : t('trip.energyNote')
+                  : levels?.recorded
+                    ? t('trip.energyCompletedNote')
+                    : t('trip.energyNote')
               }}
             </p>
           </v-card-text>

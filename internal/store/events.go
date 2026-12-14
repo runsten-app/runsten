@@ -387,7 +387,7 @@ func (s *Store) queryCompletedTrips(ctx context.Context, accountID, vehicleID, w
 func completeTrips(ctx context.Context, tx pgx.Tx, vehicleID string, trips []core.Trip) error {
 	var from, to time.Time
 	for _, t := range trips {
-		if t.Reconstructed || t.Import.OK {
+		if t.Import.OK {
 			continue
 		}
 		if from.IsZero() || t.Start.After.Before(from) {
@@ -412,7 +412,8 @@ func completeTrips(ctx context.Context, tx pgx.Tx, vehicleID string, trips []cor
 // [from, to]: those starting within it, give or take core.CompletionSlack.
 func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to time.Time) ([]core.CompletingTrip, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT source, source_id, started_at, ended_at, EXISTS (SELECT FROM imported_tracks k WHERE k.trip_id = t.id)
+		SELECT source, source_id, started_at, ended_at, EXISTS (SELECT FROM imported_tracks k WHERE k.trip_id = t.id),
+			distance_km, start_soc, end_soc, start_range_km, end_range_km
 		FROM imported_trips t
 		WHERE vehicle_id = $1 AND completing AND started_at BETWEEN $2 AND $3
 		ORDER BY started_at, source, source_id`,
@@ -422,8 +423,11 @@ func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to 
 	}
 	var out []core.CompletingTrip
 	var c core.CompletingTrip
-	_, err = pgx.ForEachRow(rows, []any{&c.Source, &c.SourceID, &c.Start, &c.End, &c.Track}, func() error {
+	var km, soc0, soc1, rng0, rng1 *float64
+	_, err = pgx.ForEachRow(rows, []any{&c.Source, &c.SourceID, &c.Start, &c.End, &c.Track, &km, &soc0, &soc1, &rng0, &rng1}, func() error {
 		c.Start, c.End = c.Start.UTC(), c.End.UTC()
+		c.DistanceKm, c.StartSoC, c.EndSoC = val(km), val(soc0), val(soc1)
+		c.StartRangeKm, c.EndRangeKm = val(rng0), val(rng1)
 		out = append(out, c)
 		return nil
 	})

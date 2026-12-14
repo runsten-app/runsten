@@ -309,7 +309,7 @@
       "aaosLogging": "Completed by AAOS Logging",
       "other": "Completed by {source}"
     },
-    "completedHelp": "Read by Runsten, completed by a recording of the same trip made in the car: its route and exact times come from it; the distance, energy and state of charge stay those read from the car.",
+    "completedHelp": "Read by Runsten, completed by a recording of the same trip made in the car: its route, exact times and the state of charge the car measured come from it; the distance stays the odometer's.",
     "completedTimesNote": "The times are those the recording gave, to the minute or better: no range."
   },
   "period": {
@@ -408,6 +408,7 @@
       "statsLink": "See the statistics of {month}"
     },
     "energyImportedNote": "The energy is the one the app gave.",
+    "energyCompletedNote": "The state of charge is the recording's, and the energy its change times the battery capacity. The statistics and the cost count Runsten's own readings.",
     "outsideTemp": "Outside temperature (average)",
     "cost": {
       "title": "Cost",
