@@ -456,3 +456,62 @@ func TestPolestarFrozenOdometer(t *testing.T) {
 	}
 	checkRebuildOf(t, st, d, "p")
 }
+
+// polestarChargingJSON is a battery reading of a car charging on AC.
+func polestarChargingJSON(soc, rangeKm int, at time.Time) []byte {
+	return []byte(`{"data":{"vin":"LPSVSEDE5RL000001","timestamp":{"seconds":"` + strconv.FormatInt(at.Unix(), 10) +
+		`"},"batteryChargeLevelPercentage":` + strconv.Itoa(soc) + `,"estimatedDistanceToEmptyKm":` + strconv.Itoa(rangeKm) +
+		`,"chargerConnectionStatus":"CHARGER_CONNECTION_STATUS_CONNECTED","chargingStatusV2":"CHARGING_STATUS_V2_CHARGING","chargingPowerWatts":7400}}`)
+}
+
+// TestPolestarFrozenOdometerAfterCharge: the odometer the car recorded as it parked is
+// read again all day, while it charged. A drive the next odometer reveals started after
+// the charge, which the car was seen doing parked: never before it, at the level of its
+// last reading.
+func TestPolestarFrozenOdometerAfterCharge(t *testing.T) {
+	t.Parallel()
+	st := newMemStore()
+	v := st.vehicle("p")
+	d := New(st, Sources(volvo.Normalizer{}, polestar.Normalizer{}), core.DefaultParams(), fleetCatalog{}, quiet)
+	t0 := time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC)
+	at := func(h, m int) time.Time { return t0.Add(time.Duration(h)*time.Hour + time.Duration(m)*time.Minute) }
+	kind := func(ep polestar.Domain) core.Kind { return core.Kind{Source: polestar.Source, Endpoint: string(ep)} }
+	put := func(ep polestar.Domain, fetched, checked time.Time, raw []byte) {
+		k := kind(ep)
+		v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: fetched, CheckedAt: checked, Payload: raw})
+	}
+	update := func() {
+		if err := d.Update(context.Background(), "a", "p"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Parked at 08:00 with 40 %; the odometer read again unchanged until 17:00.
+	put(polestar.Battery, at(0, 0), at(0, 50), polestarBatteryJSON(40, 160, at(0, 0)))
+	put(polestar.Odometer, at(0, 0), at(9, 0), polestarOdometerJSON(10000, at(0, 0)))
+	put(polestar.Location, at(0, 0), at(0, 0), polestarLocationJSON(psHome, at(0, 0)))
+	update()
+	// Charging from 09:00 to 12:00, 40 % → 80 %.
+	for h := 1; h <= 4; h++ {
+		put(polestar.Battery, at(h, 0), at(h, 0), polestarChargingJSON(40+(h-1)*13, 160+(h-1)*52, at(h, 0)))
+		update()
+	}
+	put(polestar.Battery, at(4, 10), at(9, 0), polestarBatteryJSON(80, 320, at(4, 5)))
+	update()
+	// A drive at 17:00 the portal never saw, revealed by the odometer at 18:00.
+	put(polestar.Battery, at(10, 0), at(10, 0), polestarBatteryJSON(75, 300, at(9, 35)))
+	put(polestar.Odometer, at(10, 0), at(10, 0), polestarOdometerJSON(10030, at(9, 35)))
+	put(polestar.Location, at(10, 0), at(10, 0), polestarLocationJSON(psWork, at(9, 35)))
+	update()
+	put(polestar.Battery, at(11, 0), at(11, 0), polestarBatteryJSON(75, 300, at(9, 35)))
+	update()
+
+	if len(v.trips) != 1 {
+		t.Fatalf("%d trips, want 1: %+v", len(v.trips), v.trips)
+	}
+	tr := v.trips[0]
+	if tr.Start.After.Before(at(4, 0)) || !near(tr.StartSoC, 79, 0) || !near(tr.EndSoC, 75, 0) {
+		t.Errorf("trip started after %v, SoC %+v → %+v; want after the charge, at its last reading (79) → 75", tr.Start.After, tr.StartSoC, tr.EndSoC)
+	}
+	checkRebuildOf(t, st, d, "p")
+}

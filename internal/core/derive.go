@@ -427,11 +427,14 @@ type detector struct {
 	st  state
 	res Result
 
-	lastNotRunning  time.Time    // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
-	lastNotCharging time.Time    // last reading of a charging status other than charging
-	odoMark         state        // state at the last odometer reading
-	idleRun         energyRun    // SoC since the last odometer reading
-	socHistory      []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
+	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
+	lastNotCharging time.Time // last reading of a charging status other than charging
+	// charged is when the vehicle was last read charging, as it dated that reading when
+	// its timestamps are trusted: parked then, whatever an odometer read again says.
+	charged    time.Time
+	odoMark    state        // state at the last odometer reading
+	idleRun    energyRun    // SoC since the last odometer reading
+	socHistory []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
 	// its sleep window): an asleep reading then does not bound a trip's start, whose
@@ -544,6 +547,13 @@ func (d *detector) track(p point) {
 	if c&FieldCharging != 0 && s.Charging.OK && s.Charging.V != ChargingActive {
 		d.lastNotCharging = p.at
 	}
+	if c&FieldCharging != 0 && !p.confirm && s.Charging.OK && s.Charging.V == ChargingActive {
+		at := p.at
+		if d.p.VehicleTimestamps && !s.Charging.At.IsZero() && s.Charging.At.Before(at) {
+			at = s.Charging.At
+		}
+		d.charged = later(d.charged, at)
+	}
 	if c&FieldOdometer != 0 {
 		d.odoMark = d.st
 		d.idleRun.reset(s)
@@ -587,7 +597,8 @@ func (d *detector) recordSoC(r socReading) {
 
 // pruneSoCHistory drops readings that no future startEnergy call can pick:
 //   - a reconstructed trip can only query at the current odometer's vehicle timestamp
-//     (old in unseenSince), so only the last reading at or before it is needed;
+//     (old in unseenSince), or at the last charge read after it (charged), so only the
+//     last reading at or before each is needed;
 //   - an observed trip can only query at or after obsFloor = later(lastNotRunning,
 //     seenAt(FieldOdometer)), so only readings after obsFloor plus the last one at or
 //     before obsFloor are needed.
@@ -600,10 +611,13 @@ func (d *detector) pruneSoCHistory() {
 	}
 	odoAt := d.st.snap.OdometerKm.At
 	obsFloor := later(d.lastNotRunning, d.st.seenAt(FieldOdometer))
-	keepOdo, keepObs := -1, -1
+	keepOdo, keepObs, keepCharged := -1, -1, -1
 	for i, r := range d.socHistory {
 		if !odoAt.IsZero() && !r.soc.At.After(odoAt) {
 			keepOdo = i
+		}
+		if !d.charged.IsZero() && !r.soc.At.After(d.charged) {
+			keepCharged = i
 		}
 		if !r.soc.At.After(obsFloor) {
 			keepObs = i
@@ -611,7 +625,7 @@ func (d *detector) pruneSoCHistory() {
 	}
 	kept := d.socHistory[:0]
 	for i, r := range d.socHistory {
-		if i == keepOdo || i == keepObs || r.soc.At.After(obsFloor) {
+		if i == keepOdo || i == keepObs || i == keepCharged || r.soc.At.After(obsFloor) {
 			kept = append(kept, r)
 		}
 	}
