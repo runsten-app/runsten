@@ -112,3 +112,4 @@ An update that changes how trips and charges are worked out says so below: the n
 ## PostgreSQL
 
 The PostgreSQL image is pinned in `compose.yaml` and updated with Runsten. A new major version (after 18) changes the format of the volume: Runsten will announce it, and the migration will be a backup, a new volume and a restore.
+- **The levels of an imported trip, and a Polestar's frozen odometer**: a trip an import completes shows the battery levels, ranges and energy the import recorded, the reconstructed trips included; a Polestar whose odometer is read late no longer gets trips that start at the last reading and show no level change. Rebuild after updating: until then, the past Polestar trips keep their former bounds.
