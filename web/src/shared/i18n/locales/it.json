@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Dove è stata caricata quell'energia",
       "note": "Il prezzo medio del kWh entrato nella batteria nei 30 giorni prima del viaggio, applicato alla sua energia.",
+      "change": "Il percorso non conta: il costo si basa sull'energia del viaggio e sui prezzi delle ricariche. Per cambiarlo, inserisci quanto è costata una ricarica, o assegna una tariffa al suo luogo.",
       "rangeNote": "Un intervallo: gli orari di alcune ricariche, e quindi i loro prezzi, sono noti solo approssimativamente.",
       "leftOut": "{n} ricarica senza costo o senza energia non è contata. | {n} ricariche senza costo o senza energia non sono contate.",
       "noPrice": "Nessuna ricarica dei 30 giorni prima del viaggio ha sia un costo sia un'energia: assegna una tariffa ai tuoi luoghi, o inserisci quanto è costata una ricarica.",
@@ -1693,7 +1694,7 @@
       "pausedPleos": "Pleos ha limitato il numero di chiamate. La lettura riprende da sola.",
       "pausedSkoda": "Škoda ha limitato il numero di chiamate. La lettura riprende da sola.",
       "pausedRenault": "Renault ha limitato il numero di chiamate: l’account potrebbe essere letto anche da un’altra applicazione, per esempio Home Assistant. La lettura riprende da sola.",
-      "pausedFord": "Ford ha limitato il numero di chiamate: l’auto potrebbe essere letta anche da un’altra applicazione, per esempio Home Assistant o evcc. La lettura riprende da sola.",
+      "pausedFord": "Ford ha limitato il numero di chiamate. La lettura riprende da sola.",
       "credentialRefusedPleos": "Pleos ha rifiutato la chiave con cui viene letta questa auto: revocata o sostituita nel Playground, oppure scaduta. Ne emetta una nuova lì e la dia nella pagina del collegamento: ciò che è stato letto resta.",
       "credentialRefusedSkoda": "Škoda ha rifiutato la chiave con cui quest’auto viene letta: scaduta, o eliminata nell’app MyŠkoda. Creane una nuova lì e inseriscila nella pagina Connessione: quanto è stato letto resta.",
       "credentialRefusedRenault": "Renault ha rifiutato l’accesso con cui quest’auto viene letta: password cambiata, o sessione terminata. Accedi di nuovo nella pagina Connessione: quanto è stato letto resta.",
@@ -1710,7 +1711,7 @@
       "quotaPleos": "Runsten effettua al massimo 2000 chiamate al giorno alla Pleos Vehicle Data API per chiave, un tetto suo (Pleos non ne pubblica nessuno): sono esaurite. La lettura riprende da sola.",
       "quotaSkoda": "Runsten effettua al massimo 2400 chiamate al giorno all’API pubblica MyŠkoda per chiave, oltre il limite di Škoda di 20 all’ora per auto: sono esaurite. La lettura riprende da sola.",
       "quotaRenault": "Runsten effettua al massimo 1.200 chiamate al giorno all’API dell’app My Renault per account, per restare lontano dai limiti non pubblicati di Renault: sono esaurite. La lettura riprende da sola.",
-      "quotaFord": "Runsten effettua al massimo 2.000 chiamate al giorno a FordConnect Query per auto, perché Ford non pubblica alcun limite proprio: sono esaurite. La lettura riprende da sola."
+      "quotaFord": "Runsten effettua al massimo 2.000 chiamate al giorno a FordConnect Query per auto, un tetto tutto suo (Ford non ne fissa alcuno giornaliero): sono esaurite. La lettura riprende da sola."
     },
     "facts": {
       "mode": "Modalità di lettura",
@@ -2521,7 +2522,10 @@
     "latest": "Nessuna versione più recente, controllato {age}.",
     "unread": "Non è stato ancora possibile leggere l’ultima versione.",
     "releases": "Tutte le versioni",
-    "newTab": "(si apre in una nuova scheda)"
+    "newTab": "(si apre in una nuova scheda)",
+    "attention": "È disponibile una versione più recente di Runsten",
+    "checkOn": "Questa istanza legge l’ultima versione dall’API di GitHub una volta al giorno. La richiesta non dice nulla del suo account.",
+    "checkOff": "Questa istanza non controlla se esistono versioni più recenti. Chi la gestisce può attivare il controllo (RUNSTEN_UPDATE_CHECK=true): una richiesta al giorno all’API di GitHub, che non dice nulla del suo account."
   },
   "parked": {
     "stops": "{n} sosta | {n} soste",

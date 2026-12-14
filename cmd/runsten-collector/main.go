@@ -586,7 +586,8 @@ func (b bmwStore) SetBMWContainer(ctx context.Context, accountID, connectionID s
 // extensions is what registerExtensions gets: the premium build's modules set the
 // collector's read policy, and read their own configuration with getenv. They may give
 // flags a provider of their own (eval.Evaluator.Use), in place of RUNSTEN_FLAGS's. They
-// give notifier its PushSender (notify.Notifier.SetSender), register their own kinds
+// give notifier its PushSender (notify.Notifier.SetSender) and its Fallback for an
+// account without a device (notify.Notifier.SetFallback), register their own kinds
 // of notification, and hide kinds from an account (notify.Notifier.SetHiddenKinds): a
 // kind hidden from it is never evaluated nor told for it. They give objects, which
 // renders the webhooks' trips and charges, the accounts' Limits runsten-api has

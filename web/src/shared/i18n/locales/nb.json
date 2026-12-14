@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Hvor energien ble ladet",
       "note": "Gjennomsnittsprisen på kWh som gikk inn i batteriet de 30 dagene før turen, brukt på energien dens.",
+      "change": "Ruten spiller ingen rolle: kostnaden bygger på turens energi og ladingenes priser. For å endre den, legg inn hva en lading kostet, eller gi stedet dens en tariff.",
       "rangeNote": "Et intervall: tidspunktene for noen ladinger, og dermed prisene, er bare omtrent kjent.",
       "leftOut": "{n} lading uten kostnad eller energi telles ikke. | {n} ladinger uten kostnad eller energi telles ikke.",
       "noPrice": "Ingen lading de 30 dagene før turen har både en kostnad og en energi: gi stedene dine en tariff, eller legg inn hva en lading kostet.",
@@ -1693,7 +1694,7 @@
       "pausedPleos": "Pleos har begrenset antall kall. Avlesningen fortsetter av seg selv.",
       "pausedSkoda": "Škoda begrenset antall kall. Avlesningen fortsetter av seg selv.",
       "pausedRenault": "Renault begrenset antall kall: kontoen kan også leses av et annet program, for eksempel Home Assistant. Lesingen gjenopptas av seg selv.",
-      "pausedFord": "Ford begrenset antall kall: bilen kan også leses av et annet program, for eksempel Home Assistant eller evcc. Lesingen gjenopptas av seg selv.",
+      "pausedFord": "Ford begrenset antall kall. Lesingen gjenopptas av seg selv.",
       "credentialRefusedPleos": "Pleos avviste nøkkelen denne bilen leses med: opphevet eller erstattet i Playground, eller utløpt. Opprett en ny der og oppgi den på tilkoblingssiden: det som er lest, blir værende.",
       "credentialRefusedSkoda": "Škoda avviste nøkkelen denne bilen leses med: utløpt, eller slettet i MyŠkoda-appen. Opprett en ny der og oppgi den på tilkoblingssiden: det som er lest, blir værende.",
       "credentialRefusedRenault": "Renault avviste innloggingen denne bilen leses med: passordet er endret, eller økten er avsluttet. Logg inn på nytt på tilkoblingssiden: det som er lest, blir værende.",
@@ -1710,7 +1711,7 @@
       "quotaPleos": "Runsten gjør høyst 2000 kall om dagen til Pleos Vehicle Data API per nøkkel, en grense Runsten har satt selv (Pleos gir ingen): de er brukt opp. Avlesningen fortsetter av seg selv.",
       "quotaSkoda": "Runsten gjør høyst 2400 kall om dagen til MyŠkoda Public API per nøkkel, over Škodas egen grense på 20 i timen per bil: de er brukt opp. Avlesningen fortsetter av seg selv.",
       "quotaRenault": "Runsten gjør høyst 1 200 kall i døgnet til API-et til My Renault-appen per konto, for å holde seg unna Renaults upubliserte grenser: de er brukt opp. Lesingen gjenopptas av seg selv.",
-      "quotaFord": "Runsten gjør høyst 2 000 kall om dagen til FordConnect Query per bil, siden Ford ikke offentliggjør noen egen grense: de er brukt opp. Lesingen gjenopptas av seg selv."
+      "quotaFord": "Runsten gjør høyst 2 000 kall om dagen til FordConnect Query per bil, en egen grense (Ford setter ingen per dag): de er brukt opp. Lesingen gjenopptas av seg selv."
     },
     "facts": {
       "mode": "Avlesningsmodus",
@@ -2521,7 +2522,10 @@
     "latest": "Ingen nyere versjon, sjekket {age}.",
     "unread": "Den nyeste versjonen kunne ikke leses ennå.",
     "releases": "Alle versjonene",
-    "newTab": "(åpnes i en ny fane)"
+    "newTab": "(åpnes i en ny fane)",
+    "attention": "En nyere versjon av Runsten er ute",
+    "checkOn": "Denne instansen leser den nyeste versjonen fra GitHubs API én gang om dagen. Forespørselen sier ingenting om kontoen din.",
+    "checkOff": "Denne instansen ser ikke etter nyere versjoner. Den som drifter den, kan slå på sjekken (RUNSTEN_UPDATE_CHECK=true): én forespørsel om dagen til GitHubs API, som ikke sier noe om kontoen din."
   },
   "parked": {
     "stops": "{n} parkering | {n} parkeringer",

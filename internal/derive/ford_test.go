@@ -26,12 +26,13 @@ import (
 
 // fordCalls records when the simulated FordConnect Query was read, and counts its 429s.
 type fordCalls struct {
-	mu      sync.Mutex
-	clk     clock.Clock
-	reads   []time.Time
-	garages []time.Time // those of the garage
-	limited int
-	next    http.Handler
+	mu          sync.Mutex
+	clk         clock.Clock
+	reads       []time.Time
+	garages     []time.Time // those of the garage
+	telemetries []time.Time // those of the telemetry
+	limited     int
+	next        http.Handler
 }
 
 func (c *fordCalls) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +46,8 @@ func (c *fordCalls) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c.reads = append(c.reads, c.clk.Now())
 	if strings.HasSuffix(r.URL.Path, "/garage") {
 		c.garages = append(c.garages, c.clk.Now())
+	} else {
+		c.telemetries = append(c.telemetries, c.clk.Now())
 	}
 	if rec.status == http.StatusTooManyRequests {
 		c.limited++
@@ -130,7 +133,7 @@ func playFord(t *testing.T, until time.Duration, file string) (*memStore, *Deriv
 		t.Fatal(err)
 	}
 	calls.mu.Lock()
-	calls.reads, calls.garages = nil, nil // the sign-in's own request
+	calls.reads, calls.garages, calls.telemetries = nil, nil, nil // the sign-in's own request
 	calls.mu.Unlock()
 
 	st := newMemStore(target)
@@ -161,8 +164,9 @@ func (fordCatalog) NetCapacity(context.Context, string, string) (core.NetCapacit
 // TestFordDays: the demonstration Puma's two days, read through FordConnect Query: home →
 // work and back, an AC charge at home, then a trip to the mountain with a DC charge on
 // the way. The ignition tells each drive, read every minute then; the charges have their
-// power, from the charger's voltage and current. No call is answered 429, two reads are
-// never within twenty seconds, and the incremental derivation matches a rebuild.
+// power, from the charger's voltage and current. No call is answered 429, two reads of
+// one endpoint are never within Ford's 30 seconds, and the incremental derivation matches
+// a rebuild.
 func TestFordDays(t *testing.T) {
 	t.Parallel()
 	st, d, day, calls := playFord(t, 36*time.Hour, "puma.yaml")
@@ -170,14 +174,16 @@ func TestFordDays(t *testing.T) {
 	if calls.limited > 0 {
 		t.Errorf("%d calls answered 429", calls.limited)
 	}
-	for i := 1; i < len(calls.reads); i++ {
-		if gap := calls.reads[i].Sub(calls.reads[i-1]); gap < 20*time.Second {
-			t.Errorf("two reads %v apart, at %v", gap, calls.reads[i])
+	for _, reads := range [][]time.Time{calls.telemetries, calls.garages} {
+		for i := 1; i < len(reads); i++ {
+			if gap := reads[i].Sub(reads[i-1]); gap < 30*time.Second {
+				t.Errorf("two reads of an endpoint %v apart, at %v", gap, reads[i])
+			}
 		}
 	}
-	// The garage, due with the telemetry at the first pass, is read once the gap is over,
-	// not a day later, then daily.
-	if len(calls.garages) != 2 || calls.garages[0].Sub(calls.reads[0]) > time.Minute {
+	// The garage, due with the telemetry at the first pass, is read in the same pass, the
+	// limit being per endpoint, then daily.
+	if len(calls.garages) != 2 || !calls.garages[0].Equal(calls.reads[0]) {
 		t.Errorf("the garage read at %v, the first telemetry at %v", calls.garages, calls.reads[0])
 	}
 	// A read every 5 minutes parked and every minute driving or charging, over 36 hours.

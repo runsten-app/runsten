@@ -7,7 +7,8 @@
 # car sent, each dated from its own send, never woken for a read; the ignition tells a
 # trip, the charge's status a charge, the charger's voltage and current its power. The
 # odometer comes in whole kilometres, the position when the ignition goes off. Two calls
-# closer than ten seconds are answered 429 (SIM_FORD_MIN_GAP).
+# of one endpoint with one access closer than 30 seconds are answered 429, the limit Ford
+# states (SIM_FORD_MIN_GAP).
 #
 # The VIN is fictitious: WF0, the WMI of Ford in Europe. Fictitious coordinates (Lyon).
 brand: ford

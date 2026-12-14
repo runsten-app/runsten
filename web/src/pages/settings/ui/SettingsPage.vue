@@ -13,7 +13,7 @@ import { OrphanCosts } from '@/features/manage-orphan-costs'
 import { WebhookSettings } from '@/features/manage-webhooks'
 import { useVehicles } from '@/features/select-vehicle'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
-import { ReleaseInfo } from '@/features/view-release'
+import { ReleaseInfo, useReleaseAttention } from '@/features/view-release'
 import { SubNav } from '@/shared/ui'
 import { AppShell } from '@/widgets/app-shell'
 import {
@@ -42,12 +42,19 @@ const { vehicles, isPending: vehiclesPending, error: vehiclesError } = useVehicl
 const labels = computed(() => vehicleLabels(vehicles.value ?? []))
 const placeRoute = (place: string) => ({ name: 'place', params: { place } })
 const { lacks } = useLimits()
+// A newer release: a dot on the account's area, which tells it in About Runsten (unless
+// the build leaves it out), as the menu's settings do.
+const releaseAttention = useReleaseAttention(releaseSection)
 
 const areas = computed(() => [
   { to: { name: 'settings' }, label: t('settings.costs.title') },
   { to: { name: 'settingsVehicles' }, label: t('settings.vehicles.title') },
   { to: { name: 'settingsIntegrations' }, label: t('settings.integrations.title') },
-  { to: { name: 'settingsAccount' }, label: t('settings.account.title') },
+  {
+    to: { name: 'settingsAccount' },
+    label: t('settings.account.title'),
+    attention: releaseAttention.value,
+  },
 ])
 const heading = computed(
   () =>

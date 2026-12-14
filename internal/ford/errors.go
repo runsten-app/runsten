@@ -31,7 +31,9 @@ const (
 	KindForbidden
 	// KindNotFound: the API knows no such resource (404).
 	KindNotFound
-	// KindRateLimited: 429, from the API or from the token endpoint; wait RetryIn.
+	// KindRateLimited: 429, from the API or from the token endpoint; wait RetryIn. Ford
+	// states the API's limit: one request per 30 seconds, per access token and per
+	// endpoint, with no daily cap.
 	KindRateLimited
 )
 

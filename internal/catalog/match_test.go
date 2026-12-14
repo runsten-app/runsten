@@ -61,6 +61,10 @@ func TestMatch(t *testing.T) {
 		{"VIN with an unknown code", "EX30", 2024, 69.0, vin("ZZ"), []string{"ex30-er-2024", "ex30-twin-2024"}, false},
 		{"XC40 2024, its model code before the motor's", "XC40", 2024, 81.608, "YV1XZEHR0R2000001", []string{"xc40-er-2024"}, true},
 		{"a code at positions 4-5 is not the motor's", "EX30", 2024, 69.0, "YV1EL3AV0R2000001", []string{"ex30-er-2024", "ex30-twin-2024"}, false},
+		{"an EV4 of 2026 at 58.3", "EV4", 2026, 58.3, "", []string{"ev4-standard-2025"}, true},
+		{"an EV4 of 2025 at 81.4", "EV4", 2025, 81.4, "", []string{"ev4-long-2025"}, true},
+		{"an EV5 of 2026", "EV5", 2026, 81.4, "", []string{"ev5-long-2025"}, true},
+		{"an Ioniq 9 of 2026", "IONIQ 9", 2026, 110.3, "", []string{"ioniq9-2025"}, true},
 		// A Ford's capacity is not read: it is recognized when one variant alone is of its year.
 		{"a Puma Gen-E of 2025", "Puma Gen-E", 2025, 0, "", []string{"puma-gen-e-2025"}, true},
 		{"an E-Transit of 2023", "E-Transit", 2023, 0, "", []string{"e-transit-68-2022"}, true},

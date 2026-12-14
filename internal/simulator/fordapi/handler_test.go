@@ -321,7 +321,7 @@ func TestGarageAndTelemetry(t *testing.T) {
 	}
 }
 
-// TestLimits: no access, an access over, two calls close together, a limit set, a grant
+// TestLimits: no access, an access over, two calls of an endpoint close together, a limit set, a grant
 // withdrawn, the sign-in's outage.
 func TestLimits(t *testing.T) {
 	s := newSim(t)
@@ -338,15 +338,38 @@ func TestLimits(t *testing.T) {
 	if status, _, _ := s.do(bare); status != http.StatusUnauthorized {
 		t.Errorf("an access without the Bearer scheme: %d", status)
 	}
+	// Ford's limit is per access and per endpoint: the garage at once, the telemetry
+	// again only 30 s after it.
 	s.clk.Advance(4 * time.Second)
-	status, header, _ := s.get("garage", access)
-	if status != http.StatusTooManyRequests || header.Get("Retry-After") != "6" {
-		t.Errorf("a call 4 s after another: %d, Retry-After %q", status, header.Get("Retry-After"))
-	}
-	s.clk.Advance(6 * time.Second)
 	if status, _, _ := s.get("garage", access); status != http.StatusOK {
-		t.Errorf("a call past the gap: %d", status)
+		t.Errorf("the garage 4 s after the telemetry: %d", status)
 	}
+	status, header, _ := s.get("telemetry", access)
+	if status != http.StatusTooManyRequests || header.Get("Retry-After") != "26" {
+		t.Errorf("the telemetry 4 s after another: %d, Retry-After %q", status, header.Get("Retry-After"))
+	}
+	// A new access has its own budget.
+	status, _, tok := s.post(tokenForm("refresh_token", "refresh_token", refresh))
+	if status != http.StatusOK {
+		t.Fatalf("refresh: %d %v", status, tok)
+	}
+	renewed := tok["access_token"].(string)
+	refresh = tok["refresh_token"].(string)
+	if status, _, _ := s.get("telemetry", renewed); status != http.StatusOK {
+		t.Errorf("the telemetry with a new access: %d", status)
+	}
+	s.clk.Advance(26 * time.Second)
+	if status, _, _ := s.get("telemetry", access); status != http.StatusUnauthorized {
+		t.Errorf("the access replaced: %d", status)
+	}
+	if status, _, _ := s.get("garage", renewed); status != http.StatusOK {
+		t.Errorf("the garage with the new access: %d", status)
+	}
+	s.clk.Advance(30 * time.Second)
+	if status, _, _ := s.get("telemetry", renewed); status != http.StatusOK {
+		t.Errorf("the telemetry past the gap: %d", status)
+	}
+	access = renewed
 
 	s.h.Limit(5 * time.Minute)
 	s.clk.Advance(time.Minute)

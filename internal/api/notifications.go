@@ -490,10 +490,10 @@ func (s *Server) putNotificationPreferences(ctx context.Context, in *notificatio
 	return respond(out), nil
 }
 
-// notify tells the account's devices of e, if the instance sends notifications; a
+// notify tells the account of e, if the instance tells events (devices or a fallback); a
 // failure is logged, never the request's.
 func (s *Server) notify(ctx context.Context, e notify.Event) {
-	if !s.Notifier.Sends() {
+	if !s.Notifier.Tells() {
 		return
 	}
 	if err := s.Notifier.Notify(context.WithoutCancel(ctx), e); err != nil {

@@ -14,7 +14,8 @@
 // limit, no charge is told interrupted.
 //
 // The package knows neither the network nor the database: the store implements its
-// Store, an extension its PushSender.
+// Store, an extension its PushSender, and its Fallback, which tells some kinds to an
+// account without a device by other means.
 package notify
 
 import (

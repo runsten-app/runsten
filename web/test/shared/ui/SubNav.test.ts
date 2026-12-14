@@ -21,4 +21,14 @@ describe('SubNav', () => {
     expect(links.map((a) => a.text())).toEqual(['General', 'Preferences'])
     expect(links.map((a) => a.attributes('aria-current'))).toEqual([undefined, 'page'])
   })
+  it("puts a dot after an item's label, read with it", async () => {
+    const { wrapper } = mountWith(SubNav, {
+      router: testRouter(),
+      props: { label: 'Areas', items: [items[0], { ...items[1], attention: 'Look here' }] },
+    })
+    await flushPromises()
+    const links = wrapper.findAll('li > a')
+    expect(links.at(0)?.find('.attention-dot').exists()).toBe(false)
+    expect(links.at(1)?.text()).toBe('PreferencesLook here')
+  })
 })

@@ -6,9 +6,12 @@
 // for with the refresh token; one Ford gives in exchange is kept before the access is
 // used. A grant reads one car, the connection's only vehicle: the API takes no VIN.
 //
-// Ford publishes no limit of calls. Reports of other clients tell of a 429 for two calls
-// close together, and of about one call a minute as safe: the source never makes two
-// calls of a connection closer than minGap, and a 429 pauses the connection.
+// Ford states its limit: one request per 30 seconds, per access token and per endpoint,
+// and no daily or monthly cap beyond it. The source never makes two calls of one endpoint
+// of a connection closer than minGap, whatever access they are made with (a new access
+// has its own budget at Ford: keeping the gap across them costs nothing at the source's
+// cadences); the garage and the telemetry follow one another. A 429 pauses the
+// connection.
 package fordsource
 
 import (
@@ -46,20 +49,22 @@ type Store interface {
 }
 
 // Daily is the calls a day the collector's budget grants a connection (API ford in
-// api_calls): a prudent cap above a read a minute (1,440), Ford publishing no limit.
+// api_calls): a guard of Runsten's own above a read a minute (1,440). Ford states no
+// daily cap; its limit of a call per 30 seconds of each endpoint allows 2,880 of each.
 const Daily = 2_000
 
 const (
 	// accessMargin is taken off an access's lifetime.
 	accessMargin = time.Minute
-	// minGap is the least time between two calls of a connection (assumption: reports
-	// tell of a 429 for two calls close together, none of how close).
-	minGap = 20 * time.Second
+	// minGap is the least time between two calls of one endpoint of a connection: Ford
+	// states one request per 30 seconds, per access token and per endpoint.
+	minGap = 30 * time.Second
 )
 
 // Intervals are the source's cadences (assumptions, to measure on a real car): the
 // telemetry every minute driving or charging, every five minutes parked, which sees a
-// trip or a charge start within that; the garage once a day. The telemetry is Ford's
+// trip or a charge start within that; the garage once a day. Each stays well apart from
+// Ford's limit of a call per 30 seconds of each endpoint. The telemetry is Ford's
 // copy of what the car sent: reading it does not wake the car.
 func Intervals() collector.Intervals {
 	return collector.Intervals{Parked: 5 * time.Minute, Active: time.Minute, Rare: time.Hour, Details: 24 * time.Hour}
@@ -78,9 +83,9 @@ type Source struct {
 	// expiries are the grants' ends last recorded, by connection, so that the store is
 	// written on a change alone.
 	expiries map[string]time.Time
-	// held is until when each vehicle is not to be read, by VIN: minGap after its
-	// connection's last call.
-	held map[string]time.Time
+	// held is until when each endpoint of a vehicle is not to be read, by VIN: minGap
+	// after its connection's last call of it.
+	held map[string]map[ford.Endpoint]time.Time
 }
 
 // rotation is a refresh token given in exchange for the one of the credential set at
@@ -95,13 +100,14 @@ type rotation struct {
 func New(client *ford.Client, st Store, clk clock.Clock) *Source {
 	return &Source{
 		client: client, store: st, clk: clk,
-		rotated: map[string]rotation{}, expiries: map[string]time.Time{}, held: map[string]time.Time{},
+		rotated: map[string]rotation{}, expiries: map[string]time.Time{}, held: map[string]map[ford.Endpoint]time.Time{},
 	}
 }
 
 // Spec implements collector.Source. The telemetry is read first, which tells the mode;
 // it tells everything of a trip's or a charge's end too, so that nothing is read again at
-// once then (Settled is empty: a second call within the minute is what Ford refuses).
+// once then (Settled is empty: a second call of the telemetry within 30 seconds is what
+// Ford refuses).
 func (*Source) Spec() collector.SourceSpec {
 	return collector.SourceSpec{
 		Name: ford.Source,
@@ -192,33 +198,59 @@ func (s *Source) expire(ctx context.Context, accountID, connectionID string, set
 	return nil
 }
 
-// HeldUntil implements collector.Limiter: until when the vehicle's connection made its
-// last call too recently for another.
+// endpoints are the endpoints the source reads, each held on its own.
+var endpoints = []ford.Endpoint{ford.Telemetry, ford.Garage}
+
+// HeldUntil implements collector.Limiter: until when every endpoint of the vehicle was
+// called too recently for another call; the earliest of their holds, passed or zero once
+// one of them may be.
 func (s *Source) HeldUntil(vin string) time.Time {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.held[vin]
+	var first time.Time
+	for i, ep := range endpoints {
+		if until := s.held[vin][ep]; i == 0 || until.Before(first) {
+			first = until
+		}
+	}
+	return first
 }
 
-// hold keeps the vehicle from being called before until.
-func (s *Source) hold(vin string, until time.Time) {
+// EndpointHeldUntil implements collector.EndpointLimiter: until when the vehicle's
+// connection called ep too recently for another call of it.
+func (s *Source) EndpointHeldUntil(vin string, ep collector.Endpoint) time.Time {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if until.After(s.held[vin]) {
-		s.held[vin] = until
+	return s.held[vin][ford.Endpoint(ep)]
+}
+
+// hold keeps ep of the vehicle from being called before until.
+func (s *Source) hold(vin string, ep ford.Endpoint, until time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if until.After(s.held[vin][ep]) {
+		s.setHeld(vin, ep, until)
 	}
 }
 
-// reserve reports whether the vehicle may be called now, and holds it for minGap if so;
-// else how long it still waits.
-func (s *Source) reserve(vin string) (time.Duration, bool) {
+// setHeld records until when ep of the vehicle is held; s.mu is held.
+func (s *Source) setHeld(vin string, ep ford.Endpoint, until time.Time) {
+	if s.held[vin] == nil {
+		s.held[vin] = map[ford.Endpoint]time.Time{}
+	}
+	s.held[vin][ep] = until
+}
+
+// reserve reports whether ep of the vehicle may be called now, and holds it for minGap if
+// so; else how long it still waits.
+func (s *Source) reserve(vin string, ep ford.Endpoint) (time.Duration, bool) {
 	now := s.clk.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if until := s.held[vin]; now.Before(until) {
+	if until := s.held[vin][ep]; now.Before(until) {
 		return until.Sub(now), false
 	}
-	s.held[vin] = now.Add(minGap)
+	s.setHeld(vin, ep, now.Add(minGap))
 	return 0, true
 }
 
@@ -264,16 +296,16 @@ type session struct {
 	setAt time.Time
 }
 
-// errTooSoon is a call held back, the connection's last one too recent.
-var errTooSoon = errors.New("ford: held back, the last call too recent")
+// errTooSoon is a call held back, the connection's last one of its endpoint too recent.
+var errTooSoon = errors.New("ford: held back, the last call of the endpoint too recent")
 
 // Fetch implements collector.Session: the grant's car, the API taking no VIN, which must
-// be the vehicle's; never within minGap of the connection's last call.
+// be the vehicle's; never within minGap of the connection's last call of the endpoint.
 func (s *session) Fetch(ctx context.Context, vin string, ep collector.Endpoint) ([]byte, error) {
-	// The sign-in read the garage with this grant, in another process: the first read
-	// keeps its distance from it too.
-	s.src.hold(vin, s.setAt.Add(minGap))
-	if wait, ok := s.src.reserve(vin); !ok {
+	// The sign-in read the garage with this grant, in another process: the first read of
+	// the garage keeps its distance from it too.
+	s.src.hold(vin, ford.Garage, s.setAt.Add(minGap))
+	if wait, ok := s.src.reserve(vin, ford.Endpoint(ep)); !ok {
 		return nil, &collector.SourceError{Kind: collector.KindVehicleLimited, RetryIn: wait, Err: errTooSoon}
 	}
 	raw, err := s.src.client.Fetch(ctx, s.access, ford.Endpoint(ep))

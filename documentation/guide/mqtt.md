@@ -67,6 +67,11 @@ Under `<prefix>/vehicles/<vehicle id>/`, where the prefix is `runsten` by defaul
 | `outside_temp_c`, `cabin_temp_c` | a Tesla's only: the temperature outside and in the cabin, in °C |
 | `climate`, `preconditioning`, `battery_heater` | a Tesla's only: `on` or `off`, whether the climate runs, the car preconditions, or heats its battery |
 | `climate_setpoint_c` | a Tesla's only: the cabin temperature its climate is set to, in °C, whether it runs or not |
+| `software_version` | a Tesla's only: the version of its software, without its build hash (`2025.32.3`) |
+| `software_update_status` | a Tesla's, and a Polestar's `installing` while it installs one (the only status it tells): the update waiting for it, `available`, `scheduled`, `downloading`, `waiting_wifi` (downloaded over Wi-Fi only, waiting for one), `installing`, or `unknown` (a status Runsten does not know yet: one waits all the same); empty when none waits |
+| `software_update_version` | a Tesla's only: the version the update installs; empty when none waits, or the car does not tell it |
+| `software_update_download_pct`, `software_update_install_pct` | a Tesla's only: the update's download and installation progress, in %; empty when none waits |
+| `software` | a Tesla's only: the same as one JSON object, as Home Assistant's update entity reads it: `{"installed_version": "2025.32.3", "latest_version": "2025.38.1", "in_progress": false, "update_percentage": null}`. `latest_version` is the installed version when no update waits, `null` when one waits whose version the car does not tell; `in_progress` is `true` while it installs, with `update_percentage` its installation's progress |
 | `locked` | `locked` or `unlocked` |
 | `door_front_left`, `door_front_right`, `door_rear_left`, `door_rear_right`, `hood`, `tailgate`, `tank_lid` | `closed`, `ajar` (not fully shut) or `open` |
 | `window_front_left`, `window_front_right`, `window_rear_left`, `window_rear_right`, `sunroof` | `closed`, `ajar` (open a crack) or `open` |
@@ -135,6 +140,8 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 | Outside temperature, Cabin temperature | sensor, temperature, °C (a Tesla's only) | `outside_temp_c`, `cabin_temp_c` |
 | Climate, Preconditioning, Battery heater | binary sensor, running (a Tesla's only) | `climate`, `preconditioning`, `battery_heater` |
 | Climate setpoint | sensor, temperature, °C (a Tesla's only) | `climate_setpoint_c` |
+| Software | update, firmware (a Tesla's only): the version installed and the latest, on while an update waits, in progress while it installs | `software` |
+| Software update | sensor, enum (a Tesla's only): `none` when no update waits, else its status, `available`, `scheduled`, `downloading`, `waiting_wifi`, `installing`, or `other` for the topic's `unknown` | `software_update_status` |
 | Lock | binary sensor, lock: on unlocked | `locked` |
 | Door front left, front right, rear left, rear right | binary sensor, door: on open or ajar | `door_…` |
 | Hood, Tailgate, Tank lid | binary sensor, opening | `hood`, `tailgate`, `tank_lid` |
@@ -147,6 +154,8 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 | Doors last read | sensor, timestamp, diagnostic | `openings_read_at` |
 
 The doors, windows and lock are entities only for what the car tells: a Tesla tells neither its tank lid nor its sunroof, a Polestar no sunroof, and the right and left doors of a Tesla only once Runsten knows its driver's side. The lock is a sensor: Runsten does not lock the car.
+
+The **Software** entity shows in Home Assistant's updates (**Settings → Updates**) while an update waits for the car. It only tells: it has no **Install** button, since Runsten sends the car no command, and Tesla gives no release notes for it. Whether the update is scheduled, downloading or waiting for Wi-Fi is in the **Software update** sensor beside it. That sensor reads `other` where the topic reads `unknown`, a status Runsten does not know yet, since `unknown` is Home Assistant's own state for a value it does not have.
 
 The **Credential** entity turns on two weeks before the Polestar credential expires, and stays on until another is given: an automation can notify your phone, without opening Runsten. For instance:
 
