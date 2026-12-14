@@ -20,6 +20,9 @@ const { t } = useI18n()
 const { vehicle: current, error } = useVehicle(() => props.vehicle)
 // The stage's title: the name large, the model and year under it.
 const title = computed(() => (current.value ? vehicleTitle(current.value) : null))
+// Until its details are read the vehicle is named by its VIN: one word of 17 characters,
+// too long for the large face, set smaller in the body's.
+const serial = computed(() => !!current.value && title.value?.name === current.value.vin)
 </script>
 
 <template>
@@ -34,7 +37,9 @@ const title = computed(() => (current.value ? vehicleTitle(current.value) : null
       <VehicleState :vehicle="vehicle">
         <template #title>
           <div class="stage-title">
-            <h1 class="display-name">{{ title?.name ?? t('vehicle.title') }}</h1>
+            <h1 :class="['display-name', { 'display-name--serial': serial }]">
+              {{ title?.name ?? t('vehicle.title') }}
+            </h1>
             <p v-if="title?.model" class="model text-medium-emphasis">{{ title.model }}</p>
           </div>
         </template>
@@ -71,6 +76,17 @@ const title = computed(() => (current.value ? vehicleTitle(current.value) : null
 @media (max-width: 599.98px) {
   .display-name {
     font-size: 2.375rem;
+  }
+}
+.display-name.display-name--serial {
+  font-family: inherit;
+  font-stretch: 100%;
+  font-size: 2rem;
+  letter-spacing: 0;
+}
+@media (max-width: 599.98px) {
+  .display-name.display-name--serial {
+    font-size: 1.5rem;
   }
 }
 </style>

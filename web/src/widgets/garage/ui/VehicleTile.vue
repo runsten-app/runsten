@@ -52,6 +52,9 @@ const title = computed(() => {
   return { name: own.name + suffix, model: own.model }
 })
 const model = computed(() => title.value.model)
+// Until its details are read a vehicle is named by its VIN: one word of 17 characters,
+// too long for the large face, set smaller in the body's.
+const serial = computed(() => title.value.name.startsWith(props.vehicle.vin))
 const pictureFailed = ref(false)
 const pictured = computed(() => !!props.vehicle.sheet?.picture && !pictureFailed.value)
 
@@ -100,7 +103,7 @@ const isBest = (v: number | null, b: number | null) =>
     <div class="head">
       <span class="dot" aria-hidden="true" />
       <div class="names">
-        <h2 class="name">
+        <h2 :class="['name', { 'name--serial': serial }]">
           <router-link :to="{ name: 'vehicle', params: { vehicle: vehicle.id } }" class="link">{{
             title.name
           }}</router-link>
@@ -269,6 +272,12 @@ const isBest = (v: number | null, b: number | null) =>
   font-weight: 400;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+.name--serial {
+  font-family: inherit;
+  font-stretch: 100%;
+  font-size: 1.25rem;
+  line-height: 1.3;
 }
 .model {
   margin-block-start: 4px;
