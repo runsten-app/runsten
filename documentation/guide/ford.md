@@ -7,7 +7,7 @@ description: "Read a Ford with Runsten: FordConnect Query, the application you c
 Runsten reads a Ford through **FordConnect Query**: the read-only access to their car's data that Ford opens to its owners on its developer portal, free of charge. You create an **application of your own** there, give its client ID and its secret to Runsten, then sign in on Ford's own page, where you choose the car and consent. Runsten never asks for the password of your Ford account. A self-hosted instance needs nothing else from Ford.
 
 ::: warning Beta, and not checked on a real car
-Ford support is in beta. It was built from Ford's specification of the API and from the free clients that already read it (evcc, the Home Assistant integration for FordConnect Query), against a simulator: **no real car has been read yet**. What Ford does not publish is assumed until then — how often a car sends its state, how many calls Ford accepts, the units and the words of what a car sends, how the car's model is named — and may differ from what Runsten expects. What the Connection page tells you, and the [troubleshooting](#when-it-is-not-read) below, are the first things to look at.
+Ford support is in beta. It was built from Ford's specification of the API and from the free clients that already read it (evcc, the Home Assistant integration for FordConnect Query), against a simulator: **no real car has been read yet**. What Ford does not publish is assumed until then — how often a car sends its state, the units and the words of what a car sends, how the car's model is named — and may differ from what Runsten expects. What the Connection page tells you, and the [troubleshooting](#when-it-is-not-read) below, are the first things to look at.
 
 The source is **off by default**: the administrator of an instance turns it on with the flag `source.ford` ([Feature flags](../self-hosting/flags.md)). Until it is on, the Ford tab of the Connection page shows only for an account that already has a Ford connection or car: it says Ford is turned off, and a connection already made stays shown, and can be removed.
 :::
@@ -88,8 +88,8 @@ Runsten reads, in one call, the battery level and the range, whether the car cha
 
 - **Every minute** while the car drives or charges, **every 5 minutes** while it is parked.
 - Reading does not wake the car: Ford returns the last values the car sent, each dated by the car. Reading more often than the car sends gives nothing more.
-- Ford publishes **no limit of calls**. Other clients report that two calls close together are refused: Runsten never makes two calls for a car within 20 seconds, and makes **2,000 calls a day at most**. When Ford limits the calls all the same, Runsten waits as long as Ford says, or 5 minutes, by itself.
-- That limit is shared with **every other application** that reads the car with the same sign-in to Ford, such as evcc or Home Assistant. To keep the car in Home Assistant, you can let Runsten **republish the car to your MQTT broker** rather than have Home Assistant read it too ([MQTT](./mqtt.md)).
+- Ford accepts **one call every 30 seconds** for each kind of reading (the car's state, what the car is), with no daily cap. Runsten never makes two calls of one kind for a car within 30 seconds, and makes **2,000 calls a day at most**, its own guard. When Ford limits the calls all the same, Runsten waits as long as Ford says, or 5 minutes, by itself.
+- Ford counts that limit for each access it gives: another application that reads the car with a sign-in of its own, such as evcc or Home Assistant, does not take from Runsten's. To keep the car in Home Assistant without a second sign-in, you can let Runsten **republish the car to your MQTT broker** ([MQTT](./mqtt.md)).
 
 **The battery's capacity is not read.** Ford's API tells one, but not what it counts: the gross capacity, the usable one, or what the pack holds today. Runsten counts a trip's and a charge's energy from the battery levels on the net capacity of the car's variant, from its catalog. Several variants of a model often fit: **choose yours** in the vehicle's settings. Until you do, its trips and charges have no energy ([Vehicle models](./vehicle-models.md)).
 
@@ -100,7 +100,7 @@ The vehicle's pages warn when nothing new is read of it; the Connection page say
 - **Ford refused the connection**: you withdrew the consent, its year is over, or the application's secret changed on the portal. Select **Sign in again**: what was read stays.
 - **Not signed in to Ford**: the connection was removed. Sign in again.
 - **The sign-in reads another car**: a sign-in reads one car, the one chosen on Ford's page, and the last one chose another. Runsten keeps nothing of the other car under this one's name. Sign in again and choose this car.
-- **Paused by Ford**: Ford limited the calls. Another application may read the car too. Reading resumes by itself.
+- **Paused by Ford**: Ford limited the calls. Reading resumes by itself.
 - **Daily calls to Ford reached**: Runsten's own 2,000 calls of the day are used up. Reading resumes by itself.
 - **Ford unreachable**, or its sign-in failing: that is never taken for a refusal, and the connection stays as it is. Runsten reads again by itself.
 - **Nothing for a day** on a car that was driven: check the car's connected services in the Ford app, and that the car has had mobile coverage.

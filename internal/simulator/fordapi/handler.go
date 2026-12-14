@@ -7,9 +7,10 @@
 // checked on a real car yet.
 //
 // The application is DevApplication. A grant reads one car, as Ford's: each sign-in is
-// given the next vehicle of the scenarios of brand ford. Two reads of a grant closer than
-// Behavior.MinGap are answered 429, as reported of the real API; the token endpoint,
-// another service behind Ford's gateway, is not held to it. Faults are set on demand
+// given the next vehicle of the scenarios of brand ford. Two reads of one endpoint with one
+// access closer than Behavior.MinGap are answered 429, the limit Ford states (one request
+// per 30 seconds, per access token and per endpoint); the token endpoint, another service
+// behind Ford's gateway, is not held to it. Faults are set on demand
 // under ControlPrefix: a grant withdrawn, the sign-in's outage, a limit of calls.
 package fordapi
 
@@ -59,9 +60,10 @@ type Behavior struct {
 	// Rotate has each refresh give a new refresh token, the previous one no longer
 	// accepted (assumption: Azure AD B2C's default).
 	Rotate bool
-	// MinGap is the least time between two reads of the API by a grant; a read sooner
-	// is answered 429 (assumption: reports tell of a 429 for two calls close together,
-	// none of the token endpoint's). Zero: no limit.
+	// MinGap is the least time between two reads of one endpoint with one access; a
+	// read sooner is answered 429. Ford states one request per 30 seconds, per access
+	// token and per endpoint, and no daily cap; nothing tells the token endpoint's.
+	// Zero: no limit.
 	MinGap time.Duration
 	// SendEvery is how often a car sends its state while it drives or charges; parked,
 	// only at a change (assumption, to measure on a real car). Zero: only at a change.
@@ -72,7 +74,7 @@ type Behavior struct {
 func DefaultBehavior() Behavior {
 	return Behavior{
 		AccessTTL: 20 * time.Minute, GrantLife: 365 * 24 * time.Hour, Rotate: true,
-		MinGap: 10 * time.Second, SendEvery: time.Minute,
+		MinGap: 30 * time.Second, SendEvery: time.Minute,
 	}
 }
 
@@ -94,8 +96,10 @@ type grant struct {
 	refresh    string
 	access     string
 	accessEnds time.Time
-	lastCall   time.Time
-	revoked    bool
+	// lastCalls are the last reads of each endpoint with the access, by path: a new
+	// access has its own budget.
+	lastCalls map[string]time.Time
+	revoked   bool
 }
 
 // Handler serves the simulated service.
@@ -268,7 +272,7 @@ func (h *Handler) token(w http.ResponseWriter, r *http.Request) {
 	if g.refresh == "" || h.behavior.Rotate {
 		g.refresh = rand.Text()
 	}
-	g.access, g.accessEnds = rand.Text(), now.Add(h.behavior.AccessTTL)
+	g.access, g.accessEnds, g.lastCalls = rand.Text(), now.Add(h.behavior.AccessTTL), map[string]time.Time{}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"access_token": g.access, "refresh_token": g.refresh, "token_type": "Bearer",
 		"expires_in": int(h.behavior.AccessTTL.Seconds()), "id_token": idToken(g.authAt, now, h.behavior.AccessTTL),
@@ -286,8 +290,8 @@ func idToken(authAt, now time.Time, ttl time.Duration) string {
 		enc(map[string]any{"auth_time": authAt.Unix(), "iat": now.Unix(), "exp": now.Add(ttl).Unix()}) + ".sim"
 }
 
-// api wraps an endpoint of the API: the access first (401), then the limits (429), then
-// the grant's car.
+// api wraps an endpoint of the API: the access first (401), then the limits (429: the
+// endpoint read with the same access less than MinGap ago), then the grant's car.
 func (h *Handler) api(serve func(w http.ResponseWriter, g *grant, now time.Time)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		access, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
@@ -308,13 +312,13 @@ func (h *Handler) api(serve func(w http.ResponseWriter, g *grant, now time.Time)
 			w.Header().Set("Retry-After", retryAfter(h.limitedUntil.Sub(now)))
 			writeError(w, http.StatusTooManyRequests, "Too Many Requests", r.URL.Path)
 			return
-		case h.behavior.MinGap > 0 && !g.lastCall.IsZero() && now.Sub(g.lastCall) < h.behavior.MinGap:
+		case h.behavior.MinGap > 0 && !g.lastCalls[r.URL.Path].IsZero() && now.Sub(g.lastCalls[r.URL.Path]) < h.behavior.MinGap:
 			// A call refused does not move the gap: the next may come at its end.
-			w.Header().Set("Retry-After", retryAfter(g.lastCall.Add(h.behavior.MinGap).Sub(now)))
+			w.Header().Set("Retry-After", retryAfter(g.lastCalls[r.URL.Path].Add(h.behavior.MinGap).Sub(now)))
 			writeError(w, http.StatusTooManyRequests, "Too Many Requests", r.URL.Path)
 			return
 		}
-		g.lastCall = now
+		g.lastCalls[r.URL.Path] = now
 		serve(w, g, now)
 	}
 }

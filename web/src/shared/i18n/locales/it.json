@@ -1693,7 +1693,7 @@
       "pausedPleos": "Pleos ha limitato il numero di chiamate. La lettura riprende da sola.",
       "pausedSkoda": "Škoda ha limitato il numero di chiamate. La lettura riprende da sola.",
       "pausedRenault": "Renault ha limitato il numero di chiamate: l’account potrebbe essere letto anche da un’altra applicazione, per esempio Home Assistant. La lettura riprende da sola.",
-      "pausedFord": "Ford ha limitato il numero di chiamate: l’auto potrebbe essere letta anche da un’altra applicazione, per esempio Home Assistant o evcc. La lettura riprende da sola.",
+      "pausedFord": "Ford ha limitato il numero di chiamate. La lettura riprende da sola.",
       "credentialRefusedPleos": "Pleos ha rifiutato la chiave con cui viene letta questa auto: revocata o sostituita nel Playground, oppure scaduta. Ne emetta una nuova lì e la dia nella pagina del collegamento: ciò che è stato letto resta.",
       "credentialRefusedSkoda": "Škoda ha rifiutato la chiave con cui quest’auto viene letta: scaduta, o eliminata nell’app MyŠkoda. Creane una nuova lì e inseriscila nella pagina Connessione: quanto è stato letto resta.",
       "credentialRefusedRenault": "Renault ha rifiutato l’accesso con cui quest’auto viene letta: password cambiata, o sessione terminata. Accedi di nuovo nella pagina Connessione: quanto è stato letto resta.",
@@ -1710,7 +1710,7 @@
       "quotaPleos": "Runsten effettua al massimo 2000 chiamate al giorno alla Pleos Vehicle Data API per chiave, un tetto suo (Pleos non ne pubblica nessuno): sono esaurite. La lettura riprende da sola.",
       "quotaSkoda": "Runsten effettua al massimo 2400 chiamate al giorno all’API pubblica MyŠkoda per chiave, oltre il limite di Škoda di 20 all’ora per auto: sono esaurite. La lettura riprende da sola.",
       "quotaRenault": "Runsten effettua al massimo 1.200 chiamate al giorno all’API dell’app My Renault per account, per restare lontano dai limiti non pubblicati di Renault: sono esaurite. La lettura riprende da sola.",
-      "quotaFord": "Runsten effettua al massimo 2.000 chiamate al giorno a FordConnect Query per auto, perché Ford non pubblica alcun limite proprio: sono esaurite. La lettura riprende da sola."
+      "quotaFord": "Runsten effettua al massimo 2.000 chiamate al giorno a FordConnect Query per auto, un tetto tutto suo (Ford non ne fissa alcuno giornaliero): sono esaurite. La lettura riprende da sola."
     },
     "facts": {
       "mode": "Modalità di lettura",

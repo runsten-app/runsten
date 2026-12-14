@@ -1693,7 +1693,7 @@
       "pausedPleos": "Pleos limited the number of calls. Reading resumes by itself.",
       "pausedSkoda": "Škoda limited the number of calls. Reading resumes by itself.",
       "pausedRenault": "Renault limited the number of calls: the account may also be read by another application, Home Assistant for instance. Reading resumes by itself.",
-      "pausedFord": "Ford limited the number of calls: the car may also be read by another application, Home Assistant or evcc for instance. Reading resumes by itself.",
+      "pausedFord": "Ford limited the number of calls. Reading resumes by itself.",
       "credentialRefusedPleos": "Pleos refused the key this car is read with: revoked or replaced in the Playground, or expired. Issue a new one there and give it on the connection page: what was read stays.",
       "credentialRefusedSkoda": "Škoda refused the key this car is read with: expired, or deleted in the MyŠkoda app. Create a new one there and give it on the connection page: what was read stays.",
       "credentialRefusedRenault": "Renault refused the sign-in this car is read with: password changed, or session ended. Sign in again on the connection page: what was read stays.",
@@ -1710,7 +1710,7 @@
       "quotaPleos": "Runsten makes at most 2,000 calls a day to the Pleos Vehicle Data API per key, a cap of its own (Pleos publishes none): they are used up. Reading resumes by itself.",
       "quotaSkoda": "Runsten makes at most 2,400 calls a day to the MyŠkoda Public API per key, above Škoda’s own limit of 20 an hour per car: they are used up. Reading resumes by itself.",
       "quotaRenault": "Runsten makes at most 1,200 calls a day to the My Renault app's API per account, to stay clear of Renault's unpublished limits: they are used up. Reading resumes by itself.",
-      "quotaFord": "Runsten makes at most 2,000 calls a day to FordConnect Query per car, Ford publishing no limit of its own: they are used up. Reading resumes by itself."
+      "quotaFord": "Runsten makes at most 2,000 calls a day to FordConnect Query per car, a cap of its own (Ford sets none by the day): they are used up. Reading resumes by itself."
     },
     "facts": {
       "mode": "Polling mode",

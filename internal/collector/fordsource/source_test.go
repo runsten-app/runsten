@@ -203,9 +203,14 @@ func TestTokenNotKept(t *testing.T) {
 	}
 }
 
-// TestGap: two calls of a connection are never closer than the gap; the second is held
-// back without a call, and the vehicle held until then.
+// TestGap: two calls of one endpoint of a connection are never closer than the gap,
+// Ford's stated 30 seconds; the second is held back without a call, and the endpoint held
+// until then. The other endpoint is read at once: the limit is per endpoint, and the
+// simulator, which holds to it, answers it.
 func TestGap(t *testing.T) {
+	if minGap != 30*time.Second {
+		t.Errorf("minGap %v, want Ford's stated 30 s", minGap)
+	}
 	s := newSim(t)
 	sess, _, err := s.src.Login(t.Context(), "a", "c")
 	if err != nil {
@@ -214,26 +219,38 @@ func TestGap(t *testing.T) {
 	if _, err := sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Telemetry)); err != nil {
 		t.Fatal(err)
 	}
-	before := *s.calls
-	_, err = sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Garage))
-	if kindOf(t, err) != collector.KindVehicleLimited || *s.calls != before {
-		t.Errorf("a call at once: %v, %d calls made", err, *s.calls-before)
+	if until := s.src.EndpointHeldUntil(simVIN, collector.Endpoint(ford.Telemetry)); !until.Equal(s.clk.Now().Add(minGap)) {
+		t.Errorf("the telemetry held until %v", until)
 	}
-	if until := s.src.HeldUntil(simVIN); !until.Equal(s.clk.Now().Add(minGap)) {
-		t.Errorf("held until %v", until)
+	if until := s.src.HeldUntil(simVIN); until.After(s.clk.Now()) {
+		t.Errorf("the vehicle held until %v while its garage may be read", until)
 	}
-	s.clk.Advance(minGap)
 	raw, err := sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Garage))
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("the garage at once after the telemetry: %v", err)
 	}
 	if v, err := ford.VehicleOf(raw); err != nil || v.VIN != simVIN {
 		t.Errorf("garage %s, %v", raw, err)
 	}
+	if until := s.src.HeldUntil(simVIN); !until.Equal(s.clk.Now().Add(minGap)) {
+		t.Errorf("both endpoints read: the vehicle held until %v", until)
+	}
+
+	s.clk.Advance(minGap - time.Second)
+	before := *s.calls
+	_, err = sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Telemetry))
+	if kindOf(t, err) != collector.KindVehicleLimited || *s.calls != before {
+		t.Errorf("the telemetry again within the gap: %v, %d calls made", err, *s.calls-before)
+	}
+	s.clk.Advance(time.Second)
+	if _, err := sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Telemetry)); err != nil {
+		t.Errorf("the telemetry past the gap: %v", err)
+	}
 }
 
 // TestFirstReadAfterTheSignIn: the sign-in read the garage with the grant, in another
-// process: the first read keeps its distance from it, held back without a call.
+// process: the first read of the garage keeps its distance from it, held back without a
+// call; the telemetry, which the sign-in did not read, is read at once.
 func TestFirstReadAfterTheSignIn(t *testing.T) {
 	s := newSim(t)
 	s.st.cred.SetAt = s.clk.Now().Add(-5 * time.Second)
@@ -241,17 +258,20 @@ func TestFirstReadAfterTheSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := *s.calls
-	_, err = sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Telemetry))
-	if kindOf(t, err) != collector.KindVehicleLimited || *s.calls != before {
-		t.Errorf("a read 5 s after the sign-in: %v, %d calls made", err, *s.calls-before)
-	}
-	if until := s.src.HeldUntil(simVIN); !until.Equal(s.st.cred.SetAt.Add(minGap)) {
-		t.Errorf("held until %v", until)
-	}
-	s.clk.Advance(15 * time.Second)
 	if _, err := sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Telemetry)); err != nil {
-		t.Errorf("past the gap: %v", err)
+		t.Errorf("the telemetry 5 s after the sign-in: %v", err)
+	}
+	before := *s.calls
+	_, err = sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Garage))
+	if kindOf(t, err) != collector.KindVehicleLimited || *s.calls != before {
+		t.Errorf("the garage 5 s after the sign-in: %v, %d calls made", err, *s.calls-before)
+	}
+	if until := s.src.EndpointHeldUntil(simVIN, collector.Endpoint(ford.Garage)); !until.Equal(s.st.cred.SetAt.Add(minGap)) {
+		t.Errorf("the garage held until %v", until)
+	}
+	s.clk.Advance(25 * time.Second)
+	if _, err := sess.Fetch(t.Context(), simVIN, collector.Endpoint(ford.Garage)); err != nil {
+		t.Errorf("the garage past the gap: %v", err)
 	}
 }
 

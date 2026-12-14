@@ -71,6 +71,9 @@ func (c *Collector) pollSource(ctx context.Context, t Target, vs *vehicleState, 
 			// what is still due stays so, and is read once the hold ends.
 			return saved
 		}
+		if c.endpointHeld(t, src, spec.Endpoint, now) {
+			continue // stays due, read once the hold ends
+		}
 		if sess == nil {
 			var err error
 			if sess, err = c.session(ctx, t, src, now); err != nil {
@@ -129,6 +132,13 @@ func (c *Collector) pollSource(ctx context.Context, t Target, vs *vehicleState, 
 func (c *Collector) held(t Target, src *source) bool {
 	l, ok := src.ext.(Limiter)
 	return ok && c.clk.Now().Before(l.HeldUntil(t.VIN))
+}
+
+// endpointHeld reports whether src's provider holds the vehicle's endpoint ep back, its
+// own calls of it too recent (EndpointLimiter).
+func (c *Collector) endpointHeld(t Target, src *source, ep Endpoint, now time.Time) bool {
+	l, ok := src.ext.(EndpointLimiter)
+	return ok && now.Before(l.EndpointHeldUntil(t.VIN, ep))
 }
 
 // resting reports whether the vehicle is left to sleep, so that spec, which would keep
