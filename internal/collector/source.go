@@ -207,6 +207,17 @@ type Limiter interface {
 	HeldUntil(vin string) time.Time
 }
 
+// EndpointLimiter is a Limiter whose provider limits the calls per endpoint (Ford's one
+// call of each endpoint per 30 seconds): an endpoint it holds stays due, and is read once
+// the hold ends, while the vehicle's others are read. Its HeldUntil is when the first of
+// them may be read again.
+type EndpointLimiter interface {
+	Limiter
+	// EndpointHeldUntil returns until when ep of the vehicle vin is not to be read; zero:
+	// it may be.
+	EndpointHeldUntil(vin string, ep Endpoint) time.Time
+}
+
 // SourceError is a refusal of a Source's provider. It holds neither the access nor the
 // credential.
 type SourceError struct {

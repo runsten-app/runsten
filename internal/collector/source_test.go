@@ -773,6 +773,73 @@ func TestSourceHeldWithinAPass(t *testing.T) {
 	}
 }
 
+// endpointLimitedSource is a fakeSource whose provider limits the calls per endpoint.
+type endpointLimitedSource struct {
+	*fakeSource
+	held map[Endpoint]time.Time
+}
+
+func (l endpointLimitedSource) HeldUntil(string) time.Time {
+	var first time.Time
+	for i, spec := range l.Spec().Endpoints {
+		if until := l.held[spec.Endpoint]; i == 0 || until.Before(first) {
+			first = until
+		}
+	}
+	return first
+}
+
+func (l endpointLimitedSource) EndpointHeldUntil(_ string, ep Endpoint) time.Time {
+	return l.held[ep]
+}
+
+// TestSourceEndpointHeld: a source that holds each endpoint back after its call (a
+// provider that limits the calls per endpoint) has every endpoint due read in one pass;
+// one due again within its hold is not called, stays due, and is read once its hold ends,
+// not an interval later, the vehicle told due then.
+func TestSourceEndpointHeld(t *testing.T) {
+	clk := clock.NewManual(time.Date(2026, 9, 28, 6, 0, 0, 0, time.UTC))
+	tg := sourceTarget()
+	src := endpointLimitedSource{newFakeSource(clk), map[Endpoint]time.Time{}}
+	src.answer = func(ep Endpoint, _ int, now time.Time) ([]byte, error) {
+		src.held[ep] = now.Add(30 * time.Second)
+		return []byte("parked"), nil
+	}
+	st := &sourceStore{memStore: memStore{targets: []Target{tg}}}
+	c := New(&scriptedAPI{}, st, fixedToken{}, clk, DefaultIntervals(), DefaultQuota(), quiet, nil, nil)
+	c.AddSource(src, st)
+	every := len(src.Spec().Endpoints)
+	poll(t, c)
+	if len(src.vins) != every {
+		t.Fatalf("%d calls in the first pass, want %d: each endpoint is held on its own", len(src.vins), every)
+	}
+	// The battery held longer than its interval: due, it is not called.
+	clk.Advance(time.Minute)
+	src.held[psBattery] = clk.Now().Add(DefaultIntervals().Parked)
+	clk.Advance(DefaultIntervals().Parked - time.Minute)
+	calls := len(src.calls[psBattery])
+	poll(t, c)
+	if got := len(src.calls[psBattery]); got != calls {
+		t.Errorf("the battery called within its hold: %d calls", got-calls)
+	}
+	if len(src.calls[psAvailability]) != 2 {
+		t.Errorf("%d calls of the availability, want 2: an endpoint not held is read", len(src.calls[psAvailability]))
+	}
+	for _, s := range st.statuses {
+		if s.NextAt.After(src.held[psBattery]) {
+			t.Errorf("told due at %v, past the battery's hold at %v", s.NextAt, src.held[psBattery])
+		}
+		if s.Failure.Kind != "" || !s.PausedUntil.IsZero() {
+			t.Errorf("a hold told or paused: %+v", s)
+		}
+	}
+	clk.Advance(time.Minute)
+	poll(t, c)
+	if got := len(src.calls[psBattery]); got != calls+1 {
+		t.Errorf("%d calls of the battery past its hold, want 1: it stays due", got-calls)
+	}
+}
+
 // TestSourceQuota: a Source's calls count on its connection's credential, at its own
 // daily quota, apart from the Volvo API's; a restart replays them onto the credential.
 func TestSourceQuota(t *testing.T) {
