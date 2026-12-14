@@ -50,17 +50,17 @@ html {
 .v-card > .v-card-title,
 .v-card > .v-card-text,
 .v-card > .v-card-actions {
-  padding-inline: 20px;
+  padding-inline: 24px;
 }
 .v-card > .v-card-title {
   margin: 0;
-  padding-top: 18px;
-  font-size: 1rem;
+  padding-top: 22px;
+  font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.4;
 }
 .v-card > .v-card-text {
-  padding-bottom: 20px;
+  padding-bottom: 24px;
 }
 .v-card > .v-card-title + .v-card-text,
 .v-card > .v-card-title + p + .v-card-text {
@@ -77,13 +77,15 @@ html {
   }
 }
 
-/* Controls share one radius; words, never capitals. */
-.v-btn,
-.v-btn-group,
+/* Controls share one radius; buttons are pills; words, never capitals. */
 .v-field,
 .v-alert,
 .v-list-item {
   border-radius: var(--v-control-radius);
+}
+.v-btn,
+.v-btn-group {
+  border-radius: var(--v-button-radius);
 }
 .v-btn {
   text-transform: none;
@@ -126,20 +128,23 @@ html {
   opacity: 0;
 }
 
-/* Page titles: heavier and tighter than the text, so that they read as the title beside
-   figures set light and large. On the ground above the tiles, and the same on the sign-in
-   card and at the head of a printed document. */
-h1.text-headline-small {
-  font-size: 1.625rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+/* Page titles: in the display face, widened, as the figures are. On the ground above the
+   tiles, and the same on the sign-in card and at the head of a printed document. */
+h1.text-headline-small,
+.display-title {
+  font-family: var(--v-font-display);
+  font-stretch: 116%;
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 /* On a phone the title stays the largest text of its page: the section headings under
    it step down with it. */
 @media (max-width: 599.98px) {
-  h1.text-headline-small {
-    font-size: 1.375rem;
+  h1.text-headline-small,
+  .display-title {
+    font-size: 1.625rem;
   }
   h2.text-title-large {
     font-size: 1.25rem;
@@ -184,7 +189,7 @@ a.text-primary:focus-visible {
 }
 .v-btn-group.segmented .v-btn {
   block-size: 34px;
-  border-radius: 7px;
+  border-radius: var(--v-button-radius);
   font-weight: 400;
   color: rgb(var(--v-theme-text-secondary));
 }
@@ -236,6 +241,21 @@ a.text-primary:focus-visible {
 }
 .v-btn--variant-tonal > .v-btn__underlay {
   opacity: 0;
+}
+
+/* The space between tiles: wider than the gaps within a tile, so that each reads as one. */
+:root {
+  --tile-gap: 16px;
+}
+@media (max-width: 599.98px) {
+  :root {
+    --tile-gap: 12px;
+  }
+}
+/* A row of tiles (density compact) takes it too. */
+.v-row--density-compact {
+  --v-col-gap-x: var(--tile-gap);
+  --v-col-gap-y: var(--tile-gap);
 }
 
 /* Motion. Every movement is opted in under no-preference: with reduced motion the views

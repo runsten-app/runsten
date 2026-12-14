@@ -4,7 +4,7 @@ import { computed } from 'vue'
 // LevelBar is a level from 0 to 100 (a state of charge) as a thin bar, the accent over
 // the track, with a tick at a target when there is one. The figure is written beside it:
 // the bar is a meter for screen readers, never the only telling of the value. Shown, it
-// is drawn at its value, and glides to a new one; while flowing (a charge running), a
+// fills from empty to its value, once, and glides to a new one; while flowing (a charge running), a
 // light runs twice along the fill, again at each new value: a few seconds, so that
 // nothing moves on without end (WCAG 2.2.2).
 const props = defineProps<{
@@ -62,9 +62,16 @@ const tick = computed(() =>
     translate: 250% 0;
   }
 }
+/* Filling when shown, a little after the page, so that the eye is on it. */
+@keyframes level-in {
+  from {
+    inline-size: 0;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .fill {
     transition: inline-size 1s var(--motion-spring);
+    animation: level-in 1.1s var(--motion-ease-out) 0.3s backwards;
   }
   .flow {
     position: absolute;

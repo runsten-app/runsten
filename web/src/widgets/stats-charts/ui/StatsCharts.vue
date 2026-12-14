@@ -471,12 +471,11 @@ const time = computed(() => {
 .stats-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--tile-gap);
 }
 @media (max-width: 959.98px) {
   .stats-charts {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
   }
 }
 </style>

@@ -252,7 +252,7 @@ const errorMessage = computed(() => {
 .battery-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--tile-gap);
 }
 .tile {
   display: flex;
@@ -277,9 +277,6 @@ const errorMessage = computed(() => {
   }
 }
 @media (max-width: 599.98px) {
-  .battery-tiles {
-    gap: 8px;
-  }
   .tile {
     padding: 16px;
     border-radius: var(--v-tile-radius-phone);
