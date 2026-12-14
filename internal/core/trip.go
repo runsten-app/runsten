@@ -139,7 +139,7 @@ func (d *detector) startTrip(p point, prev state) {
 	if engAt := d.st.snap.Engine.At; !engAt.IsZero() && !engAt.Before(after) && !engAt.After(p.at) {
 		var cur socReading
 		if p.snap.Covers&FieldSoC != 0 && d.st.snap.SoC.OK && !d.st.snap.SoC.At.IsZero() {
-			cur = socReadingOf(d.st.snap)
+			cur = socReadingOf(&d.st)
 		}
 		startSoC, startRange = d.startEnergy(startSoC, startRange, engAt, cur)
 	}

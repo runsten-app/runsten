@@ -193,7 +193,7 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 		if live && groupEnd && d.trip == nil && d.charge == nil && d.ended == nil && d.resumable == nil &&
 			d.installing.Before.IsZero() && (d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
 			!d.levels.dipping(d.st.snap.SoC, pt.at, d.p.MaxSoCDip) {
-			d.res.Cursor = Cursor{Settled: pt.at, From: earliestSet(d.odoRow, d.seedRow)}
+			d.res.Cursor = Cursor{Settled: pt.at, From: d.cursorFrom()}
 		}
 	}
 	if d.trip != nil && d.trip.phase == tripEnding {
@@ -394,26 +394,33 @@ func (r *energyRun) observe(s Snapshot, minRise float64) {
 }
 
 // socReading is a state of charge and its paired range, dated by the vehicle's clock
-// (SoC.At): kept since the last odometer reading so that a trip whose start is dated
+// (SoC.At), with the earliest FetchedAt of the records supplying them: kept while it
+// can still be picked as a trip's start level, so that a trip whose start is dated
 // before a SoC already fetched can take the last level the vehicle measured before it
 // started.
 type socReading struct {
 	soc, rng Value[float64]
+	row      time.Time
 }
 
-func socReadingOf(s Snapshot) socReading {
+func socReadingOf(st *state) socReading {
+	s := st.snap
 	rng := s.RangeKm
 	if rng.OK && !rng.At.IsZero() && rng.At.After(s.SoC.At) {
 		rng = Value[float64]{}
 	}
-	return socReading{soc: s.SoC, rng: rng}
+	row := st.rowAt(FieldSoC)
+	if rng.OK {
+		row = earliestSet(row, st.rowAt(FieldRange))
+	}
+	return socReading{soc: s.SoC, rng: rng, row: row}
 }
 
 // detector runs the trip and charge state machines over the readings, in time order.
 //
-// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, odoRow, seedRow,
-// idleRun, socHistory) depend only on the readings, never on the machines: this is what
-// lets a derivation resume from a cursor by replaying the recent records.
+// The trackers (st, lastNotRunning, unread, lastNotCharging, odoMark, idleRun,
+// socHistory) depend only on the readings, never on the machines: this is what lets a
+// derivation resume from a cursor by replaying the recent records.
 type detector struct {
 	p   Params
 	net NetCapacity
@@ -423,10 +430,8 @@ type detector struct {
 	lastNotRunning  time.Time    // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
 	lastNotCharging time.Time    // last reading of a charging status other than charging
 	odoMark         state        // state at the last odometer reading
-	odoRow          time.Time    // FetchedAt of the row where OdometerKm last changed
-	seedRow         time.Time    // earliest FetchedAt supplying the socHistory seed (SoC and paired RangeKm)
 	idleRun         energyRun    // SoC since the last odometer reading
-	socHistory      []socReading // vehicle-timestamped SoC readings since odoRow
+	socHistory      []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
 	// unread is the last reading of the vehicle awake or out of reach. Later than the last
 	// odometer reading, the vehicle may have driven unseen since that reading (a Tesla in
 	// its sleep window): an asleep reading then does not bound a trip's start, whose
@@ -540,26 +545,8 @@ func (d *detector) track(p point) {
 		d.lastNotCharging = p.at
 	}
 	if c&FieldOdometer != 0 {
-		odoChanged := !d.odoMark.snap.OdometerKm.OK || !s.OdometerKm.OK || s.OdometerKm.V != d.odoMark.snap.OdometerKm.V
 		d.odoMark = d.st
 		d.idleRun.reset(s)
-		if !p.confirm && odoChanged {
-			// Reset to the latest SoC as of this odometer change, matching what an
-			// incremental derivation sees when resuming from Cursor.From. Keep the
-			// seed's own FetchedAt so single-endpoint sources (like Ford) with partial
-			// odometer-only responses retain the earlier row that supplied SoC/range.
-			d.odoRow = p.row
-			d.seedRow = time.Time{}
-			d.socHistory = d.socHistory[:0]
-			if s.SoC.OK && !s.SoC.At.IsZero() {
-				r := socReadingOf(s)
-				d.socHistory = append(d.socHistory, r)
-				d.seedRow = d.st.rowAt(FieldSoC)
-				if r.rng.OK {
-					d.seedRow = earliestSet(d.seedRow, d.st.rowAt(FieldRange))
-				}
-			}
-		}
 	} else if c&FieldPosition != 0 && d.p.VehicleTimestamps && s.Position.OK && !s.Position.At.IsZero() &&
 		!s.Position.At.After(d.odoMark.seenAt(FieldOdometer)) && !s.Position.At.Before(d.odoMark.snap.Position.At) {
 		// Recorded by the vehicle before the odometer reading, though read after it: the
@@ -568,17 +555,81 @@ func (d *detector) track(p point) {
 		d.odoMark.snap.Position, d.odoMark.seen[i], d.odoMark.row[i] = s.Position, p.at, p.row
 	}
 	if c&FieldSoC != 0 {
-		if !p.confirm && s.SoC.OK && !s.SoC.At.IsZero() {
-			r := socReadingOf(s)
-			if n := len(d.socHistory); n == 0 || d.socHistory[n-1] != r {
-				d.socHistory = append(d.socHistory, r)
-			}
+		if !p.confirm && d.p.VehicleTimestamps && s.SoC.OK && !s.SoC.At.IsZero() {
+			d.recordSoC(socReadingOf(&d.st))
 		}
 		d.idleRun.observe(s, d.p.MinChargeSoC)
 		if d.trip != nil {
 			d.trip.run.observe(s, d.p.MinChargeSoC)
 		}
 	}
+	d.pruneSoCHistory()
+}
+
+// recordSoC inserts r into socHistory sorted by SoC.At, updating an existing entry at
+// the same timestamp unless r repeats the same SoC without a range while the existing
+// entry has one. Updating an identical reading advances its supplying row to the newer
+// record so Cursor.From does not lag behind.
+func (d *detector) recordSoC(r socReading) {
+	i := sort.Search(len(d.socHistory), func(i int) bool {
+		return !d.socHistory[i].soc.At.Before(r.soc.At)
+	})
+	if i < len(d.socHistory) && d.socHistory[i].soc.At.Equal(r.soc.At) {
+		e := &d.socHistory[i]
+		if r.soc.V == e.soc.V && !r.rng.OK && e.rng.OK {
+			return
+		}
+		*e = r
+		return
+	}
+	d.socHistory = slices.Insert(d.socHistory, i, r)
+}
+
+// pruneSoCHistory drops readings that no future startEnergy call can pick:
+//   - a reconstructed trip can only query at the current odometer's vehicle timestamp
+//     (old in unseenSince), so only the last reading at or before it is needed;
+//   - an observed trip can only query at or after obsFloor = later(lastNotRunning,
+//     seenAt(FieldOdometer)), so only readings after obsFloor plus the last one at or
+//     before obsFloor are needed.
+//
+// Nothing is dropped before the first odometer reading, whose vehicle timestamp is not
+// known yet (and Cursor.From is still zero then).
+func (d *detector) pruneSoCHistory() {
+	if !d.st.snap.OdometerKm.OK || len(d.socHistory) <= 1 {
+		return
+	}
+	odoAt := d.st.snap.OdometerKm.At
+	obsFloor := later(d.lastNotRunning, d.st.seenAt(FieldOdometer))
+	keepOdo, keepObs := -1, -1
+	for i, r := range d.socHistory {
+		if !odoAt.IsZero() && !r.soc.At.After(odoAt) {
+			keepOdo = i
+		}
+		if !r.soc.At.After(obsFloor) {
+			keepObs = i
+		}
+	}
+	kept := d.socHistory[:0]
+	for i, r := range d.socHistory {
+		if i == keepOdo || i == keepObs || r.soc.At.After(obsFloor) {
+			kept = append(kept, r)
+		}
+	}
+	d.socHistory = kept
+}
+
+// cursorFrom returns the earliest record FetchedAt an incremental derivation must replay
+// from: the latest odometer reading and the rows supplying the kept socHistory entries.
+// Zero before any odometer reading.
+func (d *detector) cursorFrom() time.Time {
+	from := d.st.rowAt(FieldOdometer)
+	if from.IsZero() {
+		return time.Time{}
+	}
+	for _, r := range d.socHistory {
+		from = earliestSet(from, r.row)
+	}
+	return from
 }
 
 // narrow returns the earliest of limit and the vehicle timestamps that lie in

@@ -3255,6 +3255,120 @@ func TestTripStartSoCFromVehicleTimestamps(t *testing.T) {
 	}
 }
 
+// TestParkedCursorFromBounded checks that a parked vehicle polled repeatedly in a single
+// response (odometer unchanged, engine stopped, SoC and range) keeps Cursor.From near
+// the latest record instead of growing the replay window over days, while incremental
+// derivation and full rebuild still agree—including on a trip after the parked period.
+func TestParkedCursorFromBounded(t *testing.T) {
+	const (
+		step    = 10 * time.Minute
+		parkEnd = 72 * time.Hour
+	)
+	atRec := func(at time.Time, s Snapshot) Record {
+		return Record{FetchedAt: at, CheckedAt: at, Snapshot: s}
+	}
+	parked := func(stamp func(time.Time) time.Time, dropSoC bool) []Record {
+		rs := []Record{rec(0, 0, capacity(80))}
+		for d := time.Duration(0); d <= parkEnd; d += step {
+			at := t0.Add(d)
+			st := stamp(at)
+			soc := 80.0
+			if dropSoC {
+				soc -= float64(d / (24 * time.Hour))
+			}
+			rs = append(rs, atRec(at, Snapshot{
+				Covers:     FieldOdometer | FieldEngine | FieldSoC | FieldRange | FieldPosition,
+				OdometerKm: Some(1000.0, st),
+				Engine:     Some(EngineStopped, st),
+				SoC:        Some(soc, st),
+				RangeKm:    Some(soc*4, st),
+				Position:   Some(home, st),
+			}))
+		}
+		return rs
+	}
+	parkedAt := func(d time.Duration, odo, soc float64, pos Position) Record {
+		at := t0.Add(d)
+		return atRec(at, Snapshot{
+			Covers:     FieldOdometer | FieldEngine | FieldSoC | FieldRange | FieldPosition,
+			OdometerKm: Some(odo, at),
+			Engine:     Some(EngineStopped, at),
+			SoC:        Some(soc, at),
+			RangeKm:    Some(soc*4, at),
+			Position:   Some(pos, at),
+		})
+	}
+
+	tests := []struct {
+		name     string
+		records  []Record
+		wantFrom time.Time
+		wantTrip Value[float64] // expected StartSoC when a trip follows
+	}{
+		{
+			name:     "parked 3 days with advancing timestamps",
+			records:  parked(func(at time.Time) time.Time { return at }, true),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name:     "parked 3 days with repeated timestamps",
+			records:  parked(func(time.Time) time.Time { return t0 }, false),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name:     "parked 3 days undated",
+			records:  parked(func(time.Time) time.Time { return time.Time{} }, true),
+			wantFrom: t0.Add(parkEnd - step),
+		},
+		{
+			name: "late observed trip after 3 days parked",
+			records: append(
+				parked(func(at time.Time) time.Time { return at }, true),
+				// 72h had SoC 77% @ 72h; drive starts at 72h+5m, SoC read at 72h+25m before engine ON arrives at 72h+30m.
+				atRec(t0.Add(parkEnd+25*time.Minute), Snapshot{
+					Covers:  FieldSoC | FieldRange,
+					SoC:     Some(71.0, t0.Add(parkEnd+25*time.Minute)),
+					RangeKm: Some(284.0, t0.Add(parkEnd+25*time.Minute)),
+				}),
+				atRec(t0.Add(parkEnd+30*time.Minute), Snapshot{
+					Covers: FieldEngine,
+					Engine: Some(EngineRunning, t0.Add(parkEnd+5*time.Minute)),
+				}),
+				parkedAt(parkEnd+35*time.Minute, 1030, 71, work),
+				// Past settle window so the cursor advances after the trip too.
+				parkedAt(parkEnd+60*time.Minute, 1030, 71, work),
+				parkedAt(parkEnd+70*time.Minute, 1030, 71, work),
+			),
+			wantFrom: t0.Add(parkEnd + 60*time.Minute),
+			wantTrip: Some(77.0, t0.Add(parkEnd)),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := DefaultParams()
+			full := derived(t, tt.records, Cursor{}, p, nil)
+			if !full.Cursor.From.Equal(tt.wantFrom) {
+				t.Errorf("Cursor.From = %v, want %v", full.Cursor.From, tt.wantFrom)
+			}
+			if tt.wantTrip.OK {
+				if len(full.Trips) != 1 || full.Trips[0].StartSoC != tt.wantTrip {
+					t.Fatalf("trips %+v, want 1 with StartSoC %+v", full.Trips, tt.wantTrip)
+				}
+			} else if len(full.Trips) != 0 {
+				t.Fatalf("trips %+v, want 0", full.Trips)
+			}
+			inc := incremental(t, tt.records, p)
+			if !reflect.DeepEqual(inc.Trips, full.Trips) || !reflect.DeepEqual(inc.Charges, full.Charges) {
+				t.Errorf("incremental:\n%+v\n%+v\nfull:\n%+v\n%+v", inc.Trips, inc.Charges, full.Trips, full.Charges)
+			}
+			if inc.Cursor != full.Cursor {
+				t.Errorf("incremental cursor %+v, full %+v", inc.Cursor, full.Cursor)
+			}
+		})
+	}
+}
+
 // derived returns Derive's result on records, and checks on the way that every event it
 // derives has a source when every reading has one: the store refuses an event without
 // (trips.sources, charges.sources), and fails the vehicle's whole derivation with it.
