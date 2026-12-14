@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Où cette énergie a été chargée",
       "note": "Le prix moyen du kWh entré dans la batterie pendant les 30 jours avant le trajet, appliqué à son énergie.",
+      "change": "L'itinéraire n'y est pour rien : le coût repose sur l'énergie du trajet et le prix des charges. Pour le changer, saisissez ce qu'une charge a coûté, ou donnez un tarif à son lieu.",
       "rangeNote": "Un intervalle : les heures de certaines charges, donc leurs prix, ne sont connues qu'à peu près.",
       "leftOut": "{n} charge sans coût ou sans énergie n'est pas comptée. | {n} charges sans coût ou sans énergie ne sont pas comptées.",
       "noPrice": "Aucune charge des 30 jours avant le trajet n'a à la fois un coût et une énergie : donnez un tarif à vos lieux, ou saisissez ce qu'une charge a coûté.",

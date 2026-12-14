@@ -78,7 +78,11 @@ describe('TripCost', () => {
     expect(c.findAll('.legend li').map((l) => seen(l.element))).toEqual([
       'AC elsewhere 100% · €0.483/kWh',
     ])
-    expect(notes(c)).toEqual([i18n.global.t('trip.cost.note')])
+    // Each part leads to its charges over the days of the window, outside every place.
+    expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=outside',
+    ])
+    expect(notes(c)).toEqual([i18n.global.t('trip.cost.note'), i18n.global.t('trip.cost.change')])
   })
 
   it('splits the energy by place, then on DC elsewhere, and counts the charges left out', async () => {
@@ -114,8 +118,13 @@ describe('TripCost', () => {
       'Home 78% · €0.13/kWh',
       'DC elsewhere 22% · €0.49/kWh',
     ])
+    expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=p1',
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=outside',
+    ])
     expect(notes(c)).toEqual([
       i18n.global.t('trip.cost.note'),
+      i18n.global.t('trip.cost.change'),
       i18n.global.t('trip.cost.rangeNote'),
       '1 charge without a cost or an energy is not counted.',
     ])

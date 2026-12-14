@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Wo diese Energie geladen wurde",
       "note": "Der Durchschnittspreis der kWh, die in den 30 Tagen vor der Fahrt in die Batterie gingen, auf ihre Energie angewendet.",
+      "change": "Die Strecke spielt keine Rolle: Die Kosten beruhen auf der Energie der Fahrt und den Preisen der Ladevorgänge. Um sie zu ändern, tragen Sie ein, was ein Ladevorgang gekostet hat, oder geben Sie seinem Ort einen Tarif.",
       "rangeNote": "Eine Spanne: Die Zeiten mancher Ladevorgänge, und damit ihre Preise, sind nur ungefähr bekannt.",
       "leftOut": "{n} Ladevorgang ohne Kosten oder Energie wird nicht gezählt. | {n} Ladevorgänge ohne Kosten oder Energie werden nicht gezählt.",
       "noPrice": "Kein Ladevorgang der 30 Tage vor der Fahrt hat sowohl Kosten als auch eine Energie: Geben Sie Ihren Orten einen Tarif, oder tragen Sie ein, was ein Ladevorgang gekostet hat.",

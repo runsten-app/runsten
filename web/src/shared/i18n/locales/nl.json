@@ -423,6 +423,7 @@
       "share": "{name} {share} · {price}",
       "split": "Waar die energie is geladen",
       "note": "De gemiddelde prijs van de kWh die in de 30 dagen vóór de rit de batterij in ging, toegepast op haar energie.",
+      "change": "De route speelt geen rol: de kosten berusten op de energie van de rit en de prijzen van de laadbeurten. Om ze te wijzigen, vul in wat een laadbeurt kostte, of geef haar plaats een tarief.",
       "rangeNote": "Een bereik: de tijden van sommige laadbeurten, en dus hun prijzen, zijn maar ongeveer bekend.",
       "leftOut": "{n} laadbeurt zonder kosten of energie telt niet mee. | {n} laadbeurten zonder kosten of energie tellen niet mee.",
       "noPrice": "Geen laadbeurt van de 30 dagen vóór de rit heeft zowel kosten als energie: geef je plaatsen een tarief, of vul in wat een laadbeurt kostte.",
