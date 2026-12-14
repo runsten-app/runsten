@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, reactive } from 'vue'
 import { ApiError } from '@/shared/api'
 import { i18n, type Locale } from '@/shared/i18n'
 import { VehicleState } from '@/widgets/vehicle-state'
@@ -9,6 +9,7 @@ import health from '@fixtures/health.json'
 import state from '@fixtures/state.json'
 import unknown from '@fixtures/state-unknown.json'
 import vehicle from '@fixtures/vehicle-model.json'
+import vehicles from '@fixtures/vehicles.json'
 import { mountWith } from '@test/utils'
 
 const { fetchVehicle, fetchVehicleState, fetchChargeInProgress, fetchHealth, fetchTrips } =
@@ -913,5 +914,25 @@ describe('VehicleState', () => {
     w = await mounted(state)
     expect(w.find('[data-test="silent"]').exists()).toBe(false)
     expect(w.find('.reported').exists()).toBe(true)
+  })
+
+  it("tries the next vehicle's picture after one failed", async () => {
+    fetchVehicle.mockResolvedValue(vehicles.items[0])
+    fetchVehicleState.mockResolvedValue(state)
+    // The page keeps the widget when another vehicle is chosen in the bar.
+    const props = reactive({ vehicle: state.vehicle_id })
+    const { wrapper: w } = mountWith(VehicleState, { props })
+    await flushPromises()
+    w.findComponent({ name: 'VehiclePicture' }).vm.$emit('unavailable')
+    await flushPromises()
+    expect(w.findComponent({ name: 'VehiclePicture' }).exists()).toBe(false)
+    props.vehicle = 'another-vehicle'
+    await flushPromises()
+    expect(w.findComponent({ name: 'VehiclePicture' }).exists()).toBe(true)
+  })
+
+  it('fills the battery bar of the stage once as it is shown', async () => {
+    const w = await mounted(state)
+    expect(w.find('.soc .fill').classes()).toContain('entering')
   })
 })

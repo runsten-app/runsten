@@ -17,7 +17,7 @@ import {
   mdiOpenInNew,
   mdiSnowflake,
 } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   detailsStaleAfter,
@@ -71,6 +71,11 @@ const { vehicle: current } = useVehicle(() => props.vehicle)
 // The stage shows the vendor's picture of the car, when it gives one that loads; without,
 // the title (the page's, in the title slot) stands alone, larger.
 const pictureFailed = ref(false)
+// The page keeps this widget from one vehicle to the next: the next one's picture is tried.
+watch(
+  () => props.vehicle,
+  () => (pictureFailed.value = false),
+)
 const pictured = computed(() => !!current.value?.sheet?.picture && !pictureFailed.value)
 // Where the car reports no capacity (a Polestar of the Data Portal never does), the net
 // capacity of its variant, which the energies rest on: Unknown would read as a setup
@@ -514,6 +519,7 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
               :target="state.charging.target_soc_pct?.value"
               :label="t('state.soc')"
               :flowing="charging"
+              entering
               class="soc"
             />
             <div class="under-bar d-flex flex-wrap justify-space-between ga-2 mt-2">

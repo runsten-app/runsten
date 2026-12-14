@@ -104,9 +104,12 @@ const isBest = (v: number | null, b: number | null) =>
       <span class="dot" aria-hidden="true" />
       <div class="names">
         <h2 :class="['name', { 'name--serial': serial }]">
-          <router-link :to="{ name: 'vehicle', params: { vehicle: vehicle.id } }" class="link">{{
-            title.name
-          }}</router-link>
+          <router-link
+            :to="{ name: 'vehicle', params: { vehicle: vehicle.id } }"
+            :aria-label="label"
+            class="link"
+            >{{ title.name }}</router-link
+          >
         </h2>
         <p v-if="model" class="model text-body-small text-medium-emphasis mb-0">{{ model }}</p>
       </div>
@@ -192,7 +195,8 @@ const isBest = (v: number | null, b: number | null) =>
   display: grid;
   grid-template-rows: subgrid;
   grid-row: span 4;
-  row-gap: 16px;
+  /* Narrower than the space between the tiles. */
+  row-gap: calc(var(--tile-gap) - 4px);
   padding: 24px;
   border-radius: var(--v-tile-radius);
   min-width: 0;
@@ -201,9 +205,11 @@ const isBest = (v: number | null, b: number | null) =>
   opacity: 0.45;
 }
 /* The picture, beside the names on its floor: as the vehicle's page shows it, smaller. A
-   vehicle without one keeps its names alone, the row no taller for it. */
+   vehicle without one keeps its names alone, the row no taller for it. Clicked, it is the
+   tile's link under it that opens the vehicle. */
 .stage {
   position: relative;
+  pointer-events: none;
   isolation: isolate;
   flex: 0 1 38%;
   max-inline-size: 9rem;
@@ -223,17 +229,6 @@ const isBest = (v: number | null, b: number | null) =>
     rgb(var(--v-theme-on-surface) / 0.04) 55%,
     transparent 72%
   );
-}
-@keyframes car-arrive {
-  from {
-    opacity: 0;
-    translate: 20px 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .picture {
-    animation: car-arrive 0.9s var(--motion-ease-out) both;
-  }
 }
 /* Each part on its row. */
 .head {

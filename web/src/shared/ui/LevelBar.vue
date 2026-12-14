@@ -3,15 +3,17 @@ import { computed } from 'vue'
 
 // LevelBar is a level from 0 to 100 (a state of charge) as a thin bar, the accent over
 // the track, with a tick at a target when there is one. The figure is written beside it:
-// the bar is a meter for screen readers, never the only telling of the value. Shown, it
-// fills from empty to its value, once, and glides to a new one; while flowing (a charge running), a
-// light runs twice along the fill, again at each new value: a few seconds, so that
-// nothing moves on without end (WCAG 2.2.2).
+// the bar is a meter for screen readers, never the only telling of the value. It glides
+// to a new value; entering (the vehicle page's stage, its one moment), it fills from empty
+// to its value once when shown; while flowing (a charge running), a light runs twice
+// along the fill, again at each new value: a few seconds, so that nothing moves on
+// without end (WCAG 2.2.2).
 const props = defineProps<{
   value: number
   target?: number | null
   label: string
   flowing?: boolean
+  entering?: boolean
 }>()
 const clamp = (v: number) => Math.min(100, Math.max(0, v))
 // The width through a variable, which the transition follows.
@@ -32,7 +34,7 @@ const tick = computed(() =>
     aria-valuemax="100"
     :aria-valuenow="clamp(value)"
   >
-    <div class="fill" :style="fill">
+    <div :class="['fill', { entering }]" :style="fill">
       <span v-if="flowing" :key="value" class="flow" />
     </div>
     <div v-if="tick" class="target" :style="tick" />
@@ -71,6 +73,8 @@ const tick = computed(() =>
 @media (prefers-reduced-motion: no-preference) {
   .fill {
     transition: inline-size 1s var(--motion-spring);
+  }
+  .fill.entering {
     animation: level-in 1.1s var(--motion-ease-out) 0.3s backwards;
   }
   .flow {

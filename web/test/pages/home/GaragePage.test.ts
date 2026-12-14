@@ -168,6 +168,13 @@ describe('GaragePage', () => {
     expect(tiles[0]?.find('.cost .best').exists()).toBe(true)
     expect(tiles[1]?.find('.cost .best').exists()).toBe(false)
     expect(tiles[0]?.find('h2').classes()).not.toContain('name--serial')
+    // The link is named in full, so that two vehicles of one family read apart.
+    expect(tiles.map((t) => t.find('h2 a').attributes('aria-label'))).toEqual([
+      'XC40 Recharge Twin · 2021',
+      'EX30 Single Motor Extended Range · 2024',
+    ])
+    // Only the vehicle's page fills its bar as it is shown: not each tile's.
+    expect(tiles[0]?.find('.fill').classes()).not.toContain('entering')
   })
 
   it('names a vehicle whose details are not read yet by its VIN, set smaller', async () => {
