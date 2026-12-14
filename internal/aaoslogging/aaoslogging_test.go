@@ -188,6 +188,25 @@ func TestRead(t *testing.T) {
 	}
 }
 
+// The car's Backup folder, where the app keeps a copy of its Sync folder before it
+// compacts its storage, is not read: not another car, nor the newest generation even
+// when its sequence is higher.
+func TestReadBackup(t *testing.T) {
+	files := export(2, nil)
+	backup := strings.Replace(root, "/Sync/", "/Backup/PRESTORAGE-v1-f0d9/Sync/", 1)
+	for name, data := range export(3, func(m map[string]any) { m["totalTripCount"] = 0; m["artifacts"] = []any{} }) {
+		files[strings.Replace(name, root, backup, 1)] = data
+	}
+	files[strings.Replace(root, "/Sync/", "/Backup/storage-optimization-v1-f0d9.json", 1)] = []byte("{}")
+	exp, err := read(folder(files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exp.Generation != 2 || len(exp.Trips) != 3 {
+		t.Errorf("generation %d, %d trips", exp.Generation, len(exp.Trips))
+	}
+}
+
 // The ZIP of the Sync folder alone, of V3, or of V3's Commits and Artifacts chosen
 // together (Drive then names no folder above them), is read the same.
 func TestReadSubfolder(t *testing.T) {

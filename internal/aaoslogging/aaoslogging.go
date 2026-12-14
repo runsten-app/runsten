@@ -127,6 +127,11 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 	for _, f := range z.File {
 		name := strings.TrimPrefix(f.Name, "./")
 		files[name] = f
+		// The car's Backup folder holds the app's copies of earlier Sync folders, made
+		// before it compacts or cleans its storage: the same car, older generations.
+		if name == "Backup" || strings.HasPrefix(name, "Backup/") || strings.Contains(name, "/Backup/") {
+			continue
+		}
 		dir, base := path.Split(name)
 		// root is the V3 folder, whose name is not in the ZIP when its Commits and
 		// Artifacts are downloaded alone.
