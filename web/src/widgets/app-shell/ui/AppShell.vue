@@ -208,7 +208,7 @@ const helpKey = '?'
             class="settings"
           >
             <template v-if="shortcutsEnabled || releaseAttention" #append>
-              <AttentionDot v-if="releaseAttention" :label="releaseAttention" />
+              <AttentionDot v-if="releaseAttention" :label="releaseAttention" class="me-3" />
               <kbd v-if="shortcutsEnabled" class="menu-key" aria-hidden="true">,</kbd>
             </template>
           </v-list-item>
