@@ -23,8 +23,9 @@ type Params struct {
 	// Hosts are the hosts a picture may come from: the vendors' CDNs, over https.
 	Hosts []string
 	// Width is the width asked of the CDN in place of the URL's w; 0 keeps it. The CDN
-	// scales the picture to about it (asked 640, a picture of 750 px came, 2026-10): a
-	// thumbnail and a tile need no more; the details ask for 1920.
+	// scales the picture to about it (asked 640, a picture of 750 px came, 2026-10): the
+	// vehicle's page shows the car across half a screen, sharp on a dense one at 1280; the
+	// menu's thumbnail is the same picture, which the browser keeps; the details ask for 1920.
 	Width int
 	// UserAgent names the relay to the CDN: Runsten and its version.
 	UserAgent string
@@ -43,7 +44,7 @@ type Params struct {
 func DefaultParams() Params {
 	return Params{
 		Hosts: []string{"cas.volvocars.com", "wizz.volvocars.com", "static-assets.tesla.com"},
-		Width: 640, MaxSize: 4 << 20, MaxBytes: 32 << 20, TTL: 24 * time.Hour,
+		Width: 1280, MaxSize: 4 << 20, MaxBytes: 32 << 20, TTL: 24 * time.Hour,
 		FrontTimeout: 5 * time.Second,
 	}
 }

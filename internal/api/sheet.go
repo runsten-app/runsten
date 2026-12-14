@@ -190,7 +190,7 @@ func (s *Server) registerSheet(api huma.API) {
 		OperationID: "getVehiclePicture", Method: http.MethodGet, Path: "/vehicles/{vehicle}/picture", Tags: []string{"vehicles"},
 		Summary: "A vehicle's picture",
 		Description: "The vendor's picture of the vehicle from the outside, relayed by Runsten so that the browser calls no " +
-			"third party: fetched from the vendor's CDN, at most 640 pixels wide, kept a day (Volvo; Tesla's configurator, while the " +
+			"third party: fetched from the vendor's CDN, at most 1280 pixels wide, kept a day (Volvo; Tesla's configurator, while the " +
 			"flag picture.tesla is on); or the one the " +
 			"collector read with the owner's access and stored, as the vendor gives it (BMW). Only for a vehicle whose " +
 			"`sheet.picture` is true.",
