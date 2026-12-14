@@ -1,10 +1,11 @@
 // pictureFit frames the car of a vendor's picture in a box: the vendors leave margins of
 // their own around it (Tesla's configurator wide ones, Volvo's almost none), so that the
 // same box would show one car small and the other large. It reads the picture's pixels
-// (rgba, width by height), finds the car (the pixels not transparent, nor white on an
-// opaque picture), and returns how much to enlarge the picture shown whole in the box
-// (object-fit: contain) and how far to move it, as fractions of the box, so that the car
-// fills the box but for a margin, never cut. null when the picture is empty.
+// (rgba, width by height), finds the car (the pixels not transparent), and returns how
+// much to enlarge the picture shown whole in the box (object-fit: contain) and how far to
+// move it, as fractions of the box, so that the car fills the box but for a margin, never
+// cut. null when the picture is empty, or opaque (a photo on its own ground): a white car
+// on white could not be told from it, and would be enlarged past the box.
 export interface PictureFit {
   scale: number
   // The move, as a share of the box's width and height (CSS translate in %, / 100).
@@ -25,7 +26,7 @@ export function pictureFit(
 ): PictureFit | null {
   if (width <= 0 || height <= 0) return null
   const at = (i: number) => data[i] ?? 0
-  // A picture with no transparent pixel (a photo on white): the car is what is not white.
+  // A picture with no transparent pixel is shown as it is.
   let opaque = true
   for (let i = 3; i < data.length; i += 4) {
     if (at(i) < 250) {
@@ -33,6 +34,7 @@ export function pictureFit(
       break
     }
   }
+  if (opaque) return null
   let x0 = width
   let y0 = height
   let x1 = -1
@@ -40,8 +42,7 @@ export function pictureFit(
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4
-      const car = opaque ? at(i) < 240 || at(i + 1) < 240 || at(i + 2) < 240 : at(i + 3) > 16
-      if (!car) continue
+      if (at(i + 3) <= 16) continue
       if (x < x0) x0 = x
       if (x > x1) x1 = x
       if (y < y0) y0 = y

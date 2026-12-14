@@ -121,4 +121,12 @@ describe('VehiclePicture', () => {
     await nextTick()
     expect(wrapper.find('img').attributes('src')).toBe('api/v1/vehicles/other/picture')
   })
+
+  it('loads as it comes into view, but the one the page opens on', () => {
+    const vehicle = { id: xc40.id, sheet: volvo }
+    const lazy = mountWith(VehiclePicture, { props: { vehicle, size: 'stage' } }).wrapper
+    expect(lazy.find('img').attributes('loading')).toBe('lazy')
+    const eager = mountWith(VehiclePicture, { props: { vehicle, size: 'stage', eager: true } })
+    expect(eager.wrapper.find('img').attributes('loading')).toBe('eager')
+  })
 })

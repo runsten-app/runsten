@@ -53,8 +53,8 @@ ul {
 }
 .item[aria-current='page'] {
   font-weight: 500;
-  color: rgb(var(--v-theme-on-surface-variant));
-  background: rgb(var(--v-theme-surface-variant));
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
 }
 .item:focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));

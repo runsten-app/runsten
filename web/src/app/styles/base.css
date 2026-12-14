@@ -130,8 +130,7 @@ html {
 
 /* Page titles: in the display face, widened, as the figures are. On the ground above the
    tiles, and the same on the sign-in card and at the head of a printed document. */
-h1.text-headline-small,
-.display-title {
+h1.text-headline-small {
   font-family: var(--v-font-display);
   font-stretch: 116%;
   font-size: 2rem;
@@ -142,8 +141,7 @@ h1.text-headline-small,
 /* On a phone the title stays the largest text of its page: the section headings under
    it step down with it. */
 @media (max-width: 599.98px) {
-  h1.text-headline-small,
-  .display-title {
+  h1.text-headline-small {
     font-size: 1.625rem;
   }
   h2.text-title-large {

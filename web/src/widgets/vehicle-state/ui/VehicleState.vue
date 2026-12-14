@@ -538,7 +538,7 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
         </section>
       </div>
       <div v-if="pictured && current" class="stage-car">
-        <VehiclePicture :vehicle="current" size="stage" @unavailable="pictureFailed = true" />
+        <VehiclePicture :vehicle="current" size="stage" eager @unavailable="pictureFailed = true" />
       </div>
     </div>
 
@@ -834,6 +834,10 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
   /* The car stands on its floor: a pool of the text's color, faint, under its wheels: a
      shadow on a light ground, a light on a dark one. The one light of the interface. */
   isolation: isolate;
+  /* The picture enlarged (pictureFit) keeps its car within the box, not its transparent
+     margins: they stop at the box, and leave the clicks to the text beside it. */
+  overflow: clip;
+  pointer-events: none;
 }
 .stage-car::before {
   content: '';
@@ -912,7 +916,8 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
   border: 1px solid rgba(var(--v-theme-secondary), 0.28);
 }
 .headline.offline {
-  background: rgb(var(--v-theme-surface-variant));
+  /* On the ground: the tiles' color, which stands apart from it. */
+  background: rgb(var(--v-theme-surface));
   border-color: rgb(var(--v-theme-line));
 }
 .headline-title {

@@ -106,7 +106,7 @@ const isBest = (v: number | null, b: number | null) =>
         <h2 :class="['name', { 'name--serial': serial }]">
           <router-link
             :to="{ name: 'vehicle', params: { vehicle: vehicle.id } }"
-            :aria-label="label"
+            :aria-label="model ? `${title.name}, ${model}` : undefined"
             class="link"
             >{{ title.name }}</router-link
           >
@@ -209,6 +209,7 @@ const isBest = (v: number | null, b: number | null) =>
    tile's link under it that opens the vehicle. */
 .stage {
   position: relative;
+  overflow: clip;
   pointer-events: none;
   isolation: isolate;
   flex: 0 1 38%;

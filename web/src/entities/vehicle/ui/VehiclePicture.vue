@@ -9,11 +9,13 @@ import { pictureFit, type PictureFit } from '../model/pictureFit'
 // that a view can put something else in its place. Decorative: the vehicle's label beside
 // it names it. small fits a line of text (a menu), large a tile, stage half a page. The
 // picture is shown whole, never cropped; on the stage, its car is framed to fill the box
-// whatever margins the vendor left around it (pictureFit).
+// whatever margins the vendor left around it (pictureFit). eager for the one the page
+// opens on; the others load as they come into view.
 const props = withDefaults(
   defineProps<{
     vehicle: Pick<Vehicle, 'id' | 'sheet'>
     size?: 'small' | 'large' | 'stage'
+    eager?: boolean
   }>(),
   { size: 'small' },
 )
@@ -72,7 +74,7 @@ function onError() {
     v-if="vehicle.sheet?.picture && !failed"
     :src="vehiclePicturePath(vehicle.id)"
     alt=""
-    :loading="size === 'stage' ? 'eager' : 'lazy'"
+    :loading="eager ? 'eager' : 'lazy'"
     :class="['vehicle-picture', `vehicle-picture--${size}`]"
     :style="fitStyle"
     @load="onLoad"

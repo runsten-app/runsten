@@ -47,7 +47,8 @@ describe('pictureFit', () => {
   })
 
   it('leaves a car that fills the box already as it is', () => {
-    expect(pictureFit(picture(200, 100, { x0: 0, y0: 0, x1: 199, y1: 99 }), 200, 100, 2)).toEqual({
+    // Its last row transparent: the picture has a transparent ground.
+    expect(pictureFit(picture(200, 100, { x0: 0, y0: 0, x1: 199, y1: 98 }), 200, 100, 2)).toEqual({
       scale: 1,
       x: 0,
       y: 0,
@@ -59,14 +60,14 @@ describe('pictureFit', () => {
     expect(fit?.scale).toBe(3)
   })
 
-  it('finds the car on an opaque picture by what is not white', () => {
+  it('leaves an opaque picture as it is: a white car on white is not told from its ground', () => {
     const fit = pictureFit(
       picture(200, 100, { x0: 50, y0: 25, x1: 149, y1: 74 }, [255, 255, 255, 255]),
       200,
       100,
       2,
     )
-    expect(fit?.scale).toBeCloseTo(1.88)
+    expect(fit).toBeNull()
   })
 
   it('gives nothing for an empty picture', () => {
