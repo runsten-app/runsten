@@ -79,9 +79,10 @@ function reading(w: Awaited<ReturnType<typeof mounted>>, label: string) {
   }
 }
 
-// provenance is what a tile says once of its values: when checked and since when.
+// provenance is what a tile (or the stage's battery) says once of its values: when checked
+// and since when.
 function provenance(w: Awaited<ReturnType<typeof mounted>>, title: string) {
-  const tile = w.findAll('.v-card').find((c) => c.find('h2').text().startsWith(title))
+  const tile = w.findAll('.v-card, .battery').find((c) => c.find('h2').text().startsWith(title))
   if (!tile) throw new Error(`no tile ${title}`)
   const own = tile.findAll('.details').filter((d) => !d.element.closest('.reading'))
   return own.map((d) => plain(d.text())).join(' | ')
@@ -432,7 +433,9 @@ describe('VehicleState', () => {
   // A <dl> holds only its dt/dd groups.
   it('titles its cards with headings, and keeps its lists of values valid', async () => {
     const w = await mounted(state)
-    expect(w.findAll('.v-card-title').map((h) => h.element.tagName)).toEqual(['H2', 'H2', 'H2'])
+    expect(w.findAll('.v-card-title').map((h) => h.element.tagName)).toEqual(['H2', 'H2'])
+    // The battery is on the stage, not in a tile: its heading is for the outline.
+    expect(w.find('.battery h2').text()).toBe('Battery')
     for (const dl of w.findAll('dl')) {
       for (const child of dl.element.children) {
         expect(child.tagName).toBe('DIV')
@@ -733,7 +736,7 @@ describe('VehicleState', () => {
     expect(w.find('[data-test=activity-climate]').exists()).toBe(false)
     expect(w.find('.climate-running').exists()).toBe(false)
     // Without the cabin's temperature, nor a state of charge: what runs still says itself,
-    // in the titles of the vehicle and the battery.
+    // in the title of the vehicle, and over the battery on the stage.
     w.unmount()
     w = await mounted({
       ...state,
@@ -742,7 +745,7 @@ describe('VehicleState', () => {
     })
     expect(() => reading(w, 'Cabin')).toThrow()
     expect(plain(w.find('h2 .climate-running').text())).toBe('Climate on')
-    expect(plain(w.find('h2 .heater').text())).toBe('Battery heating')
+    expect(plain(w.find('.battery .heater').text())).toBe('Battery heating')
     // A car without: neither the temperatures nor an Unknown in their place.
     w.unmount()
     w = await mounted(state)

@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { mdiEye, mdiEyeOff } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isStale, vehicleMode, VehiclePicture, type Vehicle } from '@/entities/vehicle'
+import {
+  isStale,
+  vehicleLabel,
+  vehicleMode,
+  VehiclePicture,
+  vehicleTitle,
+  type Vehicle,
+} from '@/entities/vehicle'
 import {
   perHundred,
   rankedConsumption,
@@ -12,8 +19,9 @@ import {
 import { useFormat, useNow } from '@/shared/lib'
 import { LevelBar, TileFigure } from '@/shared/ui'
 
-// VehicleTile is a vehicle as the Garage shows it: its color in the comparison, its name,
-// its state of charge and range, what it does now (parked, charging to its target,
+// VehicleTile is a vehicle as the Garage shows it: its vendor's picture on a floor, or
+// without one its name large in its place; its color in the comparison, its name, its
+// state of charge large over its bar, its range, what it does now (parked, charging to its target,
 // driving), and over the period its distance, its consumption and what 100 km cost it.
 // A state no longer current (too old, or its connection lost) says when it was read rather
 // than what the vehicle did then. The lowest consumption and cost among the vehicles
@@ -34,24 +42,24 @@ const { t } = useI18n()
 const f = useFormat()
 const clock = useNow()
 
-// The model under the name the driver gave it (a Tesla's), else nothing: the label is it.
-const model = computed(() => {
-  const m = props.vehicle.model
-  if (!props.vehicle.sheet?.name) return null
-  const name = m.variant?.name ?? m.family
-  if (!name) return null
-  return m.model_year === null ? name : `${name} · ${m.model_year}`
+// Its name, and under it its model and year (vehicleTitle); the end of the VIN the labels
+// add to two vehicles alike stays with the name.
+const title = computed(() => {
+  const own = vehicleTitle(props.vehicle)
+  const suffix = props.label.startsWith(vehicleLabel(props.vehicle))
+    ? props.label.slice(vehicleLabel(props.vehicle).length)
+    : ''
+  return { name: own.name + suffix, model: own.model }
 })
+const model = computed(() => title.value.model)
+const pictureFailed = ref(false)
+const pictured = computed(() => !!props.vehicle.sheet?.picture && !pictureFailed.value)
 
 const state = computed(() => props.data.state)
 const soc = computed(() => state.value?.soc_pct?.value ?? null)
 const range = computed(() => state.value?.range_km?.value ?? null)
-const level = computed(() =>
-  [
-    f.quantity(soc.value, 'percent', 0),
-    ...(range.value === null ? [] : [f.quantity(range.value, 'km', 0)]),
-  ].join(' · '),
-)
+const level = computed(() => f.quantity(soc.value, 'percent', 0))
+const rangeText = computed(() => (range.value === null ? null : f.quantity(range.value, 'km', 0)))
 const doing = computed(() => {
   const s = state.value
   if (!s) return null
@@ -84,67 +92,82 @@ const isBest = (v: number | null, b: number | null) =>
 </script>
 
 <template>
-  <v-card flat :class="['vehicle-tile', { hidden }]" :style="{ '--vehicle-color': color }">
+  <v-card
+    flat
+    :class="['vehicle-tile', { hidden, pictured }]"
+    :style="{ '--vehicle-color': color }"
+  >
     <div class="head">
       <span class="dot" aria-hidden="true" />
       <div class="names">
-        <h2 class="name text-title-medium">
+        <h2 class="name">
           <router-link :to="{ name: 'vehicle', params: { vehicle: vehicle.id } }" class="link">{{
-            label
+            title.name
           }}</router-link>
         </h2>
         <p v-if="model" class="model text-body-small text-medium-emphasis mb-0">{{ model }}</p>
       </div>
-      <VehiclePicture :vehicle class="picture" />
+      <div v-if="pictured" class="stage">
+        <VehiclePicture :vehicle size="stage" class="picture" @unavailable="pictureFailed = true" />
+      </div>
     </div>
-    <div v-if="soc !== null" class="level">
-      <LevelBar :value="soc" :label="t('garage.tile.soc')" class="bar" />
-      <span class="text-body-small text-medium-emphasis">{{ level }}</span>
+    <div class="now">
+      <div v-if="soc !== null" class="level">
+        <div class="level-figures">
+          <TileFigure :text="level" size="kpi" class="soc" />
+          <span v-if="rangeText" class="range text-body-small text-medium-emphasis">{{
+            rangeText
+          }}</span>
+        </div>
+        <LevelBar :value="soc" :label="t('garage.tile.soc')" class="bar" />
+      </div>
+      <p v-if="doing" class="doing text-body-small mb-0">{{ doing }}</p>
     </div>
-    <p v-if="doing" class="doing text-body-small mb-0">{{ doing }}</p>
-    <template v-if="totals">
-      <dl v-if="drove" class="figures">
-        <div class="distance">
-          <dt class="label">{{ t('garage.tile.distance') }}</dt>
-          <dd>
-            <TileFigure :text="f.quantity(totals.trips.distance_km, 'km', 0)" size="small" />
-            <span v-if="totals.trips.distance_unknown" class="note d-block">
-              {{ t('stats.tile.distanceUnknown', totals.trips.distance_unknown) }}
-            </span>
-          </dd>
-        </div>
-        <div class="consumption">
-          <dt class="label">{{ t('garage.tile.consumption') }}</dt>
-          <dd>
-            <TileFigure
-              :text="f.quantity(consumption, 'kWhPer100km', 1)"
-              :unknown="consumption === null"
-              size="small"
-            />
-            <span v-if="isBest(ranked, bestConsumption)" class="best d-block">
-              {{ t('garage.tile.best') }}
-            </span>
-          </dd>
-        </div>
-        <div v-if="currency" class="cost">
-          <dt class="label">{{ t('garage.tile.cost') }}</dt>
-          <dd>
-            <TileFigure
-              :text="f.amounts(cost, currency).text"
-              :spoken="f.amounts(cost, currency).spoken"
-              :unknown="cost === null"
-              size="small"
-            />
-            <span v-if="isBest(cost?.max_minor ?? null, bestCost)" class="best d-block">
-              {{ t('garage.tile.best') }}
-            </span>
-          </dd>
-        </div>
-      </dl>
-      <p v-else class="idle text-body-small text-medium-emphasis mb-0">
-        {{ t('garage.tile.noTrip') }}
-      </p>
-    </template>
+    <div class="period">
+      <template v-if="totals">
+        <dl v-if="drove" class="figures">
+          <div class="distance">
+            <dt class="label">{{ t('garage.tile.distance') }}</dt>
+            <dd>
+              <TileFigure :text="f.quantity(totals.trips.distance_km, 'km', 0)" size="small" />
+              <span v-if="totals.trips.distance_unknown" class="note d-block">
+                {{ t('stats.tile.distanceUnknown', totals.trips.distance_unknown) }}
+              </span>
+            </dd>
+          </div>
+          <div class="consumption">
+            <dt class="label">{{ t('garage.tile.consumption') }}</dt>
+            <dd>
+              <TileFigure
+                :text="f.quantity(consumption, 'kWhPer100km', 1)"
+                :unknown="consumption === null"
+                size="small"
+              />
+              <span v-if="isBest(ranked, bestConsumption)" class="best d-block">
+                {{ t('garage.tile.best') }}
+              </span>
+            </dd>
+          </div>
+          <div v-if="currency" class="cost">
+            <dt class="label">{{ t('garage.tile.cost') }}</dt>
+            <dd>
+              <TileFigure
+                :text="f.amounts(cost, currency).text"
+                :spoken="f.amounts(cost, currency).spoken"
+                :unknown="cost === null"
+                size="small"
+              />
+              <span v-if="isBest(cost?.max_minor ?? null, bestCost)" class="best d-block">
+                {{ t('garage.tile.best') }}
+              </span>
+            </dd>
+          </div>
+        </dl>
+        <p v-else class="idle text-body-small text-medium-emphasis mb-0">
+          {{ t('garage.tile.noTrip') }}
+        </p>
+      </template>
+    </div>
     <v-btn
       size="small"
       variant="tonal"
@@ -159,28 +182,78 @@ const isBest = (v: number | null, b: number | null) =>
 </template>
 
 <style scoped>
+/* Four rows, shared with the tiles beside it (the Garage's grid, subgrid): the names and
+   the picture, now, the period, the button; their figures on one line across the tiles. */
 .vehicle-tile {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  row-gap: 16px;
+  padding: 24px;
   border-radius: var(--v-tile-radius);
   min-width: 0;
 }
 .vehicle-tile.hidden > :not(.toggle) {
   opacity: 0.45;
 }
+/* The picture, beside the names on its floor: as the vehicle's page shows it, smaller. A
+   vehicle without one keeps its names alone, the row no taller for it. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  flex: 0 1 38%;
+  max-inline-size: 9rem;
+  margin-block: -8px;
+  margin-inline-end: -8px;
+}
+.stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: 10%;
+  inset-block-end: 2%;
+  block-size: 24%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgb(var(--v-theme-on-surface) / 0.14),
+    rgb(var(--v-theme-on-surface) / 0.04) 55%,
+    transparent 72%
+  );
+}
+@keyframes car-arrive {
+  from {
+    opacity: 0;
+    translate: 20px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picture {
+    animation: car-arrive 0.9s var(--motion-ease-out) both;
+  }
+}
+/* Each part on its row. */
 .head {
+  grid-row: 1;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
+}
+.now {
+  grid-row: 2;
+}
+.period {
+  grid-row: 3;
+}
+.toggle {
+  grid-row: 4;
 }
 .dot {
   flex: none;
+  align-self: flex-start;
   inline-size: 10px;
   block-size: 10px;
-  margin-block-start: 7px;
+  margin-block-start: 0.75em;
   border-radius: 50%;
   background: var(--vehicle-color);
 }
@@ -189,7 +262,16 @@ const isBest = (v: number | null, b: number | null) =>
   min-width: 0;
 }
 .name {
+  margin: 0;
+  font-family: var(--v-font-display);
+  font-stretch: 114%;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+}
+.model {
+  margin-block-start: 4px;
 }
 /* The name leads to the vehicle's page, from anywhere on the tile. */
 .link {
@@ -212,21 +294,31 @@ const isBest = (v: number | null, b: number | null) =>
 .vehicle-tile:hover .link {
   text-decoration: underline;
 }
-.picture {
-  flex: none;
+.now {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .level {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
 }
-.bar {
-  flex: 1;
+.level-figures {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.period {
+  padding-block-start: 16px;
+  border-block-start: 1px solid rgb(var(--v-theme-line));
 }
 .figures {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  justify-content: space-between;
+  gap: 8px 20px;
   margin: 0;
 }
 .label {
@@ -249,11 +341,13 @@ dd {
 .toggle {
   position: relative;
   z-index: 1;
-  align-self: flex-start;
+  align-self: start;
+  justify-self: start;
 }
 @media (max-width: 599.98px) {
   .vehicle-tile {
     border-radius: var(--v-tile-radius-phone);
+    padding-inline: 20px;
   }
 }
 </style>

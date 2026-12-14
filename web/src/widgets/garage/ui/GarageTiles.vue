@@ -37,7 +37,7 @@ const data = (id: string): GarageVehicle => props.garage.find((v) => v.id === id
 </script>
 
 <template>
-  <div class="garage-tiles tiles-rise">
+  <div class="garage-tiles">
     <VehicleTile
       v-for="v in vehicles"
       :key="v.id"
@@ -54,14 +54,15 @@ const data = (id: string): GarageVehicle => props.garage.find((v) => v.id === id
 </template>
 
 <style scoped>
+/* Each tile spans four rows of the grid (VehicleTile's subgrid), so that the names, the
+   charges and the figures line up across a row of tiles. */
 .garage-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
+  column-gap: var(--tile-gap);
+  row-gap: 0;
 }
-@media (max-width: 599.98px) {
-  .garage-tiles {
-    gap: 8px;
-  }
+.garage-tiles > :deep(.vehicle-tile) {
+  margin-block-end: var(--tile-gap);
 }
 </style>

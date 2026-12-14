@@ -153,9 +153,10 @@ describe('GaragePage', () => {
   it('shows a tile per vehicle, leading to its page, the best figures marked', async () => {
     const { wrapper } = await garage()
     const tiles = wrapper.findAll('.vehicle-tile')
-    expect(tiles.map((t) => t.find('h2 a').text())).toEqual([
-      'XC40 Recharge Twin · 2021',
-      'EX30 Single Motor Extended Range · 2024',
+    expect(tiles.map((t) => t.find('h2 a').text())).toEqual(['XC40', 'EX30'])
+    expect(tiles.map((t) => t.find('.model').text())).toEqual([
+      'Recharge Twin · 2021',
+      'Single Motor Extended Range · 2024',
     ])
     expect(tiles[0]?.find('h2 a').attributes('href')).toBe(`/vehicles/${xc40.id}`)
     expect(plain(tiles[0]?.find('.doing').text())).toBe('Charging to 80%')

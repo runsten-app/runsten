@@ -114,7 +114,7 @@ describe('VehiclePicture', () => {
   it('goes when it fails to load, and comes back for another vehicle', async () => {
     const props = reactive({ vehicle: { id: xc40.id, sheet: volvo } })
     const { wrapper } = mountWith(VehiclePicture, { props })
-    expect(wrapper.find('img.small').exists()).toBe(true)
+    expect(wrapper.find('img.vehicle-picture--small').exists()).toBe(true)
     await wrapper.find('img').trigger('error')
     expect(wrapper.find('img').exists()).toBe(false)
     props.vehicle = { id: 'other', sheet: volvo }

@@ -58,7 +58,7 @@ const perHundred = computed(() =>
 </script>
 
 <template>
-  <section class="garage-totals mb-4" :aria-label="t('garage.totals.label')">
+  <section class="garage-totals mb-8" :aria-label="t('garage.totals.label')">
     <p class="lead text-body-medium text-medium-emphasis mb-2">{{ lead }}</p>
     <dl v-if="read" class="figures">
       <div class="figure distance">
