@@ -557,8 +557,24 @@ func TestPublishDiscovery(t *testing.T) {
 		t.Errorf("outside_temp_c = %q", got)
 	}
 
+	// A vehicle that covers its software but tells no version (a Polestar installing an
+	// update) has no software entity: it would stay unknown.
+	sts.current[second] = core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
+		Covers:         core.FieldSoC | core.FieldSoftware,
+		SoC:            core.Some(55.0, t0),
+		SoftwareUpdate: core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, t0),
+	}}})
 	if err := p.Publish(context.Background(), account, second); err != nil {
 		t.Fatal(err)
+	}
+	secondState := strings.ReplaceAll(state, vehicle, second)
+	eventually(t, "second's update status", func() bool {
+		return b.retained()[secondState+"software_update_status"] == string(core.UpdateInstalling)
+	})
+	for topic := range b.retainedUnder("homeassistant/#") {
+		if strings.Contains(topic, second) && strings.Contains(topic, "software") {
+			t.Errorf("software entity without a version: %s", topic)
+		}
 	}
 	eventually(t, "two alike", func() bool {
 		return deviceName(t, b.retainedUnder("homeassistant/#")[batteryConfig]) == "EX30 Extended Range · 2024 · 0b7e6a"

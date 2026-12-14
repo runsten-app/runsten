@@ -267,7 +267,9 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 		return fmt.Errorf("model of vehicle %s: %w", vehicleID, err)
 	}
 	m.Climate = cur.Snapshot.Covers&core.FieldClimate != 0
-	m.Software = cur.Snapshot.Covers&core.FieldSoftware != 0
+	// The software's entities need a version: a Polestar covers its software (an update
+	// installing) but never tells one, and would show an update forever unknown.
+	m.Software = cur.Snapshot.Covers&core.FieldSoftware != 0 && cur.Snapshot.Software.OK
 	m.Openings = publish.Openings(cur.Snapshot)
 	now := p.clk.Now()
 	// The doors' history and the health are read apart: a failure keeps what was
