@@ -188,6 +188,43 @@ func TestRead(t *testing.T) {
 	}
 }
 
+// The car's Backup folder, where the app keeps a copy of its Sync folder before it
+// compacts its storage, is not read: not another car, nor the newest generation even
+// when its sequence is higher.
+func TestReadBackup(t *testing.T) {
+	for name, car := range map[string]string{
+		"AAOSLogging's folder":  strings.TrimSuffix(root, "Sync/"),
+		"the car's folder":      "Volvo EX30_veh-1/",
+		"its content chosen":    "",
+		"a folder Backup above": "Backup/" + strings.TrimSuffix(root, "Sync/"),
+	} {
+		files := map[string][]byte{}
+		for name, data := range export(2, nil) {
+			files[car+strings.TrimPrefix(name, strings.TrimSuffix(root, "Sync/"))] = data
+		}
+		for name, data := range export(3, func(m map[string]any) { m["totalTripCount"] = 0; m["artifacts"] = []any{} }) {
+			files[car+"Backup/PRESTORAGE-v1-f0d9/Sync/"+strings.TrimPrefix(name, root)] = data
+		}
+		files[car+"Backup/storage-optimization-v1-f0d9.json"] = []byte("{}")
+		exp, err := read(folder(files))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if exp.Generation != 2 || len(exp.Trips) != 3 {
+			t.Errorf("%s: generation %d, %d trips", name, exp.Generation, len(exp.Trips))
+		}
+	}
+	// The Backup folder alone, its Sync not synced yet, is read as any Sync folder.
+	files := map[string][]byte{}
+	for name, data := range export(2, nil) {
+		files[strings.Replace(name, root, strings.TrimSuffix(root, "Sync/")+"Backup/PRESTORAGE-v1-f0d9/Sync/", 1)] = data
+	}
+	if exp, err := read(folder(files)); err != nil || exp.Generation != 2 || len(exp.Trips) != 3 {
+		t.Errorf("the Backup folder alone: %v", err)
+	}
+}
+
 // The ZIP of the Sync folder alone, of V3, or of V3's Commits and Artifacts chosen
 // together (Drive then names no folder above them), is read the same.
 func TestReadSubfolder(t *testing.T) {
