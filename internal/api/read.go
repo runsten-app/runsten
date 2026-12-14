@@ -636,26 +636,29 @@ type tripJSON struct {
 	EndAddressSource   null[addressSourceJSON] `json:"end_address_source" doc:"The data of end_address, as for start_address_source."`
 	OutsideTempC       *float64                `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."`
 	VehicleReported    vehicleTripJSON         `json:"vehicle_reported" doc:"The vehicle's own trip figures, for comparison only: their exact semantics are unknown, and a reconstructed trip has none."`
-	Completion         null[completionJSON]    `json:"completion" doc:"What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single trip of each application: its bounds may hold several drives. null for an imported trip, and when none completes it."`
+	Completion         null[completionJSON]    `json:"completion" doc:"What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, of a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."`
 	TripPurposeFields
 	Cost null[tripCostJSON] `json:"cost" doc:"What the trip's energy cost, at the average price of the kWh that reached the battery over the 30 days before it (the vehicle's charges that started then): the same whatever the period read. null without the account's currency, without the trip's energy_kwh, and when no charge of those 30 days has both a cost and an energy: never 0 for want of one."`
 }
 
 // completionJSON is what imported trips tell of a derived one (ADR 0057).
 type completionJSON struct {
-	Sources     []string  `json:"sources" nullable:"false" minItems:"1" doc:"The applications the completing trips were imported from, sorted, in the vocabulary of the events' sources." example:"[\"aaos_logging\"]"`
-	Start       time.Time `json:"start" pattern:"Z$" doc:"When the first of them started, exact."`
-	End         time.Time `json:"end" pattern:"Z$" doc:"When the last of them ended, exact."`
-	Track       bool      `json:"track" doc:"One of them has a track: GET …/trips/{id}/track draws one application's, end to end."`
-	StartSoCPct *float64  `json:"start_soc_pct" doc:"The state of charge the car measured as the first of them started, as the application recorded it. null when it recorded none."`
-	EndSoCPct   *float64  `json:"end_soc_pct" doc:"The state of charge the car measured as the last of them ended, as for start_soc_pct."`
-	EnergyKWh   *float64  `json:"energy_kwh" doc:"An estimate, not a measurement: the change from start_soc_pct to end_soc_pct × the trip's capacity_kwh. The trip's own energy_kwh stays the one the statistics and the cost count. null without either level or the capacity."`
+	Sources      []string  `json:"sources" nullable:"false" minItems:"1" doc:"The applications the completing trips were imported from, sorted, in the vocabulary of the events' sources." example:"[\"aaos_logging\"]"`
+	Start        time.Time `json:"start" pattern:"Z$" doc:"When the first of them started, exact."`
+	End          time.Time `json:"end" pattern:"Z$" doc:"When the last of them ended, exact."`
+	Track        bool      `json:"track" doc:"One of them has a track: GET …/trips/{id}/track draws one application's, end to end."`
+	StartSoCPct  *float64  `json:"start_soc_pct" doc:"The state of charge the car measured as the first of them started, as the application recorded it. null when it recorded none."`
+	EndSoCPct    *float64  `json:"end_soc_pct" doc:"The state of charge the car measured as the last of them ended, as for start_soc_pct."`
+	StartRangeKm *float64  `json:"start_range_km" doc:"The range the car displayed with start_soc_pct, as the application recorded it."`
+	EndRangeKm   *float64  `json:"end_range_km" doc:"The range the car displayed with end_soc_pct, as for start_range_km."`
+	EnergyKWh    *float64  `json:"energy_kwh" doc:"An estimate, not a measurement: the change from start_soc_pct to end_soc_pct × the trip's capacity_kwh. The trip's own energy_kwh stays the one the statistics and the cost count. null without either level or the capacity."`
 }
 
 func completionOf(c core.Completion) completionJSON {
 	return completionJSON{
 		Sources: append([]string{}, c.Sources...), Start: c.Start, End: c.End, Track: c.Track,
 		StartSoCPct: opt(c.StartSoC, same), EndSoCPct: opt(c.EndSoC, same), EnergyKWh: opt(c.EnergyKWh, same),
+		StartRangeKm: opt(c.StartRangeKm, same), EndRangeKm: opt(c.EndRangeKm, same),
 	}
 }
 

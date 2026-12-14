@@ -1,9 +1,12 @@
 import type { Trip } from './Trip'
 
-// TripLevels is a trip's state of charge at both ends and the energy between them.
+// TripLevels is a trip's state of charge and range at both ends, and the energy between
+// them.
 export interface TripLevels {
   start_soc_pct: number | null
   end_soc_pct: number | null
+  start_range_km: number | null
+  end_range_km: number | null
   energy_kwh: number | null
   // recorded: the levels come from the recording that completes the trip.
   recorded: boolean
@@ -18,12 +21,16 @@ export function tripLevels(trip: Trip): TripLevels {
     return {
       start_soc_pct: c.start_soc_pct,
       end_soc_pct: c.end_soc_pct,
+      start_range_km: c.start_range_km,
+      end_range_km: c.end_range_km,
       energy_kwh: c.energy_kwh,
       recorded: true,
     }
   return {
     start_soc_pct: trip.start_soc_pct,
     end_soc_pct: trip.end_soc_pct,
+    start_range_km: trip.start_range_km,
+    end_range_km: trip.end_range_km,
     energy_kwh: trip.energy_kwh,
     recorded: false,
   }

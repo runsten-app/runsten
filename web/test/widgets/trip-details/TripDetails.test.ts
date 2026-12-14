@@ -134,6 +134,7 @@ describe('TripDetails', () => {
       Distance: '32 km',
       Odometer: '12,400 km → 12,432 km',
       'State of charge': '81% → 74%',
+      Range: '324 km → 296 km',
       'Energy (estimated)': '4.5 kWh',
     })
     // Its energy over the distance: 4.48 kWh over 32 km.

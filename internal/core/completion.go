@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math"
 	"slices"
 	"time"
 )
@@ -18,6 +19,8 @@ type Completion struct {
 	// as the car measured them: an API may upload none around a drive (the Polestar Data
 	// Portal), and the derived trip then reads the arrival's level at both ends.
 	StartSoC, EndSoC Value[float64]
+	// StartRangeKm and EndRangeKm are the range the car displayed with them.
+	StartRangeKm, EndRangeKm Value[float64]
 	// EnergyKWh is their change on the derived trip's capacity, as its own EnergyKWh.
 	EnergyKWh Value[float64]
 }
@@ -29,7 +32,10 @@ type CompletingTrip struct {
 	Source, SourceID string
 	Start, End       time.Time // exact
 	Track            bool
+	DistanceKm       Value[float64]
 	StartSoC, EndSoC Value[float64]
+	StartRangeKm     Value[float64]
+	EndRangeKm       Value[float64]
 }
 
 // CompletionSlack is how far an imported trip may stand out of a derived trip's bounds
@@ -41,7 +47,7 @@ const CompletionSlack = 5 * time.Minute
 // c within CompletionSlack. Derived trips never overlap, but two may share a reading,
 // the end of one and the start of the next: the bounds are half-open so that an imported
 // trip completes one of them at most. A reconstructed trip is completed only by a single
-// drive of each source (completingOf): its bounds may hold several, an outage's.
+// drive (completingOf): its bounds may hold several, an outage's.
 func Completes(t Trip, c CompletingTrip) bool {
 	if t.Import.OK || c.End.Before(c.Start) {
 		return false
@@ -52,21 +58,41 @@ func Completes(t Trip, c CompletingTrip) bool {
 }
 
 // completingOf returns the trips of cs that complete t, in cs's order. A reconstructed
-// trip that one source recorded as several drives is completed by none: Runsten never
-// saw it driving, and nothing tells that the odometer's distance is theirs, nor which
-// levels are its ends. Two sources recording the same drive still complete it.
+// trip, which Runsten never saw driving, is completed only by one drive: a single trip
+// of each source, all of them overlapping (two apps recording it), each of a distance
+// close to the odometer's when both are known. Its bounds may hold several drives, an
+// outage's, of which the apps recorded one: nothing then tells its times nor its levels.
 func completingOf(t Trip, cs []CompletingTrip) []CompletingTrip {
 	var out []CompletingTrip
 	for _, c := range cs {
-		if !Completes(t, c) {
-			continue
+		if Completes(t, c) {
+			out = append(out, c)
 		}
-		if t.Reconstructed && slices.ContainsFunc(out, func(o CompletingTrip) bool { return o.Source == c.Source }) {
+	}
+	if !t.Reconstructed {
+		return out
+	}
+	for i, c := range out {
+		if !closeDistance(c.DistanceKm, t.DistanceKm) {
 			return nil
 		}
-		out = append(out, c)
+		for _, o := range out[:i] {
+			if o.Source == c.Source || !c.Start.Before(o.End) || !o.Start.Before(c.End) {
+				return nil
+			}
+		}
 	}
 	return out
+}
+
+// closeDistance reports whether an app's distance may be the odometer's: within 20 %, or
+// 2 km for a short drive (the app's measure against the odometer). Either unknown tells
+// nothing against it.
+func closeDistance(app, odometer Value[float64]) bool {
+	if !app.OK || !odometer.OK {
+		return true
+	}
+	return math.Abs(app.V-odometer.V) <= max(2, 0.2*odometer.V)
 }
 
 // CompleteTrips sets the Completion of each trip that the completing trips complete:
@@ -101,13 +127,11 @@ func completionOf(t Trip, cs []CompletingTrip) (Completion, bool) {
 	}
 	var c Completion
 	for i, it := range cs {
-		// The first to start gives the start level, the last to end the end level; of
-		// two sources recording the same instant, the one that has it.
-		if i == 0 || it.Start.Before(c.Start) || (it.Start.Equal(c.Start) && !c.StartSoC.OK) {
-			c.Start, c.StartSoC = it.Start.UTC(), it.StartSoC
+		if i == 0 || it.Start.Before(c.Start) {
+			c.Start = it.Start.UTC()
 		}
-		if i == 0 || it.End.After(c.End) || (it.End.Equal(c.End) && !c.EndSoC.OK) {
-			c.End, c.EndSoC = it.End.UTC(), it.EndSoC
+		if i == 0 || it.End.After(c.End) {
+			c.End = it.End.UTC()
 		}
 		if !slices.Contains(c.Sources, it.Source) {
 			c.Sources = append(c.Sources, it.Source)
@@ -115,6 +139,24 @@ func completionOf(t Trip, cs []CompletingTrip) (Completion, bool) {
 		c.Track = c.Track || it.Track
 	}
 	slices.Sort(c.Sources)
+	// The start level is the first drive's, the end level the last one's: of two apps
+	// recording it, their clocks a little apart, the first and the last that have one.
+	var first, last *CompletingTrip
+	for i := range cs {
+		it := &cs[i]
+		if it.StartSoC.OK && !it.Start.After(c.Start.Add(CompletionSlack)) && (first == nil || it.Start.Before(first.Start)) {
+			first = it
+		}
+		if it.EndSoC.OK && !it.End.Before(c.End.Add(-CompletionSlack)) && (last == nil || it.End.After(last.End)) {
+			last = it
+		}
+	}
+	if first != nil {
+		c.StartSoC, c.StartRangeKm = first.StartSoC, first.StartRangeKm
+	}
+	if last != nil {
+		c.EndSoC, c.EndRangeKm = last.EndSoC, last.EndRangeKm
+	}
 	c.EnergyKWh = energy(c.StartSoC, c.EndSoC, t.Capacity)
 	return c, true
 }

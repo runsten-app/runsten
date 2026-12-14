@@ -174,7 +174,9 @@ const newPlace = (p: Position) => ({
               />
               <FactItem
                 :label="t('trip.range')"
-                :value="f.change(trip.start_range_km, trip.end_range_km, 'km')"
+                :value="
+                  f.change(levels?.start_range_km ?? null, levels?.end_range_km ?? null, 'km')
+                "
               />
               <FactItem
                 :label="t('trip.odometer')"

@@ -140,6 +140,19 @@ func TestCompleteTripsLevels(t *testing.T) {
 			},
 		},
 		{
+			// Their clocks a minute apart: the level of the one that has it all the same.
+			name: "two sources a minute apart, the first without levels",
+			completing: []CompletingTrip{
+				{Source: "aximote", Start: h(10, 54), End: h(11, 29)},
+				{Source: "aaos_logging", Start: h(10, 55), End: h(11, 28), StartSoC: soc(80), EndSoC: soc(74), StartRangeKm: soc(320), EndRangeKm: soc(296)},
+			},
+			want: Completion{
+				Sources: []string{"aaos_logging", "aximote"}, Start: h(10, 54), End: h(11, 29),
+				StartSoC: soc(80), EndSoC: soc(74), StartRangeKm: soc(320), EndRangeKm: soc(296),
+				EnergyKWh: Value[float64]{V: 6.0 / 100 * 79, OK: true},
+			},
+		},
+		{
 			name:       "without levels",
 			completing: []CompletingTrip{{Source: "aximote", Start: h(10, 54), End: h(11, 29)}},
 			want:       Completion{Sources: []string{"aximote"}, Start: h(10, 54), End: h(11, 29)},
@@ -163,11 +176,16 @@ func TestCompleteTripsLevels(t *testing.T) {
 func TestCompleteReconstructedTrip(t *testing.T) {
 	h := func(hour, minute int) time.Time { return time.Date(2026, 12, 11, hour, minute, 0, 0, time.UTC) }
 	soc := func(v float64) Value[float64] { return Value[float64]{V: v, OK: true} }
-	// The odometer the car recorded at 11:30, then the next one, read at 14:30.
-	trip := Trip{Reconstructed: true, Start: Bounds{After: h(11, 30), Before: h(14, 30)}, End: Bounds{After: h(11, 30), Before: h(14, 30)}}
+	// The odometer the car recorded at 11:30, then the next one, read at 14:30: 15 km.
+	reconstructed := Trip{
+		Reconstructed: true, Start: Bounds{After: h(11, 30), Before: h(14, 30)}, End: Bounds{After: h(11, 30), Before: h(14, 30)},
+		DistanceKm: soc(15),
+	}
 	drive := CompletingTrip{Source: "aaos_logging", SourceID: "a", Start: h(13, 0), End: h(13, 33), StartSoC: soc(73), EndSoC: soc(72), Track: true}
+	withDistance := func(c CompletingTrip, km float64) CompletingTrip { c.DistanceKm = soc(km); return c }
 	for _, tt := range []struct {
 		name       string
+		trip       func(Trip) Trip
 		completing []CompletingTrip
 		want       Value[Completion]
 		track      []string
@@ -188,8 +206,30 @@ func TestCompleteReconstructedTrip(t *testing.T) {
 			name:       "two drives",
 			completing: []CompletingTrip{drive, {Source: "aaos_logging", SourceID: "b", Start: h(12, 0), End: h(12, 20), Track: true}},
 		},
+		{
+			// Each app recorded another drive: two, not one recorded twice.
+			name:       "two drives of two apps",
+			completing: []CompletingTrip{drive, {Source: "aximote", SourceID: "y", Start: h(12, 0), End: h(12, 20), Track: true}},
+		},
+		{
+			// The odometer's 15 km against the app's 14.
+			name:       "a distance close to the odometer's",
+			completing: []CompletingTrip{withDistance(drive, 14)},
+			want:       Value[Completion]{V: Completion{Sources: []string{"aaos_logging"}, Start: h(13, 0), End: h(13, 33), Track: true, StartSoC: soc(73), EndSoC: soc(72)}, OK: true},
+			track:      []string{"a"},
+		},
+		{
+			// An outage's 120 km of which the app recorded a drive of 15.
+			name:       "one drive of several",
+			trip:       func(t Trip) Trip { t.DistanceKm = soc(120); return t },
+			completing: []CompletingTrip{withDistance(drive, 15)},
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			trip := reconstructed
+			if tt.trip != nil {
+				trip = tt.trip(trip)
+			}
 			trips := []Trip{trip}
 			CompleteTrips(trips, tt.completing)
 			if !reflect.DeepEqual(trips[0].Completion, tt.want) {

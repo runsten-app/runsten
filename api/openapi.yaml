@@ -1596,6 +1596,12 @@ components:
           format: date-time
           pattern: Z$
           type: string
+        end_range_km:
+          description: The range the car displayed with end_soc_pct, as for start_range_km.
+          format: double
+          type:
+            - number
+            - "null"
         end_soc_pct:
           description: The state of charge the car measured as the last of them ended, as for start_soc_pct.
           format: double
@@ -1621,6 +1627,12 @@ components:
           format: date-time
           pattern: Z$
           type: string
+        start_range_km:
+          description: The range the car displayed with start_soc_pct, as the application recorded it.
+          format: double
+          type:
+            - number
+            - "null"
         start_soc_pct:
           description: The state of charge the car measured as the first of them started, as the application recorded it. null when it recorded none.
           format: double
@@ -1637,6 +1649,8 @@ components:
         - track
         - start_soc_pct
         - end_soc_pct
+        - start_range_km
+        - end_range_km
         - energy_kwh
       type: object
     Connection:
@@ -6936,7 +6950,7 @@ components:
               type: string
             - type: "null"
         completion:
-          description: "What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single trip of each application: its bounds may hold several drives. null for an imported trip, and when none completes it."
+          description: "What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, of a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."
           oneOf:
             - $ref: "#/components/schemas/Completion"
             - type: "null"

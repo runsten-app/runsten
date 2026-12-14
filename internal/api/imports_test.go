@@ -47,7 +47,7 @@ func TestCompletedTripJSON(t *testing.T) {
 	}
 	trips[i].Completion = some(core.Completion{
 		Sources: []string{"aaos_logging"}, Start: h(6, 58), End: h(7, 39), Track: true,
-		StartSoC: some(81.0), EndSoC: some(74.0), EnergyKWh: some(4.48),
+		StartSoC: some(81.0), EndSoC: some(74.0), EnergyKWh: some(4.48), StartRangeKm: some(324.0), EndRangeKm: some(296.0),
 	})
 	e.reader.tracks = map[string][][2]float64{"2026-09-28T07:01:00.000000Z": {{home.Lon, home.Lat}, {4.88, 45.77}, {work.Lon, work.Lat}}}
 	base := e.api.URL + "/api/v1/vehicles/" + car + "/trips/2026-09-28T07:01:00.000000Z"
@@ -62,7 +62,7 @@ func TestCompletedTripJSON(t *testing.T) {
 		Completion json.RawMessage `json:"completion"`
 	}
 	if err := json.Unmarshal([]byte(body), &got); err != nil || got.Imported ||
-		string(got.Completion) != `{"sources":["aaos_logging"],"start":"2026-09-28T06:58:00Z","end":"2026-09-28T07:39:00Z","track":true,"start_soc_pct":81,"end_soc_pct":74,"energy_kwh":4.48}` {
+		string(got.Completion) != `{"sources":["aaos_logging"],"start":"2026-09-28T06:58:00Z","end":"2026-09-28T07:39:00Z","track":true,"start_soc_pct":81,"end_soc_pct":74,"start_range_km":324,"end_range_km":296,"energy_kwh":4.48}` {
 		t.Errorf("completed trip: %s, %v", body, err)
 	}
 	if resp, body := get(t, noFollow(), base+"/track", c); resp.status != http.StatusOK || !strings.Contains(body, `[4.88,45.77]`) {

@@ -55,6 +55,8 @@
     "track": true,
     "start_soc_pct": 81,
     "end_soc_pct": 74,
+    "start_range_km": 324,
+    "end_range_km": 296,
     "energy_kwh": 4.48
   },
   "purpose": null,
