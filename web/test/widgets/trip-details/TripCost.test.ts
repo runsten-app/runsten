@@ -70,13 +70,13 @@ describe('TripCost', () => {
     expect(c.find('h2').text()).toBe('Cost')
     expect(seen(c.find('.amount').element)).toBe('€2.90 €9.06/100 km')
     expect(heard(c.find('.per-100km').element)).toBe('€9.06 per 100 km')
-    expect(seen(c.find('.price .value').element)).toBe('€0.48295/kWh')
+    expect(seen(c.find('.price .value').element)).toBe('€0.483/kWh')
     expect(seen(c.find('.basis .value').element)).toBe('1 charge in the 30 days before')
     expect(c.find('.bar').attributes('aria-hidden')).toBe('true')
     expect(c.findAll('.bar span')).toHaveLength(1)
     expect(c.find('.legend').attributes('aria-label')).toBe('Where that energy was charged')
     expect(c.findAll('.legend li').map((l) => seen(l.element))).toEqual([
-      'AC elsewhere 100% · €0.48295/kWh',
+      'AC elsewhere 100% · €0.483/kWh',
     ])
     expect(notes(c)).toEqual([i18n.global.t('trip.cost.note')])
   })
@@ -90,7 +90,7 @@ describe('TripCost', () => {
       max_minor: 350,
       price: {
         ...trip.cost.price,
-        price_per_kwh: { min: 0.144, max: 0.16 },
+        price_per_kwh: { min: 0.14412, max: 0.16 },
         energy_kwh: 50,
         charges: 6,
         left_out: 1,
@@ -99,7 +99,7 @@ describe('TripCost', () => {
             place: { id: 'p1', name: 'Home' },
             type: null,
             energy_kwh: 39,
-            price_per_kwh: { min: 0.13, max: 0.13 },
+            price_per_kwh: { min: 0.12996, max: 0.12996 },
           },
           { place: null, type: 'DC', energy_kwh: 11, price_per_kwh: { min: 0.49, max: 0.49 } },
         ],

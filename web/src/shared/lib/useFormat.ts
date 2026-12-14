@@ -144,16 +144,17 @@ export function useFormat() {
     // its bounds are close (nearAmounts), else the range.
     estimate: (a: Amounts | null, currency: string | null): Spoken =>
       amounts(a && nearAmounts(a), currency ? currencyUnit(currency) : null),
-    // priceRange shows the bounds of a price per kWh as estimate does an amount.
+    // priceRange shows the bounds of an average price per kWh as estimate does an amount,
+    // rounded as an average (formatPricePerKwh).
     priceRange: (p: { min: number; max: number }, currency: string): Spoken => {
       const c = currencyUnit(currency)
       if (p.max - p.min <= closeBounds * p.min) {
-        const one = formatPricePerKwh((p.min + p.max) / 2, c, intl.value)
+        const one = formatPricePerKwh((p.min + p.max) / 2, c, intl.value, true)
         return { text: one, spoken: one }
       }
       const [min, max] = [
-        formatPricePerKwh(p.min, c, intl.value),
-        formatPricePerKwh(p.max, c, intl.value),
+        formatPricePerKwh(p.min, c, intl.value, true),
+        formatPricePerKwh(p.max, c, intl.value, true),
       ]
       return { text: `${min} – ${max}`, spoken: t('cost.range', { min, max }) }
     },
