@@ -48,8 +48,10 @@ const days = computed(() => {
 })
 
 // shares are where the energy of the charges was charged, each with its part and price,
-// and the list of its charges: AC and DC elsewhere both lead to those outside every
-// place, as the list does not split them by type.
+// and the list of its charges. A place's share leads to that place's charges. AC and DC
+// elsewhere lead to every charge of those days: their charges may be outside every place
+// or without a position (an entered or imported cost), two groups of the list, which
+// does not split them by type either.
 const shares = computed(() => {
   const c = props.trip.cost
   if (!c) return []
@@ -63,7 +65,7 @@ const shares = computed(() => {
       to: {
         name: 'charges',
         params: { vehicle: props.vehicle },
-        query: { ...days.value, place: s.place?.id ?? 'outside' },
+        query: s.place ? { ...days.value, place: s.place.id } : days.value,
       },
       pct,
       color: `rgb(var(--v-theme-chart-${(i % 5) + 1}))`,

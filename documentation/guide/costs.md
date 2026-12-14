@@ -108,7 +108,7 @@ A trip costs its energy at the average price of the kWh that went into the batte
 
 The trip's page has a **Cost** card: the amount, the price per kWh, how many charges it rests on, and where their energy was charged: at each of your places, then AC and DC elsewhere, each with its price. An average price shows one decimal more than the currency's ("€0.483/kWh"); a tariff's keeps the decimals you typed.
 
-Each of those parts leads to its charges: the **Charges** list on that place, or on **Elsewhere** for AC and DC alike, over the 30 days before the trip. That is where its price changes: enter what a charge cost, or create the place it was at and give it a tariff. The trip's route plays no part in its cost, only its energy and the charges' prices.
+Each of those parts leads to its charges: the **Charges** list on that place over the 30 days before the trip; AC and DC elsewhere, every charge of those days, as their charges may be outside every place or without a position. That is where its price changes: enter what a charge cost, or create the place it was at and give it a tariff. The trip's route plays no part in its cost, only its energy and the charges' prices.
 
 A plug-in hybrid's trip costs the electricity it used only: the fuel is not counted, and it has no cost per 100 km, as it has no consumption.
 
