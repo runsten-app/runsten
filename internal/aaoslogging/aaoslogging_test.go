@@ -192,18 +192,27 @@ func TestRead(t *testing.T) {
 // compacts its storage, is not read: not another car, nor the newest generation even
 // when its sequence is higher.
 func TestReadBackup(t *testing.T) {
-	files := export(2, nil)
-	backup := strings.Replace(root, "/Sync/", "/Backup/PRESTORAGE-v1-f0d9/Sync/", 1)
-	for name, data := range export(3, func(m map[string]any) { m["totalTripCount"] = 0; m["artifacts"] = []any{} }) {
-		files[strings.Replace(name, root, backup, 1)] = data
-	}
-	files[strings.Replace(root, "/Sync/", "/Backup/storage-optimization-v1-f0d9.json", 1)] = []byte("{}")
-	exp, err := read(folder(files))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if exp.Generation != 2 || len(exp.Trips) != 3 {
-		t.Errorf("generation %d, %d trips", exp.Generation, len(exp.Trips))
+	for name, car := range map[string]string{
+		"AAOSLogging's folder": strings.TrimSuffix(root, "Sync/"),
+		"the car's folder":     "Volvo EX30_veh-1/",
+		"its content chosen":   "",
+	} {
+		files := map[string][]byte{}
+		for name, data := range export(2, nil) {
+			files[car+strings.TrimPrefix(name, strings.TrimSuffix(root, "Sync/"))] = data
+		}
+		for name, data := range export(3, func(m map[string]any) { m["totalTripCount"] = 0; m["artifacts"] = []any{} }) {
+			files[car+"Backup/PRESTORAGE-v1-f0d9/Sync/"+strings.TrimPrefix(name, root)] = data
+		}
+		files[car+"Backup/storage-optimization-v1-f0d9.json"] = []byte("{}")
+		exp, err := read(folder(files))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if exp.Generation != 2 || len(exp.Trips) != 3 {
+			t.Errorf("%s: generation %d, %d trips", name, exp.Generation, len(exp.Trips))
+		}
 	}
 }
 
