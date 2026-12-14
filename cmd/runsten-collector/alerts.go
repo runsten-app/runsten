@@ -255,9 +255,9 @@ func (s *stateAlerts) run(ctx context.Context) {
 	}
 }
 
-// check evaluates the alerts of each vehicle once, when the notifier sends.
+// check evaluates the alerts of each vehicle once, when the notifier tells.
 func (s *stateAlerts) check(ctx context.Context) error {
-	if !s.notifier.Sends() {
+	if !s.notifier.Tells() {
 		return nil
 	}
 	targets, err := s.targets(ctx)
