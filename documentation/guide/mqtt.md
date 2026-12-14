@@ -141,6 +141,7 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 | Climate, Preconditioning, Battery heater | binary sensor, running (a Tesla's only) | `climate`, `preconditioning`, `battery_heater` |
 | Climate setpoint | sensor, temperature, °C (a Tesla's only) | `climate_setpoint_c` |
 | Software | update, firmware (a Tesla's only): the version installed and the latest, on while an update waits, in progress while it installs | `software` |
+| Software update | sensor, enum (a Tesla's only): `none` when no update waits, else its status, `available`, `scheduled`, `downloading`, `waiting_wifi`, `installing`, or `other` for the topic's `unknown` | `software_update_status` |
 | Lock | binary sensor, lock: on unlocked | `locked` |
 | Door front left, front right, rear left, rear right | binary sensor, door: on open or ajar | `door_…` |
 | Hood, Tailgate, Tank lid | binary sensor, opening | `hood`, `tailgate`, `tank_lid` |
@@ -154,7 +155,7 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 
 The doors, windows and lock are entities only for what the car tells: a Tesla tells neither its tank lid nor its sunroof, a Polestar no sunroof, and the right and left doors of a Tesla only once Runsten knows its driver's side. The lock is a sensor: Runsten does not lock the car.
 
-The **Software** entity shows in Home Assistant's updates (**Settings → Updates**) while an update waits for the car. It only tells: it has no **Install** button, since Runsten sends the car no command, and Tesla gives no release notes for it. Whether the update is scheduled, downloading or waiting for Wi-Fi is in `software_update_status`, for a sensor of your own.
+The **Software** entity shows in Home Assistant's updates (**Settings → Updates**) while an update waits for the car. It only tells: it has no **Install** button, since Runsten sends the car no command, and Tesla gives no release notes for it. Whether the update is scheduled, downloading or waiting for Wi-Fi is in the **Software update** sensor beside it. That sensor reads `other` where the topic reads `unknown`, a status Runsten does not know yet, since `unknown` is Home Assistant's own state for a value it does not have.
 
 The **Credential** entity turns on two weeks before the Polestar credential expires, and stays on until another is given: an automation can notify your phone, without opening Runsten. For instance:
 

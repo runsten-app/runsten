@@ -103,7 +103,7 @@ func TestDiscovery(t *testing.T) {
 	m.Climate, m.Software = false, false
 	m.Openings = 1 // the lock, the first part
 	removed := RemoveDiscovery(b, vehicle)
-	optional := []string{"/outside_temperature/", "/cabin_temperature/", "/climate/", "/preconditioning/", "/battery_heater/", "/climate_setpoint/", "/update/"}
+	optional := []string{"/outside_temperature/", "/cabin_temperature/", "/climate/", "/preconditioning/", "/battery_heater/", "/climate_setpoint/", "/update/", "/software_update/"}
 	for _, p := range parts() {
 		if p.topic != "locked" {
 			optional = append(optional, "/"+p.topic+"/")

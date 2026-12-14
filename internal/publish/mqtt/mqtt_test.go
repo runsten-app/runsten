@@ -536,7 +536,8 @@ func TestPublishDiscovery(t *testing.T) {
 	if n := len(b.retainedUnder("homeassistant/#")); n != 29 {
 		t.Errorf("%d configurations, want 29", n)
 	}
-	// Once it tells its climate and its software, their 6 entities and the update.
+	// Once it tells its climate and its software, their 6 entities, the update and its
+	// status.
 	climate := core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
 		Covers: core.FieldSoC | core.FieldEngine | core.FieldPosition | core.FieldClimate | core.FieldSoftware,
 		SoC:    core.Some(80.0, t0), Engine: core.Some(core.EngineStopped, t0),
@@ -548,7 +549,7 @@ func TestPublishDiscovery(t *testing.T) {
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "climate and software configured", func() bool { return len(b.retainedUnder("homeassistant/#")) == 36 })
+	eventually(t, "climate and software configured", func() bool { return len(b.retainedUnder("homeassistant/#")) == 37 })
 	if got := b.retained()[state+"software_version"]; got != "2025.32.3" {
 		t.Errorf("software_version = %q", got)
 	}

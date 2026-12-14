@@ -212,6 +212,15 @@ func entities() []entity {
 		batteryLow,
 		notCharged,
 		openingsReadAt,
+		// Where the update waiting for the software stands, which the update entity cannot
+		// show: none when none waits (the entity is configured only for a vehicle that
+		// tells its software), other for a status Runsten does not know, since unknown is
+		// Home Assistant's own state.
+		{component: "sensor", object: "software_update", name: "Software update", topic: "software_update_status", software: true, config: config{
+			DeviceClass: "enum", Options: append([]string{"none"}, append(values(core.UpdateAvailable, core.UpdateScheduled, core.UpdateDownloading,
+				core.UpdateWaitingWiFi, core.UpdateInstalling), "other")...),
+			ValueTemplate: "{{ 'none' if value == '' else ('other' if value == '" + string(core.UpdateUnknown) + "' else value) }}",
+		}},
 		// The software's version and the update waiting for it, from the JSON of software;
 		// an empty one makes both unknown. Runsten installs nothing: no command topic.
 		{component: "update", object: "software", name: "Software", topic: "software", software: true, config: config{
