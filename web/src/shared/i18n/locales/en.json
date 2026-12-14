@@ -2521,7 +2521,10 @@
     "latest": "No newer release, checked {age}.",
     "unread": "The latest release could not be read yet.",
     "releases": "All the releases",
-    "newTab": "(opens in a new tab)"
+    "newTab": "(opens in a new tab)",
+    "attention": "A newer release of Runsten is out",
+    "checkOn": "This instance reads the latest release on GitHub's API once a day. The request says nothing about your account.",
+    "checkOff": "This instance does not check for newer releases. Whoever runs it can turn the check on (RUNSTEN_UPDATE_CHECK=true): one request to GitHub's API a day, which says nothing about your account."
   },
   "parked": {
     "stops": "{n} stop | {n} stops",

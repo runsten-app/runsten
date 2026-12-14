@@ -2521,7 +2521,10 @@
     "latest": "Geen nieuwere release, gecontroleerd {age}.",
     "unread": "De laatste release kon nog niet worden gelezen.",
     "releases": "Alle releases",
-    "newTab": "(opent in een nieuw tabblad)"
+    "newTab": "(opent in een nieuw tabblad)",
+    "attention": "Er is een nieuwere release van Runsten uit",
+    "checkOn": "Deze instantie leest één keer per dag de laatste release via de API van GitHub. Het verzoek zegt niets over uw account.",
+    "checkOff": "Deze instantie controleert niet op nieuwere releases. Wie haar beheert, kan de controle inschakelen (RUNSTEN_UPDATE_CHECK=true): één verzoek per dag aan de API van GitHub, dat niets over uw account zegt."
   },
   "parked": {
     "stops": "{n} stilstand | {n} stilstanden",

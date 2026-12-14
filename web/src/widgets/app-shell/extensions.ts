@@ -13,3 +13,9 @@ export const extensionMenuItems: Component[] = []
 // each a composable the shell calls once: a sentence puts a dot on the user menu, read
 // with its name, after the connection's; undefined, none. The item it concerns puts its own.
 export const extensionAttention: (() => Readonly<Ref<string | undefined>>)[] = []
+
+// releaseAttention puts a dot on the user menu and on its settings while a newer release
+// is out (when the instance checks for them), leading to About Runsten: for whoever runs
+// the instance. A build whose users do not update it sets it false, as it leaves the
+// settings' release out: then the shell reads nothing of the release.
+export const releaseAttention = true
