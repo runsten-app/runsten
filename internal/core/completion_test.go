@@ -181,7 +181,7 @@ func TestCompleteReconstructedTrip(t *testing.T) {
 		Reconstructed: true, Start: Bounds{After: h(11, 30), Before: h(14, 30)}, End: Bounds{After: h(11, 30), Before: h(14, 30)},
 		DistanceKm: soc(15),
 	}
-	drive := CompletingTrip{Source: "aaos_logging", SourceID: "a", Start: h(13, 0), End: h(13, 33), StartSoC: soc(73), EndSoC: soc(72), Track: true}
+	drive := CompletingTrip{Source: "aaos_logging", SourceID: "a", Start: h(13, 0), End: h(13, 33), DistanceKm: soc(15), StartSoC: soc(73), EndSoC: soc(72), Track: true}
 	withDistance := func(c CompletingTrip, km float64) CompletingTrip { c.DistanceKm = soc(km); return c }
 	for _, tt := range []struct {
 		name       string
@@ -198,7 +198,7 @@ func TestCompleteReconstructedTrip(t *testing.T) {
 		},
 		{
 			name:       "the same drive recorded by two apps",
-			completing: []CompletingTrip{drive, {Source: "aximote", SourceID: "x", Start: h(13, 1), End: h(13, 33)}},
+			completing: []CompletingTrip{drive, {Source: "aximote", SourceID: "x", Start: h(13, 1), End: h(13, 33), DistanceKm: soc(15.2)}},
 			want:       Value[Completion]{V: Completion{Sources: []string{"aaos_logging", "aximote"}, Start: h(13, 0), End: h(13, 33), Track: true, StartSoC: soc(73), EndSoC: soc(72)}, OK: true},
 			track:      []string{"a"},
 		},
@@ -217,6 +217,11 @@ func TestCompleteReconstructedTrip(t *testing.T) {
 			completing: []CompletingTrip{withDistance(drive, 14)},
 			want:       Value[Completion]{V: Completion{Sources: []string{"aaos_logging"}, Start: h(13, 0), End: h(13, 33), Track: true, StartSoC: soc(73), EndSoC: soc(72)}, OK: true},
 			track:      []string{"a"},
+		},
+		{
+			// Nothing tells that its distance is the odometer's.
+			name:       "a drive without a distance",
+			completing: []CompletingTrip{func() CompletingTrip { c := drive; c.DistanceKm = Value[float64]{}; return c }()},
 		},
 		{
 			// An outage's 120 km of which the app recorded a drive of 15.

@@ -6950,7 +6950,7 @@ components:
               type: string
             - type: "null"
         completion:
-          description: "What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, of a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."
+          description: "What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, each with a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."
           oneOf:
             - $ref: "#/components/schemas/Completion"
             - type: "null"

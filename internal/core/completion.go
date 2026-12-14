@@ -59,8 +59,8 @@ func Completes(t Trip, c CompletingTrip) bool {
 
 // completingOf returns the trips of cs that complete t, in cs's order. A reconstructed
 // trip, which Runsten never saw driving, is completed only by one drive: a single trip
-// of each source, all of them overlapping (two apps recording it), each of a distance
-// close to the odometer's when both are known. Its bounds may hold several drives, an
+// of each source, all of them overlapping (two apps recording it), each with a distance
+// close to the odometer's (when the trip has one). Its bounds may hold several drives, an
 // outage's, of which the apps recorded one: nothing then tells its times nor its levels.
 func completingOf(t Trip, cs []CompletingTrip) []CompletingTrip {
 	var out []CompletingTrip
@@ -73,7 +73,7 @@ func completingOf(t Trip, cs []CompletingTrip) []CompletingTrip {
 		return out
 	}
 	for i, c := range out {
-		if !closeDistance(c.DistanceKm, t.DistanceKm) {
+		if !c.DistanceKm.OK || !closeDistance(c.DistanceKm, t.DistanceKm) {
 			return nil
 		}
 		for _, o := range out[:i] {
