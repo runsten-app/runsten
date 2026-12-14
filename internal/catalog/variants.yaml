@@ -2355,14 +2355,14 @@
 
 # The Ioniq 9 is sold in Europe with one battery, in its Long Range RWD, Long Range AWD and
 # Performance AWD: one variant, the motors sharing it. DC: Hyundai Europe states a peak of
-# 257 kW, ev-database 250 kW; the highest is kept.
+# 257 kW (its page's FAQ), ev-database 250 kW; the highest is kept. No net capacity:
+# ev-database's is an estimate, which settles none.
 - id: ioniq9-2025
   brand: hyundai
   family: IONIQ 9
   name: Ioniq 9
   years: [2025]
   gross_kwh: 110.3
-  net_kwh: 106
   chemistry: nmc
   ac_max_kw: 11
   dc_max_kw: 257
@@ -2375,7 +2375,7 @@
       for: [gross_kwh, dc_max_kw]
     - url: https://ev-database.org/car/3067/Hyundai-IONIQ-9-Long-Range-RWD
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]
 
 - id: ioniq-electric-2016
   brand: hyundai
@@ -2520,29 +2520,28 @@
       for: [dc_max_kw]
 
 # The EV4 is sold in Europe as a hatchback and a fastback, with the same two batteries and
-# the same charging: one variant per battery, whatever the body. DC: Kia claims 101 kW for
-# the Standard Range and 128 kW for the Long Range, ev-database states 100 and 135 kW; the
-# highest is kept.
+# the same charging: one variant per battery, whatever the body. DC: ev-database states 100
+# and 135 kW, and reports Kia's claims as 101 and 128 kW; the highest is kept. No net
+# capacity: ev-database's are estimates, which settle none.
 - id: ev4-standard-2025
   brand: kia
   family: EV4
   name: EV4 Standard Range
   years: [2025]
   gross_kwh: 58.3
-  net_kwh: 55
   chemistry: nmc
   ac_max_kw: 11
   dc_max_kw: 101
   sources:
     - url: https://www.kia.com/eu/new-cars/ev4/
       level: manufacturer
-      for: [gross_kwh, dc_max_kw]
+      for: [gross_kwh]
     - url: https://ev-database.org/car/3123/Kia-EV4-Hatchback-583-kWh
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]
     - url: https://ev-database.org/car/3121/Kia-EV4-Fastback-583-kWh
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]
 
 - id: ev4-long-2025
   brand: kia
@@ -2550,7 +2549,6 @@
   name: EV4 Long Range
   years: [2025]
   gross_kwh: 81.4
-  net_kwh: 78
   chemistry: nmc
   ac_max_kw: 11
   dc_max_kw: 135
@@ -2560,10 +2558,10 @@
       for: [gross_kwh]
     - url: https://ev-database.org/car/3124/Kia-EV4-Hatchback-814-kWh
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]
     - url: https://ev-database.org/car/3122/Kia-EV4-Fastback-814-kWh
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]
 
 # The EV5 sold in Europe has the 81.4 kWh battery alone, in its front-wheel drive, AWD and
 # GT: one variant, the motors sharing it (the Chinese EV5's batteries are not sold there).
@@ -2573,7 +2571,6 @@
   name: EV5 Long Range
   years: [2025]
   gross_kwh: 81.4
-  net_kwh: 78
   chemistry: nmc
   ac_max_kw: 11
   ac_option_kw: 22
@@ -2581,10 +2578,10 @@
   sources:
     - url: https://www.kia.com/ie/new-cars/ev5/
       level: manufacturer
-      for: [gross_kwh, dc_max_kw]
+      for: [gross_kwh]
     - url: https://ev-database.org/car/3300/Kia-EV5-814-kWh
       level: secondary
-      for: [gross_kwh, net_kwh, chemistry, ac_max_kw, ac_option_kw, dc_max_kw]
+      for: [gross_kwh, chemistry, ac_max_kw, ac_option_kw, dc_max_kw]
 
 - id: ev6-long-2021
   brand: kia
