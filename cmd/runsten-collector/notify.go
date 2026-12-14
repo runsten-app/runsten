@@ -36,7 +36,7 @@ type notifying struct {
 // failure is logged, never the derivation's.
 func (n notifying) Update(ctx context.Context, accountID, vehicleID string) error {
 	res, err := n.update(ctx, accountID, vehicleID)
-	if err != nil || !n.notifier.Sends() {
+	if err != nil || !n.notifier.Tells() {
 		return err
 	}
 	if err := n.tell(ctx, accountID, vehicleID, res); err != nil && ctx.Err() == nil {

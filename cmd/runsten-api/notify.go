@@ -72,7 +72,7 @@ func (s exportsTold) FailExport(ctx context.Context, job exporter.Job, at time.T
 
 // tell tells the account of a job that ended; a failure is logged, never the job's.
 func tell(ctx context.Context, n *notify.Notifier, log *slog.Logger, accountID, key string, at time.Time, args map[string]string) {
-	if !n.Sends() {
+	if !n.Tells() {
 		return
 	}
 	e := notify.Event{Kind: notify.ImportFinished, AccountID: accountID, At: at, Key: key, Args: args}
