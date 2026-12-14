@@ -32,6 +32,9 @@ type Model struct {
 	// Climate: the vehicle tells its temperatures and climate (a Tesla); their entities
 	// are configured only then.
 	Climate bool
+	// Software: the vehicle tells its software's version (a Tesla); its update entity is
+	// configured only then.
+	Software bool
 	// Openings are the topics of the lock, the doors, the windows, Sentry Mode and the alarm the
 	// vehicle tells (Openings): each one's entity is configured only then, and the
 	// warning of a vehicle left open with any of them.
@@ -87,7 +90,7 @@ func short(id string) string { return id[:min(idDigits, len(id))] }
 
 // entity is an entity of a vehicle's device.
 type entity struct {
-	component string // sensor, binary_sensor, device_tracker
+	component string // sensor, binary_sensor, device_tracker, update
 	object    string
 	name      string
 	topic     string // the State topic it reads
@@ -98,6 +101,9 @@ type entity struct {
 	// climate: an entity of the climate, configured only for a vehicle that tells it
 	// (Model.Climate).
 	climate bool
+	// software: the entity of the software, configured only for a vehicle that tells it
+	// (Model.Software).
+	software bool
 	// opening: the topic of the lock, the door, the window, Sentry Mode or the alarm the entity
 	// reads, configured only for a vehicle that tells it (Model.Openings); openings: an
 	// entity of all of them, configured for a vehicle that tells any.
@@ -206,6 +212,20 @@ func entities() []entity {
 		batteryLow,
 		notCharged,
 		openingsReadAt,
+		// Where the update waiting for the software stands, which the update entity cannot
+		// show: none when none waits (the entity is configured only for a vehicle that
+		// tells its software), other for a status Runsten does not know, since unknown is
+		// Home Assistant's own state.
+		{component: "sensor", object: "software_update", name: "Software update", topic: "software_update_status", software: true, config: config{
+			DeviceClass: "enum", Options: append([]string{"none"}, append(values(core.UpdateAvailable, core.UpdateScheduled, core.UpdateDownloading,
+				core.UpdateWaitingWiFi, core.UpdateInstalling), "other")...),
+			ValueTemplate: "{{ 'none' if value == '' else ('other' if value == '" + string(core.UpdateUnknown) + "' else value) }}",
+		}},
+		// The software's version and the update waiting for it, from the JSON of software;
+		// an empty one makes both unknown. Runsten installs nothing: no command topic.
+		{component: "update", object: "software", name: "Software", topic: "software", software: true, config: config{
+			DeviceClass: "firmware", ValueTemplate: `{{ value if value != '' else '{"installed_version": null, "latest_version": null}' }}`,
+		}},
 		// Its position from the attributes of the location's JSON; an empty location
 		// makes it unknown.
 		{component: "device_tracker", object: "location", name: "Location", topic: "location", config: config{
@@ -273,7 +293,8 @@ func discoveryTopic(b Broker, vehicleID string, e entity) string {
 // Discovery is the configuration of each entity of the vehicle, retained, named label
 // (Labels). Without the location published, the device tracker's is empty: it removes
 // the one published before; so are the credential's, for a vehicle read without one
-// (credential false), the climate's, for a vehicle that does not tell it, and those of
+// (credential false), the climate's and the software's, for a vehicle that does not tell
+// them, and those of
 // each opening it does not tell.
 func Discovery(b Broker, vehicleID, label string, m Model, credential bool) []Message {
 	base := b.TopicPrefix + "/vehicles/" + vehicleID + "/"
@@ -282,7 +303,7 @@ func Discovery(b Broker, vehicleID, label string, m Model, credential bool) []Me
 	msgs := make([]Message, 0, len(es))
 	for _, e := range es {
 		msg := Message{Topic: discoveryTopic(b, vehicleID, e), Retained: true}
-		if (e.component != "device_tracker" || b.PublishLocation) && (!e.credential || credential) && (!e.climate || m.Climate) &&
+		if (e.component != "device_tracker" || b.PublishLocation) && (!e.credential || credential) && (!e.climate || m.Climate) && (!e.software || m.Software) &&
 			(e.opening == "" || m.Openings.Has(e.opening)) && (!e.openings || m.Openings != 0) {
 			c := e.config
 			c.Name, c.UniqueID = e.name, "runsten_"+vehicleID+"_"+e.object
