@@ -10,7 +10,8 @@
 // current one; it lists the files of V3/Artifacts with their size and SHA-256, among them
 // the day and month archives, ZIPs of YYYY-MM-DD.json day files. Only the newest
 // generation is read, every archive it lists checked against it: an export synced
-// halfway, or another generation's files, is refused rather than read in part.
+// halfway, or another generation's files, is refused rather than read in part. The
+// car's Backup folder, the app's copies of earlier Sync folders, is not read.
 package aaoslogging
 
 import (
@@ -122,16 +123,10 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 		root string
 		f    *zip.File
 	}
-	var newest []commit
-	roots := map[string]bool{}
+	var commits []commit
 	for _, f := range z.File {
 		name := strings.TrimPrefix(f.Name, "./")
 		files[name] = f
-		// The car's Backup folder holds the app's copies of earlier Sync folders, made
-		// before it compacts or cleans its storage: the same car, older generations.
-		if name == "Backup" || strings.HasPrefix(name, "Backup/") || strings.Contains(name, "/Backup/") {
-			continue
-		}
 		dir, base := path.Split(name)
 		// root is the V3 folder, whose name is not in the ZIP when its Commits and
 		// Artifacts are downloaded alone.
@@ -143,8 +138,27 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 		if m == nil {
 			continue
 		}
-		roots[root] = true
 		seq, _ := strconv.ParseInt(m[1], 10, 64)
+		commits = append(commits, commit{seq, root, f})
+	}
+	// The car's Backup folder, beside its Sync folder, holds the app's copies of earlier
+	// Sync folders, made before it compacts its storage: the same car, older
+	// generations. A copy lies under one more Backup folder than the Sync it was made
+	// from: only the roots under the fewest are read.
+	fewest := -1
+	for _, c := range commits {
+		if n := backups(c.root); fewest < 0 || n < fewest {
+			fewest = n
+		}
+	}
+	var newest []commit
+	roots := map[string]bool{}
+	for _, c := range commits {
+		if backups(c.root) > fewest {
+			continue
+		}
+		roots[c.root] = true
+		seq, f, root := c.seq, c.f, c.root
 		switch {
 		case len(newest) == 0 || seq > newest[0].seq:
 			newest = []commit{{seq, root, f}}
@@ -208,6 +222,9 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 	sortTrips(exp.Trips)
 	return exp, nil
 }
+
+// backups is how many folders named Backup a root lies under.
+func backups(root string) int { return strings.Count("/"+root, "/Backup/") }
 
 type manifest struct {
 	Format             string     `json:"format"`

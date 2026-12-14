@@ -193,9 +193,10 @@ func TestRead(t *testing.T) {
 // when its sequence is higher.
 func TestReadBackup(t *testing.T) {
 	for name, car := range map[string]string{
-		"AAOSLogging's folder": strings.TrimSuffix(root, "Sync/"),
-		"the car's folder":     "Volvo EX30_veh-1/",
-		"its content chosen":   "",
+		"AAOSLogging's folder":  strings.TrimSuffix(root, "Sync/"),
+		"the car's folder":      "Volvo EX30_veh-1/",
+		"its content chosen":    "",
+		"a folder Backup above": "Backup/" + strings.TrimSuffix(root, "Sync/"),
 	} {
 		files := map[string][]byte{}
 		for name, data := range export(2, nil) {
@@ -213,6 +214,14 @@ func TestReadBackup(t *testing.T) {
 		if exp.Generation != 2 || len(exp.Trips) != 3 {
 			t.Errorf("%s: generation %d, %d trips", name, exp.Generation, len(exp.Trips))
 		}
+	}
+	// The Backup folder alone, its Sync not synced yet, is read as any Sync folder.
+	files := map[string][]byte{}
+	for name, data := range export(2, nil) {
+		files[strings.Replace(name, root, strings.TrimSuffix(root, "Sync/")+"Backup/PRESTORAGE-v1-f0d9/Sync/", 1)] = data
+	}
+	if exp, err := read(folder(files)); err != nil || exp.Generation != 2 || len(exp.Trips) != 3 {
+		t.Errorf("the Backup folder alone: %v", err)
 	}
 }
 
