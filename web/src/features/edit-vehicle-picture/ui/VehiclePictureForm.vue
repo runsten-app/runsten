@@ -1,30 +1,19 @@
 <script setup lang="ts">
 import { mdiImagePlusOutline, mdiRestore } from '@mdi/js'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { nextTick, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { setVehiclePicture, vehicleKeys, type Vehicle } from '@/entities/vehicle'
+import type { Vehicle } from '@/entities/vehicle'
 import { isApiError } from '@/shared/api'
+import { useSetVehiclePicture } from '../composables/useSetVehiclePicture'
 
 const props = defineProps<{ vehicle: Vehicle }>()
 const { t } = useI18n()
-const client = useQueryClient()
 const picker = ref<HTMLInputElement>()
 const actions = ref<HTMLElement>()
 const hint = useId()
 const message = ref('')
 const problem = ref('')
-const { mutateAsync, isPending } = useMutation({
-  mutationFn: ({ id, file }: { id: string; file: File | null }) => setVehiclePicture(id, file),
-  onSuccess: async (vehicle) => {
-    client.setQueryData(vehicleKeys.detail(vehicle.id), vehicle)
-    await Promise.all(
-      [vehicleKeys.list(), vehicleKeys.detail(vehicle.id)].map((queryKey) =>
-        client.invalidateQueries({ queryKey }),
-      ),
-    )
-  },
-})
+const { setVehiclePicture, isPending } = useSetVehiclePicture()
 
 async function save(file: File | null) {
   message.value = ''
@@ -34,7 +23,7 @@ async function save(file: File | null) {
     return
   }
   try {
-    await mutateAsync({ id: props.vehicle.id, file })
+    await setVehiclePicture({ id: props.vehicle.id, file })
     message.value = file ? t('vehiclePicture.saved') : t('vehiclePicture.removed')
   } catch (error) {
     problem.value = isApiError(error, 'invalid_body')
