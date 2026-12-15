@@ -294,9 +294,25 @@ function bandAt(chart: LaneChart, px: number, py: number): Tip | null {
   if (!scales.x || !props.bands?.length) return null
   if (py < top || py > top + lane.height || px < area.left - 3 || px > area.right + 3) return null
   const x = scales.x
-  const band = props.bands.findLast(
-    (b) => px >= x.getPixelForValue(b.from) - 3 && px <= x.getPixelForValue(b.to) + 3,
-  )
+  // Inside an outline, prefer the state underneath. Over a gap the trip
+  // remains reachable across its whole window.
+  let fallback: Band | undefined
+  const band =
+    props.bands.findLast((b) => {
+      const left = Math.max(area.left, x.getPixelForValue(b.from))
+      const right = Math.min(area.right, x.getPixelForValue(b.to))
+      if (right < left || px < left - 3 || px > right + 3) return false
+      if (
+        !b.outline ||
+        px <= left + 3 ||
+        px >= right - 3 ||
+        py <= top + 3 ||
+        py >= top + lane.height - 3
+      )
+        return true
+      fallback ??= b
+      return false
+    }) ?? fallback
   if (!band) return null
   return { band, x: px, y: top - 4, left: px > chart.width / 2 }
 }

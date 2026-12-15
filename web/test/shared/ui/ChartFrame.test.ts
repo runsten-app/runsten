@@ -213,6 +213,7 @@ describe('ChartFrame', () => {
       bands: [
         { label: 'Parked', color: '#cccccc', from: 0, to: 100, detail: ['all day'] },
         { label: 'Driving', color: '#aa0000', from: 60, to: 60, detail: ['1 Nov', '10:00'] },
+        { label: 'Trip', color: '#aa0000', from: 10, to: 40, outline: true, detail: ['uncertain'] },
       ],
     })
     const [spans] = w.findComponent({ name: 'Line' }).props('plugins') as {
@@ -242,10 +243,21 @@ describe('ChartFrame', () => {
     at('mousemove', 20, 70)
     await w.vm.$nextTick()
     expect(w.find('.tip').text()).toBe('Parkedall day')
+    for (const [x, y] of [
+      [20, 62],
+      [20, 80],
+      [11, 70],
+      [39, 70],
+    ] as const) {
+      at('mousemove', x, y)
+      await w.vm.$nextTick()
+      expect(w.find('.tip').text()).toBe('Tripuncertain')
+    }
     // A screen reader, which has no pointer, is given the same in a list.
     expect(w.findAll('.d-sr-only li').map((l) => l.text())).toEqual([
       'Parked, all day',
       'Driving, 1 Nov, 10:00',
+      'Trip, uncertain',
     ])
     // Over the plot, or gone: no tip.
     at('mousemove', 20, 30)
