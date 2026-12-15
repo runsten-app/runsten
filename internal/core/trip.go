@@ -48,7 +48,9 @@ func (d *detector) stepTrip(p point, prev state) {
 		if tb.t.Reconstructed && !tb.t.To.OK && d.p.VehicleTimestamps && prev.mayFreeze(FieldOdometer) {
 			// A repeated distance may carry a newer timestamp. Match against
 			// the upload that actually revealed the drive.
-			d.awaitingArrival = tb.hints[0]
+			if stamp := tb.hints[0]; !stamp.Before(tb.t.End.After) && !stamp.After(tb.endLimit) {
+				d.awaitingArrival = stamp
+			}
 		}
 		tb = nil
 	}

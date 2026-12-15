@@ -266,6 +266,16 @@ func TestPleosLateArrival(t *testing.T) {
 			}
 		})
 	}
+	// An upload outside the trip bounds cannot establish an arrival.
+	for _, stamp := range []time.Duration{-time.Minute, day + 2*time.Minute} {
+		rows := slices.Clone(base)
+		rows[1] = drive(day+time.Minute, stamp, 108)
+		rows = append(rows, record(pleos.Locations, day+time.Hour, stamp+30*time.Second, location))
+		got := core.Derive(rows, core.Cursor{}, core.DefaultParams(), nil)
+		if len(got.Trips) != 1 || got.Trips[0].To.OK {
+			t.Fatalf("accepted invalid odometer stamp %v: %+v", stamp, got.Trips)
+		}
+	}
 	// A later drive rules out the position even when both endpoints were
 	// read in one pass, in either order, or in one combined record.
 	next := drive(day+time.Hour, day+time.Hour, 112)
