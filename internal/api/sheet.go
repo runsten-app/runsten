@@ -75,7 +75,8 @@ type sheetJSON struct {
 	ThirdRow          bool               `json:"third_row" doc:"A third row of seats (Tesla); false: none, or not told."`
 	Performance       bool               `json:"performance" doc:"A performance package (Tesla); false: none, or not told."`
 	FirstRegistration *string            `json:"first_registration" format:"date" doc:"The day the vehicle was first registered."`
-	Picture           bool               `json:"picture" doc:"Whether GET /vehicles/{vehicle}/picture gives a picture of the vehicle: its vendor links to one (Volvo), Tesla's configurator draws the car (Tesla), or one is stored (BMW)."`
+	Picture           bool               `json:"picture" doc:"Whether GET /vehicles/{vehicle}/picture gives a picture of the vehicle: the owner supplied one or the vendor provides one."`
+	CustomPicture     *string            `json:"custom_picture" doc:"Version of the owner's picture, for cache invalidation. Null when using the vendor's picture or none."`
 }
 
 // sheetOf gives the sheet a source told, nil when it told none. picture is whether its
@@ -118,7 +119,7 @@ func sheetOf(sh core.Sheet, picture bool) sheetJSON {
 // sheetFor gives the vehicle's sheet from its latest details; null when its source tells
 // none of it and no picture of it is stored.
 func (s *Server) sheetFor(ctx context.Context, v Vehicle, n core.Snapshot) (null[sheetJSON], error) {
-	picture := n.Sheet.OK && s.relays(ctx, v, n.Sheet.V.Picture)
+	picture := v.PictureVersion != "" || n.Sheet.OK && s.relays(ctx, v, n.Sheet.V.Picture)
 	if !picture && s.StoredPictures != nil {
 		stored, err := s.StoredPictures.HasStoredPicture(ctx, sessionFrom(ctx).AccountID, v.ID)
 		if err != nil {
@@ -129,7 +130,9 @@ func (s *Server) sheetFor(ctx context.Context, v Vehicle, n core.Snapshot) (null
 	if !n.Sheet.OK && !picture {
 		return null[sheetJSON]{}, nil
 	}
-	return known(sheetOf(n.Sheet.V, picture)), nil
+	sheet := sheetOf(n.Sheet.V, picture)
+	sheet.CustomPicture = nonEmpty(v.PictureVersion)
+	return known(sheet), nil
 }
 
 // relays tells whether the vehicle's picture is relayed from u: a Tesla's, drawn by
@@ -151,6 +154,15 @@ func (s *Server) getPicture(ctx context.Context, in *vehicleInput) (*pictureOutp
 	v, err := s.accountVehicle(ctx, in.Vehicle)
 	if err != nil {
 		return nil, err
+	}
+	if v.PictureVersion != "" {
+		data, err := s.CustomPictures.CustomPicture(ctx, sessionFrom(ctx).AccountID, v.ID)
+		if err != nil {
+			return nil, s.pictureError(err)
+		}
+		if data != nil {
+			return &pictureOutput{ContentType: "image/png", CacheControl: "private, no-store", Body: data}, nil
+		}
 	}
 	n, err := s.detailsOf(ctx, v)
 	if err != nil {
@@ -186,10 +198,11 @@ func (s *Server) storedPicture(ctx context.Context, v Vehicle) (*pictureOutput, 
 
 // registerSheet registers the vehicle's picture; its sheet comes with the vehicle.
 func (s *Server) registerSheet(api huma.API) {
+	s.registerCustomPicture(api)
 	o := s.operation(huma.Operation{
 		OperationID: "getVehiclePicture", Method: http.MethodGet, Path: "/vehicles/{vehicle}/picture", Tags: []string{"vehicles"},
 		Summary: "A vehicle's picture",
-		Description: "The vendor's picture of the vehicle from the outside, relayed by Runsten so that the browser calls no " +
+		Description: "The owner's picture if supplied. Otherwise the vendor's picture of the vehicle from the outside, relayed by Runsten so that the browser calls no " +
 			"third party: fetched from the vendor's CDN, at most 1280 pixels wide, kept a day (Volvo; Tesla's configurator, while the " +
 			"flag picture.tesla is on); or the one the " +
 			"collector read with the owner's access and stored, as the vendor gives it (BMW). Only for a vehicle whose " +
@@ -208,7 +221,7 @@ func (s *Server) registerSheet(api huma.API) {
 	huma.Register(api, o, s.getPicture)
 	api.OpenAPI().Paths[o.Path].Get.Responses["200"].Headers = map[string]*huma.Param{
 		"Cache-Control": {
-			Description: "private, max-age=86400: the browser keeps it a day.", Required: true,
+			Description: "Private. Owner uploads are never cached. Vendor pictures are kept a day.", Required: true,
 			Schema: &huma.Schema{Type: huma.TypeString},
 		},
 	}

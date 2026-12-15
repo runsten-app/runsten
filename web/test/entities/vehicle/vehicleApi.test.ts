@@ -7,6 +7,7 @@ import {
   setVehicleAlias,
   setVehicleModel,
   setVehicleSleep,
+  setVehiclePicture,
   vehicleKeys,
 } from '@/entities/vehicle'
 import state from '@fixtures/state.json'
@@ -43,6 +44,17 @@ describe('vehicle API', () => {
     const choice = { variant_id: 'ex30-er-2024', ac_max_kw: 11 }
     expect(await setVehicleModel(chosen.id, choice)).toEqual(chosen)
     expect(await requests[1]?.json()).toEqual(choice)
+  })
+
+  it('sends the raw picture and removes it', async () => {
+    const requests = stubFetch({
+      [`PUT /vehicles/${id}/picture`]: () => json(reauth),
+      [`DELETE /vehicles/${id}/picture`]: () => json(reauth),
+    })
+    await setVehiclePicture(id, new File(['image bytes'], 'car.png', { type: 'image/png' }))
+    expect(requests[0]?.headers.get('Content-Type')).toBe('application/octet-stream')
+    expect(await requests[0]?.text()).toBe('image bytes')
+    expect(await setVehiclePicture(id, null)).toEqual(reauth)
   })
 
   it('writes the alias', async () => {

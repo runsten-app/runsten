@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { vehicleLabel, VehicleSheet } from '@/entities/vehicle'
 import { DeleteVehicle } from '@/features/delete-vehicle'
 import { VehicleModelForm } from '@/features/edit-vehicle-model'
+import { VehiclePictureForm } from '@/features/edit-vehicle-picture'
 import { VehicleSleepForm } from '@/features/edit-vehicle-sleep'
 import { VehicleAliasForm } from '@/features/name-vehicle'
 import { ImportList, ImportSources } from '@/features/manage-imports'
@@ -74,8 +75,11 @@ const titleId = computed(() => `vehicle-settings-${props.area}-title`)
             :key="`${current.id}-sleep`"
             :vehicle="current"
           />
-          <!-- What the vehicle's source tells of it beyond its model; nothing when it tells none. -->
-          <VehicleSheet :vehicle="current" />
+          <VehicleSheet :vehicle="current">
+            <template #picture
+              ><VehiclePictureForm :key="current.id" :vehicle="current"
+            /></template>
+          </VehicleSheet>
           <!-- Destructive, so last, on a tile of its own. -->
           <DeleteVehicle :vehicle :label />
         </div>

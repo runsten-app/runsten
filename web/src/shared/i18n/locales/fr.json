@@ -1277,6 +1277,15 @@
       "internal": "Une erreur s'est produite. Réessayez plus tard."
     }
   },
+  "vehiclePicture": {
+    "choose": "Choisir une photo",
+    "reset": "Revenir à l’image du constructeur",
+    "hint": "PNG, JPEG ou WebP, jusqu’à 10 Mio et 24 mégapixels. Votre photo remplace l’image du constructeur s’il en fournit une.",
+    "saved": "Photo enregistrée.",
+    "removed": "Votre photo a été supprimée.",
+    "invalid": "Choisissez une image PNG, JPEG ou WebP valide qui respecte les limites de taille.",
+    "error": "Impossible de modifier la photo. Réessayez."
+  },
   "vehicleAlias": {
     "title": "Alias",
     "help": "Un nom court pour ce véhicule, par exemple pour distinguer deux voitures identiques. Il remplace {label} dans Runsten et dans Home Assistant.",

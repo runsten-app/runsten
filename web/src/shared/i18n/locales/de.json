@@ -1277,6 +1277,15 @@
       "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später erneut."
     }
   },
+  "vehiclePicture": {
+    "choose": "Bild auswählen",
+    "reset": "Herstellerbild verwenden",
+    "hint": "PNG, JPEG oder WebP bis 10 MiB und 24 Megapixel. Dein Bild ersetzt das Herstellerbild, sofern vorhanden.",
+    "saved": "Bild gespeichert.",
+    "removed": "Dein Bild wurde entfernt.",
+    "invalid": "Wähle ein gültiges PNG-, JPEG- oder WebP-Bild innerhalb der Größenlimits.",
+    "error": "Das Bild konnte nicht geändert werden. Versuche es erneut."
+  },
   "vehicleAlias": {
     "title": "Alias",
     "help": "Ein kurzer Name für dieses Fahrzeug, zum Beispiel um zwei gleiche Autos zu unterscheiden. Er ersetzt {label} in Runsten und in Home Assistant.",

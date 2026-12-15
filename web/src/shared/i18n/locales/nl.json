@@ -1277,6 +1277,15 @@
       "internal": "Er is iets misgegaan. Probeer het later opnieuw."
     }
   },
+  "vehiclePicture": {
+    "choose": "Foto kiezen",
+    "reset": "Afbeelding van de fabrikant gebruiken",
+    "hint": "PNG, JPEG of WebP tot 10 MiB en 24 megapixels. Je foto vervangt de afbeelding van de fabrikant als die er is.",
+    "saved": "Foto opgeslagen.",
+    "removed": "Je foto is verwijderd.",
+    "invalid": "Kies een geldige PNG-, JPEG- of WebP-afbeelding binnen de maximale afmetingen en bestandsgrootte.",
+    "error": "De foto kon niet worden gewijzigd. Probeer het opnieuw."
+  },
   "vehicleAlias": {
     "title": "Alias",
     "help": "Een korte naam voor dit voertuig, bijvoorbeeld om twee dezelfde auto's uit elkaar te houden. Hij vervangt {label} in Runsten en in Home Assistant.",

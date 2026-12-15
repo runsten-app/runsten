@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiEye, mdiEyeOff } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   isStale,
@@ -56,6 +56,10 @@ const model = computed(() => title.value.model)
 // too long for the large face, set smaller in the body's.
 const serial = computed(() => title.value.name.startsWith(props.vehicle.vin))
 const pictureFailed = ref(false)
+watch(
+  () => props.vehicle.sheet?.custom_picture,
+  () => (pictureFailed.value = false),
+)
 const pictured = computed(() => !!props.vehicle.sheet?.picture && !pictureFailed.value)
 
 const state = computed(() => props.data.state)

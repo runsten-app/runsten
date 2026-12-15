@@ -32,7 +32,9 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 |---|---|
 | `GET`, `POST`, `DELETE /api/v1/session` | the current session; sign in; sign out |
 | `GET /api/v1/vehicles`, `…/vehicles/{id}` | the vehicles, their alias, their model, their sheet (colour, specifications, the name a Tesla's owner gave it), the state of their connection (Volvo, Polestar or Tesla) and what the collector did on its latest pass |
-| `GET /api/v1/vehicles/{id}/picture` | the vehicle's picture, relayed from its maker (a Volvo's) or read by the collector and stored (a BMW's), when its `sheet.picture` is true |
+| `GET /api/v1/vehicles/{id}/picture` | the owner's picture if present, otherwise the maker's, when `sheet.picture` is true. Use `sheet.custom_picture` as a cache key for the owner's version |
+| `PUT /api/v1/vehicles/{id}/picture` | send the bytes of a [vehicle picture](../guide/vehicle-models.md#your-own-picture) as `application/octet-stream` (session required) |
+| `DELETE /api/v1/vehicles/{id}/picture` | remove the owner's picture and restore the maker's if available (session required) |
 | `GET /api/v1/vehicles/{id}/variants` | the catalog's variants of the vehicle's family (of its brand, for a Polestar of the Data Portal), the candidates of the recognition first |
 | `PUT /api/v1/vehicles/{id}/model` | choose the variant and the onboard charger (`null` for the recognition, and for a charger not stated) |
 | `PUT /api/v1/vehicles/{id}/alias` | set the vehicle's alias (`{"alias": "Pool car 3"}`, 40 characters at most; `null` removes it) |
