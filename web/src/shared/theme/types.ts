@@ -48,9 +48,10 @@ export type Theme = {
   // CSS font stacks. The theme's file imports its typeface's @font-face rules, bundled
   // (the CSP allows fonts from the origin only): a browser fetches the font files of the
   // theme in use only.
-  font: { body: string; heading: string }
-  // Corner radii: tiles, and controls (buttons, fields, chips, inset strips).
-  radius: { tile: string; tilePhone: string; control: string }
+  // display sets the vehicle's name, the page titles and the figures; body the rest.
+  font: { body: string; heading: string; display: string }
+  // Corner radii: tiles, controls (fields, chips, inset strips) and buttons.
+  radius: { tile: string; tilePhone: string; control: string; button: string }
   light: Palette
   dark: Palette
 }

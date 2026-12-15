@@ -37,12 +37,18 @@ const parts = computed(() =>
 .figure {
   display: inline-block;
   white-space: nowrap;
+  /* The display face, widened: the figures read as an instrument's. */
+  font-family: var(--v-font-display);
+  font-stretch: 112%;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
 .figure-unit {
+  /* The unit in the text's face, as a label is. */
+  font-family: var(--v-font-body);
+  font-stretch: normal;
   font-weight: 400;
   letter-spacing: 0;
   color: rgb(var(--v-theme-text-secondary));
@@ -51,13 +57,14 @@ const parts = computed(() =>
   color: rgb(var(--v-theme-text-secondary));
 }
 .figure--hero {
-  font-size: 104px;
-  line-height: 0.95;
-  letter-spacing: -0.035em;
+  font-size: 112px;
+  font-weight: 250;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
 }
 .figure--hero .figure-unit {
-  font-size: 28px;
-  font-weight: 300;
+  font-size: 22px;
+  margin-inline-start: 4px;
 }
 .figure--large {
   font-size: 38px;

@@ -53,6 +53,8 @@ describe('VehiclePage', () => {
     const w = await page(reauth.id)
     // Its details were never read: the VIN is the title.
     expect(w.find('h1').text()).toBe(reauth.vin)
+    // One word of 17 characters: set smaller, so that it holds on a phone.
+    expect(w.find('h1').classes()).toContain('display-name--serial')
     expect(w.text()).toContain('Re-authentication required')
     expect(w.find('button.vehicle-menu').exists()).toBe(true)
     expect(mocks.fetchVehicleState).toHaveBeenCalledWith(reauth.id)
@@ -64,9 +66,11 @@ describe('VehiclePage', () => {
     mocks.fetchVehicleState.mockResolvedValue(state)
     const w = await page(state.vehicle_id)
     expect(w.find('button.vehicle-menu').text()).toBe('XC40 Recharge Twin · 2021')
-    // The bar's picker names it: the heading is for screen readers only, without the VIN.
-    expect(w.find('h1').text()).toBe('XC40 Recharge Twin · 2021')
-    expect(w.find('h1').classes()).toContain('d-sr-only')
+    // The stage names it too, large: its family, its variant and year under it, no VIN.
+    expect(w.find('h1').text()).toBe('XC40')
+    expect(w.find('.stage-title .model').text()).toBe('Recharge Twin · 2021')
+    expect(w.find('h1').classes()).not.toContain('d-sr-only')
+    expect(w.find('h1').classes()).not.toContain('display-name--serial')
     expect(w.text()).not.toContain(vehicles.items[0]?.vin)
     expect(w.text()).toContain('64%')
     expect(w.findComponent({ name: 'SocTimeline' }).props('vehicle')).toBe(state.vehicle_id)

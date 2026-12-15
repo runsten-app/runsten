@@ -2,23 +2,27 @@ import '@fontsource/hanken-grotesk/300.css'
 import '@fontsource/hanken-grotesk/400.css'
 import '@fontsource/hanken-grotesk/500.css'
 import '@fontsource/hanken-grotesk/600.css'
+import '@fontsource-variable/archivo/wdth.css'
 import type { Theme } from '../types'
 
-// Tiles: filled tiles a step lighter (or darker) than the ground, large light figures,
-// one orange accent. Hanken Grotesk (OFL) has tabular figures, which every figure uses.
+// Tiles: filled tiles a step apart from the ground (light grey tiles on a white ground in
+// light, dark grey tiles on a black ground in dark), one orange accent. Archivo (OFL),
+// widened, sets the vehicle's name, the titles and the figures, light and large; Hanken
+// Grotesk (OFL) the text. Both have tabular figures, which every figure uses.
 // Every text color reads at 4.5:1 or better on the ground, the tiles and the inset
 // strips; every chart series at 3:1 (test/app/theme.test.ts).
 const stack = "'Hanken Grotesk', system-ui, sans-serif"
+const display = "'Archivo Variable', 'Hanken Grotesk', system-ui, sans-serif"
 
 export const tiles: Theme = {
   id: 'tiles',
   name: 'Tiles',
-  font: { body: stack, heading: stack },
-  radius: { tile: '14px', tilePhone: '12px', control: '10px' },
+  font: { body: stack, heading: stack, display },
+  radius: { tile: '20px', tilePhone: '16px', control: '12px', button: '999px' },
   light: {
-    background: '#EEF0F2',
-    surface: '#FFFFFF',
-    'surface-variant': '#F2F3F5',
+    background: '#FFFFFF',
+    surface: '#F3F4F6',
+    'surface-variant': '#FFFFFF',
     'on-surface': '#16171A',
     'text-secondary': '#565A61',
     primary: '#B34E0B',
@@ -43,13 +47,13 @@ export const tiles: Theme = {
     boundary: '#9A9DA3',
   },
   dark: {
-    background: '#0C0D0F',
-    surface: '#1A1B1E',
-    'surface-variant': '#25262A',
+    background: '#000000',
+    surface: '#121315',
+    'surface-variant': '#1D1F22',
     'on-surface': '#F2F2F0',
     'text-secondary': '#A3A6AC',
     primary: '#FF8A3D',
-    'on-primary': '#0C0D0F',
+    'on-primary': '#000000',
     secondary: '#8FA8D8',
     success: '#5CC98A',
     warning: '#F0B340',

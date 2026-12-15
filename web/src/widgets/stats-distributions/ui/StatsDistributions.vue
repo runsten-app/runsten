@@ -668,8 +668,8 @@ const costByPlace = computed(() => {
 .stats-distributions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--tile-gap);
+  margin-top: var(--tile-gap);
 }
 /* Alone on its row, after the two by distance: it takes the width. */
 .by-temperature {
@@ -678,8 +678,6 @@ const costByPlace = computed(() => {
 @media (max-width: 959.98px) {
   .stats-distributions {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin-top: 8px;
   }
 }
 </style>

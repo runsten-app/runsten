@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { vehicleLabel, vehicleLabels, type Vehicle } from '@/entities/vehicle'
+import { vehicleLabel, vehicleLabels, vehicleTitle, type Vehicle } from '@/entities/vehicle'
 import reauth from '@fixtures/vehicle-reauth-required.json'
 import vehicles from '@fixtures/vehicles.json'
 
@@ -100,5 +100,37 @@ describe('vehicleLabels', () => {
       b: 'EX30 · 2024 · 000742',
       c: 'EX30 · 2025',
     })
+  })
+})
+
+describe('vehicleTitle', () => {
+  const variant = {
+    id: 'ps4-2024',
+    name: 'Polestar 4 Long Range Dual Motor',
+    gross_kwh: 100,
+    net_kwh: 94,
+    ac_max_kw: 11,
+    ac_option_kw: null,
+    dc_max_kw: 200,
+  }
+  const ps4: Model = { ...unknown, family: 'Polestar 4', model_year: 2024, variant }
+
+  it('sets the family large, the variant without its words and the year under it', () => {
+    expect(vehicleTitle(car('a', 'VIN1', ps4))).toEqual({
+      name: 'Polestar 4',
+      model: 'Long Range Dual Motor · 2024',
+    })
+    expect(vehicleTitle(car('a', 'VIN1', ex30))).toEqual({ name: 'EX30', model: '2024' })
+  })
+
+  it('sets a name the owner gave large, the whole model under it', () => {
+    expect(vehicleTitle({ ...car('a', 'VIN1', ps4), alias: 'Ember' })).toEqual({
+      name: 'Ember',
+      model: 'Polestar 4 Long Range Dual Motor · 2024',
+    })
+  })
+
+  it('names a vehicle not read yet by its VIN alone', () => {
+    expect(vehicleTitle(car('a', 'VIN1', unknown))).toEqual({ name: 'VIN1', model: null })
   })
 })

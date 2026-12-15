@@ -272,7 +272,7 @@ const errorMessage = computed(() => {
 .stats-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--tile-gap);
 }
 .tile {
   padding: 20px;
@@ -286,9 +286,6 @@ const errorMessage = computed(() => {
   }
 }
 @media (max-width: 599.98px) {
-  .stats-tiles {
-    gap: 8px;
-  }
   .tile {
     padding: 16px;
     border-radius: var(--v-tile-radius-phone);

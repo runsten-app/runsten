@@ -31,7 +31,7 @@ export {
   staleAfter,
   type Headline,
 } from './model/freshness'
-export { vehicleLabel, vehicleLabels } from './model/label'
+export { vehicleLabel, vehicleLabels, vehicleTitle } from './model/label'
 export { vehicleMode, type Mode } from './model/mode'
 export {
   openings,

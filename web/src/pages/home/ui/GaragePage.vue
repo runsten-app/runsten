@@ -43,8 +43,8 @@ const compared = computed(() => garage.value.filter((v) => !hidden.value.include
 
 <template>
   <div class="garage">
-    <div class="d-flex flex-wrap align-center ga-3 mb-2">
-      <h1 class="text-headline-small me-auto">{{ t('garage.title') }}</h1>
+    <div class="head d-flex flex-wrap align-center ga-3">
+      <h1 class="text-headline-small garage-title me-auto">{{ t('garage.title') }}</h1>
       <GaragePeriodToggle />
     </div>
     <GarageTotals :garage :period />
@@ -57,7 +57,7 @@ const compared = computed(() => garage.value.filter((v) => !hidden.value.include
       class="mb-2"
       :aria-label="t('stats.loading')"
     />
-    <GarageTiles :vehicles :labels :colors :garage :hidden class="mb-6" @toggle="toggle" />
+    <GarageTiles :vehicles :labels :colors :garage :hidden class="mb-10" @toggle="toggle" />
     <GarageCompare
       v-if="compared.length"
       :garage="compared"
@@ -78,3 +78,19 @@ const compared = computed(() => garage.value.filter((v) => !hidden.value.include
     </section>
   </div>
 </template>
+
+<style scoped>
+/* The Garage opens as a vehicle's page does: its title large, on the ground. */
+.head {
+  padding-block: 16px 24px;
+}
+.garage-title {
+  font-size: 3.5rem;
+  font-stretch: 118%;
+}
+@media (max-width: 599.98px) {
+  .garage-title {
+    font-size: 2.375rem;
+  }
+}
+</style>

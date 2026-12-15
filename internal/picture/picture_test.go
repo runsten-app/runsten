@@ -78,8 +78,8 @@ func TestPicture(t *testing.T) {
 	if c.headers.Get("User-Agent") != "Runsten/v1.2.3" || c.headers.Get("Accept-Language") == "" {
 		t.Errorf("headers %v", c.headers)
 	}
-	// Asked at 640 px, the rest of the query as it was.
-	if want := "https://cas.volvocars.com/image/exterior/default.png?market=se&w=640&bg=00000000&fallback"; c.asked[0] != want {
+	// Asked at 1280 px, the rest of the query as it was.
+	if want := "https://cas.volvocars.com/image/exterior/default.png?market=se&w=1280&bg=00000000&fallback"; c.asked[0] != want {
 		t.Errorf("asked %s, want %s", c.asked[0], want)
 	}
 	// Tesla's configurator: its size.
@@ -87,7 +87,7 @@ func TestPicture(t *testing.T) {
 	if _, err := r.Picture(context.Background(), tesla); err != nil {
 		t.Fatal(err)
 	}
-	if want := "https://static-assets.tesla.com/configurator/compositor?bkba_opt=1&model=my&options=%24MTY09&size=640&view=FRONT34"; c.asked[1] != want {
+	if want := "https://static-assets.tesla.com/configurator/compositor?bkba_opt=1&model=my&options=%24MTY09&size=1280&view=FRONT34"; c.asked[1] != want {
 		t.Errorf("asked %s, want %s", c.asked[1], want)
 	}
 	c.asked = c.asked[:1]
@@ -127,8 +127,8 @@ func (c *byURL) RoundTrip(req *http.Request) (*http.Response, error) {
 func TestPictureBanner(t *testing.T) {
 	const (
 		banner = "https://wizz.volvocars.com/images/2027/416/exterior/studio/banner/transparent_exterior-studio-banner_4DD2.png?client=connected-vehicle-api&w=1920"
-		sized  = "https://wizz.volvocars.com/images/2027/416/exterior/studio/banner/transparent_exterior-studio-banner_4DD2.png?client=connected-vehicle-api&w=640"
-		front  = "https://wizz.volvocars.com/images/2027/416/exterior/studio/front/transparent_exterior-studio-front_4DD2.png?client=connected-vehicle-api&w=640"
+		sized  = "https://wizz.volvocars.com/images/2027/416/exterior/studio/banner/transparent_exterior-studio-banner_4DD2.png?client=connected-vehicle-api&w=1280"
+		front  = "https://wizz.volvocars.com/images/2027/416/exterior/studio/front/transparent_exterior-studio-front_4DD2.png?client=connected-vehicle-api&w=1280"
 	)
 	for name, tc := range map[string]struct {
 		status map[string]int

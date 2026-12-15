@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, reactive } from 'vue'
 import { ApiError } from '@/shared/api'
 import { i18n, type Locale } from '@/shared/i18n'
 import { VehicleState } from '@/widgets/vehicle-state'
@@ -9,6 +9,7 @@ import health from '@fixtures/health.json'
 import state from '@fixtures/state.json'
 import unknown from '@fixtures/state-unknown.json'
 import vehicle from '@fixtures/vehicle-model.json'
+import vehicles from '@fixtures/vehicles.json'
 import { mountWith } from '@test/utils'
 
 const { fetchVehicle, fetchVehicleState, fetchChargeInProgress, fetchHealth, fetchTrips } =
@@ -79,9 +80,10 @@ function reading(w: Awaited<ReturnType<typeof mounted>>, label: string) {
   }
 }
 
-// provenance is what a tile says once of its values: when checked and since when.
+// provenance is what a tile (or the stage's battery) says once of its values: when checked
+// and since when.
 function provenance(w: Awaited<ReturnType<typeof mounted>>, title: string) {
-  const tile = w.findAll('.v-card').find((c) => c.find('h2').text().startsWith(title))
+  const tile = w.findAll('.v-card, .battery').find((c) => c.find('h2').text().startsWith(title))
   if (!tile) throw new Error(`no tile ${title}`)
   const own = tile.findAll('.details').filter((d) => !d.element.closest('.reading'))
   return own.map((d) => plain(d.text())).join(' | ')
@@ -432,7 +434,9 @@ describe('VehicleState', () => {
   // A <dl> holds only its dt/dd groups.
   it('titles its cards with headings, and keeps its lists of values valid', async () => {
     const w = await mounted(state)
-    expect(w.findAll('.v-card-title').map((h) => h.element.tagName)).toEqual(['H2', 'H2', 'H2'])
+    expect(w.findAll('.v-card-title').map((h) => h.element.tagName)).toEqual(['H2', 'H2'])
+    // The battery is on the stage, not in a tile: its heading is for the outline.
+    expect(w.find('.battery h2').text()).toBe('Battery')
     for (const dl of w.findAll('dl')) {
       for (const child of dl.element.children) {
         expect(child.tagName).toBe('DIV')
@@ -733,7 +737,7 @@ describe('VehicleState', () => {
     expect(w.find('[data-test=activity-climate]').exists()).toBe(false)
     expect(w.find('.climate-running').exists()).toBe(false)
     // Without the cabin's temperature, nor a state of charge: what runs still says itself,
-    // in the titles of the vehicle and the battery.
+    // in the title of the vehicle, and over the battery on the stage.
     w.unmount()
     w = await mounted({
       ...state,
@@ -742,7 +746,7 @@ describe('VehicleState', () => {
     })
     expect(() => reading(w, 'Cabin')).toThrow()
     expect(plain(w.find('h2 .climate-running').text())).toBe('Climate on')
-    expect(plain(w.find('h2 .heater').text())).toBe('Battery heating')
+    expect(plain(w.find('.battery .heater').text())).toBe('Battery heating')
     // A car without: neither the temperatures nor an Unknown in their place.
     w.unmount()
     w = await mounted(state)
@@ -910,5 +914,25 @@ describe('VehicleState', () => {
     w = await mounted(state)
     expect(w.find('[data-test="silent"]').exists()).toBe(false)
     expect(w.find('.reported').exists()).toBe(true)
+  })
+
+  it("tries the next vehicle's picture after one failed", async () => {
+    fetchVehicle.mockResolvedValue(vehicles.items[0])
+    fetchVehicleState.mockResolvedValue(state)
+    // The page keeps the widget when another vehicle is chosen in the bar.
+    const props = reactive({ vehicle: state.vehicle_id })
+    const { wrapper: w } = mountWith(VehicleState, { props })
+    await flushPromises()
+    w.findComponent({ name: 'VehiclePicture' }).vm.$emit('unavailable')
+    await flushPromises()
+    expect(w.findComponent({ name: 'VehiclePicture' }).exists()).toBe(false)
+    props.vehicle = 'another-vehicle'
+    await flushPromises()
+    expect(w.findComponent({ name: 'VehiclePicture' }).exists()).toBe(true)
+  })
+
+  it('fills the battery bar of the stage once as it is shown', async () => {
+    const w = await mounted(state)
+    expect(w.find('.soc .fill').classes()).toContain('entering')
   })
 })

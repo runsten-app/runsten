@@ -114,11 +114,19 @@ describe('VehiclePicture', () => {
   it('goes when it fails to load, and comes back for another vehicle', async () => {
     const props = reactive({ vehicle: { id: xc40.id, sheet: volvo } })
     const { wrapper } = mountWith(VehiclePicture, { props })
-    expect(wrapper.find('img.small').exists()).toBe(true)
+    expect(wrapper.find('img.vehicle-picture--small').exists()).toBe(true)
     await wrapper.find('img').trigger('error')
     expect(wrapper.find('img').exists()).toBe(false)
     props.vehicle = { id: 'other', sheet: volvo }
     await nextTick()
     expect(wrapper.find('img').attributes('src')).toBe('api/v1/vehicles/other/picture')
+  })
+
+  it('loads as it comes into view, but the one the page opens on', () => {
+    const vehicle = { id: xc40.id, sheet: volvo }
+    const lazy = mountWith(VehiclePicture, { props: { vehicle, size: 'stage' } }).wrapper
+    expect(lazy.find('img').attributes('loading')).toBe('lazy')
+    const eager = mountWith(VehiclePicture, { props: { vehicle, size: 'stage', eager: true } })
+    expect(eager.wrapper.find('img').attributes('loading')).toBe('eager')
   })
 })

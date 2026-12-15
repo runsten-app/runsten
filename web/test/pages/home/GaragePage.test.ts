@@ -118,14 +118,14 @@ beforeEach(() => {
 })
 
 // garage mounts the page on a path, the session in the cache as the router's guard leaves it.
-async function garage(path = '/', limits: unknown = null) {
+async function garage(path = '/', limits: unknown = null, vehicles: Vehicle[] = two) {
   const router = testRouter([
     { path: '/vehicles/:vehicle', name: 'vehicle', component: { render: () => null } },
   ])
   await router.push(path)
   const queryClient = testQueryClient()
   queryClient.setQueryData(sessionKeys.current(), { limits })
-  const { wrapper } = mountWith(GaragePage, { router, queryClient, props: { vehicles: two } })
+  const { wrapper } = mountWith(GaragePage, { router, queryClient, props: { vehicles } })
   await flushPromises()
   return { wrapper, router }
 }
@@ -153,9 +153,10 @@ describe('GaragePage', () => {
   it('shows a tile per vehicle, leading to its page, the best figures marked', async () => {
     const { wrapper } = await garage()
     const tiles = wrapper.findAll('.vehicle-tile')
-    expect(tiles.map((t) => t.find('h2 a').text())).toEqual([
-      'XC40 Recharge Twin · 2021',
-      'EX30 Single Motor Extended Range · 2024',
+    expect(tiles.map((t) => t.find('h2 a').text())).toEqual(['XC40', 'EX30'])
+    expect(tiles.map((t) => t.find('.model').text())).toEqual([
+      'Recharge Twin · 2021',
+      'Single Motor Extended Range · 2024',
     ])
     expect(tiles[0]?.find('h2 a').attributes('href')).toBe(`/vehicles/${xc40.id}`)
     expect(plain(tiles[0]?.find('.doing').text())).toBe('Charging to 80%')
@@ -166,6 +167,29 @@ describe('GaragePage', () => {
     expect(tiles[1]?.find('.consumption .best').exists()).toBe(false)
     expect(tiles[0]?.find('.cost .best').exists()).toBe(true)
     expect(tiles[1]?.find('.cost .best').exists()).toBe(false)
+    expect(tiles[0]?.find('h2').classes()).not.toContain('name--serial')
+    // The link is named in full, its visible name first, so that two vehicles of one
+    // family read apart.
+    expect(tiles.map((t) => t.find('h2 a').attributes('aria-label'))).toEqual([
+      'XC40, Recharge Twin · 2021',
+      'EX30, Single Motor Extended Range · 2024',
+    ])
+    // Only the vehicle's page fills its bar as it is shown: not each tile's.
+    expect(tiles[0]?.find('.fill').classes()).not.toContain('entering')
+  })
+
+  it('names a vehicle whose details are not read yet by its VIN, set smaller', async () => {
+    const unread = {
+      ...ex30,
+      alias: null,
+      sheet: null,
+      model: { ...ex30.model, family: null, variant: null, model_year: null },
+    } as unknown as Vehicle
+    const { wrapper } = await garage('/', null, [two[0] as Vehicle, unread])
+    const tiles = wrapper.findAll('.vehicle-tile')
+    expect(tiles[1]?.find('h2 a').text()).toBe(ex30.vin)
+    // One word of 17 characters: the large face would break it in two.
+    expect(tiles[1]?.find('h2').classes()).toContain('name--serial')
   })
 
   it('ranks no consumption estimated over part of the trips, nor a distance partly known', async () => {

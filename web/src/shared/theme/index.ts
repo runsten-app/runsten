@@ -41,9 +41,11 @@ export function vuetifyTheme(theme: Theme, scheme: 'light' | 'dark'): VuetifyThe
       // Vuetify reads the typeface from these.
       'font-body': theme.font.body,
       'font-heading': theme.font.heading,
+      'font-display': theme.font.display,
       'tile-radius': theme.radius.tile,
       'tile-radius-phone': theme.radius.tilePhone,
       'control-radius': theme.radius.control,
+      'button-radius': theme.radius.button,
       // Rules are the line color, whole; secondary text is text-secondary, never the text
       // color faded (app/styles/base.css).
       'border-color': p.line,

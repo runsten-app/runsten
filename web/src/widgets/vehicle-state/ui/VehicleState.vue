@@ -17,7 +17,7 @@ import {
   mdiOpenInNew,
   mdiSnowflake,
 } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   detailsStaleAfter,
@@ -48,13 +48,15 @@ import { LevelBar, MapView, StatusPill, TileFigure, TileSkeleton } from '@/share
 import { extensionSleepActions } from '../extensions'
 import OpeningsTile from './OpeningsTile.vue'
 
-// Verdandi: the current state of a vehicle, each value with how fresh it is. The headline says
-// once for all when the values were checked and its latest time; a tile says of its first
-// value only what differs from it (stale, or since another time), a value of the tile only
-// what differs from that. A vehicle asleep or out of reach says it first, in a
-// band of its own above the tiles. The battery comes first, across; then the charge beside
-// the doors and windows, the vehicle beside its position on a map; the aside slot ends the
-// grid, across (what the vehicle did over the last days).
+// Verdandi: the current state of a vehicle, each value with how fresh it is. It opens on a
+// stage, on the ground rather than in a tile: the title (the page's, in the title slot), the
+// headline, the battery's figures and bar, and the vendor's picture of the car beside them.
+// The headline says once for all when the values were checked and its latest time; a tile
+// says of its first value only what differs from it (stale, or since another time), a value
+// of the tile only what differs from that. A vehicle asleep or out of reach says it first,
+// in a band of its own. Under the stage, the charge beside the doors and windows, the
+// vehicle beside its position on a map; the aside slot ends the grid, across (what the
+// vehicle did over the last days).
 const props = defineProps<{ vehicle: string }>()
 
 const { t } = useI18n()
@@ -66,6 +68,15 @@ const { state, isPending, error } = useVehicleState(() => props.vehicle)
 // The health, for its tyres beside the doors and windows: read apart, every hour.
 const { health } = useHealth(() => props.vehicle)
 const { vehicle: current } = useVehicle(() => props.vehicle)
+// The stage shows the vendor's picture of the car, when it gives one that loads; without,
+// the title (the page's, in the title slot) stands alone, larger.
+const pictureFailed = ref(false)
+// The page keeps this widget from one vehicle to the next: the next one's picture is tried.
+watch(
+  () => props.vehicle,
+  () => (pictureFailed.value = false),
+)
+const pictured = computed(() => !!current.value?.sheet?.picture && !pictureFailed.value)
 // Where the car reports no capacity (a Polestar of the Data Portal never does), the net
 // capacity of its variant, which the energies rest on: Unknown would read as a setup
 // gone wrong.
@@ -338,171 +349,200 @@ const update = computed(() => {
   const u = state.value?.software_update
   return u ? { reading: u, value: updateText(u.value, now.value) } : null
 })
+// The vehicle's tile beside the map: a third of the row when it has two values or fewer
+// (the odometer alone, for most makes), so that it is not left half empty; half of it
+// otherwise.
+const vehicleValues = computed(() => {
+  const s = state.value
+  if (!s) return 0
+  return [
+    s.odometer_km,
+    s.climate.outside_temp_c,
+    s.climate.cabin_temp_c,
+    s.software,
+    update.value,
+  ].filter(Boolean).length
+})
+const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
 </script>
 
 <template>
   <!-- No state: the aside (the last days) still shows, its data read apart. -->
   <div v-if="error && !state">
+    <slot name="title" />
     <v-alert type="error" variant="tonal">{{ errorMessage }}</v-alert>
     <div v-if="$slots.aside" class="mt-4"><slot name="aside" /></div>
   </div>
-  <TileSkeleton v-else-if="isPending" :label="t('state.loading')" />
+  <div v-else-if="isPending">
+    <slot name="title" />
+    <TileSkeleton :label="t('state.loading')" />
+  </div>
   <div v-else-if="state" class="verdandi">
     <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-4">
       {{ t('state.refreshFailed') }}
     </v-alert>
 
-    <!-- What the vehicle is doing, before any value: its mode, and its sleep when it sleeps,
-         large; what runs (charge, climate, battery heater, Sentry) and how fresh the values are, small, beside it. Tinted
-         only while it sleeps or is out of reach, which explains the values below. -->
-    <header class="headline" :class="sleep?.value" data-test="headline">
-      <p class="headline-title">
-        <!-- Asleep, a mode unknown is not worth saying: the sleep says it all. -->
-        <span v-if="mode || !sleep" class="mode"
-          >{{ mode ? modeLabels[mode] : t('state.mode.unknown')
-          }}<template v-if="parkedSince">
-            {{ ' '
-            }}<time :datetime="parkedSince" data-test="parked-since">{{
-              t('reading.since', { time: f.dateTime(parkedSince, now) })
-            }}</time></template
-          ></span
-        >
-        <span v-if="sleep" class="sleep" role="status">
-          <span v-if="mode" aria-hidden="true" class="sep"> · </span>
-          <strong>{{ sleepLabels[sleep.value] }}</strong>{{ ' '
-          }}<time :datetime="sleep.fetched_at">{{
-            t('reading.since', { time: f.dateTime(sleep.fetched_at, now) })
-          }}</time>
-        </span>
-      </p>
-      <span v-for="a in activities" :key="a.key" class="activity" :data-test="`activity-${a.key}`">
-        <v-icon :icon="a.icon" size="16" aria-hidden="true" />{{ a.text }}</span
-      >
-      <div v-if="sleep && extensionSleepActions.length" class="sleep-actions">
-        <component
-          :is="action"
-          v-for="(action, i) in extensionSleepActions"
-          :key="i"
-          :vehicle="vehicle"
-          :sleep="sleep.value"
-        />
-      </div>
-      <span v-if="sleep" class="sleep-note">{{
-        sleep.value === 'asleep' ? t('state.sleep.leftAlone') : t('state.sleep.unreachable')
-      }}</span>
-      <span class="freshness d-inline-flex flex-wrap align-center">
-        <time v-if="state.checked_at" :datetime="state.checked_at">{{
-          t('state.lastChecked', { age: f.age(state.checked_at, now) })
-        }}</time>
-        <template v-else>{{ t('state.neverChecked') }}</template>
-        <v-chip v-if="checkedStale" size="small" variant="outlined">{{
-          t('reading.stale')
-        }}</v-chip>
-        <time v-if="silent" :datetime="silent" class="silent" role="status" data-test="silent">{{
-          t('state.silent', { time: f.dateTime(silent, now) })
-        }}</time>
-        <time v-else-if="reportedLate" :datetime="reportedLate" class="reported">{{
-          t('state.lastReported', { time: f.dateTime(reportedLate, now) })
-        }}</time>
-      </span>
-    </header>
+    <!-- The stage: the car, its state and its battery, on the ground. -->
+    <div class="stage" :class="{ pictured }">
+      <div class="stage-text">
+        <slot name="title" />
+        <!-- What the vehicle is doing, before any value: its mode, and its sleep when it sleeps,
+             large; what runs (charge, climate, battery heater, Sentry) and how fresh the values are, small, beside it. Tinted
+             only while it sleeps or is out of reach, which explains the values below. -->
+        <header class="headline" :class="sleep?.value" data-test="headline">
+          <p class="headline-title">
+            <!-- Asleep, a mode unknown is not worth saying: the sleep says it all. -->
+            <span v-if="mode || !sleep" class="mode"
+              >{{ mode ? modeLabels[mode] : t('state.mode.unknown')
+              }}<template v-if="parkedSince">
+                {{ ' '
+                }}<time :datetime="parkedSince" data-test="parked-since">{{
+                  t('reading.since', { time: f.dateTime(parkedSince, now) })
+                }}</time></template
+              ></span
+            >
+            <span v-if="sleep" class="sleep" role="status">
+              <span v-if="mode" aria-hidden="true" class="sep"> · </span>
+              <strong>{{ sleepLabels[sleep.value] }}</strong>{{ ' '
+              }}<time :datetime="sleep.fetched_at">{{
+                t('reading.since', { time: f.dateTime(sleep.fetched_at, now) })
+              }}</time>
+            </span>
+          </p>
+          <span
+            v-for="a in activities"
+            :key="a.key"
+            class="activity"
+            :data-test="`activity-${a.key}`"
+          >
+            <v-icon :icon="a.icon" size="16" aria-hidden="true" />{{ a.text }}</span
+          >
+          <div v-if="sleep && extensionSleepActions.length" class="sleep-actions">
+            <component
+              :is="action"
+              v-for="(action, i) in extensionSleepActions"
+              :key="i"
+              :vehicle="vehicle"
+              :sleep="sleep.value"
+            />
+          </div>
+          <span v-if="sleep" class="sleep-note">{{
+            sleep.value === 'asleep' ? t('state.sleep.leftAlone') : t('state.sleep.unreachable')
+          }}</span>
+          <span class="freshness d-inline-flex flex-wrap align-center">
+            <time v-if="state.checked_at" :datetime="state.checked_at">{{
+              t('state.lastChecked', { age: f.age(state.checked_at, now) })
+            }}</time>
+            <template v-else>{{ t('state.neverChecked') }}</template>
+            <v-chip v-if="checkedStale" size="small" variant="outlined">{{
+              t('reading.stale')
+            }}</v-chip>
+            <time
+              v-if="silent"
+              :datetime="silent"
+              class="silent"
+              role="status"
+              data-test="silent"
+              >{{ t('state.silent', { time: f.dateTime(silent, now) }) }}</time
+            >
+            <time v-else-if="reportedLate" :datetime="reportedLate" class="reported">{{
+              t('state.lastReported', { time: f.dateTime(reportedLate, now) })
+            }}</time>
+          </span>
+        </header>
 
-    <v-row density="compact" class="tiles tiles-rise">
-      <v-col cols="12">
-        <v-card class="tile battery h-100">
-          <v-card-title tag="h2" class="d-flex align-center justify-space-between ga-2">
-            {{ t('state.battery') }}
-            <StatusPill v-if="batteryHeating" tone="success" :icon="mdiHeatingCoil" class="heater">
-              {{ t('state.climate.batteryHeater') }}
-            </StatusPill>
-          </v-card-title>
-          <v-card-text class="tile-body">
-            <dl class="hero-row">
-              <ReadingItem
-                :label="t('state.soc')"
-                :reading="state.soc_pct"
-                :value="quantity(state.soc_pct, 'percent')"
-                :now="now"
-                :connection="connection"
-                :tile="state.soc_pct"
-                :headline="headline"
-                size="hero"
-              />
-              <ReadingItem
-                :label="t('state.range')"
-                :reading="state.range_km"
-                :value="quantity(state.range_km, 'km')"
-                :now="now"
-                :connection="connection"
-                :tile="state.soc_pct"
-                :headline="headline"
-              />
-              <div v-if="variantCapacity !== null" class="reading variant-capacity">
-                <dt class="label">{{ t('state.capacity') }}</dt>
-                <dd>
-                  <TileFigure
-                    class="value"
-                    :text="f.quantity(variantCapacity, 'kWh')"
-                    size="large"
-                  />
-                  <span class="details d-block mt-1">{{ t('state.capacityFromVariant') }}</span>
-                </dd>
-              </div>
-              <!-- Neither reported nor known from a variant: said small, with where to
-                   choose the variant, rather than a large Unknown. -->
-              <ReadingItem
-                v-else-if="!state.battery_capacity_kwh"
-                :label="t('state.capacity')"
-                :reading="null"
-                :value="null"
-                :now="now"
-                :connection="connection"
-                size="small"
-                class="no-capacity"
-              >
-                <router-link
-                  :to="{ name: 'vehicleSettings', params: { vehicle } }"
-                  class="choose-variant d-block mt-1"
-                  >{{ t('state.chooseVariant') }}</router-link
-                >
-              </ReadingItem>
-              <ReadingItem
-                v-else
-                :label="t('state.capacity')"
-                :reading="state.battery_capacity_kwh"
-                :value="quantity(state.battery_capacity_kwh, 'kWh')"
-                :now="now"
-                :connection="connection"
-                :stale-after="detailsStaleAfter"
-                :tile="state.soc_pct"
-                :headline="headline"
-              />
-            </dl>
-            <div v-if="state.soc_pct">
-              <LevelBar
-                :value="state.soc_pct.value"
-                :target="state.charging.target_soc_pct?.value"
-                :label="t('state.soc')"
-                :flowing="charging"
-                class="soc"
-              />
-              <div class="under-bar d-flex flex-wrap justify-space-between ga-2 mt-2">
-                <ReadingProvenance
-                  :reading="state.soc_pct"
-                  :now="now"
-                  :connection="connection"
-                  :headline="headline"
-                />
-                <span v-if="state.charging.target_soc_pct" class="target">
-                  {{ t('state.charging.target') }}
-                  <strong>{{ quantity(state.charging.target_soc_pct, 'percent') }}</strong>
-                </span>
-              </div>
+        <section class="battery" data-test="battery" aria-labelledby="battery-title">
+          <h2 id="battery-title" class="d-sr-only">{{ t('state.battery') }}</h2>
+          <StatusPill v-if="batteryHeating" tone="success" :icon="mdiHeatingCoil" class="heater">
+            {{ t('state.climate.batteryHeater') }}
+          </StatusPill>
+          <dl class="hero-row">
+            <ReadingItem
+              :label="t('state.soc')"
+              :reading="state.soc_pct"
+              :value="quantity(state.soc_pct, 'percent')"
+              :now="now"
+              :connection="connection"
+              :tile="state.soc_pct"
+              :headline="headline"
+              size="hero"
+            />
+            <ReadingItem
+              :label="t('state.range')"
+              :reading="state.range_km"
+              :value="quantity(state.range_km, 'km')"
+              :now="now"
+              :connection="connection"
+              :tile="state.soc_pct"
+              :headline="headline"
+            />
+            <div v-if="variantCapacity !== null" class="reading variant-capacity">
+              <dt class="label">{{ t('state.capacity') }}</dt>
+              <dd>
+                <TileFigure class="value" :text="f.quantity(variantCapacity, 'kWh')" size="large" />
+                <span class="details d-block mt-1">{{ t('state.capacityFromVariant') }}</span>
+              </dd>
             </div>
-          </v-card-text>
-        </v-card>
-      </v-col>
+            <!-- Neither reported nor known from a variant: said small, with where to
+               choose the variant, rather than a large Unknown. -->
+            <ReadingItem
+              v-else-if="!state.battery_capacity_kwh"
+              :label="t('state.capacity')"
+              :reading="null"
+              :value="null"
+              :now="now"
+              :connection="connection"
+              size="small"
+              class="no-capacity"
+            >
+              <router-link
+                :to="{ name: 'vehicleSettings', params: { vehicle } }"
+                class="choose-variant d-block mt-1"
+                >{{ t('state.chooseVariant') }}</router-link
+              >
+            </ReadingItem>
+            <ReadingItem
+              v-else
+              :label="t('state.capacity')"
+              :reading="state.battery_capacity_kwh"
+              :value="quantity(state.battery_capacity_kwh, 'kWh')"
+              :now="now"
+              :connection="connection"
+              :stale-after="detailsStaleAfter"
+              :tile="state.soc_pct"
+              :headline="headline"
+            />
+          </dl>
+          <div v-if="state.soc_pct">
+            <LevelBar
+              :value="state.soc_pct.value"
+              :target="state.charging.target_soc_pct?.value"
+              :label="t('state.soc')"
+              :flowing="charging"
+              entering
+              class="soc"
+            />
+            <div class="under-bar d-flex flex-wrap justify-space-between ga-2 mt-2">
+              <ReadingProvenance
+                :reading="state.soc_pct"
+                :now="now"
+                :connection="connection"
+                :headline="headline"
+              />
+              <span v-if="state.charging.target_soc_pct" class="target">
+                {{ t('state.charging.target') }}
+                <strong>{{ quantity(state.charging.target_soc_pct, 'percent') }}</strong>
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div v-if="pictured && current" class="stage-car">
+        <VehiclePicture :vehicle="current" size="stage" eager @unavailable="pictureFailed = true" />
+      </div>
+    </div>
 
+    <v-row density="comfortable" class="tiles">
       <!-- The charge and the doors and windows, side by side; the charge across without them. -->
       <v-col cols="12" :md="hasOpenings ? 6 : 12">
         <v-card class="tile charging h-100" data-test="charging">
@@ -623,7 +663,7 @@ const update = computed(() => {
       </v-col>
 
       <!-- The vehicle, its position on a map beside it where there is one. -->
-      <v-col cols="12" :md="mapShown ? 6 : 12">
+      <v-col cols="12" :md="mapShown ? vehicleCols : 12">
         <v-card class="tile h-100">
           <v-card-title tag="h2" class="d-flex align-center justify-space-between ga-2">
             {{ t('state.vehicle') }}
@@ -637,8 +677,6 @@ const update = computed(() => {
             </StatusPill>
           </v-card-title>
           <v-card-text class="tile-body">
-            <!-- The vendor's picture, when it gives one (a Volvo's). -->
-            <VehiclePicture v-if="current" :vehicle="current" size="large" class="mb-2" />
             <dl class="fields">
               <ReadingItem
                 :label="t('state.odometer')"
@@ -737,7 +775,7 @@ const update = computed(() => {
         </v-card>
       </v-col>
 
-      <v-col v-if="mapShown && state.position" cols="12" md="6">
+      <v-col v-if="mapShown && state.position" cols="12" :md="12 - vehicleCols">
         <v-card class="tile position h-100" data-test="position">
           <v-card-title tag="h2">{{ t('state.position') }}</v-card-title>
           <v-card-text class="tile-body">
@@ -776,6 +814,82 @@ const update = computed(() => {
   display: flex;
   flex-direction: column;
 }
+/* The stage: its words and figures, then the car beside them from md up, above them on a
+   phone; alone, the words take the width. On the ground, never in a tile. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 32px;
+  padding-block: 16px 48px;
+}
+.stage-text {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-inline-size: 0;
+}
+.stage-car {
+  position: relative;
+  /* The car stands on its floor: a pool of the text's color, faint, under its wheels: a
+     shadow on a light ground, a light on a dark one. The one light of the interface. */
+  isolation: isolate;
+  /* The picture enlarged (pictureFit) keeps its car within the box, not its transparent
+     margins: they stop at the box, and leave the clicks to the text beside it. */
+  overflow: clip;
+  pointer-events: none;
+}
+.stage-car::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: 4%;
+  inset-block-end: 4%;
+  block-size: 24%;
+  background: radial-gradient(
+    50% 50% at 50% 50%,
+    rgb(var(--v-theme-on-surface) / 0.14),
+    rgb(var(--v-theme-on-surface) / 0.04) 55%,
+    transparent 72%
+  );
+}
+@media (min-width: 960px) {
+  .stage.pictured {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    padding-block: 40px 56px;
+  }
+}
+@media (max-width: 959.98px) {
+  .stage-car {
+    order: -1;
+  }
+}
+/* The one moment of the page: the car arrives as the battery's bar fills (LevelBar), once,
+   when the page shows; a refresh changes the figures, never mounts the stage again. */
+@keyframes car-arrive {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-car :deep(.vehicle-picture) {
+    animation: car-arrive 0.9s var(--motion-ease-out) both;
+  }
+}
+.battery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.battery > :not(.heater) {
+  align-self: stretch;
+}
+.tiles {
+  --v-col-gap-x: var(--tile-gap);
+  --v-col-gap-y: var(--tile-gap);
+}
 /* The headline: the vehicle's state in one line, its mode, its climate running and how
    fresh the values are, together on the left. Asleep, it takes a second line for why the
    values are old, its actions at the end of the first, and is tinted, so that it reads
@@ -786,7 +900,6 @@ const update = computed(() => {
   /* Its texts of three sizes on one line: on their baseline. */
   align-items: baseline;
   gap: 4px 12px;
-  margin: -4px 0 12px;
   padding: 4px 0;
 }
 .headline > * {
@@ -803,7 +916,8 @@ const update = computed(() => {
   border: 1px solid rgba(var(--v-theme-secondary), 0.28);
 }
 .headline.offline {
-  background: rgb(var(--v-theme-surface-variant));
+  /* On the ground: the tiles' color, which stands apart from it. */
+  background: rgb(var(--v-theme-surface));
   border-color: rgb(var(--v-theme-line));
 }
 .headline-title {
