@@ -1089,6 +1089,7 @@
     "title": "Aktivität",
     "soc": "Ladezustand",
     "driving": "Fahren",
+    "reconstructedTrip": "Rekonstruierte Fahrt",
     "charging": "Laden",
     "parked": "Geparkt",
     "asleep": "Ruhezustand",

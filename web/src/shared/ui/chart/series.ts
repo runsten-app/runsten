@@ -43,6 +43,8 @@ export type Series = {
 // surely was. Later bands are drawn over earlier ones. Bands of one label share their
 // color and their entry in the legend.
 export type Band = {
+  // Outline only: an event somewhere in the interval, over the states read there.
+  outline?: boolean
   label: string
   color: string
   // The color of its name, over the band's; the theme's on-primary without it.

@@ -232,7 +232,7 @@ const legend = computed(() => {
   const seen = new Set<string>()
   const spans = (props.bands ?? [])
     .filter((b) => !seen.has(b.label) && !!seen.add(b.label))
-    .map((b) => ({ label: b.label, mark: 'span', color: b.color }))
+    .map((b) => ({ label: b.label, mark: b.outline ? 'outline' : 'span', color: b.color }))
   seen.clear()
   const series = props.series
     .filter((s) => !seen.has(s.label) && !!seen.add(s.label))
@@ -323,6 +323,14 @@ const spans: Plugin<'line'> = {
     for (const b of props.bands) {
       const whole = span(b.from, b.to)
       const sure = b.sure ? span(b.sure.from, b.sure.to) : null
+      if (b.outline) {
+        if (whole) {
+          ctx.strokeStyle = b.color
+          ctx.lineWidth = 1
+          ctx.strokeRect(whole.left + 0.5, top + 0.5, Math.max(0, whole.width - 1), lane.height - 1)
+        }
+        continue
+      }
       ctx.fillStyle = b.color
       if (whole) {
         ctx.globalAlpha = 0.4
@@ -644,6 +652,10 @@ function pointTip(raw: unknown): string[] | undefined {
 }
 .mark--dashed {
   border-block-start-style: dashed;
+}
+.mark--outline {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .mark--band {
   background: rgb(var(--v-theme-chart-band));

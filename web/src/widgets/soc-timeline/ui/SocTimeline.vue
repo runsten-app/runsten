@@ -165,7 +165,15 @@ const updates = computed<Band[]>(() =>
   }),
 )
 const events = computed<Band[]>(() => [
-  ...trips.trips.value.map((e) => band(e, t('timeline.driving'), color('chart-2'), tripFigures(e))),
+  ...trips.trips.value.map((e) => ({
+    ...band(
+      e,
+      e.reconstructed ? t('timeline.reconstructedTrip') : t('timeline.driving'),
+      color('chart-2'),
+      tripFigures(e),
+    ),
+    outline: e.reconstructed,
+  })),
   ...charges.charges.value.map((e) =>
     band(e, t('timeline.charging'), color('chart-5'), chargeFigures(e)),
   ),
@@ -214,7 +222,11 @@ const strip = computed<Band[]>(() => {
     [trips, charges].every((e) => !e.isPending.value && !e.error.value && !e.hasMore.value) &&
     !software.isPending.value &&
     !software.error.value
-  const busy = union([...events.value, ...updates.value].map((e): Span => [e.from, e.to]))
+  // An inferred trip can fall anywhere in its window. Leave the states read
+  // inside it visible beneath the outline.
+  const busy = union(
+    [...events.value, ...updates.value].filter((e) => !e.outline).map((e): Span => [e.from, e.to]),
+  )
   const at = (v: number) => {
     const iso = new Date(v).toISOString()
     return { after: iso, before: iso }

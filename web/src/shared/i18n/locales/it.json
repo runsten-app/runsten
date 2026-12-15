@@ -1089,6 +1089,7 @@
     "title": "Attività",
     "soc": "Stato di carica",
     "driving": "In marcia",
+    "reconstructedTrip": "Viaggio ricostruito",
     "charging": "In carica",
     "parked": "In sosta",
     "asleep": "In sospensione",

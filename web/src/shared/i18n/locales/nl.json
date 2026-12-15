@@ -1089,6 +1089,7 @@
     "title": "Activiteit",
     "soc": "Laadniveau",
     "driving": "Rijdt",
+    "reconstructedTrip": "Gereconstrueerde rit",
     "charging": "Laadt",
     "parked": "Geparkeerd",
     "asleep": "Slaapt",
