@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -207,4 +208,75 @@ func TestPleosReservedCharging(t *testing.T) {
 		t.Errorf("a charge in progress after the idle reading: %+v", open.V)
 	}
 	checkRebuildOf(t, st, d, "k")
+}
+
+// A car can send the odometer and position together after parking, even though
+// the collector reads the two endpoints almost an hour apart.
+func TestPleosLateArrival(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 1, 1, 9, 0, 0, 0, time.UTC)
+	record := func(ep pleos.Endpoint, read, sent time.Duration, fields string) core.Record {
+		raw := fmt.Sprintf(`{"data":{"timestamp":%q,%s}}`, start.Add(sent).Format(time.RFC3339), fields)
+		s, err := pleos.Normalize(ep, []byte(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		at := start.Add(read)
+		return core.Record{Source: pleos.Source, Snapshot: s, FetchedAt: at, CheckedAt: at, MayFreeze: true}
+	}
+	drive := func(read, sent time.Duration, km int) core.Record {
+		return record(pleos.Driving, read, sent, fmt.Sprintf(`"ignition":{"status":"off"},"odometer":{"unit":"km","value":%d}`, km))
+	}
+	const day = 24 * time.Hour
+	const location = `"location":{"type":0,"latitude":45,"longitude":4}`
+	base := []core.Record{
+		drive(0, 0, 100), drive(day+time.Minute, day, 108),
+		record(pleos.Batteries, day+20*time.Minute, day, `"charge":{"stateOfCharge":50}`),
+		drive(day+30*time.Minute, day, 108),
+	}
+	for _, tc := range []struct {
+		name string
+		sent time.Duration
+		km   int
+		want bool
+	}{
+		{"same send", day, 108, true},
+		{"later send", day + time.Minute, 108, true},
+		{"stale", day - time.Minute, 108, false},
+		{"moved again", day, 112, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows := append(slices.Clone(base), drive(day+40*time.Minute, day+35*time.Minute, tc.km))
+			p := core.DefaultParams()
+			before := core.Derive(rows, core.Cursor{}, p, nil)
+			rows = append(rows, record(pleos.Locations, day+time.Hour, tc.sent, location))
+			got := core.Derive(rows, core.Cursor{}, p, nil)
+			if len(got.Trips) == 0 || !got.Trips[0].Reconstructed || !got.Trips[0].Start.After.Equal(start) || got.Trips[0].To.OK != tc.want {
+				t.Fatalf("unexpected trips: %+v", got.Trips)
+			}
+			if tc.want {
+				replay := core.Derive(rows, before.Cursor, p, nil)
+				if len(replay.Trips) != 1 || replay.Trips[0].To != got.Trips[0].To {
+					t.Fatalf("incremental arrival: %+v", replay.Trips)
+				}
+				p.VehicleTimestamps = false
+				if core.Derive(rows, core.Cursor{}, p, nil).Trips[0].To.OK {
+					t.Fatal("late position accepted without trusted timestamps")
+				}
+			}
+		})
+	}
+	// A later drive rules out the position even when both endpoints were
+	// read in one pass, in either order, or in one combined record.
+	next := drive(day+time.Hour, day+time.Hour, 112)
+	pos := record(pleos.Locations, day+time.Hour, day+time.Hour, location)
+	both := next
+	both.Snapshot.Covers |= core.FieldPosition
+	both.Snapshot.Position = pos.Snapshot.Position
+	for _, group := range [][]core.Record{{next, pos}, {pos, next}, {both}} {
+		got := core.Derive(append(slices.Clone(base), group...), core.Cursor{}, core.DefaultParams(), nil)
+		if len(got.Trips) != 2 || got.Trips[0].To.OK || !got.Trips[1].To.OK {
+			t.Fatalf("position belongs to the second trip: %+v", got.Trips)
+		}
+	}
 }
