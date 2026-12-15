@@ -84,6 +84,12 @@ func (*fakeSource) Observe(ep Endpoint, raw []byte, a *Activity) error {
 	switch ep {
 	case psAvailability:
 		a.Engine, a.Driving = string(raw), string(raw) == "driving"
+		switch string(raw) {
+		case "before":
+			a.OdometerKm, a.HasOdometer = 100, true
+		case "after":
+			a.OdometerKm, a.HasOdometer = 108, true
+		}
 	case psBattery:
 		a.Charging, a.Charges = string(raw), string(raw) == "charging"
 	}
@@ -265,6 +271,26 @@ func TestSourceWatch(t *testing.T) {
 				t.Errorf("availability read %d times in 4 hours, want 24: every 10 minutes", n)
 			}
 		})
+	}
+}
+
+func TestSourceParkedOdometerRise(t *testing.T) {
+	c, src, _, clk := newSourced(t, sourceTarget())
+	start := clk.Now()
+	src.answer = func(_ Endpoint, _ int, at time.Time) ([]byte, error) {
+		if at.Equal(start) {
+			return []byte("before"), nil
+		}
+		return []byte("after"), nil
+	}
+	for range 3 {
+		poll(t, c)
+		clk.Advance(10 * time.Minute)
+	}
+	for _, ep := range []Endpoint{psLocation, psOdometer} {
+		if calls := src.calls[ep]; len(calls) != 2 || !calls[1].Equal(start.Add(10*time.Minute)) {
+			t.Errorf("%s reads: %v, want the initial read and one on the rise", ep, calls)
+		}
 	}
 }
 

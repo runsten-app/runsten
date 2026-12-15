@@ -190,7 +190,7 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 		groupEnd := lastOfTime && i < len(ps)-1
 		// Nor during an installation: replayed from after its start, it would lose it.
 		// Nor while a cable read later may undo a charge.
-		if live && groupEnd && d.trip == nil && d.charge == nil && d.ended == nil && d.resumable == nil &&
+		if live && groupEnd && d.trip == nil && d.awaitingArrival.IsZero() && d.charge == nil && d.ended == nil && d.resumable == nil &&
 			d.installing.Before.IsZero() && (d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
 			!d.levels.dipping(d.st.snap.SoC, pt.at, d.p.MaxSoCDip) {
 			d.res.Cursor = Cursor{Settled: pt.at, From: d.cursorFrom()}
@@ -426,6 +426,8 @@ type detector struct {
 	net NetCapacity
 	st  state
 	res Result
+
+	awaitingArrival time.Time // odometer stamp of the last reconstructed trip still missing its position
 
 	lastNotRunning  time.Time // last reading of a stopped engine or an asleep vehicle (any make that reports Asleep; see unread)
 	lastNotCharging time.Time // last reading of a charging status other than charging

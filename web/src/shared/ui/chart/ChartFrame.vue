@@ -232,7 +232,7 @@ const legend = computed(() => {
   const seen = new Set<string>()
   const spans = (props.bands ?? [])
     .filter((b) => !seen.has(b.label) && !!seen.add(b.label))
-    .map((b) => ({ label: b.label, mark: 'span', color: b.color }))
+    .map((b) => ({ label: b.label, mark: b.outline ? 'outline' : 'span', color: b.color }))
   seen.clear()
   const series = props.series
     .filter((s) => !seen.has(s.label) && !!seen.add(s.label))
@@ -294,9 +294,25 @@ function bandAt(chart: LaneChart, px: number, py: number): Tip | null {
   if (!scales.x || !props.bands?.length) return null
   if (py < top || py > top + lane.height || px < area.left - 3 || px > area.right + 3) return null
   const x = scales.x
-  const band = props.bands.findLast(
-    (b) => px >= x.getPixelForValue(b.from) - 3 && px <= x.getPixelForValue(b.to) + 3,
-  )
+  // Inside an outline, prefer the state underneath. Over a gap the trip
+  // remains reachable across its whole window.
+  let fallback: Band | undefined
+  const band =
+    props.bands.findLast((b) => {
+      const left = Math.max(area.left, x.getPixelForValue(b.from))
+      const right = Math.min(area.right, x.getPixelForValue(b.to))
+      if (right < left || px < left - 3 || px > right + 3) return false
+      if (
+        !b.outline ||
+        px <= left + 3 ||
+        px >= right - 3 ||
+        py <= top + 3 ||
+        py >= top + lane.height - 3
+      )
+        return true
+      fallback ??= b
+      return false
+    }) ?? fallback
   if (!band) return null
   return { band, x: px, y: top - 4, left: px > chart.width / 2 }
 }
@@ -323,6 +339,14 @@ const spans: Plugin<'line'> = {
     for (const b of props.bands) {
       const whole = span(b.from, b.to)
       const sure = b.sure ? span(b.sure.from, b.sure.to) : null
+      if (b.outline) {
+        if (whole) {
+          ctx.strokeStyle = b.color
+          ctx.lineWidth = 1
+          ctx.strokeRect(whole.left + 0.5, top + 0.5, Math.max(0, whole.width - 1), lane.height - 1)
+        }
+        continue
+      }
       ctx.fillStyle = b.color
       if (whole) {
         ctx.globalAlpha = 0.4
@@ -644,6 +668,10 @@ function pointTip(raw: unknown): string[] | undefined {
 }
 .mark--dashed {
   border-block-start-style: dashed;
+}
+.mark--outline {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--mark);
 }
 .mark--band {
   background: rgb(var(--v-theme-chart-band));

@@ -1089,6 +1089,7 @@
     "title": "Actividad",
     "soc": "Nivel de carga",
     "driving": "En marcha",
+    "reconstructedTrip": "Trayecto reconstruido",
     "charging": "Cargando",
     "parked": "Estacionado",
     "asleep": "En reposo",

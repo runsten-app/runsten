@@ -3,7 +3,7 @@ import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTheme } from 'vuetify'
 import type { Charge } from '@/entities/charge'
-import type { Trip } from '@/entities/trip'
+import { tripTimes, type Trip } from '@/entities/trip'
 import { useCharges } from '@/features/browse-charges'
 import { useTrips } from '@/features/browse-trips'
 import { useSoftwareVersions } from '@/features/view-health'
@@ -165,7 +165,18 @@ const updates = computed<Band[]>(() =>
   }),
 )
 const events = computed<Band[]>(() => [
-  ...trips.trips.value.map((e) => band(e, t('timeline.driving'), color('chart-2'), tripFigures(e))),
+  ...trips.trips.value.map((trip) => {
+    const reconstructed = trip.reconstructed && !trip.completion
+    return {
+      ...band(
+        { ...tripTimes(trip), reconstructed },
+        reconstructed ? t('timeline.reconstructedTrip') : t('timeline.driving'),
+        color('chart-2'),
+        tripFigures(trip),
+      ),
+      outline: reconstructed,
+    }
+  }),
   ...charges.charges.value.map((e) =>
     band(e, t('timeline.charging'), color('chart-5'), chargeFigures(e)),
   ),
@@ -214,7 +225,11 @@ const strip = computed<Band[]>(() => {
     [trips, charges].every((e) => !e.isPending.value && !e.error.value && !e.hasMore.value) &&
     !software.isPending.value &&
     !software.error.value
-  const busy = union([...events.value, ...updates.value].map((e): Span => [e.from, e.to]))
+  // An inferred trip can fall anywhere in its window. Leave the states read
+  // inside it visible beneath the outline.
+  const busy = union(
+    [...events.value, ...updates.value].filter((e) => !e.outline).map((e): Span => [e.from, e.to]),
+  )
   const at = (v: number) => {
     const iso = new Date(v).toISOString()
     return { after: iso, before: iso }
@@ -266,7 +281,7 @@ const bands = computed<Band[]>(() => [...strip.value, ...events.value, ...update
 type Bridge = { from: { x: number; y: number }; to: { x: number; y: number } }
 const bridges = computed<Bridge[]>(() =>
   trips.trips.value.flatMap((trip) => {
-    if (!trip.reconstructed) return []
+    if (!trip.reconstructed || trip.completion) return []
     const end = Date.parse(trip.end.before)
     const before = known.value.findLast((r) => Date.parse(r.at) < end)
     const after = known.value.find((r) => Date.parse(r.at) >= end)

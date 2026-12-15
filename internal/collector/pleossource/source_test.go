@@ -323,6 +323,9 @@ func TestObserve(t *testing.T) {
 	if err := s.src.Observe(collector.Endpoint(pleos.Driving), raw, &a); err != nil {
 		t.Fatal(err)
 	}
+	if !a.HasOdometer {
+		t.Error("missing odometer")
+	}
 	if a.Driving {
 		t.Errorf("a parked car drives: %+v", a)
 	}

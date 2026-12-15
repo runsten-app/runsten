@@ -45,7 +45,26 @@ func (d *detector) stepTrip(p point, prev state) {
 	tb := d.trip
 	if tb != nil && tb.phase == tripEnding && !p.at.Before(tb.stopAt.Add(d.p.SettleWindow)) {
 		d.finishTrip(&prev)
+		if tb.t.Reconstructed && !tb.t.To.OK && d.p.VehicleTimestamps && prev.mayFreeze(FieldOdometer) {
+			// A repeated distance may carry a newer timestamp. Match against
+			// the upload that actually revealed the drive.
+			if stamp := tb.hints[0]; !stamp.Before(tb.t.End.After) && !stamp.After(tb.endLimit) {
+				d.awaitingArrival = stamp
+			}
+		}
 		tb = nil
+	}
+	// Once the window closes, only the arrival can still change. Keep the
+	// cursor before this trip until a matching position or the next movement.
+	if !d.awaitingArrival.IsZero() {
+		last := &d.res.Trips[len(d.res.Trips)-1]
+		switch {
+		case running || (p.snap.OdometerKm.OK && p.snap.OdometerKm.V != last.EndOdometerKm.V):
+			d.awaitingArrival = time.Time{}
+		case !p.confirm && p.snap.Position.OK && !p.snap.Position.At.Before(d.awaitingArrival):
+			last.To = p.snap.Position
+			d.awaitingArrival = time.Time{}
+		}
 	}
 	switch {
 	case tb == nil:

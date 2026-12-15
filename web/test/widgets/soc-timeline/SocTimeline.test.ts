@@ -103,7 +103,9 @@ describe('SocTimeline', () => {
     expect(bands.map((b) => b.label)).toEqual([
       'Parked',
       'Asleep',
-      ...Array(trips1.items.length + trips2.items.length).fill('Driving'),
+      'Driving',
+      'Reconstructed trip',
+      'Driving',
       'Charging',
       'Charging',
     ])
@@ -130,7 +132,7 @@ describe('SocTimeline', () => {
   it("tells a trip's and a charge's figures under its times, each only when known", async () => {
     const w = await mounted()
     const bands = w.findComponent({ name: 'ChartFrame' }).props('bands') as Band[]
-    const driving = bands.filter((b) => b.label === 'Driving')
+    const driving = bands.filter((b) => b.label === 'Driving' || b.outline)
     const charging = bands.filter((b) => b.label === 'Charging')
     expect(driving.map((b) => b.detail?.map(plain))).toEqual([
       [
@@ -263,6 +265,29 @@ describe('SocTimeline', () => {
     expect((soc?.data as Point[]).some((p) => p.gap)).toBe(false)
   })
 
+  it('fills only the recorded interval when a recording completes a reconstructed trip', async () => {
+    const trip = [...trips1.items, ...trips2.items].find((t) => t.reconstructed)
+    const start = '2026-09-28T12:10:00Z'
+    const end = '2026-09-28T12:30:00Z'
+    mocks.fetchTrips.mockResolvedValue({
+      items: [{ ...trip, completion: { start, end } }],
+      next_cursor: null,
+    })
+    mocks.fetchSeries.mockResolvedValue({
+      ...series,
+      sleep: [{ from: start, to: end, state: 'asleep' }],
+    })
+    const w = await mounted()
+    const bands = w.findComponent({ name: 'ChartFrame' }).props('bands') as Band[]
+    const span = { from: Date.parse(start), to: Date.parse(end) }
+    expect(bands.find((b) => b.label === 'Driving')).toMatchObject({
+      ...span,
+      sure: span,
+      outline: false,
+    })
+    expect(bands.some((b) => b.label === 'Asleep')).toBe(false)
+  })
+
   it('tells asleep where the source told so, and parked where it was awake, outside the events', async () => {
     mocks.fetchSeries.mockResolvedValue({
       ...series,
@@ -271,6 +296,9 @@ describe('SocTimeline', () => {
         { from: '2026-09-28T06:00:00Z', to: '2026-09-28T08:00:00Z', state: 'offline' },
         // Awake, with no energy read: parked all the same.
         { from: '2026-09-28T09:00:00Z', to: '2026-09-28T09:30:00Z', state: 'awake' },
+        // A trip was inferred somewhere between noon and one.
+        { from: '2026-09-28T12:05:00Z', to: '2026-09-28T12:45:00Z', state: 'asleep' },
+        { from: '2026-09-28T12:45:00Z', to: '2026-09-28T12:55:00Z', state: 'awake' },
         // Asleep over a run's readings: asleep, parked no more.
         { from: '2026-09-28T17:40:00Z', to: '2026-09-28T18:00:00Z', state: 'asleep' },
       ],
@@ -281,13 +309,16 @@ describe('SocTimeline', () => {
       bands
         .filter((b) => b.label === label)
         .map((b) => [new Date(b.from).toISOString(), new Date(b.to).toISOString()])
+    expect(bands.find((b) => b.outline)?.label).toBe('Reconstructed trip')
     expect(spans('Asleep')).toEqual([
       ['2026-09-28T06:00:00.000Z', '2026-09-28T06:55:00.000Z'],
       ['2026-09-28T07:40:00.000Z', '2026-09-28T08:00:00.000Z'],
+      ['2026-09-28T12:05:00.000Z', '2026-09-28T12:45:00.000Z'],
       ['2026-09-28T17:40:00.000Z', '2026-09-28T18:00:00.000Z'],
     ])
     expect(spans('Parked')).toEqual([
       ['2026-09-28T09:00:00.000Z', '2026-09-28T09:30:00.000Z'],
+      ['2026-09-28T12:45:00.000Z', '2026-09-28T12:55:00.000Z'],
       ['2026-09-28T17:26:00.000Z', '2026-09-28T17:40:00.000Z'],
       ['2026-09-28T18:00:00.000Z', '2026-09-28T18:20:00.000Z'],
     ])
