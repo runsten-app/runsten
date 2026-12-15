@@ -78,6 +78,7 @@ var allowed = map[string][]string{
 		"net/http", "encoding/json", "github.com/danielgtaylor/huma/v2", "internal/auth", "internal/catalog", "internal/core",
 		"internal/flags", "internal/notify", "internal/oauth", "internal/platform/clock", "internal/platform/httpserver",
 		"internal/platform/netguard", "internal/receipt",
+		"github.com/disintegration/imaging", "golang.org/x/image/webp",
 	},
 	"internal/auth": {"golang.org/x/crypto", "internal/platform/clock"}, // argon2id
 	// The addresses' worker declares its Store and its Geocoder.
