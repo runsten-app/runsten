@@ -265,6 +265,29 @@ describe('SocTimeline', () => {
     expect((soc?.data as Point[]).some((p) => p.gap)).toBe(false)
   })
 
+  it('fills only the recorded interval when a recording completes a reconstructed trip', async () => {
+    const trip = [...trips1.items, ...trips2.items].find((t) => t.reconstructed)
+    const start = '2026-09-28T12:10:00Z'
+    const end = '2026-09-28T12:30:00Z'
+    mocks.fetchTrips.mockResolvedValue({
+      items: [{ ...trip, completion: { start, end } }],
+      next_cursor: null,
+    })
+    mocks.fetchSeries.mockResolvedValue({
+      ...series,
+      sleep: [{ from: start, to: end, state: 'asleep' }],
+    })
+    const w = await mounted()
+    const bands = w.findComponent({ name: 'ChartFrame' }).props('bands') as Band[]
+    const span = { from: Date.parse(start), to: Date.parse(end) }
+    expect(bands.find((b) => b.label === 'Driving')).toMatchObject({
+      ...span,
+      sure: span,
+      outline: false,
+    })
+    expect(bands.some((b) => b.label === 'Asleep')).toBe(false)
+  })
+
   it('tells asleep where the source told so, and parked where it was awake, outside the events', async () => {
     mocks.fetchSeries.mockResolvedValue({
       ...series,
