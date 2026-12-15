@@ -55,7 +55,7 @@ The alias stays in Runsten: the car and its maker's app never see it. Two vehicl
 
 ## Its specifications
 
-Below the model, the vehicle's settings show its **Specifications**: what the car's maker tells of it beyond its model, and only that. Nothing is shown for a value it does not tell.
+Below the model, the vehicle's settings show its **Specifications**: what the car's maker tells of it beyond its model. Nothing is shown for a value it does not tell.
 
 - **A Volvo**: its colour, its drive, its power, its first registration and its seats; under **Show more**, its gearbox, its gross weight, its engine displacement (a plug-in hybrid's), its upholstery (most often Volvo's code) and the side of its steering wheel. And its picture, which also shows beside its name in the menu and on its state.
 - **A Tesla**: the name you gave it in Tesla's app, its colour; under **Show more**, the side of its steering wheel, its wheels and roof as Tesla names them, a third row of seats and a performance package. The name is also what Runsten calls it, in the menu and in [Home Assistant](./mqtt.md). And its picture, as Tesla's configurator draws a Model S, 3, X or Y in its colour and on its wheels: the model as it was first sold (a 2025 Model Y looks like the one before it), and the model's first wheels when Tesla's are not among those it draws. A colour it does not draw for the model: no picture rather than a car of another colour. The administrator of the instance may turn it off ([Feature flags](../self-hosting/flags.md)).
@@ -64,6 +64,12 @@ Below the model, the vehicle's settings show its **Specifications**: what the ca
 - **A Polestar** read through the Data Portal tells none of it: no specifications.
 
 Your browser never loads the picture from Volvo or Tesla: Runsten fetches it from their servers, keeps it a day, and gives it to your browser itself. A BMW's is read once a day with the access you gave, kept at 640 pixels wide at most, and given the same way.
+
+## Your own picture
+
+In the vehicle's settings, under **Specifications**, select **Choose a picture**. You can do this for any vehicle, even one whose maker provides no picture. The picture appears in the vehicle menu, the garage and the vehicle's state. Choose another file to replace it, or select **Use the vendor’s picture** to remove it. If the maker provides no picture, the vehicle will have none again.
+
+Choose a PNG, JPEG or WebP file up to 10 MiB and 24 megapixels, with neither side longer than 16,384 pixels. Runsten keeps the whole frame and fits it within 640 × 640 pixels. It stores only the resulting PNG, without the original metadata, including GPS coordinates. The picture is included in your account export and deleted with the vehicle.
 
 ## Net capacity
 

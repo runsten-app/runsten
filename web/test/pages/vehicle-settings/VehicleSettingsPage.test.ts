@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   fetchVehicle: vi.fn(),
   fetchVehicles: vi.fn(),
   fetchVariants: vi.fn(),
+  setVehiclePicture: vi.fn(),
 }))
 vi.mock('@/entities/vehicle', async (original) => ({
   ...(await original<typeof import('@/entities/vehicle')>()),
@@ -57,6 +58,48 @@ describe('VehicleSettingsPage', () => {
     // The vehicle's tabs, none of them this page's.
     expect(w.findAll('.v-tab')).toHaveLength(5)
     expect(w.find('.v-tab[aria-current="page"]').exists()).toBe(false)
+  })
+
+  it('adds and removes a picture even when the maker gives no sheet', async () => {
+    const vehicle = { ...ex30, sheet: null }
+    mocks.fetchVehicle.mockResolvedValue(vehicle)
+    const w = await page(ex30?.id ?? '')
+    const picker = w.get<HTMLInputElement>('.vehicle-sheet input[type=file]')
+    const file = new File(['png'], 'car.png', { type: 'image/png' })
+    Object.defineProperty(picker.element, 'files', { value: [file] })
+    const pictured = {
+      ...vehicle,
+      sheet: { ...ex30?.sheet, picture: true, custom_picture: 'first' },
+    }
+    mocks.fetchVehicle.mockResolvedValue(pictured)
+    mocks.setVehiclePicture.mockResolvedValue(pictured)
+    await picker.trigger('change')
+    await flushPromises()
+    expect(mocks.setVehiclePicture).toHaveBeenCalledWith(ex30?.id, file)
+    expect(w.get('.vehicle-sheet img').attributes('src')).toContain('/picture?v=first')
+    expect(w.get('.vehicle-sheet img').classes()).toContain('custom')
+    mocks.fetchVehicle.mockResolvedValue(vehicle)
+    mocks.setVehiclePicture.mockResolvedValue(vehicle)
+    await w.get('.vehicle-sheet button:nth-of-type(2)').trigger('click')
+    await flushPromises()
+    expect(mocks.setVehiclePicture).toHaveBeenLastCalledWith(ex30?.id, null)
+    expect(w.find('.vehicle-sheet img').exists()).toBe(false)
+    expect(w.get('.vehicle-sheet [role=status]').text()).toContain('removed')
+  })
+
+  it('keeps the previous picture on an invalid upload', async () => {
+    mocks.fetchVehicle.mockResolvedValue({
+      ...ex30,
+      sheet: { ...ex30?.sheet, picture: true, custom_picture: 'previous' },
+    })
+    const w = await page(ex30?.id ?? '')
+    const picker = w.get<HTMLInputElement>('.vehicle-sheet input[type=file]')
+    Object.defineProperty(picker.element, 'files', { value: [new File(['bad'], 'bad.png')] })
+    mocks.setVehiclePicture.mockRejectedValue(new ApiError(400, 'invalid_body', ''))
+    await picker.trigger('change')
+    await flushPromises()
+    expect(w.get('.vehicle-sheet [role=alert]').text()).toContain('valid PNG')
+    expect(w.get('.vehicle-sheet img').attributes('src')).toContain('/picture?v=previous')
   })
 
   it.each(['tesla', 'tesla_fleet'] as const)(

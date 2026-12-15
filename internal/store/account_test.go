@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -20,7 +21,7 @@ import (
 
 // TestExportCoversEveryTable checks the export against the migrated schema: every table
 // is exported or left out with a reason, each column it omits exists, and every bytea
-// column of an exported table, where the secrets are, is omitted.
+// column except the owner’s vehicle picture is omitted (credentials and hashes).
 func TestExportCoversEveryTable(t *testing.T) {
 	s, _ := testStore(t)
 	ctx := context.Background()
@@ -66,6 +67,9 @@ func TestExportCoversEveryTable(t *testing.T) {
 			}
 		}
 		for c, typ := range cols {
+			if et.name == "vehicles" && c == "custom_picture" {
+				continue
+			}
 			if typ == "bytea" && !slices.Contains(et.omit, c) {
 				t.Errorf("%s.%s: a bytea column exported", et.name, c)
 			}
@@ -237,5 +241,53 @@ func TestExportExtensionTables(t *testing.T) {
 	last, _ := json.Marshal(e.Tables[len(e.Tables)-1])
 	if want := `{"name":"ext.notes","rows":[{"note":"a1"},{"note":"a2"}]}`; string(last) != want {
 		t.Errorf("extension's table = %s, want %s", last, want)
+	}
+}
+
+func TestCustomPicture(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, id := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, _ := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	first, err := s.SetCustomPicture(ctx, a, id, []byte("first"))
+	if err != nil || first == "" {
+		t.Fatalf("set: %q %v", first, err)
+	}
+	if _, err = s.SetCustomPicture(ctx, b, id, nil); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("foreign write: %v", err)
+	}
+	if _, err = s.CustomPicture(ctx, b, id); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("foreign read: %v", err)
+	}
+	version, err := s.SetCustomPicture(ctx, a, id, []byte("png"))
+	if err != nil || version == first || version == "" {
+		t.Fatalf("replace: %q %v", version, err)
+	}
+	v, ok, err := s.Vehicle(ctx, a, id)
+	if err != nil || !ok || v.PictureVersion != version {
+		t.Fatalf("version: %q %v", v.PictureVersion, err)
+	}
+	data, err := s.CustomPicture(ctx, a, id)
+	if err != nil || string(data) != "png" {
+		t.Fatalf("read: %q %v", data, err)
+	}
+	var buf bytes.Buffer
+	if err := s.ExportAccount(ctx, a, time.Unix(0, 0), nil, &buf); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), `"custom_picture": "\\x706e67"`) {
+		t.Error("picture missing from export")
+	}
+	if version, err = s.SetCustomPicture(ctx, a, id, nil); err != nil || version != "" {
+		t.Fatalf("clear: %q %v", version, err)
+	}
+	if _, err = s.SetCustomPicture(ctx, a, id, data); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.DeleteVehicle(ctx, a, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.CustomPicture(ctx, a, id); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("deleted: %v", err)
 	}
 }

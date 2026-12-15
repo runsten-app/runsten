@@ -1277,6 +1277,15 @@
       "internal": "Noe gikk galt. Prøv igjen senere."
     }
   },
+  "vehiclePicture": {
+    "choose": "Velg et bilde",
+    "reset": "Bruk produsentens bilde",
+    "hint": "PNG, JPEG eller WebP på opptil 10 MiB og 24 megapiksler. Bildet ditt erstatter produsentens bilde hvis det finnes.",
+    "saved": "Bildet er lagret.",
+    "removed": "Bildet ditt er fjernet.",
+    "invalid": "Velg et gyldig PNG-, JPEG- eller WebP-bilde innenfor størrelsesgrensene.",
+    "error": "Kunne ikke endre bildet. Prøv igjen."
+  },
   "vehicleAlias": {
     "title": "Alias",
     "help": "Et kort navn på dette kjøretøyet, for eksempel for å skille to like biler. Det erstatter {label} i Runsten og i Home Assistant.",

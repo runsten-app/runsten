@@ -4,7 +4,7 @@ import { vehiclePicturePath } from '../api/vehicleApi'
 import type { Vehicle } from '../model/Vehicle'
 import { pictureFit, type PictureFit } from '../model/pictureFit'
 
-// VehiclePicture shows the vendor's picture of the vehicle, which the API relays: nothing
+// VehiclePicture shows the vehicle's picture: nothing
 // for a vehicle without one, or when it fails to load, which it tells (unavailable), so
 // that a view can put something else in its place. Decorative: the vehicle's label beside
 // it names it. small fits a line of text (a menu), large a tile, stage half a page. The
@@ -22,19 +22,19 @@ const props = withDefaults(
 const emit = defineEmits<{ unavailable: [] }>()
 const failed = ref(false)
 const fit = ref<PictureFit | null>(null)
-watch(
-  () => props.vehicle.id,
-  () => {
-    failed.value = false
-    fit.value = null
-  },
+const src = computed(() =>
+  vehiclePicturePath(props.vehicle.id, props.vehicle.sheet?.custom_picture),
 )
+watch(src, () => {
+  failed.value = false
+  fit.value = null
+})
 // The stage's box, as its CSS sets it.
 const stageAspect = 2
 // The picture's pixels, read small: enough to find the car's bounds. A browser that cannot
 // read them (no canvas) shows the picture as it is.
 function onLoad(event: Event) {
-  if (props.size !== 'stage') return
+  if (props.size !== 'stage' || props.vehicle.sheet?.custom_picture) return
   const img = event.target as HTMLImageElement
   if (!img.naturalWidth || !img.naturalHeight) return
   const width = 160
@@ -72,10 +72,15 @@ function onError() {
 <template>
   <img
     v-if="vehicle.sheet?.picture && !failed"
-    :src="vehiclePicturePath(vehicle.id)"
+    :key="src"
+    :src="src"
     alt=""
     :loading="eager ? 'eager' : 'lazy'"
-    :class="['vehicle-picture', `vehicle-picture--${size}`]"
+    :class="[
+      'vehicle-picture',
+      `vehicle-picture--${size}`,
+      { custom: vehicle.sheet.custom_picture },
+    ]"
     :style="fitStyle"
     @load="onLoad"
     @error="onError"
@@ -96,11 +101,13 @@ function onError() {
 }
 /* Volvo's are 16:9, the car in a band across the middle: a wider frame crops the empty
    ground above and below it, never the car (half of the height at most). */
+.vehicle-picture--large:not(.custom) {
+  object-fit: cover;
+}
 .vehicle-picture--large {
   inline-size: 100%;
   max-inline-size: 20rem;
   aspect-ratio: 2.2;
-  object-fit: cover;
 }
 .vehicle-picture--stage {
   inline-size: 100%;

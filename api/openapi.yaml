@@ -6222,6 +6222,11 @@ components:
           type:
             - string
             - "null"
+        custom_picture:
+          description: Version of the owner's picture, for cache invalidation. Null when using the vendor's picture or none.
+          type:
+            - string
+            - "null"
         drive:
           description: "The driven wheels: fwd, the front ones; rwd, the rear ones; awd, all four."
           oneOf:
@@ -6268,7 +6273,7 @@ components:
           description: "A performance package (Tesla); false: none, or not told."
           type: boolean
         picture:
-          description: "Whether GET /vehicles/{vehicle}/picture gives a picture of the vehicle: its vendor links to one (Volvo), Tesla's configurator draws the car (Tesla), or one is stored (BMW)."
+          description: "Whether GET /vehicles/{vehicle}/picture gives a picture of the vehicle: the owner supplied one or the vendor provides one."
           type: boolean
         power_kw:
           description: The maximum power of the motors, or of the engine and motors together.
@@ -6329,6 +6334,7 @@ components:
         - performance
         - first_registration
         - picture
+        - custom_picture
       type: object
     SkodaCredentialUpdate:
       additionalProperties: false
@@ -7697,7 +7703,7 @@ components:
           $ref: "#/components/schemas/Model"
           description: What the vehicle is, from its latest details.
         sheet:
-          description: "What the vehicle is beyond its model, from its latest details: its colour, its specifications, its picture, the name its owner gave it. Each value is null when the source does not tell it; the sheet is null when it tells none (Polestar's Data Portal), and until the details are read."
+          description: "What the vehicle is beyond its model, from its latest details: its colour, its specifications, its picture, the name its owner gave it. Each value is null when the source does not tell it; the sheet is null without details or a picture."
           oneOf:
             - $ref: "#/components/schemas/Sheet"
             - type: "null"
@@ -13579,8 +13585,56 @@ paths:
       tags:
         - stats
   /vehicles/{vehicle}/picture:
+    delete:
+      description: Use the vendor's picture again if available.
+      operationId: deleteVehiclePicture
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+          description: The vehicle without a custom picture.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Remove the owner's picture
+      tags:
+        - vehicles
     get:
-      description: "The vendor's picture of the vehicle from the outside, relayed by Runsten so that the browser calls no third party: fetched from the vendor's CDN, at most 1280 pixels wide, kept a day (Volvo; Tesla's configurator, while the flag picture.tesla is on); or the one the collector read with the owner's access and stored, as the vendor gives it (BMW). Only for a vehicle whose `sheet.picture` is true."
+      description: "The owner's picture if supplied. Otherwise the vendor's picture of the vehicle from the outside, relayed by Runsten so that the browser calls no third party: fetched from the vendor's CDN, at most 1280 pixels wide, kept a day (Volvo; Tesla's configurator, while the flag picture.tesla is on); or the one the collector read with the owner's access and stored, as the vendor gives it (BMW). Only for a vehicle whose `sheet.picture` is true."
       operationId: getVehiclePicture
       parameters:
         - description: The vehicle ID.
@@ -13611,7 +13665,7 @@ paths:
           description: The picture.
           headers:
             Cache-Control:
-              description: "private, max-age=86400: the browser keeps it a day."
+              description: Private. Owner uploads are never cached. Vendor pictures are kept a day.
               required: true
               schema:
                 type: string
@@ -13657,6 +13711,68 @@ paths:
         - sessionSecure: []
         - accessToken: []
       summary: A vehicle's picture
+      tags:
+        - vehicles
+    put:
+      description: Send the bytes of a PNG, JPEG or WebP up to 10 MiB, 24 megapixels and 16384 pixels per side. Only a PNG fitting within 640 by 640 pixels is kept, without the original metadata.
+      operationId: putVehiclePicture
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              contentMediaType: application/octet-stream
+              format: binary
+              type: string
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+          description: The vehicle with its new picture.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: invalid, unsupported or oversized picture. `invalid_parameter`: missing body."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Choose a picture of the vehicle
       tags:
         - vehicles
   /vehicles/{vehicle}/readings.csv:

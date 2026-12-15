@@ -151,6 +151,8 @@ type Vehicle struct {
 	ACMaxKW   core.Value[float64]
 	// Alias is the name the user gave the vehicle; empty: none.
 	Alias string
+	// PictureVersion identifies the current owner upload, empty without one.
+	PictureVersion string
 	// IdleBeforeSleepMinutes is how long the vehicle stands parked and awake before its
 	// sleep window opens, in minutes; 0: the source's default.
 	IdleBeforeSleepMinutes int
@@ -230,13 +232,14 @@ type Config struct {
 	PrivateFields map[string][]string
 	Health        VehicleHealth
 	// Charging gives the vehicles' charges in progress.
-	Charging Charging
-	Settings Settings
-	Models   VehicleModels
-	Aliases  VehicleAliases
-	Sleep    VehicleSleep
-	Deletion VehicleDeletion
-	Costs    ChargeCosts
+	Charging       Charging
+	Settings       Settings
+	Models         VehicleModels
+	Aliases        VehicleAliases
+	CustomPictures CustomPictures
+	Sleep          VehicleSleep
+	Deletion       VehicleDeletion
+	Costs          ChargeCosts
 	// ChargePlaces are the places the user set the charges at by hand.
 	ChargePlaces ChargePlaces
 	// Marks are the purposes the user marked the trips with.

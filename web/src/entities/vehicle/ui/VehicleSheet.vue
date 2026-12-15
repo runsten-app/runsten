@@ -86,12 +86,18 @@ const told = computed(() => !!props.vehicle.sheet?.picture || shown.value.length
 </script>
 
 <template>
-  <v-card v-if="told" tag="section" class="vehicle-sheet" :aria-labelledby="titleId">
+  <v-card
+    v-if="told || $slots.picture"
+    tag="section"
+    class="vehicle-sheet"
+    :aria-labelledby="titleId"
+  >
     <v-card-title :id="titleId" tag="h3" class="text-title-large">
       {{ t('vehicleSheet.title') }}
     </v-card-title>
     <v-card-text class="pt-0">
       <VehiclePicture :vehicle size="large" class="mb-4" />
+      <slot name="picture" />
       <dl v-if="shown.length" class="facts">
         <FactItem
           v-for="fact in shown"

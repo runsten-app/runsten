@@ -12,6 +12,7 @@ tool (
 
 require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/disintegration/imaging v1.6.2
 	github.com/eclipse/paho.mqtt.golang v1.5.2
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/minio/minio-go/v7 v7.4.1
@@ -21,6 +22,7 @@ require (
 	github.com/pb33f/libopenapi-validator v0.16.5
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.60.0
+	golang.org/x/image v0.48.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/term v0.48.0
 	google.golang.org/protobuf v1.36.12

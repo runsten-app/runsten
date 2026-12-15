@@ -754,6 +754,13 @@ linters:
           deny:
             - pkg: github.com/danielgtaylor/huma
               desc: the JSON API and its OpenAPI document belong to internal/api
+        vehicle-picture-upload-only-in-api:
+          files: ["$all", "!**/internal/api/**"]
+          deny:
+            - pkg: github.com/disintegration/imaging
+              desc: resizing uploaded vehicle pictures belongs to internal/api
+            - pkg: golang.org/x/image/webp
+              desc: decoding uploaded WebP pictures belongs to internal/api
         # The HTTP interface knows neither the database nor the vendor client: it declares
         # its interfaces, the binary wires them.
         api-without-adapters:

@@ -37,7 +37,8 @@
         "third_row": false,
         "performance": false,
         "first_registration": "2021-03-15",
-        "picture": true
+        "picture": true,
+        "custom_picture": null
       },
       "connection": {
         "provider": "volvo",
@@ -153,7 +154,8 @@
         "third_row": false,
         "performance": false,
         "first_registration": null,
-        "picture": false
+        "picture": false,
+        "custom_picture": null
       },
       "connection": {
         "provider": "volvo",

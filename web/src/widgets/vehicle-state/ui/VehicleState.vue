@@ -73,7 +73,7 @@ const { vehicle: current } = useVehicle(() => props.vehicle)
 const pictureFailed = ref(false)
 // The page keeps this widget from one vehicle to the next: the next one's picture is tried.
 watch(
-  () => props.vehicle,
+  [() => props.vehicle, () => current.value?.sheet?.custom_picture],
   () => (pictureFailed.value = false),
 )
 const pictured = computed(() => !!current.value?.sheet?.picture && !pictureFailed.value)

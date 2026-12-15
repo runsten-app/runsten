@@ -1277,6 +1277,15 @@
       "internal": "Något gick fel. Försök igen senare."
     }
   },
+  "vehiclePicture": {
+    "choose": "Välj en bild",
+    "reset": "Använd tillverkarens bild",
+    "hint": "PNG, JPEG eller WebP på högst 10 MiB och 24 megapixlar. Din bild ersätter tillverkarens bild om det finns en.",
+    "saved": "Bilden har sparats.",
+    "removed": "Din bild har tagits bort.",
+    "invalid": "Välj en giltig PNG-, JPEG- eller WebP-bild inom storleksgränserna.",
+    "error": "Det gick inte att ändra bilden. Försök igen."
+  },
   "vehicleAlias": {
     "title": "Alias",
     "help": "Ett kort namn på det här fordonet, till exempel för att skilja två likadana bilar åt. Det ersätter {label} i Runsten och i Home Assistant.",
