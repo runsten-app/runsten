@@ -7,8 +7,14 @@ export type GaragePeriod = '30d' | '12m'
 export const garagePeriods: readonly GaragePeriod[] = ['30d', '12m']
 
 // The views of the comparison: what tells two vehicles apart.
-export type CompareView = 'consumption' | 'cost' | 'charging' | 'battery'
-export const compareViews: readonly CompareView[] = ['consumption', 'cost', 'charging', 'battery']
+export type CompareView = 'consumption' | 'distance' | 'cost' | 'charging' | 'battery'
+export const compareViews: readonly CompareView[] = [
+  'consumption',
+  'distance',
+  'cost',
+  'charging',
+  'battery',
+]
 
 // periodDays are the days of a period on the day today.
 export function periodDays(p: GaragePeriod, today: Date): Days {
@@ -25,6 +31,13 @@ export function instants(days: Days): { from?: string; to?: string } {
 export type Amounts = { min_minor: number; max_minor: number }
 type Trips = PeriodStats['trips']
 type Charges = PeriodStats['charges']
+
+// The trip sum alone is zero even before the first event. With no trips, only
+// an unchanged odometer establishes a zero. A partial sum is not a distance total.
+export function intervalDistance({ trips, odometer }: PeriodStats): number | null {
+  if (!trips.count) return odometer.distance_km === 0 ? 0 : null
+  return trips.distance_unknown ? null : trips.distance_km
+}
 
 // costKnown tells whether a cost is known for some charge of the period: none of them, or
 // all of them unknown, and it is no amount.

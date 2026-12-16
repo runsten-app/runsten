@@ -1,3 +1,4 @@
+export { rankingsShown, showRankings } from './model/rankings'
 export { useGarage, type GarageVehicle } from './composables/useGarage'
 export { useGarageView } from './composables/useGarageView'
 export {
@@ -7,6 +8,7 @@ export {
   compareViews,
   costKnown,
   garagePeriods,
+  intervalDistance,
   perHundred,
   rankedConsumption,
   shares,

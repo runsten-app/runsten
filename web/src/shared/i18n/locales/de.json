@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Ranglisten und Schaltflächen zum Vergleichen auf den Fahrzeugkacheln anzeigen",
     "all": "Alle Fahrzeuge",
     "error": "Die Zahlen der Fahrzeuge konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Keine Fahrt des Zeitraums nennt ihre Außentemperatur.",
         "hint": "Nach der mittleren Außentemperatur jeder Fahrt: die Fahrzeuge bei gleichem Wetter verglichen, ohne den Einfluss der Jahreszeit.",
         "without": "{vehicles} hat keinen Verbrauch nach Außentemperatur (das Fahrzeug meldet keine, oder keine Fahrt hat eine bekannte Energie) und wird nicht gezeichnet. | {vehicles} haben keinen Verbrauch nach Außentemperatur (die Fahrzeuge melden keine, oder keine Fahrt hat eine bekannte Energie) und werden nicht gezeichnet."
+      },
+      "distance": {
+        "summary": "Gefahrene Strecke je Fahrzeug und Tag oder Monat.",
+        "hint": "Ein kurzer Strich steht für null Kilometer. Bei einer Lücke ist die Strecke unbekannt.",
+        "none": "Für diesen Zeitraum ist für kein Fahrzeug die Strecke bekannt."
       },
       "cost": {
         "tab": "Kosten",

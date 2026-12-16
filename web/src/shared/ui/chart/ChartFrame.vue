@@ -50,6 +50,8 @@ const props = withDefaults(
     labels: string[]
     series: Series[]
     stacked?: boolean
+    // Mark each vehicle’s zero separately in the Garage distance comparison.
+    individualZeros?: boolean
     // The unit of the values, on the axis.
     unit: string
     intervalHeader: string
@@ -264,11 +266,18 @@ const zeros: Plugin<'bar'> = {
     const ctx = chart.ctx
     ctx.save()
     ctx.fillStyle = token('boundary')
-    first.data.forEach((bar, i) => {
-      const values = chart.data.datasets.map((d) => d.data[i])
-      if (!values.every((v) => v === 0)) return
-      const { x, width } = bar as unknown as { x: number; width: number }
-      ctx.fillRect(x - width / 2, y.getPixelForValue(0) - 2, width, 2)
+    const groups = props.individualZeros ? metas : [first]
+    groups.forEach((meta, index) => {
+      if (meta.hidden) return
+      if (props.individualZeros) ctx.fillStyle = props.series[index]?.color ?? token('boundary')
+      meta.data.forEach((bar, i) => {
+        const measured = props.individualZeros
+          ? chart.data.datasets[index]?.data[i] === 0
+          : chart.data.datasets.every((d) => d.data[i] === 0)
+        if (!measured) return
+        const { x, width } = bar as unknown as { x: number; width: number }
+        ctx.fillRect(x - width / 2, y.getPixelForValue(0) - 2, width, 2)
+      })
     })
     ctx.restore()
   },

@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garasje",
+    "rankings": "Vis rangeringer og sammenligningsknapper på kjøretøykortene",
     "all": "Alle biler",
     "error": "Tallene for bilene kunne ikke lastes. Prøv igjen om litt.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Ingen tur i perioden oppgir utetemperaturen.",
         "hint": "Etter gjennomsnittlig utetemperatur for hver tur: bilene sammenlignet i samme vær, uten årstidens skjevhet.",
         "without": "{vehicles} har ikke forbruk etter utetemperatur (bilen oppgir ingen, eller ingen tur har kjent energi) og tegnes ikke. | {vehicles} har ikke forbruk etter utetemperatur (bilene oppgir ingen, eller ingen tur har kjent energi) og tegnes ikke."
+      },
+      "distance": {
+        "summary": "Kjørelengde per kjøretøy per dag eller måned.",
+        "hint": "En kort strek betyr null. Et tomrom betyr at kjørelengden er ukjent.",
+        "none": "Ingen kjøretøy har kjent kjørelengde i perioden."
       },
       "cost": {
         "tab": "Kostnad",

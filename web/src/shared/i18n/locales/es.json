@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garaje",
+    "rankings": "Mostrar las clasificaciones y los botones de comparación en las tarjetas de los vehículos",
     "all": "Todos los vehículos",
     "error": "No se han podido cargar las cifras de los vehículos. Vuelve a intentarlo en un momento.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Ningún trayecto del periodo indica su temperatura exterior.",
         "hint": "Según la temperatura exterior media de cada trayecto: los vehículos comparados con el mismo tiempo, sin el sesgo de la estación.",
         "without": "{vehicles} no tiene consumo según la temperatura exterior (el coche no la indica, o ningún trayecto tiene energía conocida) y no se dibuja. | {vehicles} no tienen consumo según la temperatura exterior (los coches no la indican, o ningún trayecto tiene energía conocida) y no se dibujan."
+      },
+      "distance": {
+        "summary": "Distancia recorrida por cada vehículo por día o mes.",
+        "hint": "Una marca corta indica cero. Un hueco indica que se desconoce la distancia.",
+        "none": "Se desconoce la distancia recorrida por todos los vehículos en este periodo."
       },
       "cost": {
         "tab": "Coste",

@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Show rankings and comparison buttons on vehicle tiles",
     "all": "All vehicles",
     "error": "The figures of the vehicles could not be loaded. Try again in a moment.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "No trip of the period tells its outside temperature.",
         "hint": "By the average outside temperature of each trip: the vehicles compared in the same weather, without the season's bias.",
         "without": "{vehicles} has no consumption by outside temperature (the car tells none, or no trip's energy is known), and is not drawn. | {vehicles} have no consumption by outside temperature (the cars tell none, or no trip's energy is known), and are not drawn."
+      },
+      "distance": {
+        "summary": "Distance driven by each vehicle per day or month.",
+        "hint": "A short mark means zero. A gap means the distance is unknown.",
+        "none": "No vehicle has a known distance for this period."
       },
       "cost": {
         "tab": "Cost",
