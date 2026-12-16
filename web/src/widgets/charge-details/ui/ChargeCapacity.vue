@@ -56,9 +56,12 @@ function explain(x: Exclusion) {
   return reason + ' (' + values.join(', ') + ')'
 }
 
+// Older servers return the trend without per-charge outcomes.
+const supported = computed(() => Array.isArray(battery.value?.exclusions))
+
 const rows = computed(() => {
   const b = battery.value
-  if (!b) return []
+  if (!b || !supported.value) return []
   return [
     ...b.estimates
       .filter((e) => e.charge === props.id)
@@ -81,7 +84,7 @@ const rows = computed(() => {
   <section class="charge-capacity mt-4">
     <h3 class="text-title-small mb-1">{{ t('battery.tile.capacity') }}</h3>
     <p v-if="isPending">{{ t('battery.loading') }}</p>
-    <p v-else-if="error">{{ t('battery.error') }}</p>
+    <p v-else-if="error || !supported">{{ t('battery.error') }}</p>
     <p v-else-if="!rows.length">{{ t('battery.session.none') }}</p>
     <dl v-else>
       <template v-for="row in rows" :key="row.source">

@@ -99,6 +99,13 @@ describe('ChargeDetails', () => {
     const w = await mounted(imported)
     expect(w.get('.charge-capacity').text()).toContain('No estimate applies')
   })
+  it('distinguishes an older battery response from a charge without candidates', async () => {
+    getBattery.mockResolvedValue({ ...battery, exclusions: undefined })
+    const w = await mounted(charge)
+    expect(w.get('h1').text()).toBe('Charge')
+    expect(w.get('.charge-capacity').text()).toContain('could not be loaded')
+  })
+
   it('keeps the charge visible if the battery cannot be read', async () => {
     getBattery.mockRejectedValue(new Error('offline'))
     const w = await mounted(charge)
