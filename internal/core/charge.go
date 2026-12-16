@@ -181,6 +181,10 @@ func (d *detector) startCharge(p point, prev state) {
 	}, counter: sessionBase(prev.snap)}
 	if !droveUnseen(prev.snap, s) {
 		cb.c.startAt(prev.snap)
+	} else if tb := d.trip; tb != nil && !tb.t.Reconstructed && tb.outOfReach.IsZero() &&
+		!tb.run.frozen && !p.confirm && p.snap.SoC.OK && p.snap.Charging.OK {
+		// The battery can arrive before the reading that dates the stop.
+		tb.plugSoC, tb.plugRange = p.snap.SoC, p.snap.RangeKm
 	}
 	if !cb.c.StartSoC.OK {
 		cb.c.startAt(s)
