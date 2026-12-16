@@ -192,6 +192,8 @@ type CapacityEstimate struct {
 	SpanSoC float64
 	// CapacityKWh is the estimate itself.
 	CapacityKWh float64
+	// InCurrent marks the estimates in the window of the current median.
+	InCurrent bool
 }
 
 // CapacityQuartiles are the median and the first and third quartiles of a set of
@@ -221,6 +223,32 @@ type CapacityChange struct {
 	// ChangePct is the current capacity over the initial one, minus one, in whole
 	// percent.
 	ChangePct int
+}
+
+// ExclusionReason identifies the first filter that rejected a candidate.
+type ExclusionReason string
+
+// Reasons counted by CapacityExcluded.
+const (
+	ExcludeReconstructed ExclusionReason = "reconstructed"
+	ExcludeNoPower       ExclusionReason = "no_power"
+	ExcludeHighSoC       ExclusionReason = "high_soc"
+	ExcludeSpanSoC       ExclusionReason = "span_soc"
+	ExcludePowerGap      ExclusionReason = "power_gap"
+	ExcludeLowPower      ExclusionReason = "low_power"
+	ExcludeImplausible   ExclusionReason = "implausible"
+	ExcludeNoEfficiency  ExclusionReason = "no_efficiency"
+	ExcludeLowSoC        ExclusionReason = "low_soc"
+)
+
+// CapacityExclusion explains one rejected candidate. Values and inclusive
+// bounds use the units of the filter, when a measurement was available.
+type CapacityExclusion struct {
+	Charge                  time.Time
+	Import                  Value[Import]
+	Source                  EstimateSource
+	Reason                  ExclusionReason
+	Value, Minimum, Maximum Value[float64]
 }
 
 // CapacityExcluded counts the candidates each filter set aside, by reason, in the order
@@ -286,7 +314,8 @@ type Trend struct {
 	Estimates []CapacityEstimate
 	// Excluded counts the candidates the filters set aside, by reason, all reasons
 	// present: the reader sees why there are few points.
-	Excluded CapacityExcluded
+	Excluded   CapacityExcluded
+	Exclusions []CapacityExclusion
 	// Months are the calendar months of the history, in the trend's time zone, empty
 	// ones included.
 	Months []CapacityMonth
@@ -307,7 +336,16 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 	if loc == nil {
 		loc = time.UTC
 	}
-	var excluded CapacityExcluded
+	var exclusions []CapacityExclusion
+	counts := make(map[ExclusionReason]int)
+	reject := func(e CapacityEstimate, reason ExclusionReason, value, minimum, maximum Value[float64]) {
+		counts[reason]++
+		exclusions = append(exclusions, CapacityExclusion{
+			Charge: e.Charge, Import: e.Import, Source: e.Source, Reason: reason,
+			Value: value, Minimum: minimum, Maximum: maximum,
+		})
+	}
+	var none Value[float64]
 	est := make([]CapacityEstimate, 0, len(charges))
 	// keep adds a plausible estimate to the series, and counts the implausible ones.
 	keep := func(e CapacityEstimate, kwh float64) {
@@ -315,7 +353,7 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 			e.CapacityKWh = kwh
 			est = append(est, e)
 		} else {
-			excluded.Implausible++
+			reject(e, ExcludeImplausible, known(kwh), known(reference.V.KWh*cp.PlausibleMin), known(reference.V.KWh*cp.PlausibleMax))
 		}
 	}
 	efficiency := cp.ratedEfficiency(charges, p)
@@ -328,20 +366,24 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 			// An imported charge comes without its readings: no span to integrate, nothing
 			// to count against it. Its rated estimate stands.
 		case c.Reconstructed:
-			excluded.Reconstructed++
+			reject(e, ExcludeReconstructed, none, none, none)
 		case !c.EnergyPowerKWh.OK:
-			excluded.NoPower++
+			reject(e, ExcludeNoPower, none, none, none)
 		case !c.Span.OK:
 			// A power was read but no span was kept: the charge never had two
 			// consecutive readings under MaxSpanSoC (it started above it, or only one
 			// reading reported a power).
-			excluded.HighSoC++
+			reject(e, ExcludeHighSoC, none, none, known(p.MaxSpanSoC))
 		case c.Span.V.EndSoC-c.Span.V.StartSoC < cp.MinSpanSoC:
-			excluded.SpanSoC++
+			reject(e, ExcludeSpanSoC, known(c.Span.V.EndSoC-c.Span.V.StartSoC), known(cp.MinSpanSoC), none)
 		case c.Span.V.MaxGap > cp.MaxPowerGap:
-			excluded.PowerGap++
+			reject(e, ExcludePowerGap, known(c.Span.V.MaxGap.Seconds()), none, known(cp.MaxPowerGap.Seconds()))
 		case c.Span.V.Duration <= 0 || c.Span.V.EnergyKWh/c.Span.V.Duration.Hours() < cp.MinMeanPowerKW:
-			excluded.LowPower++
+			mean := none
+			if c.Span.V.Duration > 0 {
+				mean = known(c.Span.V.EnergyKWh / c.Span.V.Duration.Hours())
+			}
+			reject(e, ExcludeLowPower, mean, known(cp.MinMeanPowerKW), none)
 		default:
 			// The energy and the SoC change come from the same readings; the power is
 			// the battery's, so nothing stands between them. On the grid's side, the
@@ -358,11 +400,11 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 			e.Source = EstimateRated
 			switch u := c.EndUsableSoC.V; {
 			case c.Reconstructed:
-				excluded.Reconstructed++
+				reject(e, ExcludeReconstructed, none, none, none)
 			case !efficiency.OK:
-				excluded.NoEfficiency++
+				reject(e, ExcludeNoEfficiency, none, none, none)
 			case u < cp.RatedMinSoC || u <= 0:
-				excluded.LowSoC++
+				reject(e, ExcludeLowSoC, known(u), known(cp.RatedMinSoC), none)
 			default:
 				e.SpanSoC = u
 				keep(e, c.EndRangeKm.V/u*100*efficiency.V.KWhPerKm)
@@ -379,13 +421,13 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 		e.Source = EstimateBilled
 		switch d := diff(c.EndSoC, c.StartSoC); {
 		case c.Reconstructed:
-			excluded.Reconstructed++
+			reject(e, ExcludeReconstructed, none, none, none)
 		case c.EndSoC.OK && c.EndSoC.V > p.MaxSpanSoC:
 			// The billed energy includes the balancing above MaxSpanSoC, which no SoC
 			// change accounts for.
-			excluded.HighSoC++
+			reject(e, ExcludeHighSoC, c.EndSoC, none, known(p.MaxSpanSoC))
 		case !d.OK || d.V < cp.MinSpanSoC:
-			excluded.SpanSoC++
+			reject(e, ExcludeSpanSoC, d, known(cp.MinSpanSoC), none)
 		default:
 			// The efficiency is the caller's: the one a tariff's cost would apply to
 			// this charge.
@@ -403,7 +445,20 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 		)
 	})
 
-	t := Trend{Efficiency: efficiency, Reference: reference, Estimates: est, Excluded: excluded}
+	t := Trend{
+		Efficiency: efficiency, Reference: reference, Estimates: est, Exclusions: exclusions,
+		Excluded: CapacityExcluded{
+			Reconstructed: counts[ExcludeReconstructed],
+			NoPower:       counts[ExcludeNoPower],
+			HighSoC:       counts[ExcludeHighSoC],
+			SpanSoC:       counts[ExcludeSpanSoC],
+			PowerGap:      counts[ExcludePowerGap],
+			LowPower:      counts[ExcludeLowPower],
+			Implausible:   counts[ExcludeImplausible],
+			NoEfficiency:  counts[ExcludeNoEfficiency],
+			LowSoC:        counts[ExcludeLowSoC],
+		},
+	}
 	// basis is what the current capacity, its change and the months rest on.
 	basis := est
 	if rated := slices.DeleteFunc(slices.Clone(est), func(e CapacityEstimate) bool { return e.Source != EstimateRated }); len(rated) >= max(cp.MinEstimates, 1) {
@@ -411,6 +466,15 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 	}
 	if cp.RecentCount > 0 && len(basis) >= cp.MinEstimates {
 		t.Current = quartiles(capacities(basis[max(0, len(basis)-cp.RecentCount):]))
+	}
+	if t.Current.OK {
+		remaining := t.Current.V.Count
+		for i := len(est) - 1; i >= 0 && remaining > 0; i-- {
+			if !t.Rated || est[i].Source == EstimateRated {
+				est[i].InCurrent = true
+				remaining--
+			}
+		}
 	}
 	if t.Current.OK && reference.OK {
 		t.DeviationPct = known(percentChange(t.Current.V.Median, reference.V.KWh))

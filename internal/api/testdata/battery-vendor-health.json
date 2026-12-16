@@ -1,4 +1,5 @@
 {
+  "exclusions": [],
   "time_zone": "UTC",
   "basis": "all",
   "rated_efficiency": null,
@@ -9,6 +10,7 @@
   "cycles": null,
   "estimates": [
     {
+      "in_current": false,
       "charge": "2026-06-05T11:59:00.000000Z",
       "at": "2026-06-05T12:00:00Z",
       "odometer_km": 23000,
@@ -18,6 +20,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-08-05T11:59:00.000000Z",
       "at": "2026-08-05T12:00:00Z",
       "odometer_km": 23300,

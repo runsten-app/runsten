@@ -898,6 +898,19 @@
       "healthDate": "Ifølge bilen, {date}",
       "healthOwn": "Produsentens eget tall, ikke Runstens anslag"
     },
+    "session": {
+      "current": "Tatt med i gjeldende estimat ({value})",
+      "kept": "Bare med i historikken ({value})",
+      "excluded": "Utelatt · {reason}",
+      "none": "Ingen estimater gjelder for denne ladingen.",
+      "noPower": "Ingen brukbare effektmålinger",
+      "noSpan": "Ingen sammenhengende målinger ved {limit} eller lavere",
+      "gap": "Lengste tid mellom effektmålinger",
+      "minimum": "minst {limit}",
+      "maximum": "høyst {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Hvorfor noen ladinger ikke gir noe anslag",
       "intro": "Hver linje sier hvorfor en lading ikke ga noe anslag, og hvor mange.",

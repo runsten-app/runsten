@@ -2,6 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api'
 import { ChargeDetails } from '@/widgets/charge-details'
+import battery from '@fixtures/battery.json'
+import rated from '@fixtures/battery-rated.json'
 import entered from '@fixtures/charge-cost.json'
 import imported from '@fixtures/charge-imported.json'
 import charge from '@fixtures/charge.json'
@@ -16,9 +18,14 @@ import { heard, mountWith, seen, testQueryClient } from '@test/utils'
 // The public build's: no page lifts the limits.
 vi.mock('@/entities/session/extensions', () => ({ limitsPage: null }))
 
-const { fetchCharge, fetchSettings } = vi.hoisted(() => ({
+const { fetchCharge, fetchSettings, getBattery } = vi.hoisted(() => ({
+  getBattery: vi.fn(),
   fetchCharge: vi.fn(),
   fetchSettings: vi.fn(),
+}))
+vi.mock('@/entities/battery', async (original) => ({
+  ...(await original<typeof import('@/entities/battery')>()),
+  getBattery,
 }))
 vi.mock('@/entities/charge', async (original) => ({
   ...(await original<typeof import('@/entities/charge')>()),
@@ -30,6 +37,7 @@ vi.mock('@/entities/settings', async (original) => ({
 }))
 
 beforeEach(() => {
+  getBattery.mockReset().mockResolvedValue(battery)
   fetchCharge.mockReset()
   fetchSettings.mockReset()
   fetchSettings.mockResolvedValue(settings)
@@ -61,6 +69,43 @@ function facts(w: Wrapper, card: string) {
 const costNotes = (w: Wrapper) => w.findAll('.cost-note').map((n) => plain(n.text()))
 
 describe('ChargeDetails', () => {
+  it('explains the retained span gap and its limit for this charge only', async () => {
+    const w = await mounted({
+      ...charge,
+      id: battery.exclusions.find((x) => x.reason === 'power_gap')?.charge,
+    })
+    const text = plain(w.get('.charge-capacity').text())
+    expect(text).toContain('Largest gap between power readings (5 min, maximum 3 min)')
+    expect(text).not.toContain('Charging too slowly')
+  })
+  it('distinguishes a retained power estimate from an excluded rated one', async () => {
+    getBattery.mockResolvedValue(rated)
+    const w = await mounted({ ...charge, id: rated.exclusions[0]?.charge })
+    const text = plain(w.get('.charge-capacity').text())
+    expect(text).toContain('Retained in the history only (72 kWh)')
+    expect(text).toContain('Rated range')
+    expect(text).toContain('45%, minimum 50%')
+  })
+  it('marks both current estimates of one charge', async () => {
+    const w = await mounted({ ...charge, id: battery.estimates.at(-1)?.charge })
+    expect(
+      w
+        .get('.charge-capacity')
+        .text()
+        .match(/Used in the current estimate/g),
+    ).toHaveLength(2)
+  })
+  it('does not count an import without candidates as excluded', async () => {
+    const w = await mounted(imported)
+    expect(w.get('.charge-capacity').text()).toContain('No estimate applies')
+  })
+  it('keeps the charge visible if the battery cannot be read', async () => {
+    getBattery.mockRejectedValue(new Error('offline'))
+    const w = await mounted(charge)
+    expect(w.get('h1').text()).toBe('Charge')
+    expect(w.get('.charge-capacity').text()).toContain('could not be loaded')
+  })
+
   it('shows the bounds, the duration, the type, the target and the current', async () => {
     const w = await mounted(charge)
     expect(w.find('h1').text()).toBe('Charge')

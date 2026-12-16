@@ -898,6 +898,19 @@
       "healthDate": "Enligt bilen, {date}",
       "healthOwn": "Tillverkarens eget värde, inte Runstens uppskattning"
     },
+    "session": {
+      "current": "Ingår i den aktuella uppskattningen ({value})",
+      "kept": "Visas bara i historiken ({value})",
+      "excluded": "Utesluten · {reason}",
+      "none": "Ingen uppskattning är tillämplig för den här laddningen.",
+      "noPower": "Inga användbara effektmätningar",
+      "noSpan": "Ingen sammanhängande mätserie vid {limit} eller lägre",
+      "gap": "Längsta tid mellan effektmätningar",
+      "minimum": "minst {limit}",
+      "maximum": "högst {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Varför vissa laddningar inte ger någon uppskattning",
       "intro": "Varje rad säger varför en laddning inte gav någon uppskattning, och hur många.",

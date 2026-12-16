@@ -898,6 +898,19 @@
       "healthDate": "As the car reports it, on {date}",
       "healthOwn": "The maker's own figure, not Runsten's estimate"
     },
+    "session": {
+      "current": "Used in the current estimate ({value})",
+      "kept": "Retained in the history only ({value})",
+      "excluded": "Excluded · {reason}",
+      "none": "No estimate applies to this charge.",
+      "noPower": "No usable power readings",
+      "noSpan": "No continuous stretch of readings at or below {limit}",
+      "gap": "Largest gap between power readings",
+      "minimum": "minimum {limit}",
+      "maximum": "maximum {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Why some charges give no estimate",
       "intro": "Each line says why a charge gave no estimate, and how many.",
