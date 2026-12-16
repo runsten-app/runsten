@@ -127,7 +127,7 @@ type chargeStatsJSON struct {
 // ParkedStatsFields sum parked intervals. Exported, as PlaceStatsFields, for
 // parkedBandJSON to embed.
 type ParkedStatsFields struct {
-	Intervals      int     `json:"intervals" minimum:"0" doc:"The intervals between two consecutive events (trips and charges), counted where the second one starts."`
+	Intervals      int     `json:"intervals" minimum:"0" doc:"The stops between consecutive events (trips and charges), counted where the second one starts. If either event is imported, the odometer must be known and unchanged across the stop."`
 	TimeS          int64   `json:"time_s" minimum:"0" doc:"Their sure duration, from the latest end of an event to the earliest start of the next."`
 	SoCLossPct     float64 `json:"soc_loss_pct" minimum:"0" doc:"The state of charge lost while parked, in points. A rise below the noise threshold counts as 0."`
 	SoCLossUnknown int     `json:"soc_loss_unknown" minimum:"0" doc:"The intervals whose loss is unknown: no state of charge at one end, or a rise that only a charge explains."`

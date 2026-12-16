@@ -56,11 +56,9 @@ func on(v Value[bool]) bool { return v.OK && v.V }
 // (climateWindow): the readings the statistics check. trips and charges are given as to
 // Summarize.
 func ClimateWindows(trips []Trip, charges []Charge, from, to time.Time, p Params) []Interval {
-	evs := eventsOf(trips, charges)
 	var out []Interval
-	for i := 1; i < len(evs); i++ {
-		start, end := evs[i-1].end.Before, evs[i].start.After
-		if w, ok := climateWindow(start, end, p); ok && in(Dated(evs[i].start), from, to) {
+	for prev, next := range parkedPairs(trips, charges, from, to) {
+		if w, ok := climateWindow(prev.end.Before, next.start.After, p); ok {
 			out = append(out, w)
 		}
 	}

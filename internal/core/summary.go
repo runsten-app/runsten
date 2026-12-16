@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"errors"
+	"iter"
 	"math"
 	"slices"
 	"sort"
@@ -466,14 +467,11 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 			})
 		}
 	}
-	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)
-	for i := 1; i < len(evs); i++ {
-		iv := parkedOf(evs[i-1], evs[i], sleep, climate, p)
-		add(Dated(evs[i].start), func(a *acc) { a.parked(iv) })
-		if in(Dated(evs[i].start), from, to) {
-			parkedTemp.add(iv)
-		}
+	for prev, next := range parkedPairs(trips, charges, from, to) {
+		iv := parkedOf(prev, next, sleep, climate, p)
+		add(Dated(next.start), func(a *acc) { a.parked(iv) })
+		parkedTemp.add(iv)
 	}
 
 	total.odometerFrom(before)
@@ -809,6 +807,8 @@ type event struct {
 	capacity         Value[Capacity]
 	tempC            Value[float64]
 	ref              EventRef
+	imported         bool
+	startKm, endKm   Value[float64]
 }
 
 // eventsOf are the trips and charges in the order the parked intervals run between them:
@@ -822,6 +822,7 @@ func eventsOf(trips []Trip, charges []Charge) []event {
 			t.DetectedAt, t.Start, t.End, t.StartSoC, t.EndSoC, t.Capacity,
 			eventTemp(t.Reconstructed, t.OutsideTempC),
 			EventRef{Index: i},
+			t.Import.OK, t.StartOdometerKm, t.EndOdometerKm,
 		})
 	}
 	for i, c := range charges {
@@ -829,12 +830,37 @@ func eventsOf(trips []Trip, charges []Charge) []event {
 			c.DetectedAt, c.Start, c.End, c.StartSoC, c.EndSoC, c.Capacity,
 			eventTemp(c.Reconstructed, c.OutsideTempC),
 			EventRef{Charge: true, Index: i},
+			c.Import.OK, c.OdometerKm, c.OdometerKm,
 		})
 	}
 	slices.SortStableFunc(evs, func(a, b event) int {
 		return cmp.Or(a.start.After.Compare(b.start.After), a.detectedAt.Compare(b.detectedAt))
 	})
 	return evs
+}
+
+// parkedPairs yields the consecutive events that bound a stop in the period.
+// An import may contain charges alone or miss drives, including the last drive
+// before collection began. Require an unchanged odometer across that gap.
+// Skip the pair, keeping both events as boundaries for their other neighbours.
+func parkedPairs(trips []Trip, charges []Charge, from, to time.Time) iter.Seq2[event, event] {
+	return func(yield func(event, event) bool) {
+		evs := eventsOf(trips, charges)
+		for i := 1; i < len(evs); i++ {
+			prev, next := evs[i-1], evs[i]
+			if !in(Dated(next.start), from, to) {
+				continue
+			}
+			if prev.imported || next.imported {
+				if !prev.endKm.OK || !next.startKm.OK || prev.endKm.V != next.startKm.V {
+					continue
+				}
+			}
+			if !yield(prev, next) {
+				return
+			}
+		}
+	}
 }
 
 // EventRef points at a trip or a charge of those given: its index in their slice.
@@ -869,14 +895,9 @@ type ParkedStop struct {
 // next event is dated in it, in their order. trips and charges are given as to Summarize,
 // the sequence around the events dated in the period; sleep and climate as well.
 func ParkedStops(trips []Trip, charges []Charge, sleep []SleepSpan, climate []Interval, from, to time.Time, p Params) []ParkedStop {
-	evs := eventsOf(trips, charges)
 	sleep = sortedSpans(sleep)
 	var out []ParkedStop
-	for i := 1; i < len(evs); i++ {
-		prev, next := evs[i-1], evs[i]
-		if !in(Dated(next.start), from, to) {
-			continue
-		}
+	for prev, next := range parkedPairs(trips, charges, from, to) {
 		iv := parkedOf(prev, next, sleep, climate, p)
 		st := ParkedStop{
 			From: prev.end.Before, To: next.start.After, Time: iv.time,

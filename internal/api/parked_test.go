@@ -141,3 +141,33 @@ func TestParkedJSON(t *testing.T) {
 		t.Errorf("sleep not read: %d %s", resp.status, body)
 	}
 }
+
+// A charge-only export without odometers cannot establish a stop, even
+// between its last charge and the first event Runsten saw.
+func TestParkedChargeOnlyImport(t *testing.T) {
+	e, c := readerEnv(t)
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	charge := func(hour int) core.Charge {
+		return core.ChargeSession{
+			Start: h(hour, 0), End: h(hour+1, 0), StartSoC: some(40.0), EndSoC: some(80.0),
+		}.Imported("vw_data_act", fromAPI, h(0, 0))
+	}
+	e.reader.charges[car] = []core.Charge{charge(-24), charge(-48)}
+	e.reader.trips[car] = []core.Trip{{
+		DetectedAt: h(1, 0), Start: core.Bounds{After: h(0, 55), Before: h(1, 0)},
+		End: core.Bounds{After: h(2, 0), Before: h(2, 5)}, StartSoC: some(50.0),
+		StartOdometerKm: some(1200.0), OutsideTempC: some(10.0),
+	}}
+	var stops parkedJSON
+	var summary stats
+	for path, out := range map[string]any{"/parked": &stops, "/stats": &summary} {
+		resp, body := get(t, noFollow(), base+path, c)
+		if resp.status != http.StatusOK || json.Unmarshal([]byte(body), out) != nil {
+			t.Fatalf("%s: %d %s", path, resp.status, body)
+		}
+	}
+	if len(stops.Items) != 0 || summary.Totals.Parked.Intervals != 0 || summary.Totals.Charges.Count != 2 ||
+		summary.Totals.Trips.Count != 1 || len(summary.ParkedByTemperature.Bands) != 0 || summary.ParkedByTemperature.LeftOut != 0 {
+		t.Errorf("stops %+v, totals %+v, by temperature %+v", stops.Items, summary.Totals, summary.ParkedByTemperature)
+	}
+}
