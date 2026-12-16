@@ -26,15 +26,21 @@ import {
 const props = defineProps<{ vehicles: Vehicle[] }>()
 const { t } = useI18n()
 const { lacks } = useLimits()
-const monthly = computed(() => !lacks('stats'))
 const { period, explicit, preferred } = useGarageView()
 
 const ids = computed(() => props.vehicles.map((v) => v.id))
 const labels = computed(() => vehicleLabels(props.vehicles))
 const colors = useVehicleColors(ids)
 const hidden = ref<string[]>([])
-const { garage, isPending, error, view, choosing } = useGarage(ids, period, {
-  monthly,
+const {
+  garage,
+  isPending,
+  error,
+  view,
+  choosing,
+  monthlyOn: monthly,
+} = useGarage(ids, period, {
+  monthly: () => !lacks('stats'),
   hidden,
   preferred,
   explicit,

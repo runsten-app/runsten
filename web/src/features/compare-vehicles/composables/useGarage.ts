@@ -1,8 +1,9 @@
 import { useQueries } from '@tanstack/vue-query'
-import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { batteryKeys, getBattery, type Battery } from '@/entities/battery'
 import { fetchStats, statsKeys, type Stats, type StatsQuery } from '@/entities/stats'
 import { fetchVehicleState, vehicleKeys, type State } from '@/entities/vehicle'
+import { isApiError } from '@/shared/api'
 import { browserTimeZone, dayKey, useNow } from '@/shared/lib'
 import {
   compareViews,
@@ -64,7 +65,8 @@ export function useGarage(
     tz,
   }))
   const ids = computed(() => toValue(vehicles))
-  const monthlyOn = computed(() => toValue(options.monthly))
+  const refused = ref(false)
+  const monthlyOn = computed(() => toValue(options.monthly) && !refused.value)
 
   const states = useQueries({
     queries: computed(() =>
@@ -92,6 +94,18 @@ export function useGarage(
       })),
     ),
   })
+  // The session may still allow intervals after the server has withdrawn them.
+  // Switch to the totals-only query key for this visit, even for the yearly view
+  // where the period and monthly requests share a key.
+  watch(
+    () =>
+      monthlyOn.value &&
+      [...periods.value, ...monthly.value].some((q) => isApiError(q.error, 'feature_unavailable')),
+    (denied) => {
+      if (denied) refused.value = true
+    },
+    { immediate: true },
+  )
   // Wait for every vehicle before ruling out a view. One known value is enough,
   // including a zero. Keep the battery request lazy unless all other views are empty.
   const preferred = computed(() => toValue(options.preferred))
@@ -180,5 +194,5 @@ export function useGarage(
         ...(batteryOn.value ? batteries.value : []),
       ].find((q) => q.error)?.error ?? null,
   )
-  return { garage, isPending, error, view, choosing }
+  return { garage, isPending, error, view, choosing, monthlyOn }
 }

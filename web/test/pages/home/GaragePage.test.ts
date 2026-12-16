@@ -8,6 +8,7 @@ import battery from '@fixtures/battery.json'
 import state from '@fixtures/state.json'
 import stats from '@fixtures/stats.json'
 import vehicles from '@fixtures/vehicles.json'
+import { ApiError } from '@/shared/api'
 import { sessionKeys } from '@/entities/session'
 import { heard, mountWith, seen, testQueryClient, testRouter } from '@test/utils'
 
@@ -458,6 +459,24 @@ describe('GaragePage', () => {
     expect(wrapper.find('.garage-compare .feature-unavailable').exists()).toBe(true)
     expect(wrapper.find('.garage-spending .feature-unavailable').exists()).toBe(true)
   })
+
+  it.each(['30d', '12m'])(
+    'keeps %s totals when the cached session still allows intervals',
+    async (period) => {
+      fetchStats.mockImplementation((id: string, q: { bucket?: string }) =>
+        q.bucket
+          ? Promise.reject(new ApiError(403, 'feature_unavailable', ''))
+          : Promise.resolve(id === xc40.id ? first : other),
+      )
+      const { wrapper } = await garage('/?compare=distance&period=' + period)
+      await vi.waitFor(() =>
+        expect(plain(wrapper.get('.garage-totals .distance dd').text())).toBe('373 km'),
+      )
+      expect(wrapper.find('.garage-compare .feature-unavailable').exists()).toBe(true)
+      expect(wrapper.find('.garage-spending .feature-unavailable').exists()).toBe(true)
+      expect(wrapper.find('.garage > .v-alert').exists()).toBe(false)
+    },
+  )
 
   it('shows the available monthly costs when another vehicle failed to load', async () => {
     localStorage.setItem('runsten.garage.compare', 'cost')
