@@ -482,3 +482,39 @@ func TestImportIsolation(t *testing.T) {
 		t.Errorf("B's imports %+v", imports)
 	}
 }
+
+func TestSelectedArchiveCompletion(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, v := newVehicle(t, s, "token", "YV1AAAAAAAAAAAAA1")
+	saveOdometer(t, s, a, v, t0.Add(-20*time.Minute))
+	res := sampleResult(t0)
+	drive := importedTrip("aaos_logging", "a", t0)
+	drive.Trip.DistanceKm = res.Trips[0].DistanceKm
+	drive.Track = []byte(`{"type":"LineString","coordinates":[[4.8,45.7],[4.9,45.8]]}`)
+	check := func(reconstructed, selected, want bool) {
+		t.Helper()
+		res.Trips[0].Reconstructed = reconstructed
+		if err := s.SaveDerivation(ctx, a, v, time.Time{}, res); err != nil {
+			t.Fatal(err)
+		}
+		drive.Selected = selected
+		if _, err := s.SaveImport(ctx, a, v, []importer.ImportedTrip{drive}, nil); err != nil {
+			t.Fatal(err)
+		}
+		ref := api.EventRef{DetectedAt: t0}
+		tr, ok, err := s.FindTrip(ctx, a, v, ref)
+		if err != nil || !ok || tr.Completion.OK != want {
+			t.Fatalf("completion %+v, %v, %v", tr.Completion, ok, err)
+		}
+		if _, ok, err := s.TripTrack(ctx, a, v, ref); err != nil || ok != want {
+			t.Fatalf("track %v, %v", ok, err)
+		}
+	}
+	check(false, true, true)
+	check(true, true, false)
+	check(true, false, true)
+	check(true, true, true)
+	drive.Trip.DistanceKm = some(31)
+	check(true, true, false)
+}

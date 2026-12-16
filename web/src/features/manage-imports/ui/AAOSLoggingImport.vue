@@ -10,8 +10,8 @@ import { useImportAAOSLogging } from '../composables/useImportJob'
 import { useStillShown } from '../composables/useStillShown'
 
 // AAOSLoggingImport imports the export of AAOS Logging, an Android Automotive app that
-// records the car's trips and syncs them to the user's Google Drive: the ZIP Google
-// Drive gives for the car's folder. Written at once, the report shows until the next
+// records the car's trips and syncs them to the user's Google Drive: the full export
+// or a selection of daily and monthly archives. Written at once, the report shows until the next
 // import. The form waits behind a button, as the portal's.
 const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
@@ -22,7 +22,7 @@ const shown = useStillShown()
 const fileId = 'aaos-export'
 const toggleId = 'aaos-import-toggle'
 const opened = ref(false)
-const exported = ref<File | null>(null)
+const exported = ref<File[]>([])
 const sent = ref(false)
 const status = ref('')
 // The latest report: choosing another file clears the mutation, not what it did.
@@ -31,7 +31,7 @@ const report = ref<FileImport | null>(null)
 watch(exported, () => reset())
 
 const fileError = computed(() => {
-  if (sent.value && !exported.value) return t('imports.aaos.error.required')
+  if (sent.value && !exported.value.length) return t('imports.aaos.error.required')
   const e = error.value
   if (!e) return undefined
   if (isApiError(e, 'invalid_file')) return t('imports.aaos.error.file')
@@ -51,7 +51,7 @@ async function openForm() {
 }
 
 async function closeForm() {
-  exported.value = null
+  exported.value = []
   sent.value = false
   opened.value = false
   await nextTick()
@@ -62,7 +62,7 @@ async function closeForm() {
 async function submit() {
   sent.value = true
   status.value = ''
-  if (!exported.value) {
+  if (!exported.value.length) {
     await nextTick()
     summaryRef.value?.focus()
     return
@@ -70,7 +70,7 @@ async function submit() {
   try {
     const done = await importExport(exported.value)
     report.value = done
-    exported.value = null
+    exported.value = []
     sent.value = false
     opened.value = false
     await nextTick()
@@ -148,6 +148,7 @@ const lines = computed(() => {
       <v-file-input
         :id="fileId"
         v-model="exported"
+        multiple
         :label="t('imports.aaos.file.label')"
         :hint="t('imports.aaos.file.hint')"
         :error-messages="fileError"
