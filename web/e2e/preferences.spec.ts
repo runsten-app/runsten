@@ -13,7 +13,17 @@ test('Preferences: from the user menu', async ({ page }, testInfo) => {
     'Language',
     'Appearance',
     'Clock',
+    'Garage',
     'Keyboard shortcuts',
   ])
+  const rankings = page.getByRole('checkbox', {
+    name: 'Show rankings and comparison buttons on vehicle tiles',
+  })
+  await expect(rankings).toBeChecked()
   await checkView(page, testInfo, 'preferences')
+  await rankings.uncheck()
+  await page.reload()
+  await expect(rankings).not.toBeChecked()
+  await rankings.check()
+  await expect(rankings).toBeChecked()
 })

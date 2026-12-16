@@ -229,7 +229,7 @@ func (s *Store) queryVehicles(ctx context.Context, accountID, clause string, arg
 			SELECT v.id, v.vin, c.authorized_at, c.refreshed_at, c.reauth_at, coalesce(c.reauth_reason, ''),
 				c.api_key IS NOT NULL, c.api_key_refused_at IS NOT NULL, coalesce(v.variant_id, ''), v.ac_max_kw,
 				v.market_refused_at, c.provider, c.provider <> 'volvo' AND c.credential IS NULL,
-				c.credential_refused_at IS NOT NULL, v.unshared_at, coalesce(v.alias, ''),
+				c.credential_refused_at IS NOT NULL, v.unshared_at, coalesce(v.alias, ''), coalesce(v.picture_version::text, ''),
 				v.idle_before_sleep_minutes, `+statusColumns+`
 			FROM vehicles v JOIN connections c ON c.account_id = v.account_id AND c.id = v.connection_id
 			LEFT JOIN collector_status s ON s.vehicle_id = v.id `+clause, args...)
@@ -245,7 +245,7 @@ func (s *Store) queryVehicles(ctx context.Context, accountID, clause string, arg
 		dest := append([]any{
 			&v.ID, &v.VIN, &authorized, &refreshed, &reauth, &v.ReauthReason, &v.OwnKey, &v.KeyRefused,
 			&v.VariantID, &acMaxKW, &marketRefused, &v.Provider, &v.CredentialMissing, &v.CredentialRefused, &unshared,
-			&v.Alias, &idleMin,
+			&v.Alias, &v.PictureVersion, &idleMin,
 		}, st.dest()...)
 		_, err = pgx.ForEachRow(rows, dest, func() error {
 			v.AuthorizedAt, v.RefreshedAt, v.ReauthAt = utcOrZero(authorized), utcOrZero(refreshed), utcOrZero(reauth)

@@ -1190,6 +1190,7 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 		c.log.Info("vehicle awake", "vehicle", t.VehicleID)
 		vs.sleepUntil = time.Time{}
 	}
+	moved := a.HasOdometer && vs.activity.HasOdometer && a.OdometerKm > vs.activity.OdometerKm
 	vs.activity = a
 	if a.Driving {
 		vs.drivingAt = now
@@ -1216,6 +1217,9 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 		vs.idleSince = now
 	}
 	if m == vs.mode {
+		if m == parked && moved && c.reads[t.AccountID].Every == 0 {
+			vs.readSettled(src, now)
+		}
 		return
 	}
 	c.log.Info("transition", "vehicle", t.VehicleID, "from", vs.mode.String(), "to", m.String())
@@ -1232,12 +1236,16 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 	// start, the position may be another than the previous charge's even though no trip
 	// was seen (a short one between two pollings).
 	if (old != parked || m == charging) && c.reads[t.AccountID].Every == 0 {
-		for _, e := range src.Settled {
-			vs.next[e] = now
-		}
+		vs.readSettled(src, now)
 		if old == driving {
 			vs.settleAfter, vs.settleUntil = vs.drivingAt, now.Add(settleFor)
 		}
+	}
+}
+
+func (vs *vehicleState) readSettled(src *source, now time.Time) {
+	for _, e := range src.Settled {
+		vs.next[e] = now
 	}
 }
 

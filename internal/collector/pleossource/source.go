@@ -168,6 +168,9 @@ func (*Source) Observe(ep collector.Endpoint, raw []byte, a *collector.Activity)
 	if err != nil {
 		return err //nolint:wrapcheck // pleos's, which names the endpoint
 	}
+	if s.OdometerKm.OK {
+		a.OdometerKm, a.HasOdometer = s.OdometerKm.V, true
+	}
 	if s.Covers&core.FieldEngine != 0 && s.Engine.OK {
 		a.Engine, a.Driving = string(s.Engine.V), s.Engine.V == core.EngineRunning
 	}

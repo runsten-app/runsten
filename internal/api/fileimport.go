@@ -27,10 +27,9 @@ type FileImports interface {
 	// ErrImportFile is a file that is not TeslaMate's backup, one wrapping
 	// ErrNoMatchingCar a backup without the VIN; nothing is written either way.
 	ImportTeslaMate(ctx context.Context, accountID, vehicleID, vin, currency string, r io.Reader) (FileImport, error)
-	// ImportAAOSLogging imports the trips of AAOS Logging's export, the ZIP r of size
-	// bytes. An error wrapping ErrImportFile is an upload that is not the export, or one
-	// incomplete: its message tells why, and nothing is written.
-	ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, r io.ReaderAt, size int64) (FileImport, error)
+	// ImportAAOSLogging imports the trips of AAOS Logging's export or selected archives.
+	// An error wrapping ErrImportFile explains why the entire upload was refused.
+	ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, files []UploadedFile) (FileImport, error)
 	// ImportVWDataAct imports the charging sessions of the one-time export of the
 	// Volkswagen group's EU Data Act portal, the ZIP or the JSON file r of size bytes,
 	// into the vehicle of the VIN. An error wrapping ErrImportFile is an upload that is
@@ -191,15 +190,16 @@ func (s *Server) registerFileImports(api huma.API) {
 		Tags: []string{"events"}, Summary: "Import the export of AAOS Logging",
 		Description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google " +
 			"Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). " +
-			"Its newest generation is read, every archive checked against its commit. Of any brand: the export " +
+			"Full exports are checked against the newest commit. Alternatively, repeat the export field for " +
+			"selected daily or monthly archives or upload a ZIP of them. These have no manifest. The export " +
 			"names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the " +
 			"vehicle's first reading is listed as imported, a later one kept to complete the derived trip it " +
 			"matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB.",
 		Middlewares: huma.Middlewares{s.multipart(maxAAOSLogging, teslaMateIdle)},
 	}, "What was imported.", writeErrors(map[int]string{
 		http.StatusBadRequest: "`invalid_body`: not a multipart form with the export, or more than 512 MiB. " +
-			"`invalid_file`: not AAOS Logging's export (not a ZIP, no commit of the Drive sync V3, the folders of " +
-			"several vehicles), or one incomplete (an archive missing, or not the commit's); the message tells why.",
+			"`invalid_file`: invalid or conflicting trip archives, or an invalid export (no commit of " +
+			"the Drive sync V3, the folders of several vehicles), or one incomplete (an archive missing, or not the commit's); the message tells why.",
 		http.StatusForbidden:            errCrossOrigin + " " + errSessionOnly,
 		http.StatusNotFound:             errVehicle,
 		http.StatusConflict:             "`import_active`: an export of the vehicle is being read; nothing is imported.",
@@ -256,7 +256,7 @@ const maxAAOSLogging = 512 << 20
 const aaosLoggingImports = 2
 
 type aaosLoggingFiles struct {
-	Export huma.FormFile `form:"export" required:"true" doc:"The ZIP Google Drive gives for the vehicle's folder of AAOS Logging, inside AAOSLogging, or for its Sync folder."`
+	Export []huma.FormFile `form:"export" required:"true" doc:"One full export, one or more daily or monthly archives, or a ZIP of those archives."`
 }
 
 type aaosLoggingInput struct {
@@ -265,10 +265,12 @@ type aaosLoggingInput struct {
 }
 
 func (s *Server) importAAOSLogging(ctx context.Context, in *aaosLoggingInput) (*body[fileImportJSON], error) {
-	files := in.RawBody.Data()
+	files := in.RawBody.Data().Export
 	defer func() {
-		if files.Export.IsSet {
-			_ = files.Export.Close()
+		for _, f := range files {
+			if f.IsSet {
+				_ = f.Close()
+			}
 		}
 	}()
 	v, err := s.accountVehicle(ctx, in.Vehicle)
@@ -294,7 +296,11 @@ func (s *Server) importAAOSLogging(ctx context.Context, in *aaosLoggingInput) (*
 	}
 	defer s.aaosLogging.done(v.ID)
 	account := sessionFrom(ctx).AccountID
-	res, err := s.FileImports.ImportAAOSLogging(ctx, account, v.ID, files.Export, files.Export.Size)
+	uploaded := make([]UploadedFile, 0, len(files))
+	for _, f := range files {
+		uploaded = append(uploaded, UploadedFile{Name: f.Filename, R: f, Size: f.Size})
+	}
+	res, err := s.FileImports.ImportAAOSLogging(ctx, account, v.ID, uploaded)
 	switch {
 	case errors.Is(err, ErrImportFile):
 		return nil, apiError(http.StatusBadRequest, codeInvalidFile, err.Error())

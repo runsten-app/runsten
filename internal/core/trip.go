@@ -30,6 +30,9 @@ type tripBuilder struct {
 	// again if the trip resumes.
 	reachRun energyRun
 	outOfRun bool
+
+	// First reading already charging below the previous level, if any.
+	plugSoC, plugRange Value[float64]
 }
 
 // stepTrip runs the trip machine.
@@ -45,7 +48,26 @@ func (d *detector) stepTrip(p point, prev state) {
 	tb := d.trip
 	if tb != nil && tb.phase == tripEnding && !p.at.Before(tb.stopAt.Add(d.p.SettleWindow)) {
 		d.finishTrip(&prev)
+		if tb.t.Reconstructed && !tb.t.To.OK && d.p.VehicleTimestamps && prev.mayFreeze(FieldOdometer) {
+			// A repeated distance may carry a newer timestamp. Match against
+			// the upload that actually revealed the drive.
+			if stamp := tb.hints[0]; !stamp.Before(tb.t.End.After) && !stamp.After(tb.endLimit) {
+				d.awaitingArrival = stamp
+			}
+		}
 		tb = nil
+	}
+	// Once the window closes, only the arrival can still change. Keep the
+	// cursor before this trip until a matching position or the next movement.
+	if !d.awaitingArrival.IsZero() {
+		last := &d.res.Trips[len(d.res.Trips)-1]
+		switch {
+		case running || (p.snap.OdometerKm.OK && p.snap.OdometerKm.V != last.EndOdometerKm.V):
+			d.awaitingArrival = time.Time{}
+		case !p.confirm && p.snap.Position.OK && !p.snap.Position.At.Before(d.awaitingArrival):
+			last.To = p.snap.Position
+			d.awaitingArrival = time.Time{}
+		}
 	}
 	switch {
 	case tb == nil:
@@ -275,6 +297,7 @@ func (d *detector) resumeTrip(tb *tripBuilder, p point) {
 	}
 	tb.phase, tb.lastRunning, tb.runningOdo, tb.outOfReach = tripDriving, p.at, d.st.snap.OdometerKm, time.Time{}
 	tb.stopAt, tb.endLimit, tb.hints = time.Time{}, time.Time{}, nil
+	tb.plugSoC, tb.plugRange = Value[float64]{}, Value[float64]{}
 	tb.run.frozen, tb.outOfRun = tb.run.frozen && !tb.outOfRun, false
 	tb.t.End, tb.t.Capacity = Bounds{}, Value[Capacity]{}
 }
@@ -314,6 +337,14 @@ func (d *detector) buildTrip(tb *tripBuilder, st *state) Trip {
 	t.EndOdometerKm = s.OdometerKm
 	t.DistanceKm = diff(t.EndOdometerKm, t.StartOdometerKm)
 	t.EndSoC, t.EndRangeKm = tb.run.soc, tb.run.rng
+	// Plugged in on arrival, the first charging level is an upper bound on
+	// the arrival level. Keep it only if it improves on the last driving
+	// reading and the car did not date it outside the trip's settle window.
+	if level := tb.plugSoC; level.OK && t.EndSoC.OK && level.V < t.EndSoC.V &&
+		(!d.p.VehicleTimestamps || level.At.IsZero() ||
+			(!level.At.Before(later(t.Start.Before, t.EndSoC.At)) && level.At.Before(t.End.Before.Add(d.p.SettleWindow)))) {
+		t.EndSoC, t.EndRangeKm = level, tb.plugRange
+	}
 	// A trip revealed by the odometer, then the vehicle read charging lower: the SoC it
 	// ended at was never read. One seen driving was read to its end, or close to it.
 	if t.Reconstructed && tb.run.fell {

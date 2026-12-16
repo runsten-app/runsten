@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Visa rangordning och jämförelseknappar på fordonskorten",
     "all": "Alla bilar",
     "error": "Bilarnas siffror kunde inte läsas in. Försök igen om en stund.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Ingen resa under perioden anger sin utetemperatur.",
         "hint": "Efter varje resas genomsnittliga utetemperatur: bilarna jämförda i samma väder, utan årstidens inverkan.",
         "without": "{vehicles} har ingen förbrukning efter utetemperatur (bilen anger ingen, eller ingen resa har känd energi) och ritas inte. | {vehicles} har ingen förbrukning efter utetemperatur (bilarna anger ingen, eller ingen resa har känd energi) och ritas inte."
+      },
+      "distance": {
+        "summary": "Körsträcka per fordon och dag eller månad.",
+        "hint": "Ett kort streck betyder noll. En lucka betyder att körsträckan är okänd.",
+        "none": "Körsträckan är okänd för alla fordon under perioden."
       },
       "cost": {
         "tab": "Kostnad",
@@ -898,6 +904,19 @@
       "healthDate": "Enligt bilen, {date}",
       "healthOwn": "Tillverkarens eget värde, inte Runstens uppskattning"
     },
+    "session": {
+      "current": "Ingår i den aktuella uppskattningen ({value})",
+      "kept": "Visas bara i historiken ({value})",
+      "excluded": "Utesluten · {reason}",
+      "none": "Ingen uppskattning är tillämplig för den här laddningen.",
+      "noPower": "Inga användbara effektmätningar",
+      "noSpan": "Ingen sammanhängande mätserie vid {limit} eller lägre",
+      "gap": "Längsta tid mellan effektmätningar",
+      "minimum": "minst {limit}",
+      "maximum": "högst {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Varför vissa laddningar inte ger någon uppskattning",
       "intro": "Varje rad säger varför en laddning inte gav någon uppskattning, och hur många.",
@@ -1089,6 +1108,7 @@
     "title": "Aktivitet",
     "soc": "Laddningsnivå",
     "driving": "Körning",
+    "reconstructedTrip": "Rekonstruerad resa",
     "charging": "Laddning",
     "parked": "Parkerad",
     "asleep": "Sover",
@@ -1276,6 +1296,15 @@
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
       "internal": "Något gick fel. Försök igen senare."
     }
+  },
+  "vehiclePicture": {
+    "choose": "Välj en bild",
+    "reset": "Använd tillverkarens bild",
+    "hint": "PNG, JPEG eller WebP på högst 10 MiB och 24 megapixlar. Din bild ersätter tillverkarens bild om det finns en.",
+    "saved": "Bilden har sparats.",
+    "removed": "Din bild har tagits bort.",
+    "invalid": "Välj en giltig PNG-, JPEG- eller WebP-bild inom storleksgränserna.",
+    "error": "Det gick inte att ändra bilden. Försök igen."
   },
   "vehicleAlias": {
     "title": "Alias",
@@ -2288,13 +2317,13 @@
     "aaos": {
       "title": "Importera från AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat: Drive ger en ZIP-fil; välj den här. Resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur. Senare resor kompletterar dem som Runsten läste vid samma tid. Appen registrerar inga laddningar. En ny import ersätter dem.",
+      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur. Senare resor kompletterar dem som Runsten läste vid samma tid. Appen registrerar inga laddningar. En ny import ersätter dem.",
       "open": "Välj exporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(öppnas i en ny flik)",
       "file": {
-        "label": "Bilens mapp (ZIP)",
-        "hint": "ZIP-filen som Google Drive ger för bilens mapp i AAOSLogging."
+        "label": "Researkiv (ZIP)",
+        "hint": "Välj bilens mapp i AAOSLogging eller dags- eller månadsarkiv från Sync/V3/Artifacts, separat eller samlade i en ZIP-fil av Google Drive."
       },
       "clear": "Ta bort: {file}",
       "start": "Importera",
@@ -2307,8 +2336,8 @@
       },
       "error": {
         "summary": "Exporten importerades inte",
-        "required": "Välj ZIP-filen med bilens mapp.",
-        "file": "Det här är ingen export från AAOS Logging, eller så är den ofullständig: ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat, och välj ZIP-filen som den är.",
+        "required": "Välj minst en ZIP-fil.",
+        "file": "Kontrollera att arkiven gäller en enda bil och bara innehåller en version per dag. För en fullständig export, ladda ner mappen igen efter synkroniseringen.",
         "tooLarge": "Exporten är för stor: högst 512 MB.",
         "network": "Runsten kunde inte nås. Försök igen om en stund.",
         "internal": "Exporten kunde inte importeras. Försök igen om en stund."

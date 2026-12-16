@@ -153,6 +153,38 @@ describe('ChartFrame', () => {
     expect(rects).toEqual([[7, 98, 6, 2]])
   })
 
+  it('marks each Garage distance zero even beside a positive or missing distance', () => {
+    const series = [
+      { label: 'A', data: [10, null], color: '#111111' },
+      { label: 'B', data: [0, 0], color: '#222222' },
+    ]
+    const bar = mounted({ series, individualZeros: true })
+    const [zeros] = bar.findComponent({ name: 'Bar' }).props('plugins') as {
+      afterDatasetsDraw: (chart: unknown) => void
+    }[]
+    const rects: number[][] = []
+    zeros?.afterDatasetsDraw({
+      data: { datasets: series },
+      getDatasetMeta: (i: number) => ({
+        hidden: false,
+        data: [
+          { x: 10 + i * 6, width: 6 },
+          { x: 30 + i * 6, width: 6 },
+        ],
+      }),
+      scales: { y: { getPixelForValue: () => 100 } },
+      ctx: {
+        save: () => undefined,
+        restore: () => undefined,
+        fillRect: (...r: number[]) => rects.push(r),
+      },
+    })
+    expect(rects).toEqual([
+      [13, 98, 6, 2],
+      [33, 98, 6, 2],
+    ])
+  })
+
   // Spans behind the series: faint where an event may have been, again where it surely
   // was, clipped to the chart's area; in the legend after the series, once per label.
   it('draws the bands in a strip under the plot, named where they fit, and in the legend', () => {
@@ -213,6 +245,7 @@ describe('ChartFrame', () => {
       bands: [
         { label: 'Parked', color: '#cccccc', from: 0, to: 100, detail: ['all day'] },
         { label: 'Driving', color: '#aa0000', from: 60, to: 60, detail: ['1 Nov', '10:00'] },
+        { label: 'Trip', color: '#aa0000', from: 10, to: 40, outline: true, detail: ['uncertain'] },
       ],
     })
     const [spans] = w.findComponent({ name: 'Line' }).props('plugins') as {
@@ -242,10 +275,21 @@ describe('ChartFrame', () => {
     at('mousemove', 20, 70)
     await w.vm.$nextTick()
     expect(w.find('.tip').text()).toBe('Parkedall day')
+    for (const [x, y] of [
+      [20, 62],
+      [20, 80],
+      [11, 70],
+      [39, 70],
+    ] as const) {
+      at('mousemove', x, y)
+      await w.vm.$nextTick()
+      expect(w.find('.tip').text()).toBe('Tripuncertain')
+    }
     // A screen reader, which has no pointer, is given the same in a list.
     expect(w.findAll('.d-sr-only li').map((l) => l.text())).toEqual([
       'Parked, all day',
       'Driving, 1 Nov, 10:00',
+      'Trip, uncertain',
     ])
     // Over the plot, or gone: no tip.
     at('mousemove', 20, 30)

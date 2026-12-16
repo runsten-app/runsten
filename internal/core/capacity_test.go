@@ -779,6 +779,11 @@ func TestRatedBasis(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			for _, e := range tr.Estimates {
+				if e.InCurrent != (!tt.rated || e.Source == EstimateRated) {
+					t.Errorf("wrong median membership: %+v", e)
+				}
+			}
 			if tr.Rated != tt.rated || len(tr.Estimates) != 2*tt.n {
 				t.Errorf("rated %v, %d estimates", tr.Rated, len(tr.Estimates))
 			}
@@ -792,5 +797,80 @@ func TestRatedBasis(t *testing.T) {
 				t.Errorf("efficiency %+v", tr.Efficiency)
 			}
 		})
+	}
+}
+
+// A connected car tops up after a long pause. Only the gap inside the main
+// run matters, even when it comes from identical replies folded into one row.
+func TestCapacityAfterTopUp(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		gap    int
+		folded bool
+	}{
+		{"at the limit", 3, false},
+		{"missed readings", 4, false},
+		{"unchanged readings", 4, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rs := []Record{rec(-1, -1, nrg(37, ChargingIdle))}
+			for i := 0; i <= 318; i++ {
+				if i > 120 && i < 120+tc.gap || tc.folded && i == 120+tc.gap {
+					continue
+				}
+				last := i
+				if i == 120 && tc.folded {
+					last += tc.gap
+				}
+				rs = append(rs, rec(i, last, charging(float64(37+i/6), 10000, AC)))
+			}
+			rs = append(rs,
+				rec(319, 1500, pausedAt(90, ChargingIdle)),
+				rec(1501, 1501, charging(89, 10000, AC)),
+				rec(1507, 1507, charging(90, 10000, AC)),
+				rec(1508, 1508, nrg(90, ChargingIdle)),
+			)
+			// A Polestar does not report a separate usable level for rated estimates.
+			for i := range rs {
+				rs[i].Snapshot.UsableSoC = Value[float64]{}
+			}
+			p := DefaultParams()
+			cs := derived(t, rs, Cursor{}, p, nil).Charges
+			if len(cs) != 1 || cs[0].End.After != m(1507) {
+				t.Fatalf("expected one resumed charge, got %+v", cs)
+			}
+			s := cs[0].Span
+			if !s.OK || s.V.StartSoC != 37 || s.V.EndSoC != 90 || s.V.Duration != 318*time.Minute || s.V.MaxGap != time.Duration(tc.gap)*time.Minute || math.Abs(s.V.EnergyKWh-53) > 1e-9 {
+				t.Fatalf("main span = %+v", s)
+			}
+			trend, err := CapacityTrend(cs, nil, nil, Value[Capacity]{}, p, DefaultCapacityParams(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.gap == 3 {
+				checkEstimates(t, trend.Estimates, []CapacityEstimate{est(cs[0], EstimatePower, 53, 100)})
+			} else if len(trend.Estimates) != 0 || trend.Excluded != (CapacityExcluded{PowerGap: 1}) {
+				t.Fatalf("estimates %+v, excluded %+v", trend.Estimates, trend.Excluded)
+			}
+		})
+	}
+}
+
+// A gap applies only to the power candidate. The same receipt still yields
+// a point, even when there are too few points to publish a current median.
+func TestCapacityExclusionsBySource(t *testing.T) {
+	c := charged(m(90), AC, 30, 70, 25.6)
+	c.Span.V.MaxGap = 181 * time.Second
+	tr, err := CapacityTrend([]Charge{c}, []Value[BilledEnergy]{receipt(32, 0.8)}, nil, net64, DefaultParams(), DefaultCapacityParams(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkEstimates(t, tr.Estimates, []CapacityEstimate{est(c, EstimateBilled, 40, 64)})
+	if tr.Estimates[0].InCurrent || tr.Current.OK {
+		t.Error("one receipt should not give a current median")
+	}
+	want := CapacityExclusion{Charge: c.DetectedAt, Source: EstimatePower, Reason: ExcludePowerGap, Value: val(181), Maximum: val(180)}
+	if len(tr.Exclusions) != 1 || tr.Exclusions[0] != want || tr.Excluded != (CapacityExcluded{PowerGap: 1}) {
+		t.Errorf("exclusions %+v, totals %+v", tr.Exclusions, tr.Excluded)
 	}
 }

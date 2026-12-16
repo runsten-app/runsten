@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Ranglisten und Schaltflächen zum Vergleichen auf den Fahrzeugkacheln anzeigen",
     "all": "Alle Fahrzeuge",
     "error": "Die Zahlen der Fahrzeuge konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Keine Fahrt des Zeitraums nennt ihre Außentemperatur.",
         "hint": "Nach der mittleren Außentemperatur jeder Fahrt: die Fahrzeuge bei gleichem Wetter verglichen, ohne den Einfluss der Jahreszeit.",
         "without": "{vehicles} hat keinen Verbrauch nach Außentemperatur (das Fahrzeug meldet keine, oder keine Fahrt hat eine bekannte Energie) und wird nicht gezeichnet. | {vehicles} haben keinen Verbrauch nach Außentemperatur (die Fahrzeuge melden keine, oder keine Fahrt hat eine bekannte Energie) und werden nicht gezeichnet."
+      },
+      "distance": {
+        "summary": "Gefahrene Strecke je Fahrzeug und Tag oder Monat.",
+        "hint": "Ein kurzer Strich steht für null Kilometer. Bei einer Lücke ist die Strecke unbekannt.",
+        "none": "Für diesen Zeitraum ist für kein Fahrzeug die Strecke bekannt."
       },
       "cost": {
         "tab": "Kosten",
@@ -898,6 +904,19 @@
       "healthDate": "Laut Fahrzeug, am {date}",
       "healthOwn": "Die Angabe des Herstellers, nicht die Schätzung von Runsten"
     },
+    "session": {
+      "current": "In der aktuellen Schätzung berücksichtigt ({value})",
+      "kept": "Nur im Verlauf enthalten ({value})",
+      "excluded": "Ausgeschlossen · {reason}",
+      "none": "Für diesen Ladevorgang ist keine Schätzung möglich.",
+      "noPower": "Keine verwertbaren Leistungswerte",
+      "noSpan": "Keine durchgehende Messreihe bei höchstens {limit}",
+      "gap": "Größter Abstand zwischen Leistungsmessungen",
+      "minimum": "mindestens {limit}",
+      "maximum": "höchstens {limit}",
+      "minutes": "{n} Min.",
+      "seconds": "{n} Sek."
+    },
     "why": {
       "title": "Warum manche Ladevorgänge keine Schätzung ergeben",
       "intro": "Jede Zeile nennt einen Grund, aus dem ein Ladevorgang keine Schätzung ergab, und wie oft.",
@@ -1089,6 +1108,7 @@
     "title": "Aktivität",
     "soc": "Ladezustand",
     "driving": "Fahren",
+    "reconstructedTrip": "Rekonstruierte Fahrt",
     "charging": "Laden",
     "parked": "Geparkt",
     "asleep": "Ruhezustand",
@@ -1276,6 +1296,15 @@
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später erneut."
     }
+  },
+  "vehiclePicture": {
+    "choose": "Bild auswählen",
+    "reset": "Herstellerbild verwenden",
+    "hint": "PNG, JPEG oder WebP bis 10 MiB und 24 Megapixel. Dein Bild ersetzt das Herstellerbild, sofern vorhanden.",
+    "saved": "Bild gespeichert.",
+    "removed": "Dein Bild wurde entfernt.",
+    "invalid": "Wähle ein gültiges PNG-, JPEG- oder WebP-Bild innerhalb der Größenlimits.",
+    "error": "Das Bild konnte nicht geändert werden. Versuche es erneut."
   },
   "vehicleAlias": {
     "title": "Alias",
@@ -2288,13 +2317,13 @@
     "aaos": {
       "title": "Aus AAOS Logging importieren",
       "beta": "Beta",
-      "intro": "AAOS Logging ist eine App für Autos mit integriertem Google (Volvo, Polestar, Renault…), die jede Fahrt aufzeichnet und mit Ihrem Google Drive synchronisiert. Laden Sie in Google Drive den Ordner des Autos herunter, er liegt in AAOSLogging, sobald die App synchronisiert hat: Drive erstellt daraus eine ZIP-Datei; wählen Sie sie hier aus. Importiert werden die Fahrten aus der Zeit vor dem ersten Messwert des Fahrzeugs, mit ihren Routen, dem Ladestand und der Außentemperatur. Spätere ergänzen die zur selben Zeit von Runsten gelesenen. Ladevorgänge zeichnet die App nicht auf. Ein erneuter Import ersetzt sie.",
+      "intro": "AAOS Logging ist eine App für Autos mit integriertem Google (Volvo, Polestar, Renault…), die jede Fahrt aufzeichnet und mit Ihrem Google Drive synchronisiert. Importiert werden die Fahrten aus der Zeit vor dem ersten Messwert des Fahrzeugs, mit ihren Routen, dem Ladestand und der Außentemperatur. Spätere ergänzen die zur selben Zeit von Runsten gelesenen. Ladevorgänge zeichnet die App nicht auf. Ein erneuter Import ersetzt sie.",
       "open": "Export auswählen",
       "link": "AAOS Logging bei Google Play",
       "newTab": "(öffnet in einem neuen Tab)",
       "file": {
-        "label": "Ordner des Autos (ZIP)",
-        "hint": "Die ZIP-Datei, die Google Drive für den Ordner des Autos in AAOSLogging erstellt."
+        "label": "Fahrtarchive (ZIP)",
+        "hint": "Wählen Sie den Fahrzeugordner in AAOSLogging oder Tages- oder Monatsarchive aus Sync/V3/Artifacts, einzeln oder von Google Drive in einer ZIP-Datei zusammengefasst."
       },
       "clear": "Entfernen: {file}",
       "start": "Importieren",
@@ -2307,8 +2336,8 @@
       },
       "error": {
         "summary": "Der Export wurde nicht importiert",
-        "required": "Wählen Sie die ZIP-Datei mit dem Ordner des Autos.",
-        "file": "Das ist kein Export von AAOS Logging, oder er ist unvollständig: Laden Sie in Google Drive den Ordner des Autos in AAOSLogging herunter, sobald die App synchronisiert hat, und wählen Sie die ZIP-Datei unverändert aus.",
+        "required": "Wählen Sie mindestens eine ZIP-Datei.",
+        "file": "Prüfen Sie, ob alle Archive zu einem Fahrzeug gehören und nur eine Version pro Tag enthalten. Laden Sie für einen vollständigen Export den Ordner nach der Synchronisierung erneut herunter.",
         "tooLarge": "Der Export ist zu groß: höchstens 512 MB.",
         "network": "Runsten war nicht erreichbar. Versuchen Sie es gleich noch einmal.",
         "internal": "Der Export konnte nicht importiert werden. Versuchen Sie es gleich noch einmal."

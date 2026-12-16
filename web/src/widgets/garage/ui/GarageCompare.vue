@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import {
   CompareToggle,
   chargeSplit,
+  intervalDistance,
   perHundred,
   shares,
   temperatureAxis,
@@ -29,6 +30,7 @@ const props = defineProps<{
   colors: Map<string, string>
   period: GaragePeriod
   view: CompareView
+  choosing: boolean
   monthly: boolean
 }>()
 const { t } = useI18n()
@@ -89,14 +91,37 @@ const consumption = computed(() => {
   }
 })
 
+// Align by instant, so even a shorter history leaves gaps in the right places.
+const distance = computed(() => {
+  const starts = [
+    ...new Set(props.garage.flatMap((v) => v.period?.buckets.map((b) => b.start) ?? [])),
+  ].sort()
+  const series: Series[] = props.garage.map((v) => {
+    const values = new Map(v.period?.buckets.map((b) => [b.start, intervalDistance(b)]))
+    return {
+      label: label(v.id),
+      color: color(v.id),
+      data: starts.map((start) => values.get(start) ?? null),
+    }
+  })
+  const daily = props.period === '30d'
+  return {
+    labels: starts.map((start) => f.bucket(start, daily ? 'day' : 'month')),
+    header: daily ? t('stats.bucket.dayHeader') : t('stats.bucket.monthHeader'),
+    series,
+    any: series.some((s) => s.data.some((d) => d !== null)),
+  }
+})
+
 // The months of the last 12, as every vehicle's monthly statistics split them.
 const months = computed(() => props.garage.find((v) => v.months)?.months?.buckets ?? [])
 const monthLabels = computed(() => months.value.map((b) => f.bucket(b.start, 'month')))
 const currency = computed(
   () => props.garage.find((v) => v.months?.currency)?.months?.currency ?? null,
 )
-// Every vehicle's months read: before, no currency is no reason to say it is missing.
-const monthsRead = computed(() => props.garage.every((v) => v.months))
+// A failed request already has a page alert. Show the other vehicles' costs
+// without mistaking missing results for an account without a currency.
+const monthsSettled = computed(() => props.garage.every((v) => v.months || v.monthsFailed))
 
 // cost: what 100 km cost each vehicle, month by month, its lowest bound: a range would
 // make the bars of several vehicles unreadable, and the bounds are one most of the time.
@@ -227,10 +252,11 @@ const capacity = computed(() => {
   <section class="garage-compare">
     <div class="d-flex flex-wrap align-center ga-3 mb-1">
       <h2 class="text-title-large me-auto">{{ t('garage.compare.title') }}</h2>
-      <CompareToggle />
+      <CompareToggle :view />
     </div>
     <p class="scope text-body-medium text-medium-emphasis mb-3">{{ scope }}</p>
-    <div class="charts">
+    <v-progress-linear v-if="choosing" indeterminate :aria-label="t('stats.loading')" />
+    <div v-else class="charts">
       <ChartFrame
         v-if="view === 'consumption'"
         class="by-temperature wide"
@@ -246,10 +272,29 @@ const capacity = computed(() => {
         :empty="consumption.series.length ? undefined : (consumption.note ?? consumption.summary)"
         :selectable="false"
       />
+      <template v-else-if="view === 'distance'">
+        <FeatureUnavailable v-if="!monthly" feature="stats" class="wide" />
+        <ChartFrame
+          v-else
+          class="distance-chart wide"
+          individual-zeros
+          kind="bar"
+          :title="t('stats.chart.distance.title')"
+          :summary="t('garage.compare.distance.summary')"
+          :labels="distance.labels"
+          :series="distance.series"
+          unit="km"
+          :interval-header="distance.header"
+          :format="(v) => f.quantity(v, 'km')"
+          :hint="t('garage.compare.distance.hint')"
+          :empty="distance.any ? undefined : t('garage.compare.distance.none')"
+          :selectable="false"
+        />
+      </template>
       <template v-else-if="view === 'cost'">
         <FeatureUnavailable v-if="!monthly" feature="stats" class="wide" />
         <v-progress-linear
-          v-else-if="!monthsRead"
+          v-else-if="!monthsSettled"
           indeterminate
           class="wide"
           :aria-label="t('stats.loading')"
@@ -271,7 +316,7 @@ const capacity = computed(() => {
           "
           :selectable="false"
         />
-        <v-alert v-else type="info" variant="tonal" class="wide">
+        <v-alert v-else-if="garage.some((v) => v.months)" type="info" variant="tonal" class="wide">
           {{ t('stats.view.noCurrency') }}
         </v-alert>
       </template>

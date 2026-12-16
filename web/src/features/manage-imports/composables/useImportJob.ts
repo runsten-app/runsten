@@ -76,10 +76,10 @@ export function useImportVolvoDataPortal(vehicle: MaybeRefOrGetter<string>) {
 export function useImportAAOSLogging(vehicle: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (p: Into<{ exported: File }>) => importAAOSLogging(p.vehicle, p.exported),
+    mutationFn: (p: Into<{ exported: File[] }>) => importAAOSLogging(p.vehicle, p.exported),
     onSuccess: (_, p) => afterImportChange(queryClient, p.vehicle),
   })
-  const importExport = (exported: File) => mutateAsync({ exported, vehicle: toValue(vehicle) })
+  const importExport = (exported: File[]) => mutateAsync({ exported, vehicle: toValue(vehicle) })
   return { importExport, isPending, error, reset }
 }
 

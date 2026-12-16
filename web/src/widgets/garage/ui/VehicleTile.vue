@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiEye, mdiEyeOff } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   isStale,
@@ -13,6 +13,7 @@ import {
 import {
   perHundred,
   rankedConsumption,
+  rankingsShown,
   type Amounts,
   type GarageVehicle,
 } from '@/features/compare-vehicles'
@@ -56,6 +57,10 @@ const model = computed(() => title.value.model)
 // too long for the large face, set smaller in the body's.
 const serial = computed(() => title.value.name.startsWith(props.vehicle.vin))
 const pictureFailed = ref(false)
+watch(
+  () => props.vehicle.sheet?.custom_picture,
+  () => (pictureFailed.value = false),
+)
 const pictured = computed(() => !!props.vehicle.sheet?.picture && !pictureFailed.value)
 
 const state = computed(() => props.data.state)
@@ -91,13 +96,13 @@ const cost = computed<Amounts | null>(() => (totals.value ? perHundred(totals.va
 // is worse than another's.
 const drove = computed(() => (totals.value?.trips.count ?? 0) > 0)
 const isBest = (v: number | null, b: number | null) =>
-  !props.hidden && v !== null && b !== null && v === b
+  rankingsShown.value && !props.hidden && v !== null && b !== null && v === b
 </script>
 
 <template>
   <v-card
     flat
-    :class="['vehicle-tile', { hidden, pictured }]"
+    :class="['vehicle-tile', { hidden, pictured, compact: !rankingsShown }]"
     :style="{ '--vehicle-color': color }"
   >
     <div class="head">
@@ -175,6 +180,7 @@ const isBest = (v: number | null, b: number | null) =>
       </template>
     </div>
     <v-btn
+      v-if="rankingsShown"
       size="small"
       variant="tonal"
       :prepend-icon="hidden ? mdiEye : mdiEyeOff"
@@ -200,6 +206,9 @@ const isBest = (v: number | null, b: number | null) =>
   padding: 24px;
   border-radius: var(--v-tile-radius);
   min-width: 0;
+}
+.vehicle-tile.compact {
+  grid-row: span 3;
 }
 .vehicle-tile.hidden > :not(.toggle) {
   opacity: 0.45;

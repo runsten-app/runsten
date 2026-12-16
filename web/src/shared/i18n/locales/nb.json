@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garasje",
+    "rankings": "Vis rangeringer og sammenligningsknapper på kjøretøykortene",
     "all": "Alle biler",
     "error": "Tallene for bilene kunne ikke lastes. Prøv igjen om litt.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Ingen tur i perioden oppgir utetemperaturen.",
         "hint": "Etter gjennomsnittlig utetemperatur for hver tur: bilene sammenlignet i samme vær, uten årstidens skjevhet.",
         "without": "{vehicles} har ikke forbruk etter utetemperatur (bilen oppgir ingen, eller ingen tur har kjent energi) og tegnes ikke. | {vehicles} har ikke forbruk etter utetemperatur (bilene oppgir ingen, eller ingen tur har kjent energi) og tegnes ikke."
+      },
+      "distance": {
+        "summary": "Kjørelengde per kjøretøy per dag eller måned.",
+        "hint": "En kort strek betyr null. Et tomrom betyr at kjørelengden er ukjent.",
+        "none": "Ingen kjøretøy har kjent kjørelengde i perioden."
       },
       "cost": {
         "tab": "Kostnad",
@@ -898,6 +904,19 @@
       "healthDate": "Ifølge bilen, {date}",
       "healthOwn": "Produsentens eget tall, ikke Runstens anslag"
     },
+    "session": {
+      "current": "Tatt med i gjeldende estimat ({value})",
+      "kept": "Bare med i historikken ({value})",
+      "excluded": "Utelatt · {reason}",
+      "none": "Ingen estimater gjelder for denne ladingen.",
+      "noPower": "Ingen brukbare effektmålinger",
+      "noSpan": "Ingen sammenhengende målinger ved {limit} eller lavere",
+      "gap": "Lengste tid mellom effektmålinger",
+      "minimum": "minst {limit}",
+      "maximum": "høyst {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Hvorfor noen ladinger ikke gir noe anslag",
       "intro": "Hver linje sier hvorfor en lading ikke ga noe anslag, og hvor mange.",
@@ -1089,6 +1108,7 @@
     "title": "Aktivitet",
     "soc": "Ladenivå",
     "driving": "Kjører",
+    "reconstructedTrip": "Rekonstruert tur",
     "charging": "Lader",
     "parked": "Parkert",
     "asleep": "I dvale",
@@ -1276,6 +1296,15 @@
       "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
       "internal": "Noe gikk galt. Prøv igjen senere."
     }
+  },
+  "vehiclePicture": {
+    "choose": "Velg et bilde",
+    "reset": "Bruk produsentens bilde",
+    "hint": "PNG, JPEG eller WebP på opptil 10 MiB og 24 megapiksler. Bildet ditt erstatter produsentens bilde hvis det finnes.",
+    "saved": "Bildet er lagret.",
+    "removed": "Bildet ditt er fjernet.",
+    "invalid": "Velg et gyldig PNG-, JPEG- eller WebP-bilde innenfor størrelsesgrensene.",
+    "error": "Kunne ikke endre bildet. Prøv igjen."
   },
   "vehicleAlias": {
     "title": "Alias",
@@ -2288,13 +2317,13 @@
     "aaos": {
       "title": "Importer fra AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Last ned bilens mappe i Google Disk, den ligger i AAOSLogging, når appen har synkronisert: Disk lager en ZIP-fil av den; velg den her. Turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur. Senere turer fyller ut dem Runsten leste på samme tid. Appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
+      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur. Senere turer fyller ut dem Runsten leste på samme tid. Appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
       "open": "Velg eksporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(åpnes i en ny fane)",
       "file": {
-        "label": "Bilens mappe (ZIP)",
-        "hint": "ZIP-filen Google Disk lager av bilens mappe i AAOSLogging."
+        "label": "Turarkiver (ZIP)",
+        "hint": "Velg bilens mappe i AAOSLogging eller dags- eller månedsarkiver fra Sync/V3/Artifacts, enkeltvis eller samlet i én ZIP-fil av Google Disk."
       },
       "clear": "Fjern: {file}",
       "start": "Importer",
@@ -2307,8 +2336,8 @@
       },
       "error": {
         "summary": "Eksporten ble ikke importert",
-        "required": "Velg ZIP-filen med bilens mappe.",
-        "file": "Dette er ikke en eksport fra AAOS Logging, eller den er ufullstendig: last ned bilens mappe i AAOSLogging fra Google Disk når appen har synkronisert, og velg ZIP-filen slik den er.",
+        "required": "Velg minst én ZIP-fil.",
+        "file": "Sjekk at arkivene gjelder én bil og bare inneholder én versjon per dag. For en full eksport, last ned mappen på nytt etter synkronisering.",
         "tooLarge": "Eksporten er for stor: høyst 512 MB.",
         "network": "Fikk ikke kontakt med Runsten. Prøv igjen om litt.",
         "internal": "Eksporten kunne ikke importeres. Prøv igjen om litt."

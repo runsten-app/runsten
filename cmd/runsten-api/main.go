@@ -395,6 +395,7 @@ func run(args []string) error {
 		Settings:         st,
 		Models:           st,
 		Aliases:          st,
+		CustomPictures:   st,
 		Sleep:            st,
 		Deletion:         st,
 		Costs:            st,
@@ -868,8 +869,12 @@ func (i fileImports) ImportVolvoDataPortal(ctx context.Context, accountID, vehic
 	return api.FileImport{Imported: rep.Saved, Skipped: rep.Skipped, Completing: rep.Completing, Invalid: rep.Invalid, Cutoff: rep.Cutoff}, nil
 }
 
-func (i fileImports) ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, r io.ReaderAt, size int64) (api.FileImport, error) {
-	rep, err := i.f.AAOSLogging(ctx, accountID, vehicleID, r, size)
+func (i fileImports) ImportAAOSLogging(ctx context.Context, accountID, vehicleID string, uploaded []api.UploadedFile) (api.FileImport, error) {
+	files := make([]aaoslogging.File, 0, len(uploaded))
+	for _, f := range uploaded {
+		files = append(files, aaoslogging.File(f))
+	}
+	rep, err := i.f.AAOSLogging(ctx, accountID, vehicleID, files)
 	var fe *aaoslogging.FormatError
 	switch {
 	case errors.As(err, &fe):

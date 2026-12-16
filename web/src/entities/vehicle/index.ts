@@ -7,6 +7,7 @@ export {
   readingsCsvPath,
   setVehicleAlias,
   setVehicleModel,
+  setVehiclePicture,
   setVehicleSleep,
   vehiclePicturePath,
 } from './api/vehicleApi'

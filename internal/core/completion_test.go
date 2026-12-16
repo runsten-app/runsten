@@ -250,3 +250,20 @@ func TestCompleteReconstructedTrip(t *testing.T) {
 		})
 	}
 }
+
+func TestSelectedTrackCoverage(t *testing.T) {
+	at := func(m int) time.Time { return time.Date(2026, 12, 11, 8, m, 0, 0, time.UTC) }
+	tr := Trip{Start: Bounds{After: at(0)}, End: Bounds{Before: at(50)}}
+	first := CompletingTrip{Source: "aaos_logging", SourceID: "a", Start: at(1), End: at(15), Track: true, Selected: true}
+	last := CompletingTrip{Source: "aaos_logging", SourceID: "b", Start: at(35), End: at(49), Track: true, Selected: true}
+	full := CompletingTrip{Source: "volvo_data_portal", SourceID: "v", Start: at(1), End: at(49), Track: true}
+	for _, cs := range [][]CompletingTrip{{first, full}, {full, last, first}, {last, first, full}} {
+		if got := TrackOf(tr, cs); !reflect.DeepEqual(got, []CompletingTrip{full}) {
+			t.Errorf("full route lost: %+v", got)
+		}
+	}
+	full.End = at(21)
+	if got := TrackOf(tr, []CompletingTrip{last, full, first}); !reflect.DeepEqual(got, []CompletingTrip{first, last}) {
+		t.Errorf("selected segments: %+v", got)
+	}
+}

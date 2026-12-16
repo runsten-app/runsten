@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Mostra le classifiche e i pulsanti di confronto sulle schede dei veicoli",
     "all": "Tutti i veicoli",
     "error": "Non è stato possibile caricare i dati dei veicoli. Riprova tra un momento.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Nessun viaggio del periodo indica la temperatura esterna.",
         "hint": "Secondo la temperatura esterna media di ogni viaggio: i veicoli confrontati con lo stesso tempo, senza l’effetto della stagione.",
         "without": "{vehicles} non ha un consumo secondo la temperatura esterna (l’auto non la indica, o nessun viaggio ha un’energia nota) e non è tracciato. | {vehicles} non hanno un consumo secondo la temperatura esterna (le auto non la indicano, o nessun viaggio ha un’energia nota) e non sono tracciati."
+      },
+      "distance": {
+        "summary": "Distanza percorsa da ciascun veicolo per giorno o mese.",
+        "hint": "Un trattino indica zero. Uno spazio vuoto indica una distanza sconosciuta.",
+        "none": "La distanza percorsa nel periodo è sconosciuta per tutti i veicoli."
       },
       "cost": {
         "tab": "Costo",
@@ -898,6 +904,19 @@
       "healthDate": "Secondo l’auto, il {date}",
       "healthOwn": "Il dato del costruttore, non la stima di Runsten"
     },
+    "session": {
+      "current": "Inclusa nella stima attuale ({value})",
+      "kept": "Conservata solo nello storico ({value})",
+      "excluded": "Esclusa · {reason}",
+      "none": "Nessuna stima applicabile a questa ricarica.",
+      "noPower": "Nessuna lettura di potenza utilizzabile",
+      "noSpan": "Nessuna serie continua di letture fino al {limit}",
+      "gap": "Intervallo massimo tra letture di potenza",
+      "minimum": "minimo {limit}",
+      "maximum": "massimo {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Perché alcune ricariche non danno una stima",
       "intro": "Ogni riga indica perché una ricarica non ha dato una stima, e quante sono.",
@@ -1089,6 +1108,7 @@
     "title": "Attività",
     "soc": "Stato di carica",
     "driving": "In marcia",
+    "reconstructedTrip": "Viaggio ricostruito",
     "charging": "In carica",
     "parked": "In sosta",
     "asleep": "In sospensione",
@@ -1276,6 +1296,15 @@
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
       "internal": "Si è verificato un errore. Riprovi più tardi."
     }
+  },
+  "vehiclePicture": {
+    "choose": "Scegli una foto",
+    "reset": "Usa l’immagine del costruttore",
+    "hint": "PNG, JPEG o WebP fino a 10 MiB e 24 megapixel. La tua foto sostituisce l’immagine del costruttore, se disponibile.",
+    "saved": "Foto salvata.",
+    "removed": "La tua foto è stata rimossa.",
+    "invalid": "Scegli un’immagine PNG, JPEG o WebP valida entro i limiti di dimensione.",
+    "error": "Impossibile cambiare la foto. Riprova."
   },
   "vehicleAlias": {
     "title": "Alias",
@@ -2288,13 +2317,13 @@
     "aaos": {
       "title": "Importa da AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging è un’app per le auto con Google integrato (Volvo, Polestar, Renault…) che registra ogni viaggio e lo sincronizza con il Suo Google Drive. In Google Drive, scarichi la cartella dell’auto, dentro AAOSLogging, dopo che l’app ha sincronizzato: Drive crea un file ZIP; lo scelga qui. Vengono importati i viaggi precedenti alla prima lettura del veicolo, con i loro tracciati, il livello di carica e la temperatura esterna. Quelli successivi completano i viaggi letti da Runsten nello stesso momento. L’app non registra le ricariche. Una nuova importazione li sostituisce.",
+      "intro": "AAOS Logging è un’app per le auto con Google integrato (Volvo, Polestar, Renault…) che registra ogni viaggio e lo sincronizza con il Suo Google Drive. Vengono importati i viaggi precedenti alla prima lettura del veicolo, con i loro tracciati, il livello di carica e la temperatura esterna. Quelli successivi completano i viaggi letti da Runsten nello stesso momento. L’app non registra le ricariche. Una nuova importazione li sostituisce.",
       "open": "Scegli l’esportazione",
       "link": "AAOS Logging su Google Play",
       "newTab": "(si apre in una nuova scheda)",
       "file": {
-        "label": "Cartella dell’auto (ZIP)",
-        "hint": "Lo ZIP che Google Drive crea per la cartella dell’auto, dentro AAOSLogging."
+        "label": "Archivi dei viaggi (ZIP)",
+        "hint": "Scelga la cartella dell’auto in AAOSLogging o gli ZIP giornalieri o mensili in Sync/V3/Artifacts, separati o riuniti in uno ZIP da Google Drive."
       },
       "clear": "Rimuovi: {file}",
       "start": "Importa",
@@ -2307,8 +2336,8 @@
       },
       "error": {
         "summary": "L’esportazione non è stata importata",
-        "required": "Scelga lo ZIP della cartella dell’auto.",
-        "file": "Questa non è un’esportazione di AAOS Logging, oppure è incompleta: in Google Drive, scarichi la cartella dell’auto, dentro AAOSLogging, dopo che l’app ha sincronizzato, e scelga lo ZIP così com’è.",
+        "required": "Scelga almeno un file ZIP.",
+        "file": "Verifichi che gli archivi riguardino una sola auto e contengano una sola versione per giorno. Per un’esportazione completa, scarichi di nuovo la cartella dopo la sincronizzazione.",
         "tooLarge": "L’esportazione è troppo grande: al massimo 512 MB.",
         "network": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
         "internal": "Impossibile importare l’esportazione. Riprovi tra qualche istante."

@@ -4,11 +4,13 @@ import { useI18n } from 'vue-i18n'
 import { useGarageView } from '../composables/useGarageView'
 import { compareViews, type CompareView } from '../model/garage'
 
-// CompareToggle picks what the Garage compares: consumption, cost, charging or battery.
+// CompareToggle picks what the Garage compares: consumption, distance, cost, charging or battery.
 const { t } = useI18n()
-const { view, setView } = useGarageView()
+defineProps<{ view: CompareView }>()
+const { setView } = useGarageView()
 const labels = computed<Record<CompareView, string>>(() => ({
   consumption: t('garage.compare.consumption.tab'),
+  distance: t('stats.chart.distance.title'),
   cost: t('garage.compare.cost.tab'),
   charging: t('garage.compare.charging.tab'),
   battery: t('garage.compare.battery.tab'),
@@ -20,12 +22,17 @@ const labels = computed<Record<CompareView, string>>(() => ({
     :model-value="view"
     mandatory
     density="compact"
-    class="segmented compare-toggle"
+    class="segmented compare-toggle flex-wrap"
     role="group"
     :aria-label="t('garage.compare.label')"
-    @update:model-value="(v: CompareView) => setView(v)"
   >
-    <v-btn v-for="v in compareViews" :key="v" :value="v" :aria-pressed="v === view">
+    <v-btn
+      v-for="v in compareViews"
+      :key="v"
+      :value="v"
+      :aria-pressed="v === view"
+      @click="setView(v)"
+    >
       {{ labels[v] }}
     </v-btn>
   </v-btn-toggle>

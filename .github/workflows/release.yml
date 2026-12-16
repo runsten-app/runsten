@@ -87,3 +87,14 @@ jobs:
             [[ $tag != *-* ]] || pre=(--prerelease)
             gh release create "$tag" --verify-tag --title "$tag" --generate-notes --notes-file "$RUNNER_TEMP/notes.md" "${pre[@]}"
           fi
+
+  # Releases created with GITHUB_TOKEN do not trigger the published event.
+  milestone:
+    needs: release
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/milestone.yml
+    with:
+      tag: ${{ github.ref_name }}

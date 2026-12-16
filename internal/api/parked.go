@@ -140,6 +140,7 @@ func (s *Server) registerParked(api huma.API) {
 		Summary: "The stops of a vehicle over a period",
 		Description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the " +
 			"period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. " +
+			"If either event is imported, the odometer must be known and unchanged across the stop. " +
 			"Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it " +
 			"asleep, its outside temperature, whether the climate was seen running in it, and the events around it. The loss is an " +
 			"estimate from the state of charge.",

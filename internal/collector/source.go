@@ -106,6 +106,10 @@ type Sleep struct {
 // it drives, charges, is in use while parked (Busy: resets the idle time before a sleep
 // window), or sleeps (asleep, or out of reach: it then neither drives nor charges).
 type Activity struct {
+	// Sources that only report a drive once parked can request the end-of-trip
+	// readings by reporting the odometer alongside the ignition.
+	OdometerKm                     float64
+	HasOdometer                    bool
 	Engine, Charging               string
 	Driving, Charges, Busy, Asleep bool
 }

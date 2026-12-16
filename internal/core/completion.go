@@ -29,6 +29,7 @@ type Completion struct {
 // the vehicle's first snapshot: kept to complete the derived trip it matches, never
 // shown as a trip of its own.
 type CompletingTrip struct {
+	Selected         bool // from selected archives, which may omit other drives
 	Source, SourceID string
 	Start, End       time.Time // exact
 	Track            bool
@@ -82,7 +83,9 @@ func completingOf(t Trip, cs []CompletingTrip) []CompletingTrip {
 			}
 		}
 	}
-	return out
+	// A selection can reveal a second drive and rule out a match above.
+	// By itself it cannot establish that the outage held only one drive.
+	return slices.DeleteFunc(out, func(c CompletingTrip) bool { return c.Selected })
 }
 
 // closeDistance reports whether an app's distance may be the odometer's: within 20 %, or
@@ -161,23 +164,46 @@ func completionOf(t Trip, cs []CompletingTrip) (Completion, bool) {
 	return c, true
 }
 
-// TrackOf returns the completing trips whose tracks, end to end in the order they
-// started, are t's: those of one source, the first in order that gives a track. Two
-// sources may record the same drive: their tracks joined would draw it twice.
+// TrackOf joins tracks from one source in start order. When a selection may
+// omit drives, prefer the source covering more of the trip. Otherwise keep
+// source order, also used to break ties.
 func TrackOf(t Trip, completing []CompletingTrip) []CompletingTrip {
-	completing = completingOf(t, completing)
+	matches := completingOf(t, completing)
+	slices.SortStableFunc(matches, func(a, b CompletingTrip) int { return a.Start.Compare(b.Start) })
+	selected := slices.ContainsFunc(matches, func(c CompletingTrip) bool { return c.Selected && c.Track })
+	type coverage struct {
+		end      time.Time
+		duration time.Duration
+	}
+	bySource := map[string]coverage{}
 	source := ""
-	for _, c := range completing {
-		if c.Track && (source == "" || c.Source < source) {
+	for _, c := range matches {
+		if !c.Track {
+			continue
+		}
+		span := bySource[c.Source]
+		if selected {
+			// Count overlapping intervals once and leave gaps between drives out.
+			start, end := c.Start, c.End
+			if start.Before(t.Start.After) {
+				start = t.Start.After
+			}
+			if end.After(t.End.Before) {
+				end = t.End.Before
+			}
+			if start.Before(span.end) {
+				start = span.end
+			}
+			if end.After(start) {
+				span.duration += end.Sub(start)
+				span.end = end
+			}
+		}
+		bySource[c.Source] = span
+		best := bySource[source].duration
+		if source == "" || span.duration > best || (span.duration == best && c.Source < source) {
 			source = c.Source
 		}
 	}
-	var out []CompletingTrip
-	for _, c := range completing {
-		if c.Track && c.Source == source {
-			out = append(out, c)
-		}
-	}
-	slices.SortStableFunc(out, func(a, b CompletingTrip) int { return a.Start.Compare(b.Start) })
-	return out
+	return slices.DeleteFunc(matches, func(c CompletingTrip) bool { return !c.Track || c.Source != source })
 }

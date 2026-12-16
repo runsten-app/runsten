@@ -366,3 +366,63 @@ func checkUnseenDrive(t *testing.T, records []Record, params func(*Params), want
 		t.Errorf("incremental:\n%+v %+v\nrebuild:\n%+v %+v", trips, charges, res.Trips, res.Charges)
 	}
 }
+
+func TestChargingAtArrival(t *testing.T) {
+	stop := read(EngineStopped, 1037, work, m(60))
+	plug := charging(38, 7400, AC)
+	old := plug
+	old.SoC.At, old.Charging.At = m(1), m(1)
+	driving := nrg(44, ChargingIdle)
+	driving.SoC.At = m(50)
+	delayed := plug
+	delayed.SoC.At, delayed.Charging.At = m(40), m(40)
+	late := plug
+	late.SoC.At, late.Charging.At = m(95), m(95)
+	parked := stop
+	parked.Engine.At = m(60)
+	for _, tt := range []struct {
+		name     string
+		end      []Record
+		pollOnly bool
+		want     float64
+	}{
+		{"one response", []Record{rec(60, 60, joined(stop, plug))}, false, 38},
+		{"same time", []Record{rec(60, 60, plug), rec(60, 60, stop)}, false, 38},
+		{"before departure", []Record{rec(60, 60, stop), rec(61, 61, old)}, false, 47},
+		{"older than last level", []Record{rec(50, 50, driving), rec(60, 60, stop), rec(61, 61, delayed)}, false, 44},
+		{"parked long before upload", []Record{rec(95, 95, parked), rec(96, 96, late)}, false, 47},
+		{"polling alone", []Record{rec(60, 60, stop), rec(61, 61, old)}, true, 38},
+		{"settled", []Record{rec(60, 60, stop), rec(75, 75, plug)}, false, 47},
+		{"already rising", []Record{rec(60, 60, stop), rec(61, 61, charging(48, 7400, AC))}, false, 47},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			p := DefaultParams()
+			p.VehicleTimestamps = !tt.pollOnly
+			rs := []Record{
+				rec(0, 0, joined(read(EngineStopped, 1000, home, m(0)), nrg(47, ChargingIdle))),
+				rec(5, 5, engine(EngineRunning)),
+			}
+			res := derived(t, append(rs, tt.end...), Cursor{}, p, nil)
+			if len(res.Trips) != 1 || !res.Trips[0].EndSoC.OK || res.Trips[0].EndSoC.V != tt.want {
+				t.Errorf("trips %+v, want end SoC %v", res.Trips, tt.want)
+			}
+		})
+	}
+}
+
+// A stop without a new position can be part of a longer trip. After charging
+// there, its first charging level no longer bounds the final arrival level.
+func TestResumedTripDropsPlugEstimate(t *testing.T) {
+	rs := []Record{
+		rec(0, 0, joined(engine(EngineStopped), nrg(60, ChargingIdle))),
+		rec(5, 5, engine(EngineRunning)),
+		rec(10, 10, joined(engine(EngineStopped), charging(50, 7400, AC))),
+		rec(18, 18, nrg(70, ChargingDone)),
+		rec(20, 20, engine(EngineRunning)),
+		rec(40, 40, joined(engine(EngineStopped), nrg(55, ChargingIdle))),
+	}
+	res := derived(t, rs, Cursor{}, DefaultParams(), nil)
+	if len(res.Trips) != 1 || res.Trips[0].EndSoC != val(60) || res.Trips[0].EndRangeKm != val(240) {
+		t.Errorf("want the level and range frozen before charging, got %+v", res.Trips)
+	}
+}

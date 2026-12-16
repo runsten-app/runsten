@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/vue-query'
+import { batteryKeys } from '@/entities/battery'
 import { chargeKeys } from '@/entities/charge'
 import { placeKeys } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
@@ -11,6 +12,7 @@ import { tripKeys } from '@/entities/trip'
 export async function afterPlaceChange(queryClient: QueryClient) {
   await Promise.all(
     [
+      batteryKeys.every(),
       chargeKeys.all(),
       chargeKeys.details(),
       placeKeys.unpricedAll(),

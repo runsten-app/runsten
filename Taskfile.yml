@@ -480,7 +480,7 @@ tasks:
         reply=$(mktemp)
         trap 'rm -f "$jar" "$reply"' EXIT
         status=$(curl -sS -b "$jar" -X POST -H 'Content-Type: application/json' -o "$reply" -w '%{http_code}' \
-          -d '{"email":"{{.DEV_RENAULT_EMAIL}}","password":"{{.DEV_RENAULT_PASSWORD}}"}' http://127.0.0.1:8081/api/v1/connection/renault/sign-in) || exit 1
+          -d '{"email":"{{.DEV_RENAULT_EMAIL}}","password":"{{.DEV_RENAULT_PASSWORD}}","language":"en"}' http://127.0.0.1:8081/api/v1/connection/renault/sign-in) || exit 1
         if [ "$status" = 200 ] && grep -q '"code_sent_to":"' "$reply"; then
           status=$(curl -sS -b "$jar" -X POST -H 'Content-Type: application/json' -o /dev/null -w '%{http_code}' \
             -d '{"code":"{{.DEV_RENAULT_CODE}}"}' http://127.0.0.1:8081/api/v1/connection/renault/code) || exit 1

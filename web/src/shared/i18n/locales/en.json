@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Show rankings and comparison buttons on vehicle tiles",
     "all": "All vehicles",
     "error": "The figures of the vehicles could not be loaded. Try again in a moment.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "No trip of the period tells its outside temperature.",
         "hint": "By the average outside temperature of each trip: the vehicles compared in the same weather, without the season's bias.",
         "without": "{vehicles} has no consumption by outside temperature (the car tells none, or no trip's energy is known), and is not drawn. | {vehicles} have no consumption by outside temperature (the cars tell none, or no trip's energy is known), and are not drawn."
+      },
+      "distance": {
+        "summary": "Distance driven by each vehicle per day or month.",
+        "hint": "A short mark means zero. A gap means the distance is unknown.",
+        "none": "No vehicle has a known distance for this period."
       },
       "cost": {
         "tab": "Cost",
@@ -898,6 +904,19 @@
       "healthDate": "As the car reports it, on {date}",
       "healthOwn": "The maker's own figure, not Runsten's estimate"
     },
+    "session": {
+      "current": "Used in the current estimate ({value})",
+      "kept": "Retained in the history only ({value})",
+      "excluded": "Excluded · {reason}",
+      "none": "No estimate applies to this charge.",
+      "noPower": "No usable power readings",
+      "noSpan": "No continuous stretch of readings at or below {limit}",
+      "gap": "Largest gap between power readings",
+      "minimum": "minimum {limit}",
+      "maximum": "maximum {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Why some charges give no estimate",
       "intro": "Each line says why a charge gave no estimate, and how many.",
@@ -1089,6 +1108,7 @@
     "title": "Activity",
     "soc": "State of charge",
     "driving": "Driving",
+    "reconstructedTrip": "Reconstructed trip",
     "charging": "Charging",
     "parked": "Parked",
     "asleep": "Asleep",
@@ -1276,6 +1296,15 @@
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "internal": "Something went wrong. Try again later."
     }
+  },
+  "vehiclePicture": {
+    "choose": "Choose a picture",
+    "reset": "Use the vendor’s picture",
+    "hint": "PNG, JPEG or WebP, up to 10 MiB and 24 megapixels. Your picture replaces the vendor’s if available.",
+    "saved": "Picture saved.",
+    "removed": "Your picture was removed.",
+    "invalid": "Choose a valid PNG, JPEG or WebP within the size limits.",
+    "error": "Could not change the picture. Try again."
   },
   "vehicleAlias": {
     "title": "Alias",
@@ -2288,13 +2317,13 @@
     "aaos": {
       "title": "Import from AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. In Google Drive, download the car's folder, inside AAOSLogging, once the app has synced: Drive gives a ZIP file; choose it here. The trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature. Later ones complete those Runsten read at the same time. The app records no charge. Importing again replaces them.",
+      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. The trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature. Later ones complete those Runsten read at the same time. The app records no charge. Importing again replaces them.",
       "open": "Choose the export",
       "link": "AAOS Logging on Google Play",
       "newTab": "(opens in a new tab)",
       "file": {
-        "label": "The car's folder (ZIP)",
-        "hint": "The ZIP Google Drive gives for the car's folder, inside AAOSLogging."
+        "label": "Trip archives (ZIP)",
+        "hint": "Choose the car’s folder from AAOSLogging or daily or monthly ZIPs from Sync/V3/Artifacts, separately or zipped together by Google Drive."
       },
       "clear": "Remove: {file}",
       "start": "Import",
@@ -2307,8 +2336,8 @@
       },
       "error": {
         "summary": "The export was not imported",
-        "required": "Choose the ZIP of the car's folder.",
-        "file": "This is not AAOS Logging's export, or it is incomplete: in Google Drive, download the car's folder, inside AAOSLogging, once the app has synced, and choose the ZIP as it is.",
+        "required": "Choose at least one ZIP file.",
+        "file": "Check that the archives belong to one car and include only one version of each day. For a full export, download the folder again after sync.",
         "tooLarge": "The export is too large: 512 MB at most.",
         "network": "Runsten could not be reached. Try again in a moment.",
         "internal": "The export could not be imported. Try again in a moment."

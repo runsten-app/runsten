@@ -120,8 +120,9 @@ func batteryHistory() (charges []core.Charge, trips []core.Trip, entered []Enter
 
 // batteryView is the part of a battery response the tests look into.
 type batteryView struct {
-	TimeZone  string `json:"time_zone"`
-	Reference *struct {
+	Exclusions []capacityExclusionJSON `json:"exclusions"`
+	TimeZone   string                  `json:"time_zone"`
+	Reference  *struct {
 		CapacityKWh float64 `json:"capacity_kwh"`
 		Source      string  `json:"source"`
 	} `json:"reference"`
@@ -141,6 +142,7 @@ type batteryView struct {
 		ReportedAt *time.Time `json:"reported_at"`
 	} `json:"vendor_health"`
 	Estimates []struct {
+		InCurrent  bool     `json:"in_current"`
 		Charge     string   `json:"charge"`
 		OdometerKm *float64 `json:"odometer_km"`
 		Source     string   `json:"source"`
@@ -182,6 +184,20 @@ func readBattery(t *testing.T, target string, c *http.Cookie) batteryView {
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
+func TestBatteryExclusionHistory(t *testing.T) {
+	e, c := readerEnv(t)
+	from := e.clk.Now().Add(-24 * time.Hour)
+	e.server.Limits = &historyLimit{account: account, from: from}
+	old := batteryCharge(from, core.AC, 10, 7.5, 100)
+	overlap := batteryCharge(from.Add(time.Hour), core.AC, 10, 7.5, 110)
+	e.reader.charges[car] = []core.Charge{old, overlap}
+	b := readBattery(t, e.api.URL+"/api/v1/vehicles/"+car+"/battery", c)
+	if b.Excluded.SpanSoC != 2 || len(b.Exclusions) != 1 ||
+		b.Exclusions[0].Charge != capacityChargeID(overlap.DetectedAt, overlap.Import) {
+		t.Errorf("excluded = %+v, visible rejections = %+v", b.Excluded, b.Exclusions)
+	}
+}
+
 func TestBatteryJSON(t *testing.T) {
 	t.Run("fourteen months of history", func(t *testing.T) {
 		e, c := readerEnv(t)
@@ -212,6 +228,23 @@ func TestBatteryJSON(t *testing.T) {
 		}
 		// 44 estimates from the eleven good months, 2 from September 2025, and the
 		// DC charges' receipts add one billed point each.
+		for i, e := range b.Estimates {
+			if e.InCurrent != (i >= len(b.Estimates)-20) {
+				t.Errorf("estimate %d in_current = %t", i, e.InCurrent)
+			}
+		}
+		counts := map[exclusionReasonJSON]int{}
+		for _, x := range b.Exclusions {
+			counts[x.Reason]++
+			if x.Reason == "power_gap" && (x.Charge != "2025-09-09T11:59:00.000000Z" || x.Source != "power" || x.Value == nil || *x.Value != 300 || x.Maximum == nil || *x.Maximum != 180) {
+				t.Errorf("power gap = %+v", x)
+			}
+		}
+		for _, reason := range []exclusionReasonJSON{"reconstructed", "no_power", "high_soc", "span_soc", "power_gap", "low_power", "implausible"} {
+			if counts[reason] != 1 {
+				t.Errorf("exclusions %v, want one %s", counts, reason)
+			}
+		}
 		if len(b.Estimates) != 46 {
 			t.Errorf("%d estimates, want 46", len(b.Estimates))
 		}

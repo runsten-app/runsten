@@ -46,9 +46,9 @@ async function mounted() {
 }
 
 // choose sets the file of the field, as the browser's picker does.
-async function choose(w: VueWrapper, file: File) {
+async function choose(w: VueWrapper, ...files: File[]) {
   const input = w.find('.aaos-import .export input[type="file"]')
-  Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+  Object.defineProperty(input.element, 'files', { value: files, configurable: true })
   await input.trigger('change')
 }
 
@@ -86,7 +86,7 @@ describe('AAOSLoggingImport', () => {
     await choose(w, exported)
     api.importAAOSLogging.mockResolvedValue(report)
     await submit(w)
-    expect(api.importAAOSLogging).toHaveBeenCalledWith('v1', exported)
+    expect(api.importAAOSLogging).toHaveBeenCalledWith('v1', [exported])
     expect(status(w)).toBe('Import finished')
     expect(w.find('.aaos-form').exists()).toBe(false)
     expect(document.activeElement?.id).toBe('aaos-import-toggle')
@@ -101,6 +101,19 @@ describe('AAOSLoggingImport', () => {
     )
     expect(keys).toContainEqual(importKeys.list('v1'))
     expect(keys).toContainEqual(tripKeys.lists('v1'))
+  })
+
+  it('submits the selected archives together', async () => {
+    const { w } = await mounted()
+    expect(w.find('.aaos-import input[type="file"]').attributes('multiple')).toBeDefined()
+    const files = [
+      new File(['PK'], 'day-2026-10-04-a.zip'),
+      new File(['PK'], 'day-2026-10-05-b.zip'),
+    ]
+    await choose(w, ...files)
+    api.importAAOSLogging.mockResolvedValue(report)
+    await submit(w)
+    expect(api.importAAOSLogging).toHaveBeenCalledWith('v1', files)
   })
 
   it('keeps the form while the export is sent', async () => {
@@ -120,12 +133,12 @@ describe('AAOSLoggingImport', () => {
     const { w } = await mounted()
     await submit(w)
     expect(api.importAAOSLogging).not.toHaveBeenCalled()
-    expect(summary(w)).toEqual(["Choose the ZIP of the car's folder."])
+    expect(summary(w)).toEqual(['Choose at least one ZIP file.'])
     expect(document.activeElement?.classList.contains('error-summary')).toBe(true)
   })
 
   it.each([
-    ['invalid_file', 400, "This is not AAOS Logging's export, or it is incomplete"],
+    ['invalid_file', 400, 'Check that the archives belong to one car'],
     ['invalid_body', 400, 'The export is too large'],
     ['network', 0, 'Runsten could not be reached'],
     ['internal', 500, 'The export could not be imported'],

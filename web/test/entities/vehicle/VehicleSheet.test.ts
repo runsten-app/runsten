@@ -122,6 +122,21 @@ describe('VehiclePicture', () => {
     expect(wrapper.find('img').attributes('src')).toBe('api/v1/vehicles/other/picture')
   })
 
+  it('retries a replacement on the same vehicle and restores the original URL', async () => {
+    const props = reactive({
+      vehicle: { id: xc40.id, sheet: { ...volvo, custom_picture: 'one' as string | null } },
+    })
+    const { wrapper } = mountWith(VehiclePicture, { props })
+    expect(wrapper.get('img').attributes('src')).toContain('/picture?v=one')
+    await wrapper.get('img').trigger('error')
+    props.vehicle.sheet.custom_picture = 'two'
+    await nextTick()
+    expect(wrapper.get('img').attributes('src')).toContain('/picture?v=two')
+    props.vehicle.sheet.custom_picture = null
+    await nextTick()
+    expect(wrapper.get('img').attributes('src')).toBe(`api/v1/vehicles/${xc40.id}/picture`)
+  })
+
   it('loads as it comes into view, but the one the page opens on', () => {
     const vehicle = { id: xc40.id, sheet: volvo }
     const lazy = mountWith(VehiclePicture, { props: { vehicle, size: 'stage' } }).wrapper

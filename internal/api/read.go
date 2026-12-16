@@ -173,7 +173,7 @@ type vehicleJSON struct {
 	Alias                  *string         `json:"alias" doc:"The alias the user gave the vehicle (PUT /vehicles/{vehicle}/alias), used in place of its other names; null: none."`
 	IdleBeforeSleepMinutes *int            `json:"idle_before_sleep_minutes" minimum:"3" maximum:"30" doc:"Whole minutes the vehicle stands parked and awake before its sleep window opens (PUT /vehicles/{vehicle}/sleep), when set by the user; null: the default (3 minutes for a Tesla), or a vehicle without a sleep window."`
 	Model                  modelJSON       `json:"model" doc:"What the vehicle is, from its latest details."`
-	Sheet                  null[sheetJSON] `json:"sheet" doc:"What the vehicle is beyond its model, from its latest details: its colour, its specifications, its picture, the name its owner gave it. Each value is null when the source does not tell it; the sheet is null when it tells none (Polestar's Data Portal), and until the details are read."`
+	Sheet                  null[sheetJSON] `json:"sheet" doc:"What the vehicle is beyond its model, from its latest details: its colour, its specifications, its picture, the name its owner gave it. Each value is null when the source does not tell it; the sheet is null without details or a picture."`
 	Connection             connectionJSON  `json:"connection" doc:"The state of the provider connection (Volvo ID) that reads the vehicle."`
 	// Market refused: a fact of the vehicle, apart from its connection and from the
 	// collector's latest pass.

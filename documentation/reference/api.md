@@ -32,7 +32,9 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 |---|---|
 | `GET`, `POST`, `DELETE /api/v1/session` | the current session; sign in; sign out |
 | `GET /api/v1/vehicles`, `…/vehicles/{id}` | the vehicles, their alias, their model, their sheet (colour, specifications, the name a Tesla's owner gave it), the state of their connection (Volvo, Polestar or Tesla) and what the collector did on its latest pass |
-| `GET /api/v1/vehicles/{id}/picture` | the vehicle's picture, relayed from its maker (a Volvo's) or read by the collector and stored (a BMW's), when its `sheet.picture` is true |
+| `GET /api/v1/vehicles/{id}/picture` | the owner's picture if present, otherwise the maker's, when `sheet.picture` is true. Use `sheet.custom_picture` as a cache key for the owner's version |
+| `PUT /api/v1/vehicles/{id}/picture` | send the bytes of a [vehicle picture](../guide/vehicle-models.md#your-own-picture) as `application/octet-stream` (session required) |
+| `DELETE /api/v1/vehicles/{id}/picture` | remove the owner's picture and restore the maker's if available (session required) |
 | `GET /api/v1/vehicles/{id}/variants` | the catalog's variants of the vehicle's family (of its brand, for a Polestar of the Data Portal), the candidates of the recognition first |
 | `PUT /api/v1/vehicles/{id}/model` | choose the variant and the onboard charger (`null` for the recognition, and for a charger not stated) |
 | `PUT /api/v1/vehicles/{id}/alias` | set the vehicle's alias (`{"alias": "Pool car 3"}`, 40 characters at most; `null` removes it) |
@@ -51,7 +53,7 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `POST /api/v1/vehicles/{id}/aximote-vehicles` | the vehicles of an Aximote account, the token in the body; the one with the vehicle's VIN marked |
 | `POST`, `GET /api/v1/vehicles/{id}/import-job` | import the vehicle's history from Aximote, in the background (`202`, `409` while one runs); its progress and report |
 | `POST /api/v1/vehicles/{id}/imports/volvo_data_portal` | import the files of the Volvo Data Portal, at once: a `multipart/form-data` body with the `trips` file and, optionally, the `waypoints` file (32 MiB at most); the report |
-| `POST /api/v1/vehicles/{id}/imports/aaos_logging` | import the export of AAOS Logging, at once: a `multipart/form-data` body with the `export` file, the ZIP Google Drive gives for the car's folder (512 MiB at most); the report |
+| `POST /api/v1/vehicles/{id}/imports/aaos_logging` | import the export of AAOS Logging, at once: a `multipart/form-data` body with one `export` field for the full car folder ZIP or a ZIP of selected trip archives, or one `export` field per daily or monthly ZIP (512 MiB total); the report |
 | `POST /api/v1/vehicles/{id}/imports/vw_data_act` | import the one-time export of the Volkswagen group's EU Data Act portal, at once: a `multipart/form-data` body with the `export` file, the ZIP the portal gives or its JSON file (32 MiB at most); its charging sessions, a later export adding to an earlier one; `no_history` for an export without a session, `no_matching_car` for another car's; the report |
 | `GET /api/v1/vehicles/{id}/stats` | totals of a period (`from`, `to`) and the odometer at its ends, by `day`, `week` or `month` in a time zone (`bucket`, `tz`); the loss while parked per day and its power leave out the stops under 6 hours and those with the climate seen running, which `parked.climate_left_out` counts |
 | `GET /api/v1/vehicles/{id}/parked` | the stops of a period (`from`, `to`), newest first: the parked intervals behind the statistics' loss while parked, each with its time, its loss, its power, its time asleep, its temperature, whether the climate was seen running in it more than an hour from its ends (`climate_on`, then out of the rate; false when it was seen only within that hour, as after a drive or a preconditioning) and the events around it |

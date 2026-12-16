@@ -57,7 +57,7 @@ const imports: Record<
   'AAOS Logging': {
     api: api.importAAOSLogging,
     use: (v) => useImportAAOSLogging(v).importExport,
-    arg: file,
+    arg: [file],
   },
   "the Volkswagen group's portal": {
     api: api.importVWDataAct,
