@@ -51,7 +51,10 @@ func TestAddresses(t *testing.T) {
 	e.server.Addresses = book
 	base := e.api.URL + "/api/v1/vehicles/" + car
 
+	// A name and radius alone identify the trip’s start.
+	e.settings.places[account][0].Tariff = nil
 	var trip struct {
+		StartPlace         *placeRefJSON      `json:"start_place"`
 		StartAddress       *string            `json:"start_address"`
 		EndAddress         *string            `json:"end_address"`
 		StartAddressSource *addressSourceJSON `json:"start_address_source"`
@@ -60,6 +63,9 @@ func TestAddresses(t *testing.T) {
 	resp, body := get(t, noFollow(), base+"/trips/2026-09-28T07:01:00Z", c)
 	if resp.status != http.StatusOK || json.Unmarshal([]byte(body), &trip) != nil {
 		t.Fatalf("trip: %d %s", resp.status, body)
+	}
+	if trip.StartPlace == nil || trip.StartPlace.Name != homeName {
+		t.Errorf("start place without a tariff: %+v", trip.StartPlace)
 	}
 	// From home, a place: no address, not asked for. To work: its address.
 	if trip.StartAddress != nil || trip.EndAddress == nil || *trip.EndAddress != "Avenue Roger Salengro, Villeurbanne" {

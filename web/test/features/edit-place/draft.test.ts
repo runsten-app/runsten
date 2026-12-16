@@ -45,20 +45,17 @@ describe('draft', () => {
     expect(place.tariff[0]?.windows[0]?.days).toHaveLength(7)
   })
 
-  it('starts a new place in the given zone, day and radius, at a position if any', () => {
-    expect(
-      emptyDraft({ timeZone: 'Europe/Stockholm', today: '2026-09-27', radiusM: 150 }),
-    ).toMatchObject({
+  it('starts a new place in the given zone and radius, at a position if any', () => {
+    expect(emptyDraft({ timeZone: 'Europe/Stockholm', radiusM: 150 })).toMatchObject({
       name: '',
       lat: '',
       lon: '',
       radius: '150',
       timeZone: 'Europe/Stockholm',
-      tariff: [{ validFrom: '2026-09-27', price: '', windows: [] }],
+      tariff: [],
     })
     const at = emptyDraft({
       timeZone: 'UTC',
-      today: '2026-09-27',
       radiusM: 100,
       lat: 45.764,
       lon: -4.8,

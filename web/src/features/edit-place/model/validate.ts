@@ -34,7 +34,6 @@ export type Rule =
   | 'notDate'
   | 'notTime'
   | 'sameDay'
-  | 'noVersion'
   | 'tooMany'
   | 'noDay'
   | 'noMonth'
@@ -107,8 +106,7 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
   })
   if (!d.timeZone) add({ field: field.timeZone, rule: 'required' })
 
-  if (d.tariff.length === 0) add({ field: field.tariff, rule: 'noVersion' })
-  else if (d.tariff.length > limits.versions_per_place)
+  if (d.tariff.length > limits.versions_per_place)
     add({ field: field.tariff, rule: 'tooMany', params: { max: limits.versions_per_place } })
   const tariff = d.tariff.map((v, i) => {
     const where = { version: i }

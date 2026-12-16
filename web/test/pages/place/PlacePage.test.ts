@@ -127,6 +127,7 @@ describe('PlacePage', () => {
     await wrapper.find('#place-name').setValue(place.name)
     await wrapper.find('#place-lat').setValue('45.764')
     await wrapper.find('#place-lon').setValue('4.8357')
+    await wrapper.find('.add-version').trigger('click')
     await wrapper.find('#place-v0-price').setValue('0.2142')
     const form = wrapper.find('form').element
     const save = wrapper.find<HTMLButtonElement>('button.save').element

@@ -3453,7 +3453,7 @@ components:
           $ref: "#/components/schemas/RadiusLimits"
           description: The bounds of a place's radius_m, included.
         versions_per_place:
-          description: The versions of a place's tariff, at most; it has at least one.
+          description: Maximum number of dated prices per place.
           format: int64
           minimum: 0
           type: integer
@@ -4481,11 +4481,10 @@ components:
           minimum: 20
           type: number
         tariff:
-          description: "The versions of the tariff, one per valid_from, oldest first in a response. At least one: a place gives a price to its charges."
+          description: The versions of the tariff, one per valid_from, oldest first in a response. An empty array means no tariff. A zero price means free charging.
           items:
             $ref: "#/components/schemas/TariffVersion"
           maxItems: 50
-          minItems: 1
           type: array
         time_zone:
           description: The IANA time zone of the tariff's days and windows.
@@ -4605,11 +4604,10 @@ components:
           minimum: 20
           type: number
         tariff:
-          description: "The versions of the tariff, one per valid_from, oldest first in a response. At least one: a place gives a price to its charges."
+          description: The versions of the tariff, one per valid_from, oldest first in a response. An empty array means no tariff. A zero price means free charging.
           items:
             $ref: "#/components/schemas/TariffVersion"
           maxItems: 50
-          minItems: 1
           type: array
         time_zone:
           description: The IANA time zone of the tariff's days and windows.
@@ -7586,7 +7584,7 @@ components:
       additionalProperties: false
       properties:
         charges:
-          description: "The charges the place takes whose cost is unknown for want of a price only: part of their window lies before the first version of the tariff. A charge with an entered cost, or without energy_soc_kwh, is not counted: a price would not change it. 0 without the account's currency."
+          description: "The charges the place takes whose cost is unknown for want of a price only: the place has no tariff or part of their window precedes its first price. A charge with an entered cost, or without energy_soc_kwh, is not counted: a price would not change it. 0 without the account's currency."
           format: int64
           minimum: 0
           type: integer
