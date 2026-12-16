@@ -309,6 +309,16 @@ func TestSelectedArchives(t *testing.T) {
 	const first = "day-2026-10-04-abc-123.zip"
 	const second = "day-2026-10-05-def.zip"
 	const month = "month-2026-10-abc.zip"
+	t.Run("full export with a daily filename", func(t *testing.T) {
+		exp, err := Read([]File{file(first, folder(export(1, nil)))})
+		if err != nil || exp.Generation != 1 || len(exp.Trips) != 3 {
+			t.Fatalf("renamed export: %+v, %v", exp, err)
+		}
+		bad := export(1, func(m map[string]any) { m["datasetId"] = "wrong" })
+		if _, err := Read([]File{file(first, folder(bad))}); err == nil || !strings.Contains(err.Error(), "another dataset") {
+			t.Fatalf("manifest check: %v", err)
+		}
+	})
 	day1 := dayDoc("2026-10-04", "a", trip("one", start))
 	day2 := dayDoc("2026-10-05", "a", trip("two", start+86400000))
 	daily := func(date string, raw []byte) []byte { return folder(map[string][]byte{date + ".json": raw}) }

@@ -132,6 +132,13 @@ func Read(files []File) (*Export, error) {
 		if err != nil {
 			return nil, formatErr("not a ZIP file")
 		}
+		// A renamed folder export still needs its manifest, even when its
+		// outer name looks like a day archive.
+		if len(files) == 1 && slices.ContainsFunc(z.File, func(m *zip.File) bool {
+			return strings.Contains(m.Name, "Commits/") || strings.Contains(m.Name, "Artifacts/")
+		}) {
+			return readFolder(z)
+		}
 		if len(files) == 1 && !archiveName.MatchString(f.Name) {
 			// Only a flat selection of named ZIPs is a Drive bundle. Folder paths,
 			// including a lone Artifacts directory, require a manifest.
