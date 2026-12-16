@@ -70,15 +70,8 @@ export function draftOf(place: Place): PlaceDraft {
 }
 
 // emptyDraft is a new place: at position when given (from a charge, a vehicle), in the
-// reader's time zone, of the radius the API offers, with one version of its tariff from
-// today.
-export function emptyDraft(o: {
-  timeZone: string
-  today: string
-  radiusM: number
-  lat?: number
-  lon?: number
-}) {
+// reader's time zone, with the default radius and no charging tariff.
+export function emptyDraft(o: { timeZone: string; radiusM: number; lat?: number; lon?: number }) {
   const draft: PlaceDraft = {
     name: '',
     lat: o.lat === undefined ? '' : formatCoordinate(o.lat),
@@ -90,7 +83,7 @@ export function emptyDraft(o: {
     tripPurpose: '',
     tripPurposeScope: 'end',
     timeZone: o.timeZone,
-    tariff: [{ key: key(), validFrom: o.today, price: '', windows: [] }],
+    tariff: [],
   }
   return draft
 }

@@ -30,7 +30,10 @@ describe('place API', () => {
       [`PUT ${path}`]: () => json(place),
     })
     expect(await createPlace(fields as PlaceFields)).toEqual(place)
-    expect(await replacePlace(id, fields as PlaceFields)).toEqual(place)
+    expect(await replacePlace(id, fields as PlaceFields, 'EUR')).toEqual(place)
+    expect(requests[1]?.url).toContain('?expected_currency=EUR')
+    await replacePlace(id, fields as PlaceFields, null)
+    expect(requests[2]?.url).toContain('?expected_currency=unset')
     for (const r of requests) expect(await r.json()).toEqual(fields)
   })
 

@@ -97,7 +97,7 @@ func (m *memSettings) CreatePlace(_ context.Context, acc string, p core.Place) (
 	return p.ID, nil
 }
 
-func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place) error {
+func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place, expectedCurrency string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.writes++
@@ -109,6 +109,14 @@ func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place) 
 		return ErrNotFound
 	case p.WithoutPosition && m.withoutPositionTaken(acc, p.ID):
 		return ErrWithoutPositionTaken
+	}
+	if len(p.Tariff) > 0 && (expectedCurrency != "" || len(m.places[acc][i].Tariff) == 0) {
+		if expectedCurrency == "unset" {
+			expectedCurrency = ""
+		}
+		if expectedCurrency != m.currency[acc].Code {
+			return ErrCurrencyChanged
+		}
 	}
 	m.places[acc][i] = p
 	return nil
@@ -224,6 +232,37 @@ func TestSettingsJSON(t *testing.T) {
 	wantError(t, body, codeCurrencyInUse)
 	if resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"currency":"EUR"}`, c); resp.status != http.StatusOK {
 		t.Errorf("same currency: %d %s", resp.status, body)
+	}
+}
+
+func TestPlaceWithoutTariff(t *testing.T) {
+	e := newEnv(t, 10)
+	c := e.session(t, "admin")
+	u := e.api.URL + "/api/v1/places"
+	unpriced := edit(t, func(p map[string]any) { p["tariff"] = []any{} })
+	if resp, body := do(t, noFollow(), http.MethodPost, u, jsonType, unpriced, c); resp.status != http.StatusCreated {
+		t.Fatalf("create: %d %s", resp.status, body)
+	}
+	url := u + "/" + placeID(1)
+	if resp, body := do(t, noFollow(), http.MethodPut, e.api.URL+"/api/v1/settings", jsonType, `{"currency":"EUR"}`, c); resp.status != http.StatusOK {
+		t.Fatalf("currency: %d %s", resp.status, body)
+	}
+	for _, query := range []string{"", "?expected_currency=SEK", "?expected_currency=unset"} {
+		resp, body := do(t, noFollow(), http.MethodPut, url+query, jsonType, homeBody, c)
+		if resp.status != http.StatusConflict {
+			t.Fatalf("stale price: %d %s", resp.status, body)
+		}
+		wantError(t, body, codeCurrencyChanged)
+	}
+	for i, want := range []string{unpriced, homeBody, unpriced} {
+		if i > 0 {
+			if resp, body := do(t, noFollow(), http.MethodPut, url+"?expected_currency=EUR", jsonType, want, c); resp.status != http.StatusOK {
+				t.Fatalf("replace: %d %s", resp.status, body)
+			}
+		}
+		if _, got := get(t, noFollow(), url, c); withoutID(t, got) != withoutID(t, want) {
+			t.Errorf("read %s, want %s", got, want)
+		}
 	}
 }
 
@@ -414,7 +453,7 @@ func TestPlaceValidation(t *testing.T) {
 		{"power above 400 kW", func(p map[string]any) { p["max_power_kw"] = 401 }, "body.max_power_kw"},
 		{"zero efficiency", func(p map[string]any) { p["efficiency"] = 0 }, "body.efficiency"},
 		{"efficiency above 1", func(p map[string]any) { p["efficiency"] = 1.01 }, "body.efficiency"},
-		{"no tariff", func(p map[string]any) { p["tariff"] = []any{} }, "body.tariff"},
+		{"null tariff", func(p map[string]any) { p["tariff"] = nil }, "body.tariff"},
 		{"51 versions", func(p map[string]any) { p["tariff"] = versions(51) }, "body.tariff"},
 		{"two versions the same day", func(p map[string]any) { version(p, 1)["valid_from"] = "2026-02-01" }, "body.tariff[1].valid_from"},
 		{"not a date", func(p map[string]any) { version(p, 0)["valid_from"] = "2026-02-30" }, "body.tariff[0].valid_from"},

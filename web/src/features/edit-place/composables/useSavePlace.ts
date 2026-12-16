@@ -6,8 +6,8 @@ import { afterChange } from './invalidate'
 export function useSavePlace() {
   const queryClient = useQueryClient()
   const { mutateAsync, isPending, error, reset } = useMutation({
-    mutationFn: (p: { id?: string; fields: PlaceFields }) =>
-      p.id === undefined ? createPlace(p.fields) : replacePlace(p.id, p.fields),
+    mutationFn: (p: { id?: string; fields: PlaceFields; currency: string | null }) =>
+      p.id === undefined ? createPlace(p.fields) : replacePlace(p.id, p.fields, p.currency),
     onSuccess: async (place) => {
       queryClient.setQueryData(placeKeys.detail(place.id), place)
       await afterChange(queryClient)

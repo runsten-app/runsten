@@ -45,6 +45,8 @@ deploy/update.sh --restore backups/runsten-0.10.1-20261026-103412.dump 0.10.1
 
 The database is replaced with the backup, in a new database, as the migrations of the newer release are not undone otherwise: what was read since the update is lost. The script backs the database up before replacing it, and prints the command for the way back at the end of each update.
 
+If you saved [places without a tariff](../guide/costs.md#places), older editors and servers that require a price cannot save those places unchanged. Use a compatible editor and server to keep them unpriced. Entering zero would count charging there as free. API clients should accept an empty `tariff` array before you start saving places without prices.
+
 ## By hand
 
 Read the release's notes ([releases](https://github.com/runsten-app/runsten/releases)) and [back up](./backup.md) first. Then, in the directory of the installation, fetch the files of the new release (`.env` is left alone):

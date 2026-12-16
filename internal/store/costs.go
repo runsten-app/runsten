@@ -308,8 +308,11 @@ func (s *Store) CreatePlace(ctx context.Context, accountID string, p core.Place)
 
 // ReplacePlace replaces the place p.ID and all the versions of its tariff, atomically;
 // api.ErrNotFound if the account has no such place. It keeps its rank among the places.
-func (s *Store) ReplacePlace(ctx context.Context, accountID string, p core.Place) error {
+func (s *Store) ReplacePlace(ctx context.Context, accountID string, p core.Place, expectedCurrency string) error {
 	return s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		if err := lockPrices(ctx, tx, accountID); err != nil {
+			return err
+		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE places SET name = $2, lat = $3, lon = $4, radius_m = $5, time_zone = $6,
 				without_position = $7, max_power_kw = $8, efficiency = $9, trip_purpose = $10, trip_purpose_scope = $11
@@ -322,8 +325,23 @@ func (s *Store) ReplacePlace(ctx context.Context, accountID string, p core.Place
 		case tag.RowsAffected() == 0:
 			return api.ErrNotFound
 		}
-		if _, err := tx.Exec(ctx, "DELETE FROM place_tariffs WHERE place_id = $1", p.ID); err != nil {
+		tag, err = tx.Exec(ctx, "DELETE FROM place_tariffs WHERE place_id = $1", p.ID)
+		if err != nil {
 			return fmt.Errorf("delete tariff: %w", err)
+		}
+		// Older editors never saw an empty tariff. If the last price disappeared
+		// meanwhile, the account could have changed currency without changing place ID.
+		if len(p.Tariff) > 0 && (expectedCurrency != "" || tag.RowsAffected() == 0) {
+			code, err := currencyCode(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if expectedCurrency == "unset" {
+				expectedCurrency = ""
+			}
+			if code != expectedCurrency {
+				return api.ErrCurrencyChanged
+			}
 		}
 		return saveTariff(ctx, tx, accountID, p.ID, p.Tariff)
 	})

@@ -8,7 +8,11 @@ Costs appear once a currency is chosen in **Settings → Costs**. Every price an
 
 ## Places
 
-A place is a circle, a position and a radius (100 m by default), with a tariff: home, work, a charging station you use. A charge takes the tariff of the nearest place that holds its position: the first one the car reports after the charge ends, within 15 minutes and before it drives off or another charge starts, else the last one it reported before. There can be up to 100 places.
+A place is a named circle with a position and a radius (100 m by default). You can save a place without a tariff to see its name in Trips, for example a supermarket or a friend’s house.
+
+Choose **Add a price** to estimate charging costs there. Without a tariff, the cost stays unknown unless you enter it or it comes with an imported charge. Enter **0** only for free charging. You can add a price later or remove the last price to keep just the place.
+
+A charge takes the tariff of the nearest place that holds its position: the first one the car reports after the charge ends, within 15 minutes and before it drives off or another charge starts, else the last one it reported before. There can be up to 100 places.
 
 - The position is typed, taken from a vehicle's current position, or, where the instance shows maps ([Maps](../self-hosting/maps.md)), picked on the map.
 - A charge outside every place offers **Create a place here**, at its position.

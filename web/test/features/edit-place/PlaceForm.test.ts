@@ -109,12 +109,13 @@ const valid = {
 }
 
 describe('PlaceForm, a new place', () => {
-  it('starts at the position given, 100 m, in the browser zone, priced from today', async () => {
+  it('starts at the given position with a 100 m radius and dates the first added price today', async () => {
     await form({ lat: 45.764, lon: 4.8357 })
     expect(input('place-lat').element.value).toBe('45.76400')
     expect(input('place-lon').element.value).toBe('4.83570')
     expect(input('place-radius').element.value).toBe('100')
     expect(w().findComponent({ name: 'VAutocomplete' }).props('modelValue')).toBe('UTC')
+    await w().find('.add-version').trigger('click')
     expect(input('place-v0-from').element.value).toBe('2026-09-27')
     expect(w().find('legend').exists()).toBe(true)
     expect(w().text()).toContain('Price from 27 Sept 2026')
@@ -149,7 +150,6 @@ describe('PlaceForm, a new place', () => {
       'Name: Required.',
       'Latitude: Between -90 and 90.',
       'Longitude: Required.',
-      'Price from 27 Sept 2026, Base price: Required.',
     ])
     // Each field tells its own error.
     expect(described('place-lat')).toContain('Between -90 and 90.')
@@ -163,6 +163,7 @@ describe('PlaceForm, a new place', () => {
 
   it('names the window of an error, and opens Advanced for one there', async () => {
     await form()
+    await w().find('.add-version').trigger('click')
     await fill(valid)
     await w().find('.add-window').trigger('click')
     await flushPromises()
@@ -193,6 +194,7 @@ describe('PlaceForm, a new place', () => {
 
   it('tells a window without a day or a month in its fieldset', async () => {
     await form()
+    await w().find('.add-version').trigger('click')
     await fill(valid)
     await w().find('.add-window').trigger('click')
     await flushPromises()
@@ -225,6 +227,7 @@ describe('PlaceForm, a new place', () => {
   it('creates the place with the body of the contract, and stays on the form', async () => {
     api.createPlace.mockResolvedValue(place)
     const { saved } = await form()
+    await w().find('.add-version').trigger('click')
     await fill({ ...valid, 'place-radius': '150', 'place-max-power': '7,4' })
     await input('place-without-position').setValue(true)
     await w().find('.add-window').trigger('click')
@@ -271,7 +274,7 @@ describe('PlaceForm, a new place', () => {
     expect(w().find('.delete-place').exists()).toBe(true)
     api.replacePlace.mockResolvedValue(place)
     await submit()
-    expect(api.replacePlace).toHaveBeenCalledWith(place.id, expect.anything())
+    expect(api.replacePlace).toHaveBeenCalledWith(place.id, expect.anything(), 'EUR')
   })
 
   it.each([
@@ -305,6 +308,7 @@ describe('PlaceForm, a new place', () => {
   ])('explains %o in the summary', async (error, text, field) => {
     api.createPlace.mockRejectedValue(error)
     await form()
+    await w().find('.add-version').trigger('click')
     await fill(valid)
     await submit()
     expect(summary()).toEqual([text])
@@ -320,6 +324,7 @@ describe('PlaceForm, a new place', () => {
 
   it('tells a name too long, a word for a number and a time zone cleared', async () => {
     await form()
+    await w().find('.add-version').trigger('click')
     await fill({ ...valid, 'place-name': 'x'.repeat(61), 'place-lon': 'east' })
     w().findComponent({ name: 'VAutocomplete' }).vm.$emit('update:modelValue', null)
     await submit()
@@ -333,7 +338,6 @@ describe('PlaceForm, a new place', () => {
   // The browser's date and time fields give nothing else, but a place read from the API
   // could: the rules are told all the same.
   it.each<[string, Partial<Place>, string[]]>([
-    ['no price', { tariff: [] }, ['Tariff: At least one price.']],
     [
       'too many prices',
       {
@@ -398,9 +402,52 @@ describe('PlaceForm, the tariff', () => {
     expect(input('place-v0-from').element.value).toBe('2026-08-01')
   })
 
-  it('never removes the last price', async () => {
-    await form()
-    expect(w().find('.remove-version').exists()).toBe(false)
+  it('saves a named place without pricing it', async () => {
+    api.createPlace.mockResolvedValue({ ...place, tariff: [] })
+    await form({ lat: 45.764, lon: 4.8357 })
+    await fill({ 'place-name': 'Market' })
+    expect(w().find('.tariff-version').exists()).toBe(false)
+    await submit()
+    expect(api.createPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Market', tariff: [] }),
+    )
+  })
+
+  it('reopens an unpriced place, adds free charging and can remove the last price', async () => {
+    const unpriced = { ...(place as Place), tariff: [] }
+    await form({ place: unpriced })
+    await w().find('.add-version').trigger('click')
+    await submit()
+    expect(summary()).toEqual(['Price from 27 Sept 2026, Base price: Required.'])
+    await fill({ 'place-v0-price': '0' })
+    api.replacePlace.mockResolvedValueOnce({
+      ...place,
+      tariff: [{ valid_from: '2026-09-27', price_per_kwh: 0, windows: [] }],
+    })
+    await submit()
+    expect(api.replacePlace).toHaveBeenCalledWith(
+      place.id,
+      expect.objectContaining({ tariff: [expect.objectContaining({ price_per_kwh: 0 })] }),
+      'EUR',
+    )
+    await w().find('.remove-version').trigger('click')
+    api.replacePlace.mockResolvedValueOnce(unpriced)
+    await submit()
+    expect(api.replacePlace).toHaveBeenLastCalledWith(
+      place.id,
+      expect.objectContaining({ tariff: [] }),
+      'EUR',
+    )
+  })
+
+  it('asks the driver to reload a draft priced in a stale currency', async () => {
+    api.replacePlace.mockRejectedValue(new ApiError(409, 'currency_changed', ''))
+    await form({ place: place as Place })
+    await submit()
+    expect(summary()).toEqual([
+      'The currency changed. Reload the page and check the prices before saving.',
+    ])
+    expect(input('place-v0-price').element.value).not.toBe('')
   })
 
   it('moves and removes windows, the focus following', async () => {
@@ -493,6 +540,7 @@ describe('PlaceForm, the tariff', () => {
       },
       defaultEfficiency: { ac: 0.8, dc: 0.9 },
     })
+    await w().find('.add-version').trigger('click')
     expect(input('place-radius').element.value).toBe('250')
     expect(w().find('.add-version').attributes('disabled')).toBeDefined()
     expect(w().find('#place-v0-add-window').attributes('disabled')).toBeDefined()
@@ -513,6 +561,7 @@ describe('PlaceForm, the trips', () => {
     expect(api.replacePlace).toHaveBeenLastCalledWith(
       place.id,
       expect.objectContaining({ trip_purpose: 'commute', trip_purpose_scope: 'end' }),
+      'EUR',
     )
     // No rule: no scope either, sent or shown.
     select.vm.$emit('update:modelValue', '')
@@ -522,6 +571,7 @@ describe('PlaceForm, the trips', () => {
     expect(api.replacePlace).toHaveBeenLastCalledWith(
       place.id,
       expect.objectContaining({ trip_purpose: null, trip_purpose_scope: null }),
+      'EUR',
     )
   })
 
@@ -585,6 +635,7 @@ describe('PlaceForm, charges without a price', () => {
     api.fetchUnpricedCharges.mockResolvedValue({ charges: 3, first_day: '2026-09-26' })
     await form()
     expect(api.fetchUnpricedCharges).not.toHaveBeenCalled()
+    await w().find('.add-version').trigger('click')
     await fill(valid)
     await submit()
     expect(api.fetchUnpricedCharges).toHaveBeenCalledWith(place.id)

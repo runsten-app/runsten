@@ -125,7 +125,6 @@ describe('validate', () => {
       [[field.efficiency, 'aboveZero', { min: 0, max: 1 }]],
     ],
     ['no time zone', (d) => (d.timeZone = ''), [[field.timeZone, 'required', null]]],
-    ['no version', (d) => (d.tariff = []), [[field.tariff, 'noVersion', null]]],
     [
       'too many versions',
       (d) => {

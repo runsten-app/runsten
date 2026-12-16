@@ -54,13 +54,14 @@ const { t } = useI18n()
 const f = useFormat()
 const { savePlace, isPending, error, reset } = useSavePlace()
 
+// A settings refresh must not relabel the amounts already in this draft.
+const draftCurrency = props.currency?.code ?? null
 const today = dayIn(new Date())
 const draft = ref<PlaceDraft>(
   props.place
     ? draftOf(props.place)
     : emptyDraft({
         timeZone: browserTimeZone(),
-        today,
         radiusM: props.limits.radius_m.default,
         lat: props.lat,
         lon: props.lon,
@@ -106,7 +107,6 @@ const messages: Record<Rule, (p: Record<string, number>) => string> = {
   notDate: () => t('place.error.notDate'),
   notTime: () => t('place.error.notTime'),
   sameDay: () => t('place.error.sameDay'),
-  noVersion: () => t('place.error.noVersion'),
   tooMany: (p) => t('place.error.tooMany', { max: p.max ?? 0 }),
   noDay: () => t('place.error.noDay'),
   noMonth: () => t('place.error.noMonth'),
@@ -163,6 +163,7 @@ function describe(i: Issue): string {
 const serverError = computed(() => {
   const e = error.value
   if (!e) return null
+  if (isApiError(e, 'currency_changed')) return { text: t('place.error.currencyChanged') }
   if (isApiError(e, 'without_position_taken'))
     return { field: field.withoutPosition, text: t('place.error.withoutPositionTaken') }
   if (isApiError(e, 'too_many_places'))
@@ -189,7 +190,7 @@ async function submit() {
   const fields = checked.value.fields
   if (!fields) return focusSummary()
   try {
-    const place = await savePlace({ id: id.value, fields })
+    const place = await savePlace({ id: id.value, fields, currency: draftCurrency })
     id.value = place.id
     name.value = place.name
     saved.value = JSON.stringify(draft.value)
@@ -227,7 +228,7 @@ const circle = computed<MapCircle | null>(() => {
 
 const zones = computed(() => timeZones(draft.value.timeZone))
 const priceSuffix = computed(() =>
-  props.currency ? `${f.currencySymbol(props.currency.code)}/kWh` : '/kWh',
+  draftCurrency ? `${f.currencySymbol(draftCurrency)}/kWh` : '/kWh',
 )
 const advanced = ref(draft.value.efficiency !== '')
 
@@ -445,8 +446,13 @@ function startOn(s: { index: number; day: string }) {
 
     <section class="mb-6" aria-labelledby="place-tariff-title">
       <h2 id="place-tariff-title" class="text-title-large mb-2">{{ t('place.tariff.title') }}</h2>
-      <p class="text-body-medium mb-1">{{ t('place.tariff.help') }}</p>
-      <p class="text-body-medium mb-4">{{ t('place.tariff.midnight') }}</p>
+      <p v-if="!draft.tariff.length" class="text-body-medium mb-4">
+        {{ t('place.tariff.optional') }}
+      </p>
+      <template v-else>
+        <p class="text-body-medium mb-1">{{ t('place.tariff.help') }}</p>
+        <p class="text-body-medium mb-4">{{ t('place.tariff.midnight') }}</p>
+      </template>
       <v-alert v-if="startEarlier" type="info" variant="tonal" class="unpriced mb-4">
         <p>
           {{
@@ -467,7 +473,6 @@ function startOn(s: { index: number; day: string }) {
         :key="v.key"
         :model-value="v"
         :index="i"
-        :removable="draft.tariff.length > 1"
         :price-suffix
         :error="errorOf"
         :max-windows="limits.windows_per_version"
@@ -482,7 +487,7 @@ function startOn(s: { index: number; day: string }) {
         class="add-version"
         @click="addVersion"
       >
-        {{ t('place.tariff.addVersion') }}
+        {{ draft.tariff.length ? t('place.tariff.addVersion') : t('place.tariff.addFirst') }}
       </v-btn>
     </section>
 

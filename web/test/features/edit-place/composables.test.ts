@@ -6,6 +6,7 @@ import { chargeKeys } from '@/entities/charge'
 import { placeKeys, type Place } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
 import { tripKeys } from '@/entities/trip'
+import { vehicleKeys } from '@/entities/vehicle'
 import { useDeletePlace, usePlace, usePlaces, useSavePlace } from '@/features/edit-place'
 import place from '@fixtures/place.json'
 import places from '@fixtures/places.json'
@@ -40,6 +41,7 @@ const stale = [
   tripKeys.allMaps(),
   tripKeys.all(),
   tripKeys.details(),
+  vehicleKeys.states(),
 ]
 
 describe('usePlaces and usePlace', () => {
@@ -71,7 +73,7 @@ describe('useSavePlace', () => {
     api.createPlace.mockResolvedValue(place)
     const { result, queryClient } = withSetup(useSavePlace)
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    expect(await result.savePlace({ fields })).toEqual(place)
+    expect(await result.savePlace({ fields, currency: null })).toEqual(place)
     expect(api.createPlace).toHaveBeenCalledWith(fields)
     expect(api.replacePlace).not.toHaveBeenCalled()
     expect(queryClient.getQueryData(placeKeys.detail(id))).toEqual(place)
@@ -83,8 +85,8 @@ describe('useSavePlace', () => {
   it('replaces a place with an ID', async () => {
     api.replacePlace.mockResolvedValue(place)
     const { result } = withSetup(useSavePlace)
-    await result.savePlace({ id, fields })
-    expect(api.replacePlace).toHaveBeenCalledWith(id, fields)
+    await result.savePlace({ id, fields, currency: 'EUR' })
+    expect(api.replacePlace).toHaveBeenCalledWith(id, fields, 'EUR')
     expect(api.createPlace).not.toHaveBeenCalled()
   })
 })

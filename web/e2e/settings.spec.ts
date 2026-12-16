@@ -48,16 +48,23 @@ test('Settings: the currency, then a place with a window across midnight, reopen
       'Name: Required.',
       'Latitude: Required.',
       'Longitude: Required.',
-      /Base price: Required\.$/,
     ])
     await checkView(page, testInfo, 'place-error')
     await summary.getByRole('link', { name: 'Name: Required.' }).click()
     await expect(page.getByLabel('Name')).toBeFocused()
 
-    // Filled in: the vehicle's position, a base price, and off-peak hours across midnight.
+    // Save just the place, then reopen it to add a price and off-peak hours.
     await page.getByLabel('Name').fill(name)
     await page.getByRole('button', { name: /^Current position of / }).click()
     await expect(page.getByLabel('Latitude')).toHaveValue(/^-?\d+\.\d{5}$/)
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+    await save.click()
+    await expect(page).toHaveURL(/\/settings\/places\/[0-9a-f-]{36}$/)
+    await expect(save).toBeFocused()
+    await page.reload()
+    await expect(page.getByLabel('Name')).toHaveValue(name)
+    await expect(page.locator('.tariff-version')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Add a price' }).click()
     await page.locator('#place-v0-price').fill('0,25')
     await page.getByRole('button', { name: 'Add a time window' }).click()
     await expect(page.locator('#place-v0-w0-days')).toBeFocused()
@@ -65,7 +72,6 @@ test('Settings: the currency, then a place with a window across midnight, reopen
     await page.locator('#place-v0-w0-to').fill('06:00')
     await page.locator('#place-v0-w0-price').fill('0.15')
     await expect(page.getByText('Crosses midnight: ends the next day.')).toBeVisible()
-    const save = page.getByRole('button', { name: 'Save', exact: true })
     await save.click()
     await expect(page.locator('.place-form [role="status"]')).toHaveText('Place saved.')
     await expect(page).toHaveURL(/\/settings\/places\/[0-9a-f-]{36}$/)

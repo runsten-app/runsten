@@ -30,7 +30,7 @@ type Settings interface {
 	// takes the charges without a position; CreatePlace with ErrTooManyPlaces when the
 	// account has MaxPlaces already; ReplacePlace and DeletePlace with ErrNotFound.
 	CreatePlace(ctx context.Context, accountID string, p core.Place) (string, error)
-	ReplacePlace(ctx context.Context, accountID string, p core.Place) error
+	ReplacePlace(ctx context.Context, accountID string, p core.Place, expectedCurrency string) error
 	DeletePlace(ctx context.Context, accountID, placeID string) error
 }
 
@@ -107,7 +107,7 @@ type limitsJSON struct {
 	PlaceNameChars    int                   `json:"place_name_chars" minimum:"0" doc:"The characters of a place's name, at most; it has at least one."`
 	RadiusM           radiusLimitsJSON      `json:"radius_m" doc:"The bounds of a place's radius_m, included."`
 	MaxPowerKWMax     float64               `json:"max_power_kw_max" doc:"The highest max_power_kw of a place accepted; it must be above 0."`
-	VersionsPerPlace  int                   `json:"versions_per_place" minimum:"0" doc:"The versions of a place's tariff, at most; it has at least one."`
+	VersionsPerPlace  int                   `json:"versions_per_place" minimum:"0" doc:"Maximum number of dated prices per place."`
 	WindowsPerVersion int                   `json:"windows_per_version" minimum:"0" doc:"The windows of a version of a tariff, at most."`
 	PricePerKWh       priceLimitsJSON       `json:"price_per_kwh" doc:"The bounds of a price per kWh, of a version or a window."`
 	EnteredCost       enteredCostLimitsJSON `json:"entered_cost" doc:"The bounds of the body of PUT /vehicles/{vehicle}/charges/{id}/cost."`
@@ -200,7 +200,7 @@ type PlaceFields struct {
 	WithoutPosition bool                   `json:"without_position" doc:"The place also takes the AC charges, and those of unknown type, that have no position. At most one place of the account."`
 	MaxPowerKW      *float64               `json:"max_power_kw" exclusiveMinimum:"0" maximum:"400" doc:"The power of the place's charger: it narrows the cost of a charge across several prices. null when unknown."`
 	Efficiency      *float64               `json:"efficiency" exclusiveMinimum:"0" maximum:"1" doc:"The share of the energy drawn from the grid that reaches the battery, in place of the default of the settings (default_efficiency). null for the default."`
-	Tariff          []tariffVersionJSON    `json:"tariff" minItems:"1" maxItems:"50" nullable:"false" doc:"The versions of the tariff, one per valid_from, oldest first in a response. At least one: a place gives a price to its charges."`
+	Tariff          []tariffVersionJSON    `json:"tariff" maxItems:"50" nullable:"false" doc:"The versions of the tariff, one per valid_from, oldest first in a response. An empty array means no tariff. A zero price means free charging."`
 	TripPurpose     null[purposeJSON]      `json:"trip_purpose" doc:"The purpose this place's rule gives the trips of trip_purpose_scope, unless marked by hand (PUT /vehicles/{vehicle}/trip-marks). null without a rule."`
 	TripPurposeEnds null[purposeScopeJSON] `json:"trip_purpose_scope" doc:"The trips of the rule. end: those that end at the place, the way there and not the way back. either: those that start or end there. null without a rule; set with trip_purpose, and only then."`
 }
@@ -211,7 +211,7 @@ type placeJSON struct {
 }
 
 type unpricedChargesJSON struct {
-	Charges  int     `json:"charges" minimum:"0" doc:"The charges the place takes whose cost is unknown for want of a price only: part of their window lies before the first version of the tariff. A charge with an entered cost, or without energy_soc_kwh, is not counted: a price would not change it. 0 without the account's currency."`
+	Charges  int     `json:"charges" minimum:"0" doc:"The charges the place takes whose cost is unknown for want of a price only: the place has no tariff or part of their window precedes its first price. A charge with an entered cost, or without energy_soc_kwh, is not counted: a price would not change it. 0 without the account's currency."`
 	FirstDay *string `json:"first_day" format:"date" doc:"The day, in the place's time zone, when the earliest of them may have started (its start.after): a first version valid from this day gives every one of them a price. null when charges is 0."`
 }
 
@@ -229,8 +229,9 @@ type placeInput struct {
 }
 
 type placeUpdate struct {
-	Place string `path:"place" doc:"The place ID."`
-	Body  PlaceFields
+	ExpectedCurrency string `query:"expected_currency" pattern:"^([A-Z]{3}|unset)$" doc:"The currency shown when editing prices, or unset if none. Required when adding a tariff to an unpriced place with an account currency. Ignored for an empty tariff."`
+	Place            string `path:"place" doc:"The place ID."`
+	Body             PlaceFields
 }
 
 func clockOf(minutes int) string { return fmt.Sprintf("%02d:%02d", minutes/60, minutes%60) }
@@ -365,6 +366,8 @@ func (s *Server) settingsError(msg string, err error) error {
 		return apiError(http.StatusNotFound, codeNotFound, "no such place")
 	case errors.Is(err, ErrWithoutPositionTaken):
 		return apiError(http.StatusConflict, codeWithoutPositionTaken, "another place already takes the charges without a position")
+	case errors.Is(err, ErrCurrencyChanged):
+		return apiError(http.StatusConflict, codeCurrencyChanged, "reload the place and check the currency before saving prices")
 	case errors.Is(err, ErrCurrencyInUse):
 		return apiError(http.StatusConflict, codeCurrencyInUse, "the currency cannot change while a tariff or an entered cost exists")
 	case errors.Is(err, ErrTooManyPlaces):
@@ -489,7 +492,7 @@ func (s *Server) putPlace(ctx context.Context, in *placeUpdate) (*body[placeJSON
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Settings.ReplacePlace(ctx, sessionFrom(ctx).AccountID, p); err != nil {
+	if err := s.Settings.ReplacePlace(ctx, sessionFrom(ctx).AccountID, p, in.ExpectedCurrency); err != nil {
 		return nil, s.settingsError("place not replaced", err)
 	}
 	return respond(placeOf(p)), nil
@@ -558,7 +561,7 @@ func (s *Server) registerSettings(api huma.API) {
 		Summary:     "Replace a place",
 		Description: "The whole place, every version of its tariff included, replaced at once: a version left out is deleted. Correcting a version changes the costs of the past charges it covers.",
 		Middlewares: jsonBody,
-	}, "The place.", write(map[int]string{http.StatusNotFound: errPlace, http.StatusConflict: errWithout})), s.putPlace)
+	}, "The place.", write(map[int]string{http.StatusNotFound: errPlace, http.StatusConflict: errWithout + " `currency_changed`: the expected currency differs or is required to add a tariff."})), s.putPlace)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "deletePlace", Method: http.MethodDelete, Path: "/places/{place}", Tags: []string{"settings"},
 		Summary: "Delete a place", Description: "With its tariff: the costs of its charges become unknown.",

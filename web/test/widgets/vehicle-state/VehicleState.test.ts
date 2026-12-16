@@ -392,6 +392,35 @@ describe('VehicleState', () => {
     expect(w.find('.v-alert').exists()).toBe(false)
   })
 
+  it('shows an address on refresh without a map, then the saved place instead', async () => {
+    fetchVehicleState.mockResolvedValue({ ...state, place: null })
+    const { wrapper: w, queryClient } = mountWith(VehicleState, {
+      props: { vehicle: state.vehicle_id },
+    })
+    await flushPromises()
+    expect(w.find('.position-name').exists()).toBe(false)
+    expect(reading(w, 'Last position').value).toBe('45.76400, 4.83570')
+    const address = {
+      address: 'Rue Nationale, Lille',
+      address_source: {
+        name: 'openstreetmap',
+        attribution: '© OpenStreetMap contributors',
+        url: null,
+      },
+    }
+    fetchVehicleState.mockResolvedValue({ ...state, place: null, ...address })
+    await queryClient.refetchQueries()
+    await flushPromises()
+    expect(w.get('.coordinates .position-name').text()).toBe(address.address)
+    expect(w.get('.address-credits').text()).toContain(address.address_source.attribution)
+    fetchVehicleState.mockResolvedValue({ ...state, ...address })
+    await queryClient.refetchQueries()
+    await flushPromises()
+    expect(w.get('.coordinates .position-name').text()).toBe(state.place.name)
+    expect(w.find('.address-credits').exists()).toBe(false)
+    expect(reading(w, 'Last position').value).toBe('45.76400, 4.83570')
+  })
+
   it('keeps the values when a refresh fails, and says so', async () => {
     fetchVehicleState.mockResolvedValue(state)
     const { wrapper: w, queryClient } = mountWith(VehicleState, {

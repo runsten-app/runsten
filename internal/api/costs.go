@@ -25,6 +25,8 @@ var (
 	// ErrCurrencyInUse: the currency cannot change while a tariff or an entered cost
 	// exists, whose amounts have no unit of their own.
 	ErrCurrencyInUse = errors.New("the currency is in use")
+	// ErrCurrencyChanged: a price would be saved under a different currency.
+	ErrCurrencyChanged = errors.New("the currency changed")
 	// ErrWithoutPositionTaken: another place already takes the charges without a position.
 	ErrWithoutPositionTaken = errors.New("another place takes the charges without a position")
 	// ErrTooManyPlaces: the account already has MaxPlaces places.

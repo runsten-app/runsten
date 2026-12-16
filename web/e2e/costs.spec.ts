@@ -69,6 +69,7 @@ test('Costs: a place from the charge, its cost in the details, the list and the 
       await expect(page.getByLabel('Latitude')).toHaveValue(/^-?\d+\.\d{5}$/)
       await page.getByLabel('Name').fill(name)
       // From the day before: the charge happened today, or yesterday for an older stack.
+      await page.getByRole('button', { name: 'Add a price' }).click()
       await page.locator('#place-v0-from').fill(yesterday())
       await page.locator('#place-v0-price').fill('0,50')
       await page.getByRole('button', { name: 'Save', exact: true }).click()

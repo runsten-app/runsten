@@ -40,7 +40,11 @@ vi.mock('@/shared/lib', async (original) => ({
 }))
 vi.mock('@/shared/ui', async (original) => ({
   ...(await original<typeof import('@/shared/ui')>()),
-  MapView: defineComponent({ render: () => h('div', { class: 'map-stub' }) }),
+  MapView: defineComponent({
+    name: 'MapView',
+    props: { credits: { type: Array, required: true } },
+    render: () => h('div', { class: 'map-stub' }),
+  }),
 }))
 
 beforeEach(() => {
@@ -63,6 +67,30 @@ async function columns(body: unknown) {
 }
 
 describe('the vehicle tile beside the map', () => {
+  it('names the position beside the map and passes the address credit to it', async () => {
+    fetchVehicleState.mockResolvedValue(state)
+    const { wrapper, queryClient } = mountWith(VehicleState, {
+      props: { vehicle: state.vehicle_id },
+    })
+    await flushPromises()
+    const tile = wrapper.get('[data-test="position"]')
+    expect(tile.get('.position-name').text()).toBe(state.place.name)
+    const source = { name: 'openaddresses', attribution: '© OpenAddresses contributors', url: null }
+    fetchVehicleState.mockResolvedValue({
+      ...state,
+      place: null,
+      address: 'Lille',
+      address_source: source,
+    })
+    await queryClient.refetchQueries()
+    await flushPromises()
+    expect(tile.get('.position-name').text()).toBe('Lille')
+    expect(tile.get('.coordinates').text()).toContain('45.76400')
+    expect(wrapper.getComponent({ name: 'MapView' }).props('credits')).toEqual([
+      { text: source.attribution, url: null },
+    ])
+  })
+
   it('takes a third of the row with the odometer alone, the map the rest', async () => {
     const { vehicle, map } = await columns({
       ...state,

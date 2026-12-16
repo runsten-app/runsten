@@ -349,9 +349,7 @@ describe('ChargeDetails', () => {
   it('tells a charge at a place that its tariff gives no price, and leads to it', async () => {
     const w = await mounted({ ...charge, cost: null })
     expect(facts(w, 'cost')).toEqual({ Place: charge.place?.name, Cost: 'Unknown' })
-    expect(costNotes(w)).toEqual([
-      `The tariff of ${charge.place?.name} gives no price on the day of this charge: it started before the tariff's first price.`,
-    ])
+    expect(costNotes(w)).toEqual([`No price at ${charge.place?.name} covers this charge.`])
     expect(w.find('.charge-cost-editor').exists()).toBe(true)
   })
 
@@ -367,7 +365,7 @@ describe('ChargeDetails', () => {
       energy_measured_kwh: 24.8,
       cost: null,
     })
-    expect(costNotes(w)[0]).toMatch(/^The tariff of .+ gives no price/)
+    expect(costNotes(w)[0]).toMatch(/^No price at .+ covers this charge/)
   })
 
   it('tells an unknown cost without a place nor a position', async () => {

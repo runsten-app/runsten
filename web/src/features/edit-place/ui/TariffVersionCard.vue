@@ -12,7 +12,6 @@ import PriceWindowFields from './PriceWindowFields.vue'
 const v = defineModel<VersionDraft>({ required: true })
 const props = defineProps<{
   index: number
-  removable: boolean
   priceSuffix: string
   error: (id: string) => string | undefined
   maxWindows: number
@@ -121,7 +120,6 @@ function removeWindow(j: number) {
             {{ t('place.tariff.addWindow') }}
           </v-btn>
           <v-btn
-            v-if="removable"
             :prepend-icon="mdiDelete"
             variant="text"
             color="error"
