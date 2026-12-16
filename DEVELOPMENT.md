@@ -226,6 +226,17 @@ running: each one a single line starting with `- `, and one that needs a rebuild
 stops the script until `.env` has it; a new file of an installation goes into the
 script's `files` and into the lists of the installation and of the update by hand.
 
+Once a stable release is public, the milestone job reuses or creates its milestone
+(`0.4.0` for `v0.4.0`). It assigns pull requests whose merge commits first shipped in
+that release and completed issues closed by those pull requests. Check the job warnings
+for conflicting milestones and remaining open items. Move or finish outstanding work
+before closing the milestone. If no open items remain, the job closes it automatically.
+Assign manually closed issues by hand when appropriate.
+
+To preview a reconciliation, run `node .github/scripts/milestone.mjs v0.4.0` in a full
+checkout with up-to-date tags and `origin/main`, signed in with `gh`. To retry after a
+failure, rerun just the failed job. This leaves the images and release notes alone.
+
 ## Conventions in short
 
 The full list is in [`AGENTS.md`](AGENTS.md); these are the ones a first pull request meets.
