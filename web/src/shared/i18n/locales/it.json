@@ -1546,6 +1546,7 @@
       "tooMany": "Al massimo {max}.",
       "noDay": "Scegliere almeno un giorno.",
       "noMonth": "Scegliere almeno un mese, o tutto l’anno.",
+      "currencyChanged": "La valuta è cambiata. Ricarica la pagina e controlla i prezzi prima di salvare.",
       "withoutPositionTaken": "Un altro luogo prende già le ricariche senza posizione.",
       "tooManyPlaces": "Un account ha al massimo {max} luoghi.",
       "invalidBody": "Runsten ha rifiutato il luogo: {message}",

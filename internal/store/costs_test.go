@@ -109,12 +109,27 @@ func TestCurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.SetCurrency(ctx, a, sek); err != nil {
-		t.Fatalf("no tariff yet: %v", err)
-	}
+	// One editor still holds p in euros when another removes its last price.
 	p := work()
 	p.ID = id
-	if err := s.ReplacePlace(ctx, a, p); err != nil {
+	if err := s.ReplacePlace(ctx, a, p, "EUR"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ReplacePlace(ctx, a, core.Place{ID: id, Name: "Parking", RadiusM: 50}, "EUR"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetCurrency(ctx, a, sek); err != nil {
+		t.Fatalf("after removing the last price: %v", err)
+	}
+	for _, expected := range []string{"", "EUR", "unset"} {
+		if err := s.ReplacePlace(ctx, a, p, expected); !errors.Is(err, api.ErrCurrencyChanged) {
+			t.Fatalf("stale price (%q): %v", expected, err)
+		}
+	}
+	if got, ok, err := s.Place(ctx, a, id); err != nil || !ok || got.Name != "Parking" || len(got.Tariff) != 0 {
+		t.Fatalf("refused replacement changed place: %+v, %v", got, err)
+	}
+	if err := s.ReplacePlace(ctx, a, p, "SEK"); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.SetCurrency(ctx, a, eur); !errors.Is(err, api.ErrCurrencyInUse) {
@@ -224,7 +239,7 @@ func TestPlaces(t *testing.T) {
 		r := h
 		r.Name, r.RadiusM, r.MaxPowerKW, r.Efficiency = "Maison de campagne", 40, core.Value[float64]{}, core.Value[float64]{}
 		r.Tariff = []core.TariffVersion{{ValidFrom: core.Date{Year: 2026, Month: time.October, Day: 1}, PricePerKWh: 0.25}}
-		if err := s.ReplacePlace(ctx, a, r); err != nil {
+		if err := s.ReplacePlace(ctx, a, r, ""); err != nil {
 			t.Fatal(err)
 		}
 		got, _ := s.Places(ctx, a)
@@ -233,7 +248,7 @@ func TestPlaces(t *testing.T) {
 			t.Errorf("%d versions stored, want 2", n)
 		}
 		r.ID = unknown
-		if err := s.ReplacePlace(ctx, a, r); !errors.Is(err, api.ErrNotFound) {
+		if err := s.ReplacePlace(ctx, a, r, ""); !errors.Is(err, api.ErrNotFound) {
 			t.Errorf("replace an unknown place: %v", err)
 		}
 	})
@@ -241,7 +256,7 @@ func TestPlaces(t *testing.T) {
 		before, _ := s.Places(ctx, a)
 		r := before[0]
 		r.Tariff = append(r.Tariff, r.Tariff[0]) // the same day twice
-		if err := s.ReplacePlace(ctx, a, r); err == nil {
+		if err := s.ReplacePlace(ctx, a, r, ""); err == nil {
 			t.Error("two versions from the same day stored")
 		}
 		after, _ := s.Places(ctx, a)
@@ -254,7 +269,7 @@ func TestPlaces(t *testing.T) {
 			t.Errorf("second place without a position created: %v", err)
 		}
 		p.ID = w.ID
-		if err := s.ReplacePlace(ctx, a, p); !errors.Is(err, api.ErrWithoutPositionTaken) {
+		if err := s.ReplacePlace(ctx, a, p, ""); !errors.Is(err, api.ErrWithoutPositionTaken) {
 			t.Errorf("second place without a position replaced: %v", err)
 		}
 		if n := count(ctx, t, s, a, "places"); n != 2 {
@@ -887,7 +902,7 @@ func TestCostIsolation(t *testing.T) {
 		p.ID = placeOf[b]
 		p.Name = "Volé"
 		for name, err := range map[string]error{
-			"replace place":  s.ReplacePlace(ctx, a, p),
+			"replace place":  s.ReplacePlace(ctx, a, p, ""),
 			"delete place":   s.DeletePlace(ctx, a, placeOf[b]),
 			"enter cost":     s.SetChargeCost(ctx, a, vb, core.EnteredCost{ChargeDetectedAt: charge.DetectedAt, AmountMinor: 9}),
 			"delete cost":    s.DeleteChargeCost(ctx, a, vb, charge.DetectedAt),

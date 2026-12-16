@@ -1546,6 +1546,7 @@
       "tooMany": "Høyst {max}.",
       "noDay": "Velg minst én dag.",
       "noMonth": "Velg minst én måned, eller hele året.",
+      "currencyChanged": "Valutaen er endret. Last inn siden på nytt og sjekk prisene før du lagrer.",
       "withoutPositionTaken": "Et annet sted tar allerede ladingene uten posisjon.",
       "tooManyPlaces": "En konto har høyst {max} steder.",
       "invalidBody": "Runsten avviste stedet: {message}",

@@ -2488,6 +2488,7 @@ components:
             - unsupported_media_type
             - too_many_attempts
             - currency_in_use
+            - currency_changed
             - without_position_taken
             - too_many_places
             - charge_has_cost
@@ -10892,6 +10893,14 @@ paths:
       description: "The whole place, every version of its tariff included, replaced at once: a version left out is deleted. Correcting a version changes the costs of the past charges it covers."
       operationId: putPlace
       parameters:
+        - description: The currency shown when editing prices, or unset if none. Required when adding a tariff to an unpriced place with an account currency. Ignored for an empty tariff.
+          explode: false
+          in: query
+          name: expected_currency
+          schema:
+            description: The currency shown when editing prices, or unset if none. Required when adding a tariff to an unpriced place with an account currency. Ignored for an empty tariff.
+            pattern: ^([A-Z]{3}|unset)$
+            type: string
         - description: The place ID.
           in: path
           name: place
@@ -10941,7 +10950,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`without_position_taken`: another place already takes the charges without a position."
+          description: "`without_position_taken`: another place already takes the charges without a position. `currency_changed`: the expected currency differs or is required to add a tariff."
         "415":
           content:
             application/json:

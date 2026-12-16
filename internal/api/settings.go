@@ -30,7 +30,7 @@ type Settings interface {
 	// takes the charges without a position; CreatePlace with ErrTooManyPlaces when the
 	// account has MaxPlaces already; ReplacePlace and DeletePlace with ErrNotFound.
 	CreatePlace(ctx context.Context, accountID string, p core.Place) (string, error)
-	ReplacePlace(ctx context.Context, accountID string, p core.Place) error
+	ReplacePlace(ctx context.Context, accountID string, p core.Place, expectedCurrency string) error
 	DeletePlace(ctx context.Context, accountID, placeID string) error
 }
 
@@ -229,8 +229,9 @@ type placeInput struct {
 }
 
 type placeUpdate struct {
-	Place string `path:"place" doc:"The place ID."`
-	Body  PlaceFields
+	ExpectedCurrency string `query:"expected_currency" pattern:"^([A-Z]{3}|unset)$" doc:"The currency shown when editing prices, or unset if none. Required when adding a tariff to an unpriced place with an account currency. Ignored for an empty tariff."`
+	Place            string `path:"place" doc:"The place ID."`
+	Body             PlaceFields
 }
 
 func clockOf(minutes int) string { return fmt.Sprintf("%02d:%02d", minutes/60, minutes%60) }
@@ -365,6 +366,8 @@ func (s *Server) settingsError(msg string, err error) error {
 		return apiError(http.StatusNotFound, codeNotFound, "no such place")
 	case errors.Is(err, ErrWithoutPositionTaken):
 		return apiError(http.StatusConflict, codeWithoutPositionTaken, "another place already takes the charges without a position")
+	case errors.Is(err, ErrCurrencyChanged):
+		return apiError(http.StatusConflict, codeCurrencyChanged, "reload the place and check the currency before saving prices")
 	case errors.Is(err, ErrCurrencyInUse):
 		return apiError(http.StatusConflict, codeCurrencyInUse, "the currency cannot change while a tariff or an entered cost exists")
 	case errors.Is(err, ErrTooManyPlaces):
@@ -489,7 +492,7 @@ func (s *Server) putPlace(ctx context.Context, in *placeUpdate) (*body[placeJSON
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Settings.ReplacePlace(ctx, sessionFrom(ctx).AccountID, p); err != nil {
+	if err := s.Settings.ReplacePlace(ctx, sessionFrom(ctx).AccountID, p, in.ExpectedCurrency); err != nil {
 		return nil, s.settingsError("place not replaced", err)
 	}
 	return respond(placeOf(p)), nil
@@ -558,7 +561,7 @@ func (s *Server) registerSettings(api huma.API) {
 		Summary:     "Replace a place",
 		Description: "The whole place, every version of its tariff included, replaced at once: a version left out is deleted. Correcting a version changes the costs of the past charges it covers.",
 		Middlewares: jsonBody,
-	}, "The place.", write(map[int]string{http.StatusNotFound: errPlace, http.StatusConflict: errWithout})), s.putPlace)
+	}, "The place.", write(map[int]string{http.StatusNotFound: errPlace, http.StatusConflict: errWithout + " `currency_changed`: the expected currency differs or is required to add a tariff."})), s.putPlace)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "deletePlace", Method: http.MethodDelete, Path: "/places/{place}", Tags: []string{"settings"},
 		Summary: "Delete a place", Description: "With its tariff: the costs of its charges become unknown.",

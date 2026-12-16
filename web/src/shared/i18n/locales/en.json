@@ -1546,6 +1546,7 @@
       "tooMany": "At most {max}.",
       "noDay": "Choose at least one day.",
       "noMonth": "Choose at least one month, or all year.",
+      "currencyChanged": "The currency changed. Reload the page and check the prices before saving.",
       "withoutPositionTaken": "Another place already takes the charges without a position.",
       "tooManyPlaces": "An account has at most {max} places.",
       "invalidBody": "Runsten refused the place: {message}",

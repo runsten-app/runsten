@@ -1546,6 +1546,7 @@
       "tooMany": "Högst {max}.",
       "noDay": "Välj minst en dag.",
       "noMonth": "Välj minst en månad, eller hela året.",
+      "currencyChanged": "Valutan har ändrats. Ladda om sidan och kontrollera priserna innan du sparar.",
       "withoutPositionTaken": "En annan plats tar redan laddningarna utan position.",
       "tooManyPlaces": "Ett konto har högst {max} platser.",
       "invalidBody": "Runsten avvisade platsen: {message}",

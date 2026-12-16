@@ -13,8 +13,17 @@ export function createPlace(fields: PlaceFields): Promise<Place> {
   return unwrap(api.POST('/places', { body: fields }))
 }
 
-export function replacePlace(place: string, fields: PlaceFields): Promise<Place> {
-  return unwrap(api.PUT('/places/{place}', { params: { path: { place } }, body: fields }))
+export function replacePlace(
+  place: string,
+  fields: PlaceFields,
+  currency: string | null,
+): Promise<Place> {
+  return unwrap(
+    api.PUT('/places/{place}', {
+      params: { path: { place }, query: { expected_currency: currency ?? 'unset' } },
+      body: fields,
+    }),
+  )
 }
 
 export async function deletePlace(place: string): Promise<void> {

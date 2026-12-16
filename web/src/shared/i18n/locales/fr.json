@@ -1546,6 +1546,7 @@
       "tooMany": "Au plus {max}.",
       "noDay": "Choisissez au moins un jour.",
       "noMonth": "Choisissez au moins un mois, ou toute l'année.",
+      "currencyChanged": "La devise a changé. Rechargez la page et vérifiez les prix avant d’enregistrer.",
       "withoutPositionTaken": "Un autre lieu prend déjà les charges sans position.",
       "tooManyPlaces": "Un compte a au plus {max} lieux.",
       "invalidBody": "Runsten a refusé le lieu : {message}",

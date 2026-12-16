@@ -97,7 +97,7 @@ func (m *memSettings) CreatePlace(_ context.Context, acc string, p core.Place) (
 	return p.ID, nil
 }
 
-func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place) error {
+func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place, expectedCurrency string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.writes++
@@ -109,6 +109,14 @@ func (m *memSettings) ReplacePlace(_ context.Context, acc string, p core.Place) 
 		return ErrNotFound
 	case p.WithoutPosition && m.withoutPositionTaken(acc, p.ID):
 		return ErrWithoutPositionTaken
+	}
+	if len(p.Tariff) > 0 && (expectedCurrency != "" || len(m.places[acc][i].Tariff) == 0) {
+		if expectedCurrency == "unset" {
+			expectedCurrency = ""
+		}
+		if expectedCurrency != m.currency[acc].Code {
+			return ErrCurrencyChanged
+		}
 	}
 	m.places[acc][i] = p
 	return nil
@@ -236,9 +244,19 @@ func TestPlaceWithoutTariff(t *testing.T) {
 		t.Fatalf("create: %d %s", resp.status, body)
 	}
 	url := u + "/" + placeID(1)
+	if resp, body := do(t, noFollow(), http.MethodPut, e.api.URL+"/api/v1/settings", jsonType, `{"currency":"EUR"}`, c); resp.status != http.StatusOK {
+		t.Fatalf("currency: %d %s", resp.status, body)
+	}
+	for _, query := range []string{"", "?expected_currency=SEK", "?expected_currency=unset"} {
+		resp, body := do(t, noFollow(), http.MethodPut, url+query, jsonType, homeBody, c)
+		if resp.status != http.StatusConflict {
+			t.Fatalf("stale price: %d %s", resp.status, body)
+		}
+		wantError(t, body, codeCurrencyChanged)
+	}
 	for i, want := range []string{unpriced, homeBody, unpriced} {
 		if i > 0 {
-			if resp, body := do(t, noFollow(), http.MethodPut, url, jsonType, want, c); resp.status != http.StatusOK {
+			if resp, body := do(t, noFollow(), http.MethodPut, url+"?expected_currency=EUR", jsonType, want, c); resp.status != http.StatusOK {
 				t.Fatalf("replace: %d %s", resp.status, body)
 			}
 		}

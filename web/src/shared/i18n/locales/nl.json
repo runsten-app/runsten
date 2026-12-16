@@ -1546,6 +1546,7 @@
       "tooMany": "Hoogstens {max}.",
       "noDay": "Kies minstens één dag.",
       "noMonth": "Kies minstens één maand, of het hele jaar.",
+      "currencyChanged": "De valuta is gewijzigd. Laad de pagina opnieuw en controleer de prijzen voordat je opslaat.",
       "withoutPositionTaken": "Een andere locatie krijgt al de laadsessies zonder positie.",
       "tooManyPlaces": "Een account heeft hoogstens {max} locaties.",
       "invalidBody": "Runsten heeft de locatie geweigerd: {message}",

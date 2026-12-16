@@ -54,6 +54,8 @@ const { t } = useI18n()
 const f = useFormat()
 const { savePlace, isPending, error, reset } = useSavePlace()
 
+// A settings refresh must not relabel the amounts already in this draft.
+const draftCurrency = props.currency?.code ?? null
 const today = dayIn(new Date())
 const draft = ref<PlaceDraft>(
   props.place
@@ -161,6 +163,7 @@ function describe(i: Issue): string {
 const serverError = computed(() => {
   const e = error.value
   if (!e) return null
+  if (isApiError(e, 'currency_changed')) return { text: t('place.error.currencyChanged') }
   if (isApiError(e, 'without_position_taken'))
     return { field: field.withoutPosition, text: t('place.error.withoutPositionTaken') }
   if (isApiError(e, 'too_many_places'))
@@ -187,7 +190,7 @@ async function submit() {
   const fields = checked.value.fields
   if (!fields) return focusSummary()
   try {
-    const place = await savePlace({ id: id.value, fields })
+    const place = await savePlace({ id: id.value, fields, currency: draftCurrency })
     id.value = place.id
     name.value = place.name
     saved.value = JSON.stringify(draft.value)
@@ -225,7 +228,7 @@ const circle = computed<MapCircle | null>(() => {
 
 const zones = computed(() => timeZones(draft.value.timeZone))
 const priceSuffix = computed(() =>
-  props.currency ? `${f.currencySymbol(props.currency.code)}/kWh` : '/kWh',
+  draftCurrency ? `${f.currencySymbol(draftCurrency)}/kWh` : '/kWh',
 )
 const advanced = ref(draft.value.efficiency !== '')
 

@@ -274,7 +274,7 @@ describe('PlaceForm, a new place', () => {
     expect(w().find('.delete-place').exists()).toBe(true)
     api.replacePlace.mockResolvedValue(place)
     await submit()
-    expect(api.replacePlace).toHaveBeenCalledWith(place.id, expect.anything())
+    expect(api.replacePlace).toHaveBeenCalledWith(place.id, expect.anything(), 'EUR')
   })
 
   it.each([
@@ -428,6 +428,7 @@ describe('PlaceForm, the tariff', () => {
     expect(api.replacePlace).toHaveBeenCalledWith(
       place.id,
       expect.objectContaining({ tariff: [expect.objectContaining({ price_per_kwh: 0 })] }),
+      'EUR',
     )
     await w().find('.remove-version').trigger('click')
     api.replacePlace.mockResolvedValueOnce(unpriced)
@@ -435,7 +436,18 @@ describe('PlaceForm, the tariff', () => {
     expect(api.replacePlace).toHaveBeenLastCalledWith(
       place.id,
       expect.objectContaining({ tariff: [] }),
+      'EUR',
     )
+  })
+
+  it('asks the driver to reload a draft priced in a stale currency', async () => {
+    api.replacePlace.mockRejectedValue(new ApiError(409, 'currency_changed', ''))
+    await form({ place: place as Place })
+    await submit()
+    expect(summary()).toEqual([
+      'The currency changed. Reload the page and check the prices before saving.',
+    ])
+    expect(input('place-v0-price').element.value).not.toBe('')
   })
 
   it('moves and removes windows, the focus following', async () => {
@@ -549,6 +561,7 @@ describe('PlaceForm, the trips', () => {
     expect(api.replacePlace).toHaveBeenLastCalledWith(
       place.id,
       expect.objectContaining({ trip_purpose: 'commute', trip_purpose_scope: 'end' }),
+      'EUR',
     )
     // No rule: no scope either, sent or shown.
     select.vm.$emit('update:modelValue', '')
@@ -558,6 +571,7 @@ describe('PlaceForm, the trips', () => {
     expect(api.replacePlace).toHaveBeenLastCalledWith(
       place.id,
       expect.objectContaining({ trip_purpose: null, trip_purpose_scope: null }),
+      'EUR',
     )
   })
 
