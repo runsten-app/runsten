@@ -20,6 +20,16 @@ describe('PreferencesPage', () => {
     expect(i18n.global.locale.value).toBe('fr')
   })
 
+  it('remembers the Garage ranking preference in this browser', async () => {
+    const { wrapper } = mountWith(PreferencesPage)
+    const checkbox = wrapper.get<HTMLInputElement>('.garage-rankings input')
+    expect(checkbox.element.checked).toBe(true)
+    await checkbox.setValue(false)
+    expect(localStorage.getItem('runsten.garage.rankings')).toBe('off')
+    await checkbox.setValue(true)
+    expect(localStorage.getItem('runsten.garage.rankings')).toBe('on')
+  })
+
   it('offers the clock', async () => {
     const { wrapper } = mountWith(PreferencesPage)
     await flushPromises()

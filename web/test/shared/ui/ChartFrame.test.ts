@@ -153,6 +153,38 @@ describe('ChartFrame', () => {
     expect(rects).toEqual([[7, 98, 6, 2]])
   })
 
+  it('marks each Garage distance zero even beside a positive or missing distance', () => {
+    const series = [
+      { label: 'A', data: [10, null], color: '#111111' },
+      { label: 'B', data: [0, 0], color: '#222222' },
+    ]
+    const bar = mounted({ series, individualZeros: true })
+    const [zeros] = bar.findComponent({ name: 'Bar' }).props('plugins') as {
+      afterDatasetsDraw: (chart: unknown) => void
+    }[]
+    const rects: number[][] = []
+    zeros?.afterDatasetsDraw({
+      data: { datasets: series },
+      getDatasetMeta: (i: number) => ({
+        hidden: false,
+        data: [
+          { x: 10 + i * 6, width: 6 },
+          { x: 30 + i * 6, width: 6 },
+        ],
+      }),
+      scales: { y: { getPixelForValue: () => 100 } },
+      ctx: {
+        save: () => undefined,
+        restore: () => undefined,
+        fillRect: (...r: number[]) => rects.push(r),
+      },
+    })
+    expect(rects).toEqual([
+      [13, 98, 6, 2],
+      [33, 98, 6, 2],
+    ])
+  })
+
   // Spans behind the series: faint where an event may have been, again where it surely
   // was, clipped to the chart's area; in the legend after the series, once per label.
   it('draws the bands in a strip under the plot, named where they fit, and in the legend', () => {

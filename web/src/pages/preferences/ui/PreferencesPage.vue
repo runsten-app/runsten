@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { rankingsShown, showRankings } from '@/features/compare-vehicles'
 import { ShortcutsToggle } from '@/features/keyboard-shortcuts'
 import { AppearanceToggle } from '@/features/switch-appearance'
 import { ClockToggle } from '@/features/switch-clock'
@@ -40,6 +41,18 @@ const maps = mapTiles() !== null
       </h2>
       <p class="text-body-medium text-medium-emphasis mb-3">{{ t('preferences.clock.hint') }}</p>
       <ClockToggle />
+    </section>
+    <section aria-labelledby="preferences-garage-title" class="mt-8">
+      <h2 id="preferences-garage-title" class="text-title-large mb-1">
+        {{ t('garage.title') }}
+      </h2>
+      <v-checkbox
+        class="garage-rankings"
+        :model-value="rankingsShown"
+        :label="t('garage.rankings')"
+        hide-details
+        @update:model-value="showRankings($event === true)"
+      />
     </section>
     <section v-if="maps" aria-labelledby="preferences-maps-title" class="mt-8">
       <h2 id="preferences-maps-title" class="text-title-large mb-1">

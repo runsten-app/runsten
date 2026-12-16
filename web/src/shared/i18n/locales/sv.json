@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Visa rangordning och jämförelseknappar på fordonskorten",
     "all": "Alla bilar",
     "error": "Bilarnas siffror kunde inte läsas in. Försök igen om en stund.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Ingen resa under perioden anger sin utetemperatur.",
         "hint": "Efter varje resas genomsnittliga utetemperatur: bilarna jämförda i samma väder, utan årstidens inverkan.",
         "without": "{vehicles} har ingen förbrukning efter utetemperatur (bilen anger ingen, eller ingen resa har känd energi) och ritas inte. | {vehicles} har ingen förbrukning efter utetemperatur (bilarna anger ingen, eller ingen resa har känd energi) och ritas inte."
+      },
+      "distance": {
+        "summary": "Körsträcka per fordon och dag eller månad.",
+        "hint": "Ett kort streck betyder noll. En lucka betyder att körsträckan är okänd.",
+        "none": "Körsträckan är okänd för alla fordon under perioden."
       },
       "cost": {
         "tab": "Kostnad",

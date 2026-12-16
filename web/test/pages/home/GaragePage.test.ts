@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Stats } from '@/entities/stats'
 import type { Vehicle } from '@/entities/vehicle'
+import { showRankings } from '@/features/compare-vehicles'
 import GaragePage from '@/pages/home/ui/GaragePage.vue'
 import battery from '@fixtures/battery.json'
 import state from '@fixtures/state.json'
@@ -39,6 +40,8 @@ vi.mock('@/entities/session', async (original) => ({
 
 enableAutoUnmount(afterEach)
 afterEach(() => {
+  localStorage.removeItem('runsten.garage.compare')
+  showRankings(true)
   vi.useRealTimers()
 })
 
@@ -146,7 +149,7 @@ describe('GaragePage', () => {
     expect(seen(wrapper.find('.garage-totals .per-hundred dd').element)).toBe('€24.91')
     // Both read over the last 30 days.
     const asked = fetchStats.mock.calls.map((c) => c[1] as { bucket?: string })
-    expect(asked.some((q) => !q.bucket)).toBe(true)
+    expect(asked.some((q) => q.bucket === 'day')).toBe(true)
     expect(asked.some((q) => q.bucket === 'month')).toBe(true)
   })
 
@@ -209,6 +212,27 @@ describe('GaragePage', () => {
     expect(plain(wrapper.find('.garage-totals .lead').text())).toBe('2 vehicles · last 30 days')
   })
 
+  it('restores every vehicle and clears exclusions when rankings are turned off', async () => {
+    const { wrapper } = await garage('/?compare=distance')
+    await wrapper.findAll('.vehicle-tile .toggle')[0]?.trigger('click')
+    expect(wrapper.find('.vehicle-tile.hidden').exists()).toBe(true)
+    showRankings(false)
+    await flushPromises()
+    expect(wrapper.findAll('.vehicle-tile')).toHaveLength(2)
+    expect(
+      wrapper.find('.vehicle-tile.hidden, .vehicle-tile .toggle, .vehicle-tile .best').exists(),
+    ).toBe(false)
+    expect(wrapper.find('.garage-compare .scope').text()).toContain('2 vehicles')
+    expect(wrapper.find('.distance-chart canvas').exists()).toBe(true)
+    expect(wrapper.find('.garage-spending canvas').exists()).toBe(true)
+    expect(plain(wrapper.find('.garage-totals .distance dd').text())).toBe('373 km')
+    showRankings(true)
+    await flushPromises()
+    expect(wrapper.findAll('.vehicle-tile .toggle')).toHaveLength(2)
+    expect(wrapper.findAll('.vehicle-tile .best')).toHaveLength(2)
+    expect(wrapper.find('.vehicle-tile.hidden').exists()).toBe(false)
+  })
+
   it('hides a vehicle from the comparison, its tile kept', async () => {
     const { wrapper, router } = await garage('/?compare=charging')
     const toggle = wrapper.findAll('.vehicle-tile .toggle')[0]
@@ -223,6 +247,72 @@ describe('GaragePage', () => {
     const data = bar.props('data') as { labels: string[] }
     expect(data.labels).toEqual(['EX30 Single Motor Extended Range · 2024'])
     expect(router.currentRoute.value.query.compare).toBe('charging')
+  })
+
+  it('remembers a tab but never replaces an explicit choice or saves a fallback', async () => {
+    fetchStats.mockResolvedValue(other)
+    const { wrapper, router } = await garage('/?compare=consumption')
+    expect(wrapper.find('.by-temperature .empty').exists()).toBe(true)
+    await wrapper.find('.compare-toggle').findAll('button')[3]?.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.compare).toBe('charging'))
+    expect((await garage()).wrapper.find('.charge-split').exists()).toBe(true)
+    await wrapper.find('.compare-toggle').findAll('button')[0]?.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.compare).toBe('consumption'))
+    expect(wrapper.find('.by-temperature .empty').exists()).toBe(true)
+    const fresh = await garage('/?compare=invalid')
+    expect(fresh.wrapper.find('.distance-chart').exists()).toBe(true)
+    expect(localStorage.getItem('runsten.garage.compare')).toBe('consumption')
+    expect(getBattery).not.toHaveBeenCalled()
+  })
+
+  it('lets the reader pin an automatic fallback and keeps it when coverage improves', async () => {
+    const { wrapper, router } = await garage()
+    await wrapper.findAll('.vehicle-tile .toggle')[0]?.trigger('click')
+    expect(wrapper.find('.distance-chart').exists()).toBe(true)
+    await wrapper.find('.compare-toggle [aria-pressed="true"]').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.compare).toBe('distance'))
+    await wrapper.findAll('.vehicle-tile .toggle')[0]?.trigger('click')
+    expect(wrapper.find('.distance-chart').exists()).toBe(true)
+    expect(localStorage.getItem('runsten.garage.compare')).toBe('distance')
+  })
+
+  it('waits for partial coverage and reconsiders an implicit view on a period change', async () => {
+    let resolve: (value: Stats) => void = () => {}
+    const pending = new Promise<Stats>((done) => {
+      resolve = done
+    })
+    fetchStats.mockImplementation((id: string, q: { bucket?: string }) =>
+      id === xc40.id && q.bucket === 'day' ? pending : Promise.resolve(other),
+    )
+    const { wrapper, router } = await garage()
+    expect(wrapper.find('.garage-compare .v-progress-linear').exists()).toBe(true)
+    resolve(first)
+    await flushPromises()
+    expect(wrapper.find('.by-temperature').exists()).toBe(true)
+    fetchStats.mockResolvedValue(other)
+    await router.replace('/?period=12m')
+    await flushPromises()
+    expect(wrapper.find('.distance-chart').exists()).toBe(true)
+  })
+
+  it('keeps the initial view if even the battery has no data', async () => {
+    const empty = {
+      ...other,
+      buckets: [],
+      totals: { ...other.totals, parked: { ...other.totals.parked, soc_loss_pct_per_day: null } },
+      charges_by_place: {
+        ...other.charges_by_place,
+        outside: {
+          ...other.charges_by_place.outside,
+          dc: { ...other.charges_by_place.outside.dc, energy_soc_kwh: 0 },
+        },
+      },
+    }
+    fetchStats.mockResolvedValue(empty)
+    getBattery.mockResolvedValue({ ...battery, change: null })
+    const { wrapper } = await garage()
+    expect(getBattery).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.by-temperature .empty').exists()).toBe(true)
   })
 
   it('draws the consumption by temperature of the vehicles that tell it', async () => {
@@ -271,7 +361,7 @@ describe('GaragePage', () => {
     expect(wrapper.find('.charge-split .hint').text()).toBe(
       'Your places are those of the settings, with their tariffs: they explain most differences in cost.',
     )
-    await wrapper.find('.compare-toggle').findAll('button')[3]?.trigger('click')
+    await wrapper.find('.compare-toggle').findAll('button')[4]?.trigger('click')
     await flushPromises()
     expect(getBattery).toHaveBeenCalledTimes(2)
     const capacity = wrapper.find('.capacity').findComponent({ name: 'Bar' })
@@ -282,6 +372,43 @@ describe('GaragePage', () => {
     ])
   })
 
+  it('aligns daily distance, preserves known zeros and leaves missing history blank', async () => {
+    const late = {
+      ...other,
+      buckets: other.buckets
+        .slice(1)
+        .map((b, i) =>
+          i
+            ? { ...b, trips: { ...b.trips, count: 2, distance_unknown: 1, distance_km: 10 } }
+            : { ...b, odometer: { start_km: null, end_km: null, distance_km: null } },
+        ),
+    }
+    fetchStats.mockImplementation((id: string) => Promise.resolve(id === xc40.id ? first : late))
+    const { wrapper, router } = await garage('/?compare=distance')
+    const chart = () => wrapper.find('.distance-chart')
+    const series = () =>
+      (
+        chart().findComponent({ name: 'Bar' }).props('data') as {
+          datasets: { data: (number | null)[]; backgroundColor: string }[]
+        }
+      ).datasets
+    expect(series().map((s) => s.data)).toEqual([
+      [73, 0, 0],
+      [null, null, null],
+    ])
+    expect(chart().text()).toContain('Day')
+    const color = series()[0]?.backgroundColor
+    await wrapper.findAll('.vehicle-tile .toggle')[1]?.trigger('click')
+    expect(series()).toHaveLength(1)
+    await router.replace('/?compare=distance&period=12m')
+    await flushPromises()
+    expect(chart().text()).toContain('Month')
+    expect(series()[0]?.backgroundColor).toEqual(color)
+    await wrapper.findAll('.vehicle-tile .toggle')[1]?.trigger('click')
+    await wrapper.findAll('.vehicle-tile .toggle')[0]?.trigger('click')
+    expect(chart().find('.empty').text()).toContain('No vehicle has a known distance')
+  })
+
   it('compares what 100 km cost each vehicle by month', async () => {
     const { wrapper } = await garage('/?compare=cost&period=12m')
     const bar = wrapper.find('.cost-by-month').findComponent({ name: 'Bar' })
@@ -290,10 +417,10 @@ describe('GaragePage', () => {
       'XC40 Recharge Twin · 2021',
       'EX30 Single Motor Extended Range · 2024',
     ])
-    // The totals of the period unsplit, every account has them; the months split.
+    // The same monthly query feeds the totals, distance and spending.
     const asked = fetchStats.mock.calls.map((c) => c[1] as { bucket?: string })
     expect(asked.filter((q) => q.bucket === 'month')).toHaveLength(2)
-    expect(asked.filter((q) => !q.bucket)).toHaveLength(2)
+    expect(asked).toHaveLength(2)
     expect(wrapper.find('.garage-compare .scope').text()).toBe(
       '2 vehicles over the same period: last 12 months',
     )
@@ -375,7 +502,7 @@ describe('GaragePage', () => {
     fetchStats.mockImplementation((id: string) =>
       Promise.resolve(blind(id === xc40.id ? first : other)),
     )
-    const { wrapper, router } = await garage()
+    const { wrapper, router } = await garage('/?compare=consumption')
     expect(wrapper.find('.by-temperature .empty').text()).toBe(
       "XC40 Recharge Twin · 2021 and EX30 Single Motor Extended Range · 2024 have no consumption by outside temperature (the cars tell none, or no trip's energy is known), and are not drawn.",
     )

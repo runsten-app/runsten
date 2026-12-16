@@ -4,7 +4,17 @@ import { batteryKeys, getBattery, type Battery } from '@/entities/battery'
 import { fetchStats, statsKeys, type Stats, type StatsQuery } from '@/entities/stats'
 import { fetchVehicleState, vehicleKeys, type State } from '@/entities/vehicle'
 import { browserTimeZone, dayKey, useNow } from '@/shared/lib'
-import { instants, periodDays, type GaragePeriod } from '../model/garage'
+import {
+  compareViews,
+  intervalDistance,
+  chargeSplit,
+  shares,
+  perHundred,
+  type CompareView,
+  instants,
+  periodDays,
+  type GaragePeriod,
+} from '../model/garage'
 
 // The collector reads no more often than once a minute while driving or charging.
 const stateRefetchInterval = 60_000
@@ -21,14 +31,18 @@ export type GarageVehicle = {
 }
 
 // useGarage reads every vehicle of the account side by side, in parallel: its state, its
-// statistics over the period (totals and distributions, no split: what every account
-// has) and over the last 12 months by month, and its battery when asked for (the
-// battery's view). monthly: false leaves the split unread, where the account's limits
+// statistics over the period and over the last 12 months (the same query for
+// the yearly view), and its battery when needed. monthly: false leaves the split unread, where the account's limits
 // refuse it. The bounds follow the reader's day: a page left open past midnight moves on.
 export function useGarage(
   vehicles: MaybeRefOrGetter<string[]>,
   period: MaybeRefOrGetter<GaragePeriod>,
-  options: { monthly: MaybeRefOrGetter<boolean>; battery: MaybeRefOrGetter<boolean> },
+  options: {
+    hidden: MaybeRefOrGetter<string[]>
+    monthly: MaybeRefOrGetter<boolean>
+    preferred: MaybeRefOrGetter<CompareView>
+    explicit: MaybeRefOrGetter<CompareView | undefined>
+  },
 ) {
   const tz = browserTimeZone()
   const now = useNow(60_000)
@@ -45,11 +59,11 @@ export function useGarage(
   }))
   const over = computed<StatsQuery>(() => ({
     ...instants(periodDays(toValue(period), today.value)),
+    bucket: monthlyOn.value ? (toValue(period) === '30d' ? 'day' : 'month') : undefined,
     tz,
   }))
   const ids = computed(() => toValue(vehicles))
   const monthlyOn = computed(() => toValue(options.monthly))
-  const batteryOn = computed(() => toValue(options.battery))
 
   const states = useQueries({
     queries: computed(() =>
@@ -77,6 +91,49 @@ export function useGarage(
       })),
     ),
   })
+  // Wait for every vehicle before ruling out a view. One known value is enough,
+  // including a zero. Keep the battery request lazy unless all other views are empty.
+  const preferred = computed(() => toValue(options.preferred))
+  const included = (i: number) => !toValue(options.hidden).includes(ids.value[i] ?? '')
+  const available = computed(() => {
+    const views = new Set<CompareView>()
+    for (const [i, { data: s }] of periods.value.entries()) {
+      if (!included(i) || !s) continue
+      if (s.trips_by_temperature.bands.some((b) => b.consumption_kwh_per_100km !== null))
+        views.add('consumption')
+      if (monthlyOn.value && s.buckets.some((b) => intervalDistance(b) !== null))
+        views.add('distance')
+      if (shares(chargeSplit(s))) views.add('charging')
+      if (s.totals.parked.soc_loss_pct_per_day !== null) views.add('battery')
+    }
+    if (
+      monthlyOn.value &&
+      monthly.value.some(
+        ({ data: s }, i) =>
+          included(i) && s?.currency && s.buckets.some((b) => perHundred(b.trips)),
+      )
+    )
+      views.add('cost')
+    return views
+  })
+  const waiting = computed(
+    () =>
+      periods.value.some((q) => q.isPending) ||
+      (monthlyOn.value && monthly.value.some((q) => q.isPending)),
+  )
+  const candidate = computed(() => {
+    if (
+      toValue(options.explicit) ||
+      waiting.value ||
+      !ids.value.some((_, i) => included(i)) ||
+      available.value.has(preferred.value)
+    )
+      return preferred.value
+    return compareViews.find((v) => available.value.has(v))
+  })
+  const batteryOn = computed(
+    () => !candidate.value || candidate.value === 'battery' || preferred.value === 'battery',
+  )
   const batteries = useQueries({
     queries: computed(() =>
       ids.value.map((id) => ({
@@ -85,6 +142,18 @@ export function useGarage(
         enabled: batteryOn.value,
       })),
     ),
+  })
+
+  const choosing = computed(
+    () =>
+      !toValue(options.explicit) &&
+      (waiting.value || (batteryOn.value && batteries.value.some((q) => q.isPending))),
+  )
+  const view = computed(() => {
+    if (toValue(options.explicit) || choosing.value) return preferred.value
+    if (batteryOn.value && batteries.value.some((q, i) => included(i) && q.data?.change))
+      return 'battery'
+    return candidate.value ?? preferred.value
   })
 
   const garage = computed<GarageVehicle[]>(() =>
@@ -109,5 +178,5 @@ export function useGarage(
         ...(batteryOn.value ? batteries.value : []),
       ].find((q) => q.error)?.error ?? null,
   )
-  return { garage, isPending, error }
+  return { garage, isPending, error, view, choosing }
 }

@@ -13,6 +13,7 @@ import {
 import {
   perHundred,
   rankedConsumption,
+  rankingsShown,
   type Amounts,
   type GarageVehicle,
 } from '@/features/compare-vehicles'
@@ -95,13 +96,13 @@ const cost = computed<Amounts | null>(() => (totals.value ? perHundred(totals.va
 // is worse than another's.
 const drove = computed(() => (totals.value?.trips.count ?? 0) > 0)
 const isBest = (v: number | null, b: number | null) =>
-  !props.hidden && v !== null && b !== null && v === b
+  rankingsShown.value && !props.hidden && v !== null && b !== null && v === b
 </script>
 
 <template>
   <v-card
     flat
-    :class="['vehicle-tile', { hidden, pictured }]"
+    :class="['vehicle-tile', { hidden, pictured, compact: !rankingsShown }]"
     :style="{ '--vehicle-color': color }"
   >
     <div class="head">
@@ -179,6 +180,7 @@ const isBest = (v: number | null, b: number | null) =>
       </template>
     </div>
     <v-btn
+      v-if="rankingsShown"
       size="small"
       variant="tonal"
       :prepend-icon="hidden ? mdiEye : mdiEyeOff"
@@ -204,6 +206,9 @@ const isBest = (v: number | null, b: number | null) =>
   padding: 24px;
   border-radius: var(--v-tile-radius);
   min-width: 0;
+}
+.vehicle-tile.compact {
+  grid-row: span 3;
 }
 .vehicle-tile.hidden > :not(.toggle) {
   opacity: 0.45;

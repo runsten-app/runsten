@@ -2,6 +2,8 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { compareViews, garagePeriods, type CompareView, type GaragePeriod } from '../model/garage'
 
+const storageKey = 'runsten.garage.compare'
+
 // useGarageView is what the Garage shows: its period (?period=, the last 30 days by
 // default) and the view of its comparison (?compare=, the consumption by default). Kept in
 // the URL, so that coming back from a vehicle finds them again.
@@ -12,9 +14,10 @@ export function useGarageView() {
     const asked = route.query.period
     return garagePeriods.find((p) => p === asked) ?? '30d'
   })
-  const view = computed<CompareView>(() => {
-    const asked = route.query.compare
-    return compareViews.find((v) => v === asked) ?? 'consumption'
+  const explicit = computed(() => compareViews.find((v) => v === route.query.compare))
+  const preferred = computed(() => {
+    const stored = localStorage.getItem(storageKey)
+    return explicit.value ?? compareViews.find((v) => v === stored) ?? 'consumption'
   })
   function setPeriod(p: GaragePeriod) {
     if (!garagePeriods.includes(p)) return
@@ -22,7 +25,8 @@ export function useGarageView() {
   }
   function setView(v: CompareView) {
     if (!compareViews.includes(v)) return
+    localStorage.setItem(storageKey, v)
     return router.replace({ query: { ...route.query, compare: v } })
   }
-  return { period, view, setPeriod, setView }
+  return { period, explicit, preferred, setPeriod, setView }
 }

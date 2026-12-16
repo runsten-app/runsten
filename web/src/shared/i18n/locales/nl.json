@@ -59,6 +59,7 @@
   },
   "garage": {
     "title": "Garage",
+    "rankings": "Toon ranglijsten en vergelijkingsknoppen op de voertuigkaarten",
     "all": "Alle voertuigen",
     "error": "De cijfers van de voertuigen konden niet worden geladen. Probeer het zo opnieuw.",
     "period": {
@@ -105,6 +106,11 @@
         "none": "Geen rit in de periode geeft zijn buitentemperatuur.",
         "hint": "Naar de gemiddelde buitentemperatuur van elke rit: de voertuigen vergeleken bij hetzelfde weer, zonder de invloed van het seizoen.",
         "without": "{vehicles} heeft geen verbruik naar buitentemperatuur (de auto geeft er geen, of geen rit heeft een bekende energie) en wordt niet getekend. | {vehicles} hebben geen verbruik naar buitentemperatuur (de auto's geven er geen, of geen rit heeft een bekende energie) en worden niet getekend."
+      },
+      "distance": {
+        "summary": "Gereden afstand per voertuig per dag of maand.",
+        "hint": "Een kort streepje betekent nul. Bij een lege plek is de afstand onbekend.",
+        "none": "Voor geen enkel voertuig is de afstand in deze periode bekend."
       },
       "cost": {
         "tab": "Kosten",

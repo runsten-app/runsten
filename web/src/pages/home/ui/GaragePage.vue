@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { vehicleLabels, type Vehicle } from '@/entities/vehicle'
-import { GaragePeriodToggle, useGarage, useGarageView } from '@/features/compare-vehicles'
+import {
+  GaragePeriodToggle,
+  rankingsShown,
+  useGarage,
+  useGarageView,
+} from '@/features/compare-vehicles'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import {
   GarageCompare,
@@ -17,22 +22,28 @@ import {
 // vehicle's page, then their comparison and the spending per month. A vehicle can be
 // hidden from the comparison, for this visit only. Loaded on demand: Chart.js comes with
 // it. Where the account's limits refuse the statistics by interval, a period's totals stay:
-// only what is split by month (the cost by month, the spending) says it is unavailable.
+// only what is split by interval (distance, monthly cost and spending) says it is unavailable.
 const props = defineProps<{ vehicles: Vehicle[] }>()
 const { t } = useI18n()
 const { lacks } = useLimits()
 const monthly = computed(() => !lacks('stats'))
-const { period, view } = useGarageView()
+const { period, explicit, preferred } = useGarageView()
 
 const ids = computed(() => props.vehicles.map((v) => v.id))
 const labels = computed(() => vehicleLabels(props.vehicles))
 const colors = useVehicleColors(ids)
-const { garage, isPending, error } = useGarage(ids, period, {
+const hidden = ref<string[]>([])
+const { garage, isPending, error, view, choosing } = useGarage(ids, period, {
   monthly,
-  battery: () => view.value === 'battery',
+  hidden,
+  preferred,
+  explicit,
 })
 
-const hidden = ref<string[]>([])
+// Without the buttons there must be no hidden vehicle to bring back.
+watch(rankingsShown, (on) => {
+  if (!on) hidden.value = []
+})
 function toggle(id: string) {
   hidden.value = hidden.value.includes(id)
     ? hidden.value.filter((h) => h !== id)
@@ -64,6 +75,7 @@ const compared = computed(() => garage.value.filter((v) => !hidden.value.include
       :labels
       :colors
       :period
+      :choosing="choosing || (view === 'distance' && isPending)"
       :view
       :monthly
       class="mb-6"
