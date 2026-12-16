@@ -79,15 +79,18 @@ describe('import of AAOS Logging', () => {
     const spy = vi
       .spyOn(api, 'POST')
       .mockResolvedValue({ data: aaosReport, response: json(aaosReport) })
-    const exported = new File(['PK'], 'AAOSLogging.zip', { type: 'application/zip' })
+    const exported = [
+      new File(['PK'], 'day-2026-10-04-a.zip'),
+      new File(['PK'], 'day-2026-10-05-b.zip'),
+    ]
     expect(await importAAOSLogging(vehicle, exported)).toEqual(aaosReport)
     const [path, init] = spy.mock.calls[0] as unknown as PostCall
     expect(path).toBe('/vehicles/{vehicle}/imports/aaos_logging')
     expect(init.params).toEqual({ path: { vehicle } })
     const form = init.bodySerializer(init.body) as FormData
     expect(form).toBeInstanceOf(FormData)
-    expect(form.get('export')).toBe(exported)
-    expect([...form.keys()]).toEqual(['export'])
+    expect(form.getAll('export')).toEqual(exported)
+    expect([...form.keys()]).toEqual(['export', 'export'])
   })
 })
 

@@ -164,12 +164,20 @@ A trip still under way or a charge in progress is left out and counted as unfini
 [AAOS Logging](https://play.google.com/store/apps/details?id=com.aaoslogging) is an app for cars with Google built-in (Android Automotive: Volvo, Polestar, Renault and others). It records each trip and the values the car gives the app (battery, range, temperatures…), and syncs them to your own Google Drive: no manufacturer account, in any country. Runsten reads that export. The import follows the format the app's developer documents ([aaos-drive](https://github.com/devmcage/aaos-drive), Drive sync V3, trip schema 17), and has not yet been tried on many real exports.
 
 1. In AAOS Logging, turn on the Google Drive sync, and let it sync: the app writes to `AAOSLogging/<car>_<id>/Sync/V3` on your Drive.
-2. In Google Drive, on the web, download the car's folder, `AAOSLogging/<car>_<id>`: Drive gives a ZIP file. Leave it as it is. Its `Sync` folder alone is enough, or its `Sync/V3` folder, or the `Commits` and `Artifacts` folders inside `V3` chosen together: the car's `Backup` folder is not read.
+2. Once the sync finishes, choose what to download from Google Drive.
 
-   After a reinstall, the app gives the car a new ID, and a new folder; once you have merged the old dataset into the new one in the app, download the new folder, the target of the merge: it holds the trips of both. The trips keep their IDs through the merge, so imported into the same vehicle, the ones already imported are replaced, not counted twice.
-3. In the vehicle's settings, under **Import**, then **Import from AAOS Logging**, press **Choose the export**, choose the ZIP, then **Import**.
+   - **For a few days or months**, open the car's `Sync/V3/Artifacts` folder. Choose the `day-YYYY-MM-DD-….zip` or `month-YYYY-MM-….zip` files you need. Keep their original names. If Drive bundles them into one ZIP, leave it zipped.
+   - **For the full history**, download the car's folder, `AAOSLogging/<car>_<id>`. Its `Sync` or `Sync/V3` folder alone works too, as do the `Commits` and `Artifacts` folders inside `V3` selected together. Runsten ignores the car's `Backup` folder.
 
-The import runs at once. A ZIP of 512 MiB at most. Runsten reads the newest generation the app synced, and checks every file of it against its commit, size and SHA-256: a folder downloaded while the app was still syncing, one with a file missing, or the whole `AAOSLogging` folder of several cars, is refused, and nothing is imported. Download it again once the app has synced, or the one car's folder.
+   After a reinstall, the app gives the car a new ID and a new folder. Once you have merged the old dataset into the new one in the app, download the new folder. It holds both sets of trips with their original IDs.
+
+3. In the vehicle's settings, under **Import**, then **Import from AAOS Logging**, press **Choose the export**. Select the individual archives together or the single ZIP from Drive, then press **Import**.
+
+The upload can total up to 512 MiB. Runsten checks the whole selection before saving any trips. Importing the same trip again updates it by its AAOS Logging ID. Trips outside your selection stay as they are.
+
+**Selected archives** must come from the same dataset. If two archives contain the same day, Runsten reads it once if the day files are identical. If they differ, choose just one version or download the full folder. Without the sync manifest, Runsten cannot tell which version is newest or whether any files are missing.
+
+**Full exports** include a manifest. Runsten reads the newest generation and checks the size and SHA-256 of each trip archive against it. If files are missing or inconsistent, download the folder again after the sync finishes.
 
 The export names no VIN: it is imported into the vehicle you import it from. The part shows on every vehicle but a Tesla, which has no Google built-in.
 
@@ -180,4 +188,4 @@ The export names no VIN: it is imported into the vehicle you import it from. The
 - **No charges**: the app records trips only.
 - **Not imported, yet**: the app's other telemetry (tyre pressures, battery temperature, speed, power over the trip…) and its weather samples.
 
-A trip the app has not closed is left out and counted as unfinished. Importing again replaces the trips by the app's trip IDs.
+A trip the app has not closed is left out and counted as unfinished.

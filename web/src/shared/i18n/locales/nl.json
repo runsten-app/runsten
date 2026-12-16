@@ -2298,13 +2298,13 @@
     "aaos": {
       "title": "Importeren uit AAOS Logging",
       "beta": "Bèta",
-      "intro": "AAOS Logging is een app voor auto’s met Google ingebouwd (Volvo, Polestar, Renault…) die elke rit vastlegt en synchroniseert met uw Google Drive. Download in Google Drive de map van de auto, in AAOSLogging, zodra de app heeft gesynchroniseerd: Drive maakt er een ZIP-bestand van; kies dat hier. De ritten van vóór de eerste uitlezing van het voertuig worden geïmporteerd, met hun route, laadniveau en buitentemperatuur. Latere ritten vullen de ritten aan die Runsten op hetzelfde moment uitlas. De app legt geen laadsessies vast. Opnieuw importeren vervangt ze.",
+      "intro": "AAOS Logging is een app voor auto’s met Google ingebouwd (Volvo, Polestar, Renault…) die elke rit vastlegt en synchroniseert met uw Google Drive. De ritten van vóór de eerste uitlezing van het voertuig worden geïmporteerd, met hun route, laadniveau en buitentemperatuur. Latere ritten vullen de ritten aan die Runsten op hetzelfde moment uitlas. De app legt geen laadsessies vast. Opnieuw importeren vervangt ze.",
       "open": "Export kiezen",
       "link": "AAOS Logging in Google Play",
       "newTab": "(opent in een nieuw tabblad)",
       "file": {
-        "label": "Map van de auto (ZIP)",
-        "hint": "Het ZIP-bestand dat Google Drive maakt van de map van de auto, in AAOSLogging."
+        "label": "Ritarchieven (ZIP)",
+        "hint": "Kies de automap in AAOSLogging of dag- of maandarchieven uit Sync/V3/Artifacts, los of door Google Drive in één ZIP-bestand gebundeld."
       },
       "clear": "Verwijderen: {file}",
       "start": "Importeren",
@@ -2317,8 +2317,8 @@
       },
       "error": {
         "summary": "De export is niet geïmporteerd",
-        "required": "Kies het ZIP-bestand van de map van de auto.",
-        "file": "Dit is geen export van AAOS Logging, of hij is onvolledig: download in Google Drive de map van de auto, in AAOSLogging, zodra de app heeft gesynchroniseerd, en kies het ZIP-bestand zoals het is.",
+        "required": "Kies minstens één ZIP-bestand.",
+        "file": "Controleer of de archieven bij één auto horen en één versie per dag bevatten. Download voor een volledige export de map opnieuw na de synchronisatie.",
         "tooLarge": "De export is te groot: hoogstens 512 MB.",
         "network": "Runsten was niet bereikbaar. Probeer het zo meteen opnieuw.",
         "internal": "De export kon niet worden geïmporteerd. Probeer het zo meteen opnieuw."

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"io"
 	"slices"
 	"time"
 
@@ -17,12 +16,10 @@ import (
 // the user uploads.
 const SourceAAOSLogging = "aaos_logging"
 
-// AAOSLogging imports the trips of AAOS Logging's export, the ZIP r of size bytes Google
-// Drive gives for the vehicle's folder, with their tracks. The app records no charge:
-// none is imported. An upload that is not the export returns an
-// *aaoslogging.FormatError, and nothing is written.
-func (f *Files) AAOSLogging(ctx context.Context, accountID, vehicleID string, r io.ReaderAt, size int64) (Report, error) {
-	exp, err := aaoslogging.Read(r, size)
+// AAOSLogging imports the trips of AAOS Logging's export, full or partial, with their
+// tracks. A malformed batch returns an *aaoslogging.FormatError before any write.
+func (f *Files) AAOSLogging(ctx context.Context, accountID, vehicleID string, files []aaoslogging.File) (Report, error) {
+	exp, err := aaoslogging.Read(files)
 	if err != nil {
 		return Report{}, fmt.Errorf("export: %w", err)
 	}

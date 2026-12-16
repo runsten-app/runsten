@@ -2298,13 +2298,13 @@
     "aaos": {
       "title": "Import from AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. In Google Drive, download the car's folder, inside AAOSLogging, once the app has synced: Drive gives a ZIP file; choose it here. The trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature. Later ones complete those Runsten read at the same time. The app records no charge. Importing again replaces them.",
+      "intro": "AAOS Logging is an app for cars with Google built-in (Volvo, Polestar, Renault…) that records each trip and syncs it to your Google Drive. The trips from before the vehicle's first reading are imported, with their tracks, state of charge and outside temperature. Later ones complete those Runsten read at the same time. The app records no charge. Importing again replaces them.",
       "open": "Choose the export",
       "link": "AAOS Logging on Google Play",
       "newTab": "(opens in a new tab)",
       "file": {
-        "label": "The car's folder (ZIP)",
-        "hint": "The ZIP Google Drive gives for the car's folder, inside AAOSLogging."
+        "label": "Trip archives (ZIP)",
+        "hint": "Choose the car’s folder from AAOSLogging or daily or monthly ZIPs from Sync/V3/Artifacts, separately or zipped together by Google Drive."
       },
       "clear": "Remove: {file}",
       "start": "Import",
@@ -2317,8 +2317,8 @@
       },
       "error": {
         "summary": "The export was not imported",
-        "required": "Choose the ZIP of the car's folder.",
-        "file": "This is not AAOS Logging's export, or it is incomplete: in Google Drive, download the car's folder, inside AAOSLogging, once the app has synced, and choose the ZIP as it is.",
+        "required": "Choose at least one ZIP file.",
+        "file": "Check that the archives belong to one car and include only one version of each day. For a full export, download the folder again after sync.",
         "tooLarge": "The export is too large: 512 MB at most.",
         "network": "Runsten could not be reached. Try again in a moment.",
         "internal": "The export could not be imported. Try again in a moment."

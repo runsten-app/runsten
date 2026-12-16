@@ -26,12 +26,16 @@ type fakeFileImports struct {
 
 // ImportAAOSLogging takes an export that starts with PK as a ZIP, and reports one event
 // per line.
-func (f *fakeFileImports) ImportAAOSLogging(_ context.Context, _, _ string, r io.ReaderAt, size int64) (FileImport, error) {
+func (f *fakeFileImports) ImportAAOSLogging(_ context.Context, _, _ string, files []UploadedFile) (FileImport, error) {
 	if f.err != nil {
 		return FileImport{}, f.err
 	}
-	b, _ := io.ReadAll(io.NewSectionReader(r, 0, size))
-	f.export, f.exportSize = string(b), size
+	f.export, f.exportSize = "", 0
+	for _, file := range files {
+		b, _ := io.ReadAll(io.NewSectionReader(file.R, 0, file.Size))
+		f.export += string(b)
+		f.exportSize += file.Size
+	}
 	if !strings.HasPrefix(f.export, "PK") {
 		return FileImport{}, fmt.Errorf("export: %w: not a ZIP file", ErrImportFile)
 	}
@@ -97,10 +101,15 @@ func (f *fakeFileImports) ImportVolvoDataPortal(_ context.Context, _, _ string, 
 // field files; its content type.
 func portalForm(t *testing.T, files ...string) (string, string) {
 	t.Helper()
+	return namedFilesForm(t, "files", files...)
+}
+
+func namedFilesForm(t *testing.T, field string, files ...string) (string, string) {
+	t.Helper()
 	var b bytes.Buffer
 	w := multipart.NewWriter(&b)
 	for ; len(files) >= 2; files = files[2:] {
-		part, err := w.CreateFormFile("files", files[0])
+		part, err := w.CreateFormFile(field, files[0])
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -250,6 +259,14 @@ func TestImportAAOSLogging(t *testing.T) {
 	if !strings.Contains(logs.String(), `"source":"aaos_logging"`) {
 		t.Errorf("logs:\n%s", logs)
 	}
+
+	t.Run("several archives", func(t *testing.T) {
+		body, ct := namedFilesForm(t, "export", "day-2026-10-04-a.zip", "PK1", "day-2026-10-05-b.zip", "PK2")
+		resp, out := do(t, noFollow(), http.MethodPost, url, ct, body, c)
+		if resp.status != http.StatusOK || e.files.export != "PK1PK2" {
+			t.Fatalf("%d %s, files %q", resp.status, out, e.files.export)
+		}
+	})
 
 	for _, tc := range []struct {
 		name   string

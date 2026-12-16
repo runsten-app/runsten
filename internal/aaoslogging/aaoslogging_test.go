@@ -137,7 +137,9 @@ func folder(files map[string][]byte) []byte {
 	return zipOf(files, slices.Sorted(maps.Keys(files))...)
 }
 
-func read(b []byte) (*Export, error) { return Read(bytes.NewReader(b), int64(len(b))) }
+func read(b []byte) (*Export, error) {
+	return Read([]File{{"export.zip", bytes.NewReader(b), int64(len(b))}})
+}
 
 func TestFixture(t *testing.T) {
 	b := folder(export(2, nil))
@@ -299,5 +301,71 @@ func TestReadRefused(t *testing.T) {
 	}
 	if _, err := read([]byte("PK not a zip")); err == nil {
 		t.Error("not a ZIP: read")
+	}
+}
+
+func TestSelectedArchives(t *testing.T) {
+	file := func(name string, b []byte) File { return File{name, bytes.NewReader(b), int64(len(b))} }
+	const first = "day-2026-10-04-abc-123.zip"
+	const second = "day-2026-10-05-def.zip"
+	const month = "month-2026-10-abc.zip"
+	day1 := dayDoc("2026-10-04", "a", trip("one", start))
+	day2 := dayDoc("2026-10-05", "a", trip("two", start+86400000))
+	daily := func(date string, raw []byte) []byte { return folder(map[string][]byte{date + ".json": raw}) }
+	a := daily("2026-10-04", day1)
+	b := daily("2026-10-05", day2)
+	m := folder(map[string][]byte{"README.md": []byte("AAOS Logging"), "days/2026-10-04.json": day1, "days/2026-10-05.json": day2})
+	bundle := folder(map[string][]byte{first: a, second: b})
+	for name, files := range map[string][]File{
+		"day":     {file(first, a)},
+		"month":   {file(month, m)},
+		"several": {file(second, b), file(first, a)},
+		"overlap": {file(first, a), file(month, m)},
+		"drive":   {file("drive-download.zip", bundle)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			exp, err := Read(files)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 2
+			if name == "day" {
+				want = 1
+			}
+			if exp.DatasetID != "a" || len(exp.Trips) != want || exp.Trips[0].ID != "one" || len(exp.Trips[0].Route) == 0 || (want == 2 && exp.Trips[1].ID != "two") {
+				t.Fatalf("unexpected selection: %+v", exp)
+			}
+		})
+	}
+	for name, files := range map[string][]File{
+		"no files":          nil,
+		"empty":             {file(first, folder(nil))},
+		"wrong day":         {file(first, b)},
+		"wrong month":       {file("month-2026-09-abc.zip", m)},
+		"bad calendar date": {file("day-2026-02-30-abc.zip", daily("2026-02-30", dayDoc("2026-02-30", "a", trip("one", start))))},
+		"units":             {file(first, daily("2026-10-04", bytes.Replace(day1, []byte("unix_ms"), []byte("unix_s"), 1)))},
+		"missing trips":     {file(first, daily("2026-10-04", dayDoc("2026-10-04", "a")))},
+		"missing dataset":   {file(first, daily("2026-10-04", dayDoc("2026-10-04", "", trip("one", start))))},
+		"mixed datasets":    {file(first, a), file(second, daily("2026-10-05", dayDoc("2026-10-05", "b", trip("two", start+86400000))))},
+		"conflict":          {file(month, m), file(first, daily("2026-10-04", dayDoc("2026-10-04", "a", trip("other", start))))},
+		"same trip twice":   {file(first, a), file(second, daily("2026-10-05", dayDoc("2026-10-05", "a", trip("one", start))))},
+		"corrupt member":    {file("drive.zip", folder(map[string][]byte{first: a, second: []byte("broken")}))},
+		"mixed inputs":      {file(first, a), file("export.zip", folder(export(1, nil)))},
+		"missing manifest":  {file("drive.zip", folder(map[string][]byte{"V3/Artifacts/" + first: a}))},
+		"broken manifest":   {file("drive.zip", folder(map[string][]byte{first: a, "Commits/commit-00000000000000000001-x.json": []byte("broken")}))},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var fe *FormatError
+			if exp, err := Read(files); exp != nil || !errors.As(err, &fe) {
+				t.Fatalf("got %+v, %v", exp, err)
+			}
+		})
+	}
+	defer func(v uint64) { maxExportInflat = v }(maxExportInflat)
+	maxExportInflat = uint64(len(day1)) + uint64(len(day2)) - 1
+	for _, files := range [][]File{{file(first, a), file(second, b)}, {file("drive.zip", bundle)}} {
+		if _, err := Read(files); err == nil || !strings.Contains(err.Error(), "once inflated") {
+			t.Errorf("combined size: %v", err)
+		}
 	}
 }

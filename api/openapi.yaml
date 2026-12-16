@@ -13008,7 +13008,7 @@ paths:
         - events
   /vehicles/{vehicle}/imports/aaos_logging:
     post:
-      description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). Its newest generation is read, every archive checked against its commit. Of any brand: the export names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the vehicle's first reading is listed as imported, a later one kept to complete the derived trip it matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB."
+      description: "The trips AAOS Logging, an Android Automotive app, recorded and synced to its user's Google Drive, with their tracks: the ZIP Google Drive gives for the vehicle's folder (`AAOSLogging/<car>_<id>`). Full exports are checked against the newest commit. Alternatively, repeat the export field for selected daily or monthly archives or upload a ZIP of them. These have no manifest. The export names no VIN, it is imported into the vehicle chosen. Written at once: a trip that starts before the vehicle's first reading is listed as imported, a later one kept to complete the derived trip it matches (`completing`); a trip imported before, the same tripId, is replaced. At most 512 MiB."
       operationId: importAAOSLogging
       parameters:
         - description: The vehicle ID.
@@ -13028,11 +13028,13 @@ paths:
               additionalProperties: false
               properties:
                 export:
-                  contentEncoding: binary
-                  contentMediaType: application/octet-stream
-                  description: The ZIP Google Drive gives for the vehicle's folder of AAOS Logging, inside AAOSLogging, or for its Sync folder.
-                  format: binary
-                  type: string
+                  items:
+                    contentEncoding: binary
+                    contentMediaType: application/octet-stream
+                    description: One full export, one or more daily or monthly archives, or a ZIP of those archives.
+                    format: binary
+                    type: string
+                  type: array
               required:
                 - export
               type: object
@@ -13048,7 +13050,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`invalid_body`: not a multipart form with the export, or more than 512 MiB. `invalid_file`: not AAOS Logging's export (not a ZIP, no commit of the Drive sync V3, the folders of several vehicles), or one incomplete (an archive missing, or not the commit's); the message tells why."
+          description: "`invalid_body`: not a multipart form with the export, or more than 512 MiB. `invalid_file`: invalid or conflicting trip archives, or an invalid export (no commit of the Drive sync V3, the folders of several vehicles), or one incomplete (an archive missing, or not the commit's); the message tells why."
         "401":
           content:
             application/json:

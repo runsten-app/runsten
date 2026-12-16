@@ -2298,13 +2298,13 @@
     "aaos": {
       "title": "Importer depuis AAOS Logging",
       "beta": "Bêta",
-      "intro": "AAOS Logging est une app pour les voitures avec Google intégré (Volvo, Polestar, Renault…) qui enregistre chaque trajet et le synchronise sur votre Google Drive. Dans Google Drive, téléchargez le dossier de la voiture, dans AAOSLogging, une fois l'app synchronisée : Drive donne un fichier ZIP ; choisissez-le ici. Les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés, leur niveau de charge et la température extérieure. Les suivants complètent ceux que Runsten a lus au même moment. L'app n'enregistre aucune recharge. Importer à nouveau les remplace.",
+      "intro": "AAOS Logging est une app pour les voitures avec Google intégré (Volvo, Polestar, Renault…) qui enregistre chaque trajet et le synchronise sur votre Google Drive. Les trajets antérieurs à la première lecture du véhicule sont importés, avec leurs tracés, leur niveau de charge et la température extérieure. Les suivants complètent ceux que Runsten a lus au même moment. L'app n'enregistre aucune recharge. Importer à nouveau les remplace.",
       "open": "Choisir l'export",
       "link": "AAOS Logging sur Google Play",
       "newTab": "(s'ouvre dans un nouvel onglet)",
       "file": {
-        "label": "Le dossier de la voiture (ZIP)",
-        "hint": "Le ZIP que Google Drive donne pour le dossier de la voiture, dans AAOSLogging."
+        "label": "Archives de trajets (ZIP)",
+        "hint": "Choisissez le dossier de la voiture dans AAOSLogging ou les ZIP journaliers ou mensuels de Sync/V3/Artifacts, séparés ou regroupés en un ZIP par Google Drive."
       },
       "clear": "Retirer : {file}",
       "start": "Importer",
@@ -2317,8 +2317,8 @@
       },
       "error": {
         "summary": "L'export n'a pas été importé",
-        "required": "Choisissez le ZIP du dossier de la voiture.",
-        "file": "Ce n'est pas l'export d'AAOS Logging, ou il est incomplet : dans Google Drive, téléchargez le dossier de la voiture, dans AAOSLogging, une fois l'app synchronisée, et choisissez le ZIP tel quel.",
+        "required": "Choisissez au moins un fichier ZIP.",
+        "file": "Vérifiez que les archives proviennent d’une seule voiture et contiennent une seule version de chaque journée. Pour un export complet, téléchargez à nouveau le dossier après synchronisation.",
         "tooLarge": "L'export est trop gros : 512 Mo au plus.",
         "network": "Runsten est injoignable. Réessayez dans un instant.",
         "internal": "L'export n'a pas pu être importé. Réessayez dans un instant."

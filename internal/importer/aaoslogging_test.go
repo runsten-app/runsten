@@ -1,10 +1,14 @@
 package importer
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
+	"path"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -111,21 +115,51 @@ func TestFilesAAOSLogging(t *testing.T) {
 	}
 	s := &saver{}
 	files := NewFiles(s, clock.NewManual(t0))
+	full := []aaoslogging.File{{Name: "export.zip", R: bytes.NewReader(export), Size: int64(len(export))}}
 	// Three trips, one unfinished: two saved, of which the saver skips one.
-	rep, err := files.AAOSLogging(context.Background(), "acc", "veh", bytes.NewReader(export), int64(len(export)))
+	rep, err := files.AAOSLogging(context.Background(), "acc", "veh", full)
 	if err != nil || rep.Saved != 1 || rep.Skipped != 1 || rep.Invalid != 1 || rep.Cutoff != cutoff || len(s.trips) != 2 {
 		t.Fatalf("%+v, %v", rep, err)
 	}
 	if s.trips[0].Trip.Import.V.SourceID != "dataset-a-1" || s.trips[1].Track == nil || !s.trips[1].Trip.StartSoC.OK {
 		t.Errorf("%+v", s.trips)
 	}
+	// Sending the same archives without the manifest must preserve the store's
+	// keys and the tracks used to complete matching trips.
+	want := s.trips
+	s.trips = nil
+	z, err := zip.NewReader(bytes.NewReader(export), int64(len(export)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var selected []aaoslogging.File
+	for _, member := range z.File {
+		if path.Ext(member.Name) != ".zip" {
+			continue
+		}
+		r, err := member.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(r)
+		_ = r.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		selected = append(selected, aaoslogging.File{Name: path.Base(member.Name), R: bytes.NewReader(data), Size: int64(len(data))})
+	}
+	if _, err := files.AAOSLogging(context.Background(), "acc", "veh", selected); err != nil || !reflect.DeepEqual(s.trips, want) {
+		t.Fatalf("selected archives differ from full import: %v", err)
+	}
+	s.trips = nil
 	var fe *aaoslogging.FormatError
-	if _, err := files.AAOSLogging(context.Background(), "acc", "veh", strings.NewReader("trips"), 5); !errors.As(err, &fe) {
-		t.Errorf("not a ZIP: %v", err)
+	selected = append(selected, aaoslogging.File{Name: "day-2026-10-05-bad.zip", R: strings.NewReader("trips"), Size: 5})
+	if _, err := files.AAOSLogging(context.Background(), "acc", "veh", selected); !errors.As(err, &fe) || s.trips != nil {
+		t.Errorf("broken last archive: %v, saved %d trips", err, len(s.trips))
 	}
 	boom := errors.New("boom")
 	s.err = boom
-	if _, err := files.AAOSLogging(context.Background(), "acc", "veh", bytes.NewReader(export), int64(len(export))); !errors.Is(err, boom) {
+	if _, err := files.AAOSLogging(context.Background(), "acc", "veh", full); !errors.Is(err, boom) {
 		t.Errorf("the store failing: %v", err)
 	}
 }

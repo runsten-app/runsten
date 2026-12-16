@@ -2298,13 +2298,13 @@
     "aaos": {
       "title": "Importer fra AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Last ned bilens mappe i Google Disk, den ligger i AAOSLogging, når appen har synkronisert: Disk lager en ZIP-fil av den; velg den her. Turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur. Senere turer fyller ut dem Runsten leste på samme tid. Appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
+      "intro": "AAOS Logging er en app for biler med Google innebygd (Volvo, Polestar, Renault …) som registrerer hver tur og synkroniserer den til Google Disk. Turene fra før bilens første avlesning importeres, med spor, ladenivå og utetemperatur. Senere turer fyller ut dem Runsten leste på samme tid. Appen registrerer ingen lading. Importerer du på nytt, erstattes de.",
       "open": "Velg eksporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(åpnes i en ny fane)",
       "file": {
-        "label": "Bilens mappe (ZIP)",
-        "hint": "ZIP-filen Google Disk lager av bilens mappe i AAOSLogging."
+        "label": "Turarkiver (ZIP)",
+        "hint": "Velg bilens mappe i AAOSLogging eller dags- eller månedsarkiver fra Sync/V3/Artifacts, enkeltvis eller samlet i én ZIP-fil av Google Disk."
       },
       "clear": "Fjern: {file}",
       "start": "Importer",
@@ -2317,8 +2317,8 @@
       },
       "error": {
         "summary": "Eksporten ble ikke importert",
-        "required": "Velg ZIP-filen med bilens mappe.",
-        "file": "Dette er ikke en eksport fra AAOS Logging, eller den er ufullstendig: last ned bilens mappe i AAOSLogging fra Google Disk når appen har synkronisert, og velg ZIP-filen slik den er.",
+        "required": "Velg minst én ZIP-fil.",
+        "file": "Sjekk at arkivene gjelder én bil og bare inneholder én versjon per dag. For en full eksport, last ned mappen på nytt etter synkronisering.",
         "tooLarge": "Eksporten er for stor: høyst 512 MB.",
         "network": "Fikk ikke kontakt med Runsten. Prøv igjen om litt.",
         "internal": "Eksporten kunne ikke importeres. Prøv igjen om litt."

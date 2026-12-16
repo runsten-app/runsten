@@ -67,16 +67,15 @@ export async function importVolvoDataPortal(vehicle: string, files: File[]): Pro
   )
 }
 
-// importAAOSLogging imports AAOS Logging's export: the ZIP Google Drive gives for the
-// car's folder. Written at once: the report comes back.
-export async function importAAOSLogging(vehicle: string, exported: File): Promise<FileImport> {
+// importAAOSLogging imports AAOS Logging's full export or selected trip archives. Written at once: the report comes back.
+export async function importAAOSLogging(vehicle: string, files: File[]): Promise<FileImport> {
   const form = new FormData()
-  form.append('export', exported)
+  for (const file of files) form.append('export', file)
   return unwrap(
     api.POST('/vehicles/{vehicle}/imports/aaos_logging', {
       params: { path: { vehicle } },
       // As the portal's: the form is sent as it is, and the browser sets its boundary.
-      body: form as unknown as { export: string },
+      body: form as unknown as { export: string[] },
       bodySerializer: (b) => b as unknown as FormData,
     }),
   )

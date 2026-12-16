@@ -1,16 +1,16 @@
 // Package aaoslogging reads the export of AAOS Logging, an Android Automotive app that
 // records a car's trips and syncs them to its user's Google Drive: the ZIP Google Drive
 // gives for the car's folder (AAOSLogging/<car>_<id>), for its Sync or V3 folder, or for
-// the Commits and Artifacts folders of V3 chosen together. It
-// returns the trips as they are, in the app's units, and knows no business code.
+// the Commits and Artifacts folders of V3 chosen together. It also reads selected daily
+// and monthly archives. Trips are returned in the app's units.
 //
 // The format is the app's Drive sync V3, documented by its developer's Home Assistant
 // integration (github.com/devmcage/aaos-drive, docs/ATTRIBUTES.md): V3/Commits holds the
 // generations' manifests, commit-<20-digit sequence>-<generationId>.json, the newest the
 // current one; it lists the files of V3/Artifacts with their size and SHA-256, among them
-// the day and month archives, ZIPs of YYYY-MM-DD.json day files. Only the newest
-// generation is read, every archive it lists checked against it: an export synced
-// halfway, or another generation's files, is refused rather than read in part. The
+// the day and month archives, ZIPs of YYYY-MM-DD.json day files. For a full export,
+// only the newest generation is read. Each trip archive is checked against its
+// manifest so a partial sync cannot silently drop trips. The
 // car's Backup folder, the app's copies of earlier Sync folders, is not read.
 package aaoslogging
 
@@ -70,7 +70,7 @@ type Point struct {
 	Lat, Lon float64 // decimal degrees
 }
 
-// Export is the newest generation of a vehicle's export.
+// Export holds one dataset. Only a full export supplies VehicleID and Generation.
 type Export struct {
 	VehicleID, DatasetID string // the app's identifiers: no VIN
 	Generation           int64  // the generation's sequence
@@ -109,14 +109,98 @@ var (
 	}
 )
 
-// Read reads the export in the ZIP r, of size bytes: Google Drive's download of the
-// vehicle's folder. A ZIP of several vehicles' folders is refused: which one is this
-// vehicle, Runsten cannot tell.
-func Read(r io.ReaderAt, size int64) (*Export, error) {
-	z, err := zip.NewReader(r, size)
-	if err != nil {
-		return nil, formatErr("not a ZIP file")
+// File is one ZIP as downloaded from Drive.
+type File struct {
+	Name string
+	R    io.ReaderAt
+	Size int64
+}
+
+var archiveName = regexp.MustCompile(`^(day|month)-(?:archive-)?(\d{4}-\d{2}(?:-\d{2})?)-[A-Za-z0-9_-]+\.zip$`)
+
+// Read accepts a full export, individual archives or a flat ZIP of archives.
+// Decide before reading any trips. A failed manifest check must never fall back
+// to importing the archives left in an incomplete sync folder.
+func Read(files []File) (*Export, error) {
+	if len(files) == 0 {
+		return nil, formatErr("no files")
 	}
+	batch := newBatch(Export{})
+	batch.days = make(map[string][sha256.Size]byte)
+	for _, f := range files {
+		z, err := zip.NewReader(f.R, f.Size)
+		if err != nil {
+			return nil, formatErr("not a ZIP file")
+		}
+		if len(files) == 1 && !archiveName.MatchString(f.Name) {
+			// Only a flat selection of named ZIPs is a Drive bundle. Folder paths,
+			// including a lone Artifacts directory, require a manifest.
+			if len(z.File) == 0 || slices.ContainsFunc(z.File, func(m *zip.File) bool { return !archiveName.MatchString(m.Name) }) {
+				return readFolder(z)
+			}
+			if err := batch.bundle(z); err != nil {
+				return nil, err
+			}
+			break
+		}
+		if f.Size > maxArtifact {
+			return nil, formatErr("archive larger than %d MiB", maxArtifact>>20)
+		}
+		if err := batch.selected(f.Name, z); err != nil {
+			return nil, err
+		}
+	}
+	sortTrips(batch.Trips)
+	return &batch.Export, nil
+}
+
+// All archives of one upload share the inflation budget and trip IDs.
+// Only a selection can have overlapping days and lacks a manifest's trip counts.
+type batchReader struct {
+	Export
+	days map[string][sha256.Size]byte
+	seen map[string]bool
+	left uint64
+}
+
+func newBatch(exp Export) *batchReader {
+	return &batchReader{Export: exp, seen: map[string]bool{}, left: maxExportInflat}
+}
+
+func (b *batchReader) bundle(z *zip.Reader) error {
+	if len(z.File) > maxArchiveFiles {
+		return formatErr("too many archives")
+	}
+	var left uint64 = maxArchiveInflat
+	for _, member := range z.File {
+		if member.UncompressedSize64 > left {
+			return formatErr("more than %d MiB of archives", maxArchiveInflat>>20)
+		}
+		left -= member.UncompressedSize64
+		data, err := readMember(member, maxArtifact)
+		if err != nil {
+			return err
+		}
+		inner, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+		if err != nil {
+			return formatErr("%s: not a ZIP file", member.Name)
+		}
+		if err := b.selected(member.Name, inner); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b *batchReader) selected(name string, z *zip.Reader) error {
+	m := archiveName.FindStringSubmatch(name)
+	if m == nil || !periods[m[1]+"_archive"].MatchString(m[2]) {
+		return formatErr("expected a daily or monthly trip archive")
+	}
+	return b.readArchive(z, artifact{RelativePath: name, LogicalType: m[1] + "_archive", Period: m[2]})
+}
+
+func readFolder(z *zip.Reader) (*Export, error) {
 	files := make(map[string]*zip.File, len(z.File))
 	type commit struct {
 		seq  int64
@@ -183,9 +267,7 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 	if err != nil {
 		return nil, err
 	}
-	exp := &Export{VehicleID: man.VehicleID, DatasetID: man.DatasetID, Generation: man.GenerationSequence}
-	seen := map[string]bool{}
-	left := maxExportInflat
+	exp := newBatch(Export{VehicleID: man.VehicleID, DatasetID: man.DatasetID, Generation: man.GenerationSequence})
 	for _, a := range man.Artifacts {
 		if a.LogicalType != "day_archive" && a.LogicalType != "month_archive" {
 			continue
@@ -204,23 +286,19 @@ func Read(r io.ReaderAt, size int64) (*Export, error) {
 		if sum := sha256.Sum256(data); hex.EncodeToString(sum[:]) != a.SHA256 {
 			return nil, formatErr("%s: its SHA-256 is not the commit's", a.RelativePath)
 		}
-		trips, err := readArchive(data, a, man.DatasetID, &left)
+		inner, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		if err != nil {
+			return nil, formatErr("%s: not a ZIP file", a.RelativePath)
+		}
+		if err := exp.readArchive(inner, a); err != nil {
 			return nil, err
 		}
-		for _, t := range trips {
-			if seen[t.ID] {
-				return nil, formatErr("trip %q twice", t.ID)
-			}
-			seen[t.ID] = true
-		}
-		exp.Trips = append(exp.Trips, trips...)
 	}
 	if int64(len(exp.Trips)) != man.TotalTripCount {
 		return nil, formatErr("%d trips, the commit says %d", len(exp.Trips), man.TotalTripCount)
 	}
 	sortTrips(exp.Trips)
-	return exp, nil
+	return &exp.Export, nil
 }
 
 // backups is how many folders named Backup a root lies under.
@@ -324,70 +402,93 @@ type rawTrip struct {
 	} `json:"route"`
 }
 
-// readArchive reads the trips of a day or month archive, in memory: a member's name is
-// never a path on disk. left is what the export may still inflate; it takes what the
-// archive does.
-func readArchive(data []byte, a artifact, datasetID string, left *uint64) ([]Trip, error) {
-	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return nil, formatErr("%s: not a ZIP file", a.RelativePath)
-	}
+// A selection has no manifest. Learn its dataset from the first day and
+// compare overlapping day files byte for byte by digest.
+func (b *batchReader) readArchive(z *zip.Reader, a artifact) error {
+	found := false
 	if len(z.File) > maxArchiveFiles {
-		return nil, formatErr("%s: more than %d files", a.RelativePath, maxArchiveFiles)
+		return formatErr("%s: more than %d files", a.RelativePath, maxArchiveFiles)
 	}
 	var inflated uint64
-	var trips []Trip
+	before := len(b.Trips)
 	names := map[string]bool{}
 	for _, f := range z.File {
 		if names[f.Name] {
-			return nil, formatErr("%s: %s twice", a.RelativePath, f.Name)
+			return formatErr("%s: %s twice", a.RelativePath, f.Name)
 		}
 		names[f.Name] = true
 		// Only the day files hold trips; an archive also has its README and summaries.
 		m := dayName.FindStringSubmatch(f.Name)
 		if m == nil {
+			if b.days != nil && (strings.Contains(f.Name, "Commits/") || strings.Contains(f.Name, "Artifacts/") || strings.HasSuffix(f.Name, ".zip")) {
+				return formatErr("unexpected export contents in %s", a.RelativePath)
+			}
 			continue
 		}
+		found = true
 		if inflated += f.UncompressedSize64; inflated > maxArchiveInflat {
-			return nil, formatErr("%s: more than %d MiB once inflated", a.RelativePath, maxArchiveInflat>>20)
+			return formatErr("%s: more than %d MiB once inflated", a.RelativePath, maxArchiveInflat>>20)
 		}
-		if f.UncompressedSize64 > *left {
-			return nil, formatErr("more than %d MiB of trips once inflated", maxExportInflat>>20)
+		if f.UncompressedSize64 > b.left {
+			return formatErr("more than %d MiB of trips once inflated", maxExportInflat>>20)
 		}
-		*left -= f.UncompressedSize64
+		b.left -= f.UncompressedSize64
 		raw, err := readMember(f, maxArtifact)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var d day
 		if err := json.Unmarshal(raw, &d); err != nil {
-			return nil, formatErr("%s/%s: %v", a.RelativePath, f.Name, err)
+			return formatErr("%s/%s: %v", a.RelativePath, f.Name, err)
 		}
 		where := a.RelativePath + "/" + f.Name
 		switch {
 		case d.Format != "aaos-triplog-day" || d.FormatVersion != 1:
-			return nil, formatErr("%s: not a day file of format 1", where)
-		case d.DatasetID != datasetID:
-			return nil, formatErr("%s: another dataset's", where)
+			return formatErr("%s: not a day file of format 1", where)
+		case b.days != nil && d.Trips == nil:
+			return formatErr("%s: missing trips", where)
+		case d.DatasetID == "" || (b.DatasetID != "" && d.DatasetID != b.DatasetID):
+			return formatErr("%s: another dataset's", where)
 		case d.TimestampUnit != "unix_ms" || d.StorageUnitSystem != "metric" ||
 			d.PowerSignConvention != "positive_consumption_negative_regeneration":
-			return nil, formatErr("%s: units other than unix_ms, metric and positive consumption", where)
+			return formatErr("%s: units other than unix_ms, metric and positive consumption", where)
 		case d.Date != m[1] || (a.LogicalType == "day_archive" && d.Date != a.Period) ||
 			(a.LogicalType == "month_archive" && d.Date[:7] != a.Period):
-			return nil, formatErr("%s: its date is not its archive's", where)
+			return formatErr("%s: its date is not its archive's", where)
+		}
+		if _, err := time.Parse(time.DateOnly, d.Date); err != nil {
+			return formatErr("%s: invalid date", where)
+		}
+		if b.days != nil {
+			b.DatasetID = d.DatasetID
+			sum := sha256.Sum256(raw)
+			if prev, ok := b.days[d.Date]; ok {
+				if prev != sum {
+					return formatErr("conflicting archives for %s", d.Date)
+				}
+				continue
+			}
+			b.days[d.Date] = sum
 		}
 		for _, rt := range d.Trips {
 			t, err := convert(rt)
 			if err != nil {
-				return nil, formatErr("%s: %v", where, err)
+				return formatErr("%s: %v", where, err)
 			}
-			trips = append(trips, t)
+			if b.seen[t.ID] {
+				return formatErr("trip %q twice", t.ID)
+			}
+			b.seen[t.ID] = true
+			b.Trips = append(b.Trips, t)
 		}
 	}
-	if int64(len(trips)) != a.TripCount {
-		return nil, formatErr("%s: %d trips, the commit says %d", a.RelativePath, len(trips), a.TripCount)
+	if b.days != nil && !found {
+		return formatErr("%s: no day files", a.RelativePath)
 	}
-	return trips, nil
+	if count := len(b.Trips) - before; b.days == nil && int64(count) != a.TripCount {
+		return formatErr("%s: %d trips, the commit says %d", a.RelativePath, count, a.TripCount)
+	}
+	return nil
 }
 
 func convert(rt rawTrip) (Trip, error) {

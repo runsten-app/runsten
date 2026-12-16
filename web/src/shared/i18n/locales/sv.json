@@ -2298,13 +2298,13 @@
     "aaos": {
       "title": "Importera från AAOS Logging",
       "beta": "Beta",
-      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat: Drive ger en ZIP-fil; välj den här. Resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur. Senare resor kompletterar dem som Runsten läste vid samma tid. Appen registrerar inga laddningar. En ny import ersätter dem.",
+      "intro": "AAOS Logging är en app för bilar med Google inbyggt (Volvo, Polestar, Renault…) som registrerar varje resa och synkar den till din Google Drive. Resor från före fordonets första avläsning importeras, med spår, laddningsnivå och utetemperatur. Senare resor kompletterar dem som Runsten läste vid samma tid. Appen registrerar inga laddningar. En ny import ersätter dem.",
       "open": "Välj exporten",
       "link": "AAOS Logging på Google Play",
       "newTab": "(öppnas i en ny flik)",
       "file": {
-        "label": "Bilens mapp (ZIP)",
-        "hint": "ZIP-filen som Google Drive ger för bilens mapp i AAOSLogging."
+        "label": "Researkiv (ZIP)",
+        "hint": "Välj bilens mapp i AAOSLogging eller dags- eller månadsarkiv från Sync/V3/Artifacts, separat eller samlade i en ZIP-fil av Google Drive."
       },
       "clear": "Ta bort: {file}",
       "start": "Importera",
@@ -2317,8 +2317,8 @@
       },
       "error": {
         "summary": "Exporten importerades inte",
-        "required": "Välj ZIP-filen med bilens mapp.",
-        "file": "Det här är ingen export från AAOS Logging, eller så är den ofullständig: ladda ner bilens mapp i Google Drive, i AAOSLogging, när appen har synkat, och välj ZIP-filen som den är.",
+        "required": "Välj minst en ZIP-fil.",
+        "file": "Kontrollera att arkiven gäller en enda bil och bara innehåller en version per dag. För en fullständig export, ladda ner mappen igen efter synkroniseringen.",
         "tooLarge": "Exporten är för stor: högst 512 MB.",
         "network": "Runsten kunde inte nås. Försök igen om en stund.",
         "internal": "Exporten kunde inte importeras. Försök igen om en stund."
