@@ -1,0 +1,33 @@
+name: Release milestone
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  # A maintainer can publish a draft after the images have been built.
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  milestone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: milestone-${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconcile the published version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: node .github/scripts/milestone.mjs "$TAG" --apply
