@@ -459,6 +459,19 @@ describe('GaragePage', () => {
     expect(wrapper.find('.garage-spending .feature-unavailable').exists()).toBe(true)
   })
 
+  it('shows the available monthly costs when another vehicle failed to load', async () => {
+    localStorage.setItem('runsten.garage.compare', 'cost')
+    fetchStats.mockImplementation((id: string, q: { bucket?: string }) =>
+      id === ex30.id && q.bucket === 'month'
+        ? Promise.reject(new Error('Monthly statistics unavailable'))
+        : Promise.resolve(first),
+    )
+    const { wrapper } = await garage()
+    await vi.waitFor(() => expect(wrapper.find('.v-alert').exists()).toBe(true))
+    expect(wrapper.find('.garage-compare .v-progress-linear[aria-label]').exists()).toBe(false)
+    expect(wrapper.find('.cost-by-month canvas').exists()).toBe(true)
+  })
+
   it('waits for the months before saying a currency is missing', async () => {
     fetchStats.mockImplementation((id: string, q: { bucket?: string }) =>
       q.bucket ? new Promise(() => {}) : Promise.resolve(id === xc40.id ? first : other),

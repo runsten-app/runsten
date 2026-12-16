@@ -27,6 +27,7 @@ export type GarageVehicle = {
   state?: State
   period?: Stats
   months?: Stats
+  monthsFailed?: boolean
   battery?: Battery
 }
 
@@ -162,6 +163,7 @@ export function useGarage(
       state: states.value[i]?.data,
       period: periods.value[i]?.data,
       months: monthly.value[i]?.data,
+      monthsFailed: monthly.value[i]?.isError,
       battery: batteries.value[i]?.data,
     })),
   )

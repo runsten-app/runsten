@@ -119,8 +119,9 @@ const monthLabels = computed(() => months.value.map((b) => f.bucket(b.start, 'mo
 const currency = computed(
   () => props.garage.find((v) => v.months?.currency)?.months?.currency ?? null,
 )
-// Every vehicle's months read: before, no currency is no reason to say it is missing.
-const monthsRead = computed(() => props.garage.every((v) => v.months))
+// A failed request already has a page alert. Show the other vehicles' costs
+// without mistaking missing results for an account without a currency.
+const monthsSettled = computed(() => props.garage.every((v) => v.months || v.monthsFailed))
 
 // cost: what 100 km cost each vehicle, month by month, its lowest bound: a range would
 // make the bars of several vehicles unreadable, and the bounds are one most of the time.
@@ -293,7 +294,7 @@ const capacity = computed(() => {
       <template v-else-if="view === 'cost'">
         <FeatureUnavailable v-if="!monthly" feature="stats" class="wide" />
         <v-progress-linear
-          v-else-if="!monthsRead"
+          v-else-if="!monthsSettled"
           indeterminate
           class="wide"
           :aria-label="t('stats.loading')"
@@ -315,7 +316,7 @@ const capacity = computed(() => {
           "
           :selectable="false"
         />
-        <v-alert v-else type="info" variant="tonal" class="wide">
+        <v-alert v-else-if="garage.some((v) => v.months)" type="info" variant="tonal" class="wide">
           {{ t('stats.view.noCurrency') }}
         </v-alert>
       </template>
