@@ -8,9 +8,9 @@ import type { Trip } from '../model/Trip'
 import { tripLevels } from '../model/levels'
 import { tripTimes } from '../model/times'
 
-// TripSummary is a trip in a list, a link to its details: when, from where to where
-// when a place or an address names either end, how far, how long; with costs, what it
-// cost and its cost per 100 km, on its right ("Unknown cost" without one).
+// TripSummary links to the trip's details and shows its times, route, distance,
+// duration, charge levels and energy. With costs enabled it also shows the cost
+// and cost per 100 km, or "Unknown cost".
 const props = defineProps<{ trip: Trip; to: RouteLocationRaw; day?: string; costs?: boolean }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -27,6 +27,7 @@ const figures = computed(() => {
   const levels = tripLevels(trip)
   if (levels.start_soc_pct !== null || levels.end_soc_pct !== null)
     out.push(f.change(levels.start_soc_pct, levels.end_soc_pct, 'percent'))
+  if (levels.energy_kwh !== null) out.push(f.quantity(levels.energy_kwh, 'kWh'))
   return out.join(' · ')
 })
 const cost = computed(() => {
@@ -62,7 +63,7 @@ const route = computed(() => {
     </v-list-item-subtitle>
     <v-list-item-subtitle class="figures">{{ figures }}</v-list-item-subtitle>
     <template v-if="trip.reconstructed || trip.imported || costs" #append>
-      <div class="d-flex align-center ga-3">
+      <div class="d-flex flex-wrap justify-end align-center ga-3 w-100">
         <ReconstructedBadge v-if="trip.reconstructed" />
         <ImportedBadge v-else-if="trip.imported" :source="trip.sources[0] ?? ''" />
         <div v-if="costs" class="trip-cost text-end">
@@ -90,6 +91,10 @@ const route = computed(() => {
 </template>
 
 <style scoped>
+.trip-summary {
+  flex-shrink: 1;
+  min-width: 0;
+}
 /* Centred as the row's other controls (the purpose beside it): Vuetify puts the append
    of a two- or three-line item at its top, below a padding. */
 .trip-summary :deep(.v-list-item__append) {
@@ -99,5 +104,18 @@ const route = computed(() => {
 .trip-cost {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* Let the figures wrap past Vuetify's line limit without losing the energy. */
+.figures {
+  display: block;
+  text-wrap: balance;
+}
+@media (max-width: 599.98px) {
+  /* Give the figures the full width even with a badge and a cost range. */
+  .trip-summary {
+    grid-template-areas: 'content' 'append';
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
 }
 </style>

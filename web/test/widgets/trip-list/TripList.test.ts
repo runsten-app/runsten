@@ -83,7 +83,7 @@ describe('TripList', () => {
     expect(w.find('h2').text()).toBe('Monday, 28 September 2026')
     const row = w.find('a.trip-summary')
     expect(row.find('.event-when').text()).toBe('06:55–07:01 → 07:40')
-    expect(plain(row.find('.figures').text())).toBe('32 km · 38–45 mins · 62% → 55%')
+    expect(plain(row.find('.figures').text())).toBe('32 km · 38–45 mins · 62% → 55% · 6 kWh')
     // It starts at a place: the route names it, and reads as words.
     expect(row.find('.route [aria-hidden]').text()).toBe('Maison de Tante Agathe → Elsewhere')
     expect(row.find('.route .d-sr-only').text()).toBe('From Maison de Tante Agathe to Elsewhere')
@@ -95,13 +95,22 @@ describe('TripList', () => {
     expect(w.find('.load-more').exists()).toBe(false)
   })
 
+  it('shows zero energy even without charge levels', async () => {
+    fetchTrips.mockResolvedValue({
+      items: [{ ...page1.items[0], energy_kwh: 0 }],
+      next_cursor: null,
+    })
+    const w = await mounted()
+    expect(plain(w.find('.figures').text())).toBe('33 km · 43–50 mins · 0 kWh')
+  })
+
   it('shows the exact times of a trip a recording in the car completes', async () => {
     fetchTrips.mockResolvedValue({ ...page2, items: [completed] })
     const w = await mounted({}, `/vehicles/${vehicle}/trips?from=2026-09-28`)
     const row = w.find('a.trip-summary')
     expect(row.find('.event-when').text()).toBe('06:58 → 07:39')
     // The levels the recording measured, not the trip's own.
-    expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 81% → 74%')
+    expect(plain(row.find('.figures').text())).toBe('32 km · 41 mins · 81% → 74% · 4.5 kWh')
   })
 
   it('puts a trip first seen after a night out of reach under the morning', async () => {
@@ -233,7 +242,7 @@ describe('TripList', () => {
     expect(row.find('.imported').text()).toBe('Imported from Aximote')
     expect(row.find('.reconstructed').exists()).toBe(false)
     expect(row.find('.event-when').text()).toBe('17:02 → 17:41')
-    expect(plain(row.find('.figures').text())).toBe('32 km · 39 mins · 81% → 74%')
+    expect(plain(row.find('.figures').text())).toBe('32 km · 39 mins · 81% → 74% · 5.2 kWh')
     expect(row.find('.route [aria-hidden]').text()).toBe(
       'Boulevard Vivier-Merle, Lyon → Rue de la République, Lyon',
     )
