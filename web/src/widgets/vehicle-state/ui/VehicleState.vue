@@ -39,12 +39,20 @@ import {
 } from '@/entities/vehicle'
 import { useChargeInProgress } from '@/features/browse-charges'
 import { useTrips } from '@/features/browse-trips'
+import { useAddressCredits } from '@/features/credit-addresses'
 import { useVehicle } from '@/features/select-vehicle'
 import { useHealth } from '@/features/view-health'
 import { useUpdateText, useVehicleState } from '@/features/watch-vehicle-state'
 import { isApiError } from '@/shared/api'
 import { kilowatts, openStreetMapUrl, useFormat, useMapsOn, useNow, type Unit } from '@/shared/lib'
-import { LevelBar, MapView, StatusPill, TileFigure, TileSkeleton } from '@/shared/ui'
+import {
+  AddressCredits,
+  LevelBar,
+  MapView,
+  StatusPill,
+  TileFigure,
+  TileSkeleton,
+} from '@/shared/ui'
 import { extensionSleepActions } from '../extensions'
 import OpeningsTile from './OpeningsTile.vue'
 
@@ -339,6 +347,14 @@ const chargeSize = computed(() => (chargeActive.value ? 'large' : 'small'))
 const hasOpenings = computed(
   () => !!(state.value?.doors || state.value?.windows || health.value?.tyres),
 )
+const positionName = computed(() => {
+  const s = state.value
+  return s?.position ? (s.place?.name ?? s.address) : null
+})
+const credits = useAddressCredits(() => {
+  const s = state.value
+  return s?.position && !s.place && s.address ? [s.address_source] : []
+})
 // A map of the position, in a tile of its own beside the vehicle's.
 const mapShown = computed(() => mapsOn.value && !!state.value?.position)
 
@@ -750,7 +766,11 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
                 :headline="headline"
                 size="small"
                 class="coordinates"
-              />
+              >
+                <p v-if="positionName" class="position-name text-body-medium mt-1">
+                  {{ positionName }}
+                </p>
+              </ReadingItem>
             </dl>
             <ReadingProvenance
               v-if="vehicleTile"
@@ -760,6 +780,7 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
               :headline="headline"
             />
             <div v-if="state.position && !mapsOn" class="footer">
+              <AddressCredits :credits />
               <v-btn
                 :href="openStreetMapUrl(state.position.value)"
                 target="_blank"
@@ -779,7 +800,9 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
         <v-card class="tile position h-100" data-test="position">
           <v-card-title tag="h2">{{ t('state.position') }}</v-card-title>
           <v-card-text class="tile-body">
+            <p v-if="positionName" class="position-name text-body-large">{{ positionName }}</p>
             <MapView
+              :credits
               :label="t('state.map')"
               :markers="[{ position: state.position.value, label: t('state.position') }]"
             />
@@ -1059,6 +1082,9 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
 .choose-variant {
   font-size: 0.8125rem;
   color: rgb(var(--v-theme-primary));
+}
+.position-name {
+  overflow-wrap: anywhere;
 }
 .position-line dd {
   margin: 0;

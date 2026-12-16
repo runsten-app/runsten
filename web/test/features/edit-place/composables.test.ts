@@ -6,6 +6,7 @@ import { chargeKeys } from '@/entities/charge'
 import { placeKeys, type Place } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
 import { tripKeys } from '@/entities/trip'
+import { vehicleKeys } from '@/entities/vehicle'
 import { useDeletePlace, usePlace, usePlaces, useSavePlace } from '@/features/edit-place'
 import place from '@fixtures/place.json'
 import places from '@fixtures/places.json'
@@ -40,6 +41,7 @@ const stale = [
   tripKeys.allMaps(),
   tripKeys.all(),
   tripKeys.details(),
+  vehicleKeys.states(),
 ]
 
 describe('usePlaces and usePlace', () => {
