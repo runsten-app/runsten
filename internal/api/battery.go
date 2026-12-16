@@ -120,7 +120,7 @@ type capacityMonthJSON struct {
 // batteryJSON is what the battery page shows of a vehicle, computed from its whole
 // history on each read.
 type batteryJSON struct {
-	Exclusions      []capacityExclusionJSON     `json:"exclusions" nullable:"false" doc:"One entry per rejected charge and source. A source with neither an estimate nor an exclusion was not a candidate."`
+	Exclusions      []capacityExclusionJSON     `json:"exclusions" nullable:"false" doc:"One entry per rejected candidate for charges visible in the account history. The aggregate counts cover the full history."`
 	TimeZone        string                      `json:"time_zone"`
 	Basis           basisJSON                   `json:"basis" doc:"What current, change and the months' capacities rest on. all: every estimate, all sources together. rated: the rated estimates alone, once there are 5 of them: the vehicle's own count is more precise than the other sources, whose estimates stay in the series."`
 	RatedEfficiency null[ratedEfficiencyJSON]   `json:"rated_efficiency" doc:"The vehicle's rated efficiency, the rated estimates rest on. null for a vehicle that tells no rated range or measures no energy (a Volvo, a Polestar), and until a charge measures it."`
@@ -276,10 +276,27 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 		DeviationPct: opt(t.DeviationPct, same), Change: nullOf(t.Change, changeOf), Cycles: opt(t.Cycles, same),
 		Estimates: []capacityEstimateJSON{}, Excluded: excludedOf(t.Excluded), Months: []capacityMonthJSON{},
 	}
+	// Keep the full trend, but only explain rejections for charges the account can open.
+	limits, err := s.limitsOf(ctx, sessionFrom(ctx).AccountID)
+	if err != nil {
+		return nil, err
+	}
+	hidden := make(map[string]bool)
+	if !limits.HistoryFrom.IsZero() {
+		for _, charge := range p.Charges {
+			if limits.hides(charge.Start, charge.End) {
+				hidden[capacityChargeID(charge.DetectedAt, charge.Import)] = true
+			}
+		}
+	}
 	out.Exclusions = make([]capacityExclusionJSON, 0, len(t.Exclusions))
 	for _, x := range t.Exclusions {
+		id := capacityChargeID(x.Charge, x.Import)
+		if hidden[id] {
+			continue
+		}
 		out.Exclusions = append(out.Exclusions, capacityExclusionJSON{
-			Charge: capacityChargeID(x.Charge, x.Import), Source: estimateSourceJSON(x.Source), Reason: exclusionReasonJSON(x.Reason),
+			Charge: id, Source: estimateSourceJSON(x.Source), Reason: exclusionReasonJSON(x.Reason),
 			Value: opt(x.Value, same), Minimum: opt(x.Minimum, same), Maximum: opt(x.Maximum, same),
 		})
 	}

@@ -184,6 +184,20 @@ func readBattery(t *testing.T, target string, c *http.Cookie) batteryView {
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 
+func TestBatteryExclusionHistory(t *testing.T) {
+	e, c := readerEnv(t)
+	from := e.clk.Now().Add(-24 * time.Hour)
+	e.server.Limits = &historyLimit{account: account, from: from}
+	old := batteryCharge(from, core.AC, 10, 7.5, 100)
+	overlap := batteryCharge(from.Add(time.Hour), core.AC, 10, 7.5, 110)
+	e.reader.charges[car] = []core.Charge{old, overlap}
+	b := readBattery(t, e.api.URL+"/api/v1/vehicles/"+car+"/battery", c)
+	if b.Excluded.SpanSoC != 2 || len(b.Exclusions) != 1 ||
+		b.Exclusions[0].Charge != capacityChargeID(overlap.DetectedAt, overlap.Import) {
+		t.Errorf("excluded = %+v, visible rejections = %+v", b.Excluded, b.Exclusions)
+	}
+}
+
 func TestBatteryJSON(t *testing.T) {
 	t.Run("fourteen months of history", func(t *testing.T) {
 		e, c := readerEnv(t)

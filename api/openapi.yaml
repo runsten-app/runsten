@@ -325,7 +325,7 @@ components:
           $ref: "#/components/schemas/CapacityExcluded"
           description: "The candidates the filters set aside, by reason, in the order of the fields: the reader sees why there are few points."
         exclusions:
-          description: One entry per rejected charge and source. A source with neither an estimate nor an exclusion was not a candidate.
+          description: One entry per rejected candidate for charges visible in the account history. The aggregate counts cover the full history.
           items:
             $ref: "#/components/schemas/CapacityExclusion"
           type: array
