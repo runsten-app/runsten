@@ -175,7 +175,7 @@ A trip still under way or a charge in progress is left out and counted as unfini
 
 The upload can total up to 512 MiB. Runsten checks the whole selection before saving any trips. Importing the same trip again updates it by its AAOS Logging ID. Trips outside your selection stay as they are.
 
-**Selected archives** must come from the same dataset. If two archives contain the same day, Runsten reads it once if the day files are identical. If they differ, choose just one version or download the full folder. Without the sync manifest, Runsten cannot tell which version is newest or whether any files are missing.
+**Selected archives** must come from the same dataset. If two archives contain the same day, Runsten reads it once if the day files are identical. If they differ, choose just one version or download the full folder. Without the sync manifest, Runsten cannot tell which version is newest or whether any files are missing. Selected archives can complete trips Runsten observed while driving. For trips reconstructed from the odometer during a gap in readings, import the full folder so Runsten can check for other drives in the gap.
 
 **Full exports** include a manifest. Runsten reads the newest generation and checks the size and SHA-256 of each trip archive against it. If files are missing or inconsistent, download the folder again after the sync finishes.
 

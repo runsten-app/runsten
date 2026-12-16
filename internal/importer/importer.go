@@ -24,8 +24,9 @@ const SourceAximote = "aximote"
 // ImportedTrip is a trip to import, with its track when the source gives one: a GeoJSON
 // LineString.
 type ImportedTrip struct {
-	Trip  core.Trip
-	Track []byte // nil: none given, a track stored before stays
+	Selected bool // from individually selected archives, which may omit other drives
+	Trip     core.Trip
+	Track    []byte // nil: none given, a track stored before stays
 }
 
 // Result tells what a write of imported events did.

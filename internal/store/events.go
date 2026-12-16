@@ -413,7 +413,7 @@ func completeTrips(ctx context.Context, tx pgx.Tx, vehicleID string, trips []cor
 func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to time.Time) ([]core.CompletingTrip, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT source, source_id, started_at, ended_at, EXISTS (SELECT FROM imported_tracks k WHERE k.trip_id = t.id),
-			distance_km, start_soc, end_soc, start_range_km, end_range_km
+			distance_km, start_soc, end_soc, start_range_km, end_range_km, selected_archive
 		FROM imported_trips t
 		WHERE vehicle_id = $1 AND completing AND started_at BETWEEN $2 AND $3
 		ORDER BY started_at, source, source_id`,
@@ -424,7 +424,7 @@ func completingTrips(ctx context.Context, tx pgx.Tx, vehicleID string, from, to 
 	var out []core.CompletingTrip
 	var c core.CompletingTrip
 	var km, soc0, soc1, rng0, rng1 *float64
-	_, err = pgx.ForEachRow(rows, []any{&c.Source, &c.SourceID, &c.Start, &c.End, &c.Track, &km, &soc0, &soc1, &rng0, &rng1}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&c.Source, &c.SourceID, &c.Start, &c.End, &c.Track, &km, &soc0, &soc1, &rng0, &rng1, &c.Selected}, func() error {
 		c.Start, c.End = c.Start.UTC(), c.End.UTC()
 		c.DistanceKm, c.StartSoC, c.EndSoC = val(km), val(soc0), val(soc1)
 		c.StartRangeKm, c.EndRangeKm = val(rng0), val(rng1)

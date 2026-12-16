@@ -32,6 +32,7 @@ func (f *Files) AAOSLogging(ctx context.Context, accountID, vehicleID string, fi
 			invalid++
 			continue
 		}
+		trip.Selected = exp.VehicleID == "" // only the manifest identifies the vehicle
 		out = append(out, trip)
 	}
 	res, err := f.store.SaveImport(ctx, accountID, vehicleID, out, nil)

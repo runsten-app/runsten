@@ -127,6 +127,12 @@ func TestFilesAAOSLogging(t *testing.T) {
 	// Sending the same archives without the manifest must preserve the store's
 	// keys and the tracks used to complete matching trips.
 	want := s.trips
+	for i := range want {
+		if want[i].Selected {
+			t.Fatal("full export marked as a selection")
+		}
+		want[i].Selected = true
+	}
 	s.trips = nil
 	z, err := zip.NewReader(bytes.NewReader(export), int64(len(export)))
 	if err != nil {
