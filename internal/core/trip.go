@@ -297,6 +297,7 @@ func (d *detector) resumeTrip(tb *tripBuilder, p point) {
 	}
 	tb.phase, tb.lastRunning, tb.runningOdo, tb.outOfReach = tripDriving, p.at, d.st.snap.OdometerKm, time.Time{}
 	tb.stopAt, tb.endLimit, tb.hints = time.Time{}, time.Time{}, nil
+	tb.plugSoC, tb.plugRange = Value[float64]{}, Value[float64]{}
 	tb.run.frozen, tb.outOfRun = tb.run.frozen && !tb.outOfRun, false
 	tb.t.End, tb.t.Capacity = Bounds{}, Value[Capacity]{}
 }

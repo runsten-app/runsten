@@ -409,3 +409,20 @@ func TestChargingAtArrival(t *testing.T) {
 		})
 	}
 }
+
+// A stop without a new position can be part of a longer trip. After charging
+// there, its first charging level no longer bounds the final arrival level.
+func TestResumedTripDropsPlugEstimate(t *testing.T) {
+	rs := []Record{
+		rec(0, 0, joined(engine(EngineStopped), nrg(60, ChargingIdle))),
+		rec(5, 5, engine(EngineRunning)),
+		rec(10, 10, joined(engine(EngineStopped), charging(50, 7400, AC))),
+		rec(18, 18, nrg(70, ChargingDone)),
+		rec(20, 20, engine(EngineRunning)),
+		rec(40, 40, joined(engine(EngineStopped), nrg(55, ChargingIdle))),
+	}
+	res := derived(t, rs, Cursor{}, DefaultParams(), nil)
+	if len(res.Trips) != 1 || res.Trips[0].EndSoC != val(60) || res.Trips[0].EndRangeKm != val(240) {
+		t.Errorf("want the level and range frozen before charging, got %+v", res.Trips)
+	}
+}
