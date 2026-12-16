@@ -898,6 +898,19 @@
       "healthDate": "Según el vehículo, el {date}",
       "healthOwn": "La cifra del fabricante, no la estimación de Runsten"
     },
+    "session": {
+      "current": "Incluida en la estimación actual ({value})",
+      "kept": "Solo en el historial ({value})",
+      "excluded": "Excluida · {reason}",
+      "none": "No se aplica ninguna estimación a esta carga.",
+      "noPower": "No hay lecturas de potencia utilizables",
+      "noSpan": "No hay una serie continua de lecturas al {limit} o menos",
+      "gap": "Mayor intervalo entre lecturas de potencia",
+      "minimum": "mínimo {limit}",
+      "maximum": "máximo {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Por qué algunas cargas no dan estimación",
       "intro": "Cada línea indica por qué una carga no dio estimación y cuántas hubo.",

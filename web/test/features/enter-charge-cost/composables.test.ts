@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { batteryKeys } from '@/entities/battery'
 import { chargeKeys } from '@/entities/charge'
 import { placeKeys } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
@@ -18,6 +19,7 @@ beforeEach(() => {
 
 // What an entered cost makes stale: the charges, the orphans, the statistics.
 const stale = [
+  batteryKeys.every(),
   chargeKeys.all(),
   chargeKeys.details(),
   chargeKeys.orphans(),

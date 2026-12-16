@@ -898,6 +898,19 @@
       "healthDate": "Volgens de auto, op {date}",
       "healthOwn": "Het eigen cijfer van de fabrikant, niet de schatting van Runsten"
     },
+    "session": {
+      "current": "Meegeteld in de huidige schatting ({value})",
+      "kept": "Alleen in de geschiedenis opgenomen ({value})",
+      "excluded": "Uitgesloten · {reason}",
+      "none": "Voor deze laadsessie is geen schatting van toepassing.",
+      "noPower": "Geen bruikbare vermogensmetingen",
+      "noSpan": "Geen aaneengesloten reeks metingen bij {limit} of minder",
+      "gap": "Langste tijd tussen twee vermogensmetingen",
+      "minimum": "minimaal {limit}",
+      "maximum": "maximaal {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Waarom sommige laadsessies geen schatting geven",
       "intro": "Elke regel zegt waarom een laadsessie geen schatting gaf, en hoe vaak.",

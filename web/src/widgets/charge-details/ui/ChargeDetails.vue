@@ -19,6 +19,8 @@ import {
 } from '@/shared/lib'
 import { EventWhen, FactItem, ImportedBadge, MapView, ReconstructedBadge } from '@/shared/ui'
 
+import ChargeCapacity from './ChargeCapacity.vue'
+
 // ChargeDetails is everything Runsten knows of a charge, and says what it does not. Its
 // cost, where the account's offer leaves the costs out, is said to be part of another.
 // inProgressFailed: the charge in progress could not be read, so an ID not found may be
@@ -271,6 +273,7 @@ const costNotes = computed(() => {
                       : t('charge.energyNote')
               }}
             </p>
+            <ChargeCapacity :id="charge.id" :vehicle />
           </v-card-text>
         </v-card>
       </v-col>

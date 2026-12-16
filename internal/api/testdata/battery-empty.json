@@ -1,4 +1,5 @@
 {
+  "exclusions": [],
   "time_zone": "UTC",
   "basis": "all",
   "rated_efficiency": null,
@@ -12,6 +13,7 @@
   "cycles": 1.15,
   "estimates": [
     {
+      "in_current": false,
       "charge": "2026-09-05T11:59:00.000000Z",
       "at": "2026-09-05T12:00:00Z",
       "odometer_km": 24000,
@@ -21,6 +23,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-12T11:59:00.000000Z",
       "at": "2026-09-12T12:00:00Z",
       "odometer_km": 24100,
@@ -30,6 +33,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-20T11:59:00.000000Z",
       "at": "2026-09-20T12:00:00Z",
       "odometer_km": 24200,
@@ -39,6 +43,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-20T11:59:00.000000Z",
       "at": "2026-09-20T12:00:00Z",
       "odometer_km": 24200,

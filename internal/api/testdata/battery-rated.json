@@ -1,4 +1,14 @@
 {
+  "exclusions": [
+    {
+      "charge": "2026-09-02T11:59:00.000000Z",
+      "source": "rated",
+      "reason": "low_soc",
+      "value": 45,
+      "minimum": 50,
+      "maximum": null
+    }
+  ],
   "time_zone": "UTC",
   "basis": "rated",
   "rated_efficiency": {
@@ -20,6 +30,7 @@
   "cycles": 2.8,
   "estimates": [
     {
+      "in_current": false,
       "charge": "2026-09-02T11:59:00.000000Z",
       "at": "2026-09-02T12:00:00Z",
       "odometer_km": 23900,
@@ -29,6 +40,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": false,
       "charge": "2026-09-05T11:59:00.000000Z",
       "at": "2026-09-05T12:00:00Z",
       "odometer_km": 24000,
@@ -38,6 +50,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-05T11:59:00.000000Z",
       "at": "2026-09-05T12:00:00Z",
       "odometer_km": 24000,
@@ -47,6 +60,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-09T11:59:00.000000Z",
       "at": "2026-09-09T12:00:00Z",
       "odometer_km": 24100,
@@ -56,6 +70,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-09T11:59:00.000000Z",
       "at": "2026-09-09T12:00:00Z",
       "odometer_km": 24100,
@@ -65,6 +80,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-13T11:59:00.000000Z",
       "at": "2026-09-13T12:00:00Z",
       "odometer_km": 24200,
@@ -74,6 +90,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-13T11:59:00.000000Z",
       "at": "2026-09-13T12:00:00Z",
       "odometer_km": 24200,
@@ -83,6 +100,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-17T11:59:00.000000Z",
       "at": "2026-09-17T12:00:00Z",
       "odometer_km": 24300,
@@ -92,6 +110,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-17T11:59:00.000000Z",
       "at": "2026-09-17T12:00:00Z",
       "odometer_km": 24300,
@@ -101,6 +120,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-21T11:59:00.000000Z",
       "at": "2026-09-21T12:00:00Z",
       "odometer_km": 24400,
@@ -110,6 +130,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-21T11:59:00.000000Z",
       "at": "2026-09-21T12:00:00Z",
       "odometer_km": 24400,
@@ -119,6 +140,7 @@
       "capacity_kwh": 75
     },
     {
+      "in_current": false,
       "charge": "2026-09-25T11:59:00.000000Z",
       "at": "2026-09-25T12:00:00Z",
       "odometer_km": 24500,
@@ -128,6 +150,7 @@
       "capacity_kwh": 72
     },
     {
+      "in_current": true,
       "charge": "2026-09-25T11:59:00.000000Z",
       "at": "2026-09-25T12:00:00Z",
       "odometer_km": 24500,

@@ -56,6 +56,7 @@ type capacityChangeJSON struct {
 
 // capacityEstimateJSON is one estimate of the battery capacity, from one charge.
 type capacityEstimateJSON struct {
+	InCurrent   bool                 `json:"in_current" doc:"Whether this estimate contributes to the current median. False for all estimates while current is null."`
 	Charge      string               `json:"charge" doc:"The charge the estimate comes from, by its ID (GET /vehicles/{vehicle}/charges/{charge})." example:"2026-09-28T18:30:00.000000Z"`
 	At          time.Time            `json:"at" pattern:"Z$" doc:"When the charge ended at the latest: the date the estimate is plotted at."`
 	OdometerKm  *float64             `json:"odometer_km" doc:"The charge's odometer, which the estimate is plotted against too; null when no reading of it ended the charge."`
@@ -63,6 +64,25 @@ type capacityEstimateJSON struct {
 	Type        null[chargeTypeJSON] `json:"type" doc:"The charge's type; null when unknown."`
 	SpanSoC     float64              `json:"span_soc" doc:"The SoC the estimate divides by, in points: the change over the span for the power source, over the whole charge for the billed one; the usable level at the end of the charge for the rated one."`
 	CapacityKWh float64              `json:"capacity_kwh" doc:"The estimate itself."`
+}
+
+type exclusionReasonJSON string
+
+func (exclusionReasonJSON) Schema(huma.Registry) *huma.Schema {
+	return enumSchema(
+		core.ExcludeReconstructed, core.ExcludeNoPower, core.ExcludeHighSoC, core.ExcludeSpanSoC,
+		core.ExcludePowerGap, core.ExcludeLowPower, core.ExcludeImplausible, core.ExcludeNoEfficiency, core.ExcludeLowSoC,
+	)
+}
+
+// capacityExclusionJSON uses the same charge ID and source as a retained point.
+type capacityExclusionJSON struct {
+	Charge  string              `json:"charge" doc:"The charge ID, as in estimates."`
+	Source  estimateSourceJSON  `json:"source" doc:"The candidate that was set aside."`
+	Reason  exclusionReasonJSON `json:"reason" doc:"The first filter that rejected this candidate, as counted in excluded."`
+	Value   *float64            `json:"value" doc:"The rejected value, or null when unavailable. Seconds for power_gap, kW for low_power, kWh for implausible, percentage points for span_soc and percent for high_soc or low_soc."`
+	Minimum *float64            `json:"minimum" doc:"Inclusive lower bound in the same unit, or null."`
+	Maximum *float64            `json:"maximum" doc:"Inclusive upper bound in the same unit, or null."`
 }
 
 // capacityExcludedJSON counts, by reason and in the filters' order, the candidates
@@ -100,6 +120,7 @@ type capacityMonthJSON struct {
 // batteryJSON is what the battery page shows of a vehicle, computed from its whole
 // history on each read.
 type batteryJSON struct {
+	Exclusions      []capacityExclusionJSON     `json:"exclusions" nullable:"false" doc:"One entry per rejected candidate for charges visible in the account history. The aggregate counts cover the full history."`
 	TimeZone        string                      `json:"time_zone"`
 	Basis           basisJSON                   `json:"basis" doc:"What current, change and the months' capacities rest on. all: every estimate, all sources together. rated: the rated estimates alone, once there are 5 of them: the vehicle's own count is more precise than the other sources, whose estimates stay in the series."`
 	RatedEfficiency null[ratedEfficiencyJSON]   `json:"rated_efficiency" doc:"The vehicle's rated efficiency, the rated estimates rest on. null for a vehicle that tells no rated range or measures no energy (a Volvo, a Polestar), and until a charge measures it."`
@@ -126,13 +147,17 @@ func changeOf(c core.CapacityChange) capacityChangeJSON {
 	return capacityChangeJSON{Since: c.Since, InitialKWh: c.InitialKWh, ChangePct: c.ChangePct}
 }
 
-func estimateOf(e core.CapacityEstimate) capacityEstimateJSON {
-	id := e.Charge.UTC().Format(idFormat)
-	if e.Import.OK {
-		id = e.Import.V.Source + ":" + e.Import.V.SourceID
+func capacityChargeID(at time.Time, imported core.Value[core.Import]) string {
+	id := at.UTC().Format(idFormat)
+	if imported.OK {
+		id = imported.V.Source + ":" + imported.V.SourceID
 	}
+	return id
+}
+
+func estimateOf(e core.CapacityEstimate) capacityEstimateJSON {
 	return capacityEstimateJSON{
-		Charge: id, At: e.At, OdometerKm: opt(e.OdometerKm, same),
+		InCurrent: e.InCurrent, Charge: capacityChargeID(e.Charge, e.Import), At: e.At, OdometerKm: opt(e.OdometerKm, same),
 		Source: estimateSourceJSON(e.Source), Type: nullOf(e.Type, text[core.ChargeType, chargeTypeJSON]),
 		SpanSoC: e.SpanSoC, CapacityKWh: e.CapacityKWh,
 	}
@@ -250,6 +275,30 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 		VendorHealth: readingOf(c, core.FieldStateOfHealth, n.StateOfHealthPct, same),
 		DeviationPct: opt(t.DeviationPct, same), Change: nullOf(t.Change, changeOf), Cycles: opt(t.Cycles, same),
 		Estimates: []capacityEstimateJSON{}, Excluded: excludedOf(t.Excluded), Months: []capacityMonthJSON{},
+	}
+	// Keep the full trend, but only explain rejections for charges the account can open.
+	limits, err := s.limitsOf(ctx, sessionFrom(ctx).AccountID)
+	if err != nil {
+		return nil, err
+	}
+	hidden := make(map[string]bool)
+	if !limits.HistoryFrom.IsZero() {
+		for _, charge := range p.Charges {
+			if limits.hides(charge.Start, charge.End) {
+				hidden[capacityChargeID(charge.DetectedAt, charge.Import)] = true
+			}
+		}
+	}
+	out.Exclusions = make([]capacityExclusionJSON, 0, len(t.Exclusions))
+	for _, x := range t.Exclusions {
+		id := capacityChargeID(x.Charge, x.Import)
+		if hidden[id] {
+			continue
+		}
+		out.Exclusions = append(out.Exclusions, capacityExclusionJSON{
+			Charge: id, Source: estimateSourceJSON(x.Source), Reason: exclusionReasonJSON(x.Reason),
+			Value: opt(x.Value, same), Minimum: opt(x.Minimum, same), Maximum: opt(x.Maximum, same),
+		})
 	}
 	for _, e := range t.Estimates {
 		out.Estimates = append(out.Estimates, estimateOf(e))

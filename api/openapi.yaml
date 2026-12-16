@@ -324,6 +324,11 @@ components:
         excluded:
           $ref: "#/components/schemas/CapacityExcluded"
           description: "The candidates the filters set aside, by reason, in the order of the fields: the reader sees why there are few points."
+        exclusions:
+          description: One entry per rejected candidate for charges visible in the account history. The aggregate counts cover the full history.
+          items:
+            $ref: "#/components/schemas/CapacityExclusion"
+          type: array
         months:
           description: The calendar months of the history, empty ones included; [] without an estimate nor a trip.
           items:
@@ -347,6 +352,7 @@ components:
             - $ref: "#/components/schemas/ReadingFloat64"
             - type: "null"
       required:
+        - exclusions
         - time_zone
         - basis
         - rated_efficiency
@@ -511,6 +517,9 @@ components:
           examples:
             - "2026-09-28T18:30:00.000000Z"
           type: string
+        in_current:
+          description: Whether this estimate contributes to the current median. False for all estimates while current is null.
+          type: boolean
         odometer_km:
           description: The charge's odometer, which the estimate is plotted against too; null when no reading of it ended the charge.
           format: double
@@ -537,6 +546,7 @@ components:
               type: string
             - type: "null"
       required:
+        - in_current
         - charge
         - at
         - odometer_km
@@ -603,6 +613,58 @@ components:
         - implausible
         - no_efficiency
         - low_soc
+      type: object
+    CapacityExclusion:
+      additionalProperties: false
+      properties:
+        charge:
+          description: The charge ID, as in estimates.
+          type: string
+        maximum:
+          description: Inclusive upper bound in the same unit, or null.
+          format: double
+          type:
+            - number
+            - "null"
+        minimum:
+          description: Inclusive lower bound in the same unit, or null.
+          format: double
+          type:
+            - number
+            - "null"
+        reason:
+          description: The first filter that rejected this candidate, as counted in excluded.
+          enum:
+            - reconstructed
+            - no_power
+            - high_soc
+            - span_soc
+            - power_gap
+            - low_power
+            - implausible
+            - no_efficiency
+            - low_soc
+          type: string
+        source:
+          description: The candidate that was set aside.
+          enum:
+            - power
+            - billed
+            - rated
+          type: string
+        value:
+          description: The rejected value, or null when unavailable. Seconds for power_gap, kW for low_power, kWh for implausible, percentage points for span_soc and percent for high_soc or low_soc.
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - charge
+        - source
+        - reason
+        - value
+        - minimum
+        - maximum
       type: object
     CapacityMonth:
       additionalProperties: false

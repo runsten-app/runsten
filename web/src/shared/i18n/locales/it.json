@@ -898,6 +898,19 @@
       "healthDate": "Secondo l’auto, il {date}",
       "healthOwn": "Il dato del costruttore, non la stima di Runsten"
     },
+    "session": {
+      "current": "Inclusa nella stima attuale ({value})",
+      "kept": "Conservata solo nello storico ({value})",
+      "excluded": "Esclusa · {reason}",
+      "none": "Nessuna stima applicabile a questa ricarica.",
+      "noPower": "Nessuna lettura di potenza utilizzabile",
+      "noSpan": "Nessuna serie continua di letture fino al {limit}",
+      "gap": "Intervallo massimo tra letture di potenza",
+      "minimum": "minimo {limit}",
+      "maximum": "massimo {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Perché alcune ricariche non danno una stima",
       "intro": "Ogni riga indica perché una ricarica non ha dato una stima, e quante sono.",

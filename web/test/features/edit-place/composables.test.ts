@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import { batteryKeys } from '@/entities/battery'
 import { chargeKeys } from '@/entities/charge'
 import { placeKeys, type Place } from '@/entities/place'
 import { statsKeys } from '@/entities/stats'
@@ -35,6 +36,7 @@ const stale = [
   chargeKeys.all(),
   chargeKeys.details(),
   statsKeys.every(),
+  batteryKeys.every(),
   tripKeys.allMaps(),
   tripKeys.all(),
   tripKeys.details(),

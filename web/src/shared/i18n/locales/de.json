@@ -898,6 +898,19 @@
       "healthDate": "Laut Fahrzeug, am {date}",
       "healthOwn": "Die Angabe des Herstellers, nicht die Schätzung von Runsten"
     },
+    "session": {
+      "current": "In der aktuellen Schätzung berücksichtigt ({value})",
+      "kept": "Nur im Verlauf enthalten ({value})",
+      "excluded": "Ausgeschlossen · {reason}",
+      "none": "Für diesen Ladevorgang ist keine Schätzung möglich.",
+      "noPower": "Keine verwertbaren Leistungswerte",
+      "noSpan": "Keine durchgehende Messreihe bei höchstens {limit}",
+      "gap": "Größter Abstand zwischen Leistungsmessungen",
+      "minimum": "mindestens {limit}",
+      "maximum": "höchstens {limit}",
+      "minutes": "{n} Min.",
+      "seconds": "{n} Sek."
+    },
     "why": {
       "title": "Warum manche Ladevorgänge keine Schätzung ergeben",
       "intro": "Jede Zeile nennt einen Grund, aus dem ein Ladevorgang keine Schätzung ergab, und wie oft.",

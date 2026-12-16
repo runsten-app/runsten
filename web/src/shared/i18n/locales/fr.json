@@ -898,6 +898,19 @@
       "healthDate": "Selon la voiture, le {date}",
       "healthOwn": "Le chiffre du constructeur, pas l'estimation de Runsten"
     },
+    "session": {
+      "current": "Prise en compte dans l’estimation actuelle ({value})",
+      "kept": "Conservée dans l’historique uniquement ({value})",
+      "excluded": "Exclue · {reason}",
+      "none": "Aucune estimation ne s’applique à cette recharge.",
+      "noPower": "Aucun relevé de puissance exploitable",
+      "noSpan": "Aucune série continue de relevés à {limit} ou moins",
+      "gap": "Écart maximal entre deux relevés de puissance",
+      "minimum": "minimum {limit}",
+      "maximum": "maximum {limit}",
+      "minutes": "{n} min",
+      "seconds": "{n} s"
+    },
     "why": {
       "title": "Pourquoi certaines charges ne donnent pas d'estimation",
       "intro": "Chaque ligne dit pourquoi une charge n'a pas donné d'estimation, et combien.",

@@ -15,7 +15,7 @@ test('Urd: the DC charge and its two energies', async ({ page }, testInfo) => {
 
   await charge.click()
   await expect(page).toHaveURL(/\/charges\/[^/?]+$/)
-  const energies = page.locator('.energies dd')
+  const energies = page.locator('.energies .facts dd')
   await expect(energies).toHaveCount(2)
   for (const energy of await energies.all()) await expect(energy).toHaveText(/^\d+(\.\d+)?\s?kWh$/)
   await checkView(page, testInfo, 'charge')
