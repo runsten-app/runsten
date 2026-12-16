@@ -4115,7 +4115,7 @@ components:
           minimum: 0
           type: integer
         intervals:
-          description: The intervals between two consecutive events (trips and charges), counted where the second one starts.
+          description: The stops between consecutive events (trips and charges), counted where the second one starts. If either event is imported, the odometer must be known and unchanged across the stop.
           format: int64
           minimum: 0
           type: integer
@@ -4212,7 +4212,7 @@ components:
           minimum: 0
           type: integer
         intervals:
-          description: The intervals between two consecutive events (trips and charges), counted where the second one starts.
+          description: The stops between consecutive events (trips and charges), counted where the second one starts. If either event is imported, the odometer must be known and unchanged across the stop.
           format: int64
           minimum: 0
           type: integer
@@ -13503,7 +13503,7 @@ paths:
         - vehicles
   /vehicles/{vehicle}/parked:
     get:
-      description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it asleep, its outside temperature, whether the climate was seen running in it, and the events around it. The loss is an estimate from the state of charge."
+      description: "The parked intervals between two consecutive events (trips and charges) whose second event starts in the period, newest first: the detail of the statistics' `parked`, with the same rules, so that their sums agree. If either event is imported, the odometer must be known and unchanged across the stop. Each tells its time, its state of charge at both ends and the loss, the power it stands for, the share of it asleep, its outside temperature, whether the climate was seen running in it, and the events around it. The loss is an estimate from the state of charge."
       operationId: getVehicleParked
       parameters:
         - description: The vehicle ID.

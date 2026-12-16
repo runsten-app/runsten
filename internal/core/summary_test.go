@@ -1586,3 +1586,76 @@ func TestSleepStretchesKeepAReadingApart(t *testing.T) {
 		t.Errorf("stretches %+v\nwant       %+v", got, want)
 	}
 }
+
+func TestParkedChargeHistory(t *testing.T) {
+	from := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	h := func(n int) time.Time { return from.Add(time.Duration(n) * time.Hour) }
+	capacity := known(Capacity{KWh: 60, Source: CapacityCatalogNet})
+	session := func(n int, km float64) Charge {
+		return ChargeSession{
+			Start: h(n), End: h(n + 1), StartSoC: val(40), EndSoC: val(80), OdometerKm: val(km),
+		}.Imported("bmw", capacity, h(40))
+	}
+	// The drives between the charges and before collection started are missing.
+	charges := []Charge{session(24, 1200), session(0, 1000)}
+	first := drive(h(48), h(49).Add(-5*time.Minute), 10, 6, 50, 40)
+	first.StartOdometerKm, first.OutsideTempC, first.Capacity = val(1350), val(10), capacity
+	trips := []Trip{first, drive(h(73), h(74), 10, 6, 38, 28)}
+	p := DefaultParams()
+	for _, tt := range []struct {
+		start   time.Time
+		charges int
+	}{{from, 2}, {h(48), 0}} {
+		start := tt.start
+		stops := ParkedStops(trips, charges, nil, nil, start, h(96), p)
+		if len(stops) != 1 || !stops[0].From.Equal(h(49)) || stops[0].LossPct != val(2) || !stops[0].Rated {
+			t.Fatalf("from %v: stops %+v", start, stops)
+		}
+		if windows := ClimateWindows(trips, charges, start, h(96), p); len(windows) != 1 || !windows[0].From.Equal(h(49).Add(p.ParkedClimateMargin)) {
+			t.Errorf("climate windows %+v", windows)
+		}
+		s, err := Summarize(trips, charges, Costs{}, nil, nil, nil, start, h(96), time.UTC, BucketDay, ChargesAt{}, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ParkedStats{Intervals: 1, Time: 24 * time.Hour, SoCLossPct: 2, SoCLossPctPerDay: val(2), PowerW: val(50)}
+		if s.Totals.Parked != want || s.Totals.Trips.Count != 2 || s.Totals.Charges.Count != tt.charges {
+			t.Errorf("totals %+v", s.Totals)
+		}
+		for _, b := range s.Buckets {
+			var expected ParkedStats
+			if b.Start.Equal(h(72)) {
+				expected = want
+			}
+			if b.Parked != expected {
+				t.Errorf("bucket %+v", b)
+			}
+		}
+		if by := s.ParkedByTemperature; by.LeftOut != 0 || len(by.Bands) != 1 || by.Bands[0].ParkedStats != want {
+			t.Errorf("by temperature %+v", by)
+		}
+	}
+}
+
+func TestParkedImportedOdometers(t *testing.T) {
+	from, to := pt("2026-06-01 00:00"), pt("2026-06-03 00:00")
+	a := drive(from, from.Add(time.Hour), 10, 6, 90, 80)
+	b := drive(from.Add(16*time.Hour), from.Add(17*time.Hour), 20, 6, 79, 69)
+	a.Import, b.Import = known(Import{Source: "teslamate"}), known(Import{Source: "teslamate"})
+	a.StartOdometerKm, b.EndOdometerKm = val(90), val(120)
+	for _, tt := range []struct {
+		end, start Value[float64]
+		want       int
+	}{
+		{val(100), val(100), 1},
+		{val(100), val(110), 0},
+		{unknown[float64](), val(100), 0},
+		{val(100), unknown[float64](), 0},
+		{unknown[float64](), unknown[float64](), 0},
+	} {
+		a.EndOdometerKm, b.StartOdometerKm = tt.end, tt.start
+		if got := ParkedStops([]Trip{a, b}, nil, nil, nil, from, to, DefaultParams()); len(got) != tt.want {
+			t.Errorf("odometers %+v to %+v: stops %+v", tt.end, tt.start, got)
+		}
+	}
+}
