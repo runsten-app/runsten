@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { rankingsShown } from '@/features/compare-vehicles'
 import { PreferencesPage } from '@/pages/preferences'
 import { i18n } from '@/shared/i18n'
 import { withMapTiles, withoutMapTiles } from '@test/mapMeta'
@@ -28,6 +29,18 @@ describe('PreferencesPage', () => {
     expect(localStorage.getItem('runsten.garage.rankings')).toBe('off')
     await checkbox.setValue(true)
     expect(localStorage.getItem('runsten.garage.rankings')).toBe('on')
+  })
+
+  it('keeps the saved ranking preference when storage is full', async () => {
+    const { wrapper } = mountWith(PreferencesPage)
+    const checkbox = wrapper.get<HTMLInputElement>('.garage-rankings input')
+    using write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    await checkbox.setValue(false)
+    expect(write).toHaveBeenCalledWith('runsten.garage.rankings', 'off')
+    expect(rankingsShown.value).toBe(true)
+    expect(checkbox.element.checked).toBe(true)
   })
 
   it('offers the clock', async () => {
