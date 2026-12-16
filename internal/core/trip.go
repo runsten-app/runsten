@@ -30,6 +30,9 @@ type tripBuilder struct {
 	// again if the trip resumes.
 	reachRun energyRun
 	outOfRun bool
+
+	// First reading already charging below the previous level, if any.
+	plugSoC, plugRange Value[float64]
 }
 
 // stepTrip runs the trip machine.
@@ -333,6 +336,14 @@ func (d *detector) buildTrip(tb *tripBuilder, st *state) Trip {
 	t.EndOdometerKm = s.OdometerKm
 	t.DistanceKm = diff(t.EndOdometerKm, t.StartOdometerKm)
 	t.EndSoC, t.EndRangeKm = tb.run.soc, tb.run.rng
+	// Plugged in on arrival, the first charging level is an upper bound on
+	// the arrival level. Keep it only if it improves on the last driving
+	// reading and the car did not date it outside the trip's settle window.
+	if level := tb.plugSoC; level.OK && t.EndSoC.OK && level.V < t.EndSoC.V &&
+		(!d.p.VehicleTimestamps || level.At.IsZero() ||
+			(!level.At.Before(later(t.Start.Before, t.EndSoC.At)) && level.At.Before(t.End.Before.Add(d.p.SettleWindow)))) {
+		t.EndSoC, t.EndRangeKm = level, tb.plugRange
+	}
 	// A trip revealed by the odometer, then the vehicle read charging lower: the SoC it
 	// ended at was never read. One seen driving was read to its end, or close to it.
 	if t.Reconstructed && tb.run.fell {

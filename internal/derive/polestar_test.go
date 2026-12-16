@@ -516,3 +516,54 @@ func TestPolestarFrozenOdometerAfterCharge(t *testing.T) {
 	}
 	checkRebuildOf(t, st, d, "p")
 }
+
+// The battery upload after the drive already shows the car charging. Availability
+// and battery are fetched separately, in either order.
+func TestPolestarPluggedOnArrival(t *testing.T) {
+	t.Parallel()
+	for _, minute := range []int{69, 73} {
+		t.Run(strconv.Itoa(minute), func(t *testing.T) {
+			st := newMemStore()
+			v := st.vehicle("p")
+			d := New(st, Sources(volvo.Normalizer{}, polestar.Normalizer{}), core.DefaultParams(), fleetCatalog{}, quiet)
+			at := func(min int) time.Time { return time.Date(2026, 12, 16, 6, 40+min, 0, 0, time.UTC) }
+			put := func(ep polestar.Domain, min int, raw []byte) {
+				k := core.Kind{Source: polestar.Source, Endpoint: string(ep)}
+				v.rows[k] = append(v.rows[k], Snapshot{Kind: k, FetchedAt: at(min), CheckedAt: at(min), Payload: raw})
+			}
+			update := func() {
+				t.Helper()
+				if err := d.Update(context.Background(), "a", "p"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			put(polestar.Battery, 0, polestarBatteryJSON(47, 188, at(0)))
+			put(polestar.Odometer, 0, polestarOdometerJSON(10000, at(0)))
+			put(polestar.Availability, 0, polestarAvailabilityJSON("INACTIVE", at(0)))
+			put(polestar.Availability, 5, polestarAvailabilityJSON("DRIVING", at(5)))
+			update()
+			if minute < 70 {
+				put(polestar.Battery, minute, polestarChargingJSON(38, 152, at(68)))
+				update()
+			}
+			put(polestar.Availability, 70, polestarAvailabilityJSON("INACTIVE", at(67)))
+			put(polestar.Odometer, 70, polestarOdometerJSON(10037, at(67)))
+			update()
+			if minute > 70 {
+				put(polestar.Battery, minute, polestarChargingJSON(38, 152, at(68)))
+			}
+			put(polestar.Battery, 75, polestarChargingJSON(40, 160, at(75)))
+			put(polestar.Battery, 320, polestarBatteryJSON(90, 360, at(320)))
+			update()
+			if len(v.trips) != 1 || len(v.charges) != 1 {
+				t.Fatalf("trips %+v, charges %+v", v.trips, v.charges)
+			}
+			tr, ch := v.trips[0], v.charges[0]
+			if tr.Reconstructed || !near(tr.StartSoC, 47, 0) || !near(tr.EndSoC, 38, 0) ||
+				!near(tr.EndRangeKm, 152, 0) || !near(tr.EnergyKWh, 7.11, 0.01) || !near(ch.StartSoC, 38, 0) {
+				t.Errorf("trip %+v, charge start %+v", tr, ch.StartSoC)
+			}
+			checkRebuildOf(t, st, d, "p")
+		})
+	}
+}
