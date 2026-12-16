@@ -25,7 +25,11 @@ export function useGarageView() {
   }
   function setView(v: CompareView) {
     if (!compareViews.includes(v)) return
-    localStorage.setItem(storageKey, v)
+    try {
+      localStorage.setItem(storageKey, v)
+    } catch {
+      // The URL still selects the tab when storage is full.
+    }
     return router.replace({ query: { ...route.query, compare: v } })
   }
   return { period, explicit, preferred, setPeriod, setView }

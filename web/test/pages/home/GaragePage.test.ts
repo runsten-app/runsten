@@ -250,6 +250,17 @@ describe('GaragePage', () => {
     expect(router.currentRoute.value.query.compare).toBe('charging')
   })
 
+  it('switches tabs even when the browser cannot save the selection', async () => {
+    const { wrapper, router } = await garage('/?compare=consumption')
+    using write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    await wrapper.find('.compare-toggle').findAll('button')[3]?.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.compare).toBe('charging'))
+    expect(write).toHaveBeenCalledWith('runsten.garage.compare', 'charging')
+    expect(wrapper.find('.charge-split').exists()).toBe(true)
+  })
+
   it('remembers a tab but never replaces an explicit choice or saves a fallback', async () => {
     fetchStats.mockResolvedValue(other)
     const { wrapper, router } = await garage('/?compare=consumption')
