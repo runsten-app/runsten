@@ -435,6 +435,7 @@ type detector struct {
 	// its timestamps are trusted, and chargedRow that reading's record: a drive an
 	// odometer read again hides may have been before or after it.
 	charged, chargedRow time.Time
+	parked              parkedReadings
 	odoMark             state        // state at the last odometer reading
 	idleRun             energyRun    // SoC since the last odometer reading
 	socHistory          []socReading // vehicle-timestamped SoC readings still eligible as a trip's start, sorted by SoC.At
@@ -578,6 +579,7 @@ func (d *detector) track(p point) {
 			d.trip.run.observe(s, d.p.MinChargeSoC)
 		}
 	}
+	d.trackParked(p)
 	d.pruneSoCHistory()
 }
 
@@ -650,7 +652,8 @@ func (d *detector) cursorFrom() time.Time {
 	if d.charged.After(d.st.snap.OdometerKm.At) {
 		from = earliestSet(from, d.chargedRow)
 	}
-	return from
+	// Rebuild the paired uploads even when the cursor settled mid-stop.
+	return earliestSet(from, d.parked.previous.row, d.parked.latest.row, d.parked.plugRow)
 }
 
 // narrow returns the earliest of limit and the vehicle timestamps that lie in

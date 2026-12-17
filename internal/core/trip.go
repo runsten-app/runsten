@@ -190,7 +190,20 @@ func (d *detector) reconstructTrip(p point, prev state) {
 	m := d.odoMark
 	after, fromCar := d.unseenSince(prev)
 	startSoC, startRange := m.snap.SoC, m.snap.RangeKm
+	run := d.idleRun
+	hints := []time.Time{d.st.snap.OdometerKm.At}
+	b := d.parked
 	switch {
+	case fromCar && d.driveToCharge():
+		after, startSoC, startRange = b.previous.soc.At, b.previous.soc, Value[float64]{}
+		run = energyRun{soc: b.latest.soc, frozen: true}
+		hints = append(hints, b.latest.soc.At)
+	case fromCar && b.unplug.OK && b.plug.At.Equal(after) && b.unplug.At.After(d.charged) && b.unplug.At.Before(d.st.snap.OdometerKm.At):
+		after, startSoC, startRange = b.unplug.At, b.unplug, Value[float64]{}
+	case fromCar && d.charge != nil && !d.charge.c.Reconstructed && !d.charge.c.Start.Before.After(after) && d.st.snap.Charging.V == ChargingActive:
+		// The old distance was already read charging. An in-charge level
+		// cannot establish the departure level of the drive to the plug.
+		startSoC, startRange = Value[float64]{}, Value[float64]{}
 	case fromCar && d.charged.After(after) && d.charged.Before(d.st.snap.OdometerKm.At):
 		// The vehicle charged after the odometer it had parked with, before the new one:
 		// nothing tells whether it drove before or after the charge, nor at which level
@@ -226,9 +239,9 @@ func (d *detector) reconstructTrip(p point, prev state) {
 		phase:        tripEnding,
 		stopAt:       p.at,
 		endLimit:     p.at,
-		hints:        []time.Time{d.st.snap.OdometerKm.At},
+		hints:        hints,
 		departureRow: m.rowAt(FieldPosition),
-		run:          d.idleRun,
+		run:          run,
 	}
 }
 
