@@ -30,17 +30,32 @@ func (d *detector) trackParked(p point) {
 	}
 	at := s.Charging.At
 	if s.Charging.V == ChargingActive {
+		// A second session can start without the car moving. Only a
+		// newer active reading can supersede a confirmed disconnect.
+		if b.unplug.OK {
+			if !at.After(b.unplug.At) {
+				return
+			}
+			b.plug, b.unplug, b.plugRow = Value[Position]{}, Value[float64]{}, time.Time{}
+		}
 		if at.Equal(o.At) && s.Position.OK && s.Position.At.Equal(at) {
 			b.plug = s.Position
 			b.plugRow = earliestSet(d.st.rowAt(FieldCharging), d.st.rowAt(FieldPosition))
 		}
 		return
 	}
-	if s.Charging.V != ChargingIdle || !s.SoC.OK || !s.SoC.At.Equal(at) {
+	if (s.Charging.V != ChargingIdle && s.Charging.V != ChargingDone) || !s.SoC.OK || !s.SoC.At.Equal(at) {
 		return
 	}
-	if at.Equal(o.At) && at.After(b.latest.soc.At) {
-		b.previous, b.latest = b.latest, socReading{soc: s.SoC, row: earliestSet(d.st.rowAt(FieldOdometer), d.st.rowAt(FieldCharging), d.st.rowAt(FieldSoC))}
+	if s.Charging.V == ChargingIdle && at.Equal(o.At) {
+		row := earliestSet(d.st.rowAt(FieldOdometer), d.st.rowAt(FieldCharging), d.st.rowAt(FieldSoC))
+		reading := socReading{soc: s.SoC, row: row}
+		switch {
+		case at.After(b.latest.soc.At):
+			b.previous, b.latest = b.latest, reading
+		case at.Before(b.latest.soc.At) && at.After(b.previous.soc.At):
+			b.previous = reading
+		}
 	}
 	if b.plug.OK && at.After(d.charged) && !b.unplug.OK &&
 		s.Connection.OK && s.Connection.V == Disconnected && s.Connection.At.Equal(at) &&

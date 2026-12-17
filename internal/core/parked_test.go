@@ -16,8 +16,12 @@ func TestDistanceCatchesUpWhileCharging(t *testing.T) {
 	for _, tc := range []struct {
 		name                                     string
 		combined, stale, moved, noClock, missing bool
+		done, late, twice                        bool
 	}{
 		{name: "separate feeds"},
+		{name: "completed charge", done: true},
+		{name: "late idle reading between the last two", late: true},
+		{name: "two charges without driving", twice: true},
 		{name: "one upload", combined: true},
 		{name: "old position fetched after unplug", stale: true},
 		{name: "already elsewhere", moved: true},
@@ -33,7 +37,18 @@ func TestDistanceCatchesUpWhileCharging(t *testing.T) {
 				rows = append(rows, rec(1, 1, level(0, 70, ChargingIdle)))
 			}
 			rows = append(rows, rec(31, 31, km(30, 100)),
-				rec(32, 32, level(30, 60, ChargingIdle)),
+				rec(32, 32, level(30, 60, ChargingIdle)))
+			if tc.late {
+				for _, r := range []struct {
+					read, at int
+					soc      float64
+				}{{33, 20, 61}, {34, 30, 60}} {
+					idle := km(r.at, 100)
+					idle.merge(level(r.at, r.soc, ChargingIdle))
+					rows = append(rows, rec(r.read, r.read, idle))
+				}
+			}
+			rows = append(rows,
 				rec(36, 36, km(35, 100)),
 				rec(37, 37, level(35, 62, ChargingActive)))
 			update := km(40, 120)
@@ -53,9 +68,20 @@ func TestDistanceCatchesUpWhileCharging(t *testing.T) {
 			if tc.moved {
 				end.Position.V = home
 			}
-			rows = append(rows, rec(42, 42, update),
+			rows = append(rows, rec(42, 42, update))
+			charges := 1
+			if tc.twice {
+				charges++
+				rows = append(rows, rec(61, 61, level(60, 70, ChargingIdle)), rec(62, 62, loc(work, m(60))),
+					rec(71, 71, km(70, 120)), rec(72, 72, level(70, 72, ChargingActive)), rec(73, 73, loc(work, m(70))))
+			}
+			unplug := level(90, 80, ChargingIdle)
+			if tc.done {
+				unplug.Charging.V = ChargingDone
+			}
+			rows = append(rows,
 				rec(86, 86, level(85, 79, ChargingActive)),
-				rec(91, 91, level(90, 80, ChargingIdle)),
+				rec(91, 91, unplug),
 				rec(92, 92, end),
 				rec(111, 111, capacity(50)),
 				rec(121, 121, km(120, 130)),
@@ -67,7 +93,7 @@ func TestDistanceCatchesUpWhileCharging(t *testing.T) {
 			p := DefaultParams()
 			p.VehicleTimestamps = !tc.noClock
 			got := derived(t, rows, Cursor{}, p, nil)
-			if len(got.Trips) != 2 || len(got.Charges) != 1 {
+			if len(got.Trips) != 2 || len(got.Charges) != charges {
 				t.Fatalf("events: %d trips, %d charges", len(got.Trips), len(got.Charges))
 			}
 			in, out := got.Trips[0], got.Trips[1]
@@ -76,7 +102,7 @@ func TestDistanceCatchesUpWhileCharging(t *testing.T) {
 					t.Fatal("used untrusted vehicle clock")
 				}
 			} else {
-				if tc.missing {
+				if tc.missing || tc.late {
 					if in.StartSoC.OK {
 						t.Error("used an in-charge departure level")
 					}
