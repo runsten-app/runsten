@@ -2612,6 +2612,11 @@
     "now": "Now"
   },
   "placeFilter": {
+    "ac": "AC or unknown",
+    "dc": "DC",
+    "elsewhere": "Elsewhere or no position",
+    "type": "Charging type",
+    "allTypes": "All types",
     "label": "Place",
     "any": "All places",
     "outside": "Elsewhere",

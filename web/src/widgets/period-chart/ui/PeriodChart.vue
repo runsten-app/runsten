@@ -20,6 +20,7 @@ const props = defineProps<{
   days: Days
   kind: 'trips' | 'charges'
   place?: string
+  chargeType?: 'AC' | 'DC'
 }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -35,6 +36,8 @@ const { stats } = useStats(
   () => props.to,
   () => (lacks('stats') ? undefined : bucket.value),
   () => props.place,
+  true,
+  () => props.chargeType,
 )
 
 function color(name: string): string {

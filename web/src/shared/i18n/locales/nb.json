@@ -2612,6 +2612,11 @@
     "now": "Nå"
   },
   "placeFilter": {
+    "ac": "AC eller ukjent",
+    "dc": "DC",
+    "elsewhere": "Andre steder eller uten posisjon",
+    "type": "Ladetype",
+    "allTypes": "Alle typer",
     "label": "Sted",
     "any": "Alle steder",
     "outside": "Andre steder",

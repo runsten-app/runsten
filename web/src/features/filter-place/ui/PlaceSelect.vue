@@ -17,7 +17,8 @@ const items = computed(() => {
   const named = [...(places.value ?? [])]
     .sort((a, b) => a.name.localeCompare(b.name, locale.value))
     .map((p) => ({ title: p.name, value: p.id }))
-  const known = !place.value || !places.value || ['outside', 'no_position'].includes(place.value)
+  const known =
+    !place.value || !places.value || ['elsewhere', 'outside', 'no_position'].includes(place.value)
   const deleted =
     known || named.some((p) => p.value === place.value)
       ? []
@@ -26,6 +27,7 @@ const items = computed(() => {
     { title: t('placeFilter.any'), value: any },
     ...named,
     ...deleted,
+    { title: t('placeFilter.elsewhere'), value: 'elsewhere' },
     { title: t('placeFilter.outside'), value: 'outside' },
     { title: t('placeFilter.noPosition'), value: 'no_position' },
   ]

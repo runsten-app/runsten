@@ -1042,18 +1042,25 @@ func TestChargesAtPlace(t *testing.T) {
 	base := e.api.URL + "/api/v1/vehicles/" + car
 	home := homePlace(t).ID
 	for _, tt := range []struct {
-		place string
-		want  []string // the IDs, newest first
+		place, kind string
+		want        []string // the IDs, newest first
 	}{
-		{"", []string{"2026-09-28T18:30:00.000000Z", "2026-09-28T04:00:00.000000Z"}},
-		{home, []string{"2026-09-28T18:30:00.000000Z"}},
-		{strings.ToUpper(home), []string{"2026-09-28T18:30:00.000000Z"}},
-		{"outside", nil},
-		{"no_position", []string{"2026-09-28T04:00:00.000000Z"}},
-		{"00000000-0000-4000-8000-000000000000", nil}, // a place the account lacks
+		{"", "", []string{"2026-09-28T18:30:00.000000Z", "2026-09-28T04:00:00.000000Z"}},
+		{home, "", []string{"2026-09-28T18:30:00.000000Z"}},
+		{strings.ToUpper(home), "", []string{"2026-09-28T18:30:00.000000Z"}},
+		{"outside", "", nil},
+		{"elsewhere", "", []string{"2026-09-28T04:00:00.000000Z"}},
+		{"elsewhere", "AC", []string{"2026-09-28T04:00:00.000000Z"}},
+		{"elsewhere", "DC", nil},
+		{"", "DC", nil},
+		{"no_position", "", []string{"2026-09-28T04:00:00.000000Z"}},
+		{"00000000-0000-4000-8000-000000000000", "", nil}, // a place the account lacks
 	} {
-		t.Run("place="+tt.place, func(t *testing.T) {
+		t.Run("place="+tt.place+"/type="+tt.kind, func(t *testing.T) {
 			query := "?from=2026-09-27T00:00:00Z&to=2026-09-30T00:00:00Z&place=" + url.QueryEscape(tt.place)
+			if tt.kind != "" {
+				query += "&type=" + tt.kind
+			}
 			var ids []string
 			for cursor := ""; ; {
 				resp, body := get(t, noFollow(), base+"/charges"+query+"&limit=1"+cursor, c)
@@ -1105,6 +1112,10 @@ func TestChargesAtPlace(t *testing.T) {
 		})
 	}
 	for _, path := range []string{"/charges", "/stats", "/charges.csv"} {
+		resp, body := get(t, noFollow(), base+path+"?type=fast", c)
+		if resp.status != http.StatusBadRequest || !strings.Contains(body, "type") {
+			t.Errorf("%s: %d %s", path, resp.status, body)
+		}
 		for _, place := range []string{"home", "Outside", "5e1f0000"} {
 			resp, body := get(t, noFollow(), base+path+"?place="+place, c)
 			if resp.status != http.StatusBadRequest || !strings.Contains(body, "place") {

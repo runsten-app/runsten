@@ -17,6 +17,7 @@ const props = defineProps<{
   to?: string
   kind: 'trips' | 'charges'
   place?: string
+  chargeType?: 'AC' | 'DC'
 }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -26,6 +27,8 @@ const { stats, error } = useStats(
   () => props.to,
   undefined,
   () => props.place,
+  true,
+  () => props.chargeType,
 )
 const filtered = computed(() => !!(props.from || props.to))
 

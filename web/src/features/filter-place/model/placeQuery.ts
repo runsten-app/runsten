@@ -5,11 +5,14 @@ import type { LocationQuery } from 'vue-router'
 export type ChargePlace = string
 
 const pattern =
-  /^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/
+  /^(elsewhere|outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/
 
 // placeQuery picks the place of the charges out of a route's query, to carry it with the
 // period; one the API would refuse is none. An ID is lowercased, as the API gives them.
-export function placeQuery(query: LocationQuery): { place?: ChargePlace } {
+export function placeQuery(query: LocationQuery): { place?: ChargePlace; type?: 'AC' | 'DC' } {
   const p = query.place
-  return typeof p === 'string' && pattern.test(p) ? { place: p.toLowerCase() } : {}
+  return {
+    ...(typeof p === 'string' && pattern.test(p) ? { place: p.toLowerCase() } : {}),
+    ...(query.type === 'AC' || query.type === 'DC' ? { type: query.type } : {}),
+  }
 }

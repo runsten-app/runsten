@@ -70,6 +70,9 @@ describe('ChargeList', () => {
     vi.useFakeTimers({ now: Date.parse('2026-09-28T23:13:00Z'), toFake: ['Date'] })
     fetchChargeInProgress.mockResolvedValue(charging.charge)
     fetchCharges.mockResolvedValue(charges)
+    expect((await mounted({ chargeType: 'DC' })).find('.in-progress').exists()).toBe(false)
+    expect((await mounted({ chargeType: 'AC' })).find('.in-progress').exists()).toBe(true)
+    expect((await mounted({ place: 'elsewhere' })).find('.in-progress').exists()).toBe(false)
     const home = charging.charge?.place?.id
     expect((await mounted({ place: home })).find('.in-progress').exists()).toBe(true)
     expect((await mounted({ place: 'outside' })).find('.in-progress').exists()).toBe(false)

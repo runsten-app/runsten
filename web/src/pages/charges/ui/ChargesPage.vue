@@ -13,10 +13,12 @@ import { ChargeList } from '@/widgets/charge-list'
 defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const { days, period } = usePeriod()
-const { place } = usePlaceFilter()
+const { place, chargeType } = usePlaceFilter()
 // The statement is of one place: the list's, unless it is a group outside every place.
 const statementQuery = computed(() =>
-  place.value && !['outside', 'no_position'].includes(place.value) ? { place: place.value } : {},
+  place.value && !['elsewhere', 'outside', 'no_position'].includes(place.value)
+    ? { place: place.value }
+    : {},
 )
 
 // The chart comes on demand, with Chart.js: the list shows without waiting for it.
@@ -48,20 +50,44 @@ const { lacks } = useLimits()
             :from="period.from"
             :to="period.to"
             :place
+            :charge-type
           />
           <ReadingsDownload :vehicle="vehicle" :from="period.from" :to="period.to" />
         </template>
       </div>
     </div>
     <HistoryLimitNotice />
-    <!-- The scope, the period first, then the place. -->
+    <!-- The scope, the period, place and charging type. -->
     <div class="d-flex flex-wrap align-start ga-3 mb-4">
       <PeriodPicker />
       <PlaceSelect />
+      <v-select
+        class="charge-type-select"
+        :model-value="chargeType ?? 'any'"
+        :items="[
+          { title: t('placeFilter.allTypes'), value: 'any' },
+          { title: t('placeFilter.ac'), value: 'AC' },
+          { title: t('placeFilter.dc'), value: 'DC' },
+        ]"
+        :label="t('placeFilter.type')"
+        variant="solo"
+        bg-color="surface"
+        density="compact"
+        flat
+        hide-details
+        @update:model-value="chargeType = $event === 'AC' || $event === 'DC' ? $event : undefined"
+      />
     </div>
     <!-- An invalid period is told by the picker, and never sent. -->
     <template v-if="period.valid">
-      <PeriodTotals kind="charges" :vehicle="vehicle" :from="period.from" :to="period.to" :place />
+      <PeriodTotals
+        kind="charges"
+        :vehicle="vehicle"
+        :from="period.from"
+        :to="period.to"
+        :place
+        :charge-type
+      />
       <PeriodChart
         kind="charges"
         :vehicle="vehicle"
@@ -69,8 +95,16 @@ const { lacks } = useLimits()
         :to="period.to"
         :days
         :place
+        :charge-type
       />
-      <ChargeList :vehicle="vehicle" :from="period.from" :to="period.to" :place />
+      <ChargeList :vehicle="vehicle" :from="period.from" :to="period.to" :place :charge-type />
     </template>
   </AppShell>
 </template>
+
+<style scoped>
+.charge-type-select {
+  min-inline-size: 10rem;
+  max-inline-size: 15rem;
+}
+</style>

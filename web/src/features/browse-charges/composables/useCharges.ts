@@ -10,10 +10,17 @@ export function useCharges(
   from: MaybeRefOrGetter<string | undefined>,
   to: MaybeRefOrGetter<string | undefined>,
   place?: MaybeRefOrGetter<string | undefined>,
+  chargeType?: MaybeRefOrGetter<'AC' | 'DC' | undefined>,
 ) {
   const q = useInfiniteQuery({
     queryKey: computed(() =>
-      chargeKeys.list(toValue(vehicle), toValue(from), toValue(to), toValue(place)),
+      chargeKeys.list(
+        toValue(vehicle),
+        toValue(from),
+        toValue(to),
+        toValue(place),
+        toValue(chargeType),
+      ),
     ),
     queryFn: ({ pageParam }) =>
       fetchCharges(toValue(vehicle), {
@@ -21,6 +28,7 @@ export function useCharges(
         to: toValue(to),
         cursor: pageParam,
         place: toValue(place),
+        type: toValue(chargeType),
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.next_cursor ?? undefined,

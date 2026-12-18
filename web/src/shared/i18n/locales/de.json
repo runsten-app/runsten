@@ -2612,6 +2612,11 @@
     "now": "Jetzt"
   },
   "placeFilter": {
+    "ac": "AC oder unbekannt",
+    "dc": "DC",
+    "elsewhere": "Anderswo oder ohne Position",
+    "type": "Ladeart",
+    "allTypes": "Alle Ladearten",
     "label": "Ort",
     "any": "Alle Orte",
     "outside": "Anderswo",

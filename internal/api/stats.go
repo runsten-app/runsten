@@ -18,7 +18,7 @@ type statsInput struct {
 	To      time.Time `query:"to" doc:"The end of the period, excluded; it must come after from. Without it, now." example:"2026-10-01T00:00:00+02:00"`
 	TZ      string    `query:"tz" default:"UTC" doc:"The IANA time zone in which days, weeks and months are split, changes of daylight saving time included." example:"Europe/Paris"`
 	Bucket  string    `query:"bucket" enum:"day,week,month" doc:"Splits the period into intervals: days, ISO weeks (from Monday) or months. Without it, the totals only."`
-	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Counts the charges of one group of charges_by_place only, as the list of the charges does with the same parameter: a place's ID, outside or no_position. The orphaned entered costs, at no place, are left out; the trips, the parked intervals and the odometer stay those of every event." example:"outside"`
+	ChargeFilters
 }
 
 // bucketName is the split of a period.
@@ -530,7 +530,7 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if err != nil {
 		return nil, err
 	}
-	sum, err := core.Summarize(p.Trips, p.Charges, costs, p.Places, sleep, climate, from, to, loc, core.Bucket(in.Bucket), chargesAt(in.Place), s.Params)
+	sum, err := core.Summarize(p.Trips, p.Charges, costs, p.Places, sleep, climate, from, to, loc, core.Bucket(in.Bucket), in.chargesAt(), s.Params)
 	switch {
 	case errors.Is(err, core.ErrTooManyBuckets):
 		return nil, apiError(http.StatusBadRequest, codeInvalidParameter, "bucket: the period would have more than 400 intervals")

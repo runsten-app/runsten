@@ -2612,6 +2612,11 @@
     "now": "Nu"
   },
   "placeFilter": {
+    "ac": "AC eller okänd",
+    "dc": "DC",
+    "elsewhere": "Annan plats eller utan position",
+    "type": "Laddningstyp",
+    "allTypes": "Alla typer",
     "label": "Plats",
     "any": "Alla platser",
     "outside": "Annat ställe",

@@ -15,7 +15,13 @@ import { AddressCredits, TileSkeleton } from '@/shared/ui'
 // ChargeList is Urd's list of charges: newest first, by day, a page at a time. The charge
 // in progress, no event of the list, comes first, while the period reaches the present,
 // and at the list's place when it has one: its place is computed as a charge's.
-const props = defineProps<{ vehicle: string; from?: string; to?: string; place?: string }>()
+const props = defineProps<{
+  vehicle: string
+  from?: string
+  to?: string
+  place?: string
+  chargeType?: 'AC' | 'DC'
+}>()
 const { t } = useI18n()
 const f = useFormat()
 const route = useRoute()
@@ -25,11 +31,13 @@ const { charges, isPending, error, hasMore, loadMore, isLoadingMore, loadMoreFai
   () => props.from,
   () => props.to,
   () => props.place,
+  () => props.chargeType,
 )
 const { charge: open } = useChargeInProgress(() => props.vehicle)
 const live = computed(() => {
   const c = open.value
   if (!c || (props.to && Date.parse(props.to) <= Date.parse(c.start.after))) return null
+  if (props.chargeType && (c.type ?? 'AC') !== props.chargeType) return null
   return !props.place || chargeAt(c, props.place) ? c : null
 })
 const stale = computed(

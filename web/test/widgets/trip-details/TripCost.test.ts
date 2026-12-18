@@ -78,10 +78,8 @@ describe('TripCost', () => {
     expect(c.findAll('.legend li').map((l) => seen(l.element))).toEqual([
       'AC elsewhere 100% · €0.483/kWh',
     ])
-    // Each part leads to its charges over the days of the window: elsewhere, every charge of
-    // those days, as they may be outside every place or without a position.
     expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
-      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28',
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=elsewhere&type=AC',
     ])
     expect(notes(c)).toEqual([i18n.global.t('trip.cost.note'), i18n.global.t('trip.cost.change')])
   })
@@ -121,7 +119,7 @@ describe('TripCost', () => {
     ])
     expect(c.findAll('.legend a').map((a) => a.attributes('href'))).toEqual([
       '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=p1',
-      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28',
+      '/vehicles/v1/charges?from=2026-08-29&to=2026-09-28&place=elsewhere&type=DC',
     ])
     expect(notes(c)).toEqual([
       i18n.global.t('trip.cost.note'),

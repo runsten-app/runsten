@@ -2,7 +2,13 @@ import { api, downloadPath, unwrap } from '@/shared/api'
 import type { Charge, ChargeInProgress, ChargePage, ChargeStatement } from '../model/Charge'
 
 // place keeps the charges of one group of the statistics' charges by place.
-export type PageQuery = { from?: string; to?: string; cursor?: string; place?: string }
+export type PageQuery = {
+  from?: string
+  to?: string
+  cursor?: string
+  place?: string
+  type?: 'AC' | 'DC'
+}
 
 export function fetchCharges(vehicle: string, query: PageQuery = {}): Promise<ChargePage> {
   return unwrap(api.GET('/vehicles/{vehicle}/charges', { params: { path: { vehicle }, query } }))
@@ -24,7 +30,7 @@ export function fetchChargeInProgress(vehicle: string): Promise<ChargeInProgress
 // when given, as a CSV file.
 export function chargesCsvPath(
   vehicle: string,
-  query: { from?: string; to?: string; place?: string } = {},
+  query: { from?: string; to?: string; place?: string; type?: 'AC' | 'DC' } = {},
 ): string {
   return downloadPath(`/vehicles/${encodeURIComponent(vehicle)}/charges.csv`, query)
 }

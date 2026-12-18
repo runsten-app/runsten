@@ -2612,6 +2612,11 @@
     "now": "Adesso"
   },
   "placeFilter": {
+    "ac": "AC o sconosciuto",
+    "dc": "DC",
+    "elsewhere": "Altrove o senza posizione",
+    "type": "Tipo di ricarica",
+    "allTypes": "Tutti i tipi",
     "label": "Luogo",
     "any": "Tutti i luoghi",
     "outside": "Altrove",
