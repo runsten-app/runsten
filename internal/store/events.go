@@ -800,6 +800,11 @@ func scanCharges(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]c
 }
 
 func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args ...any) ([]core.Charge, error) {
+	charges, _, err := scanVehicleCharges(ctx, tx, relation, where, args...)
+	return charges, err
+}
+
+func scanVehicleCharges(ctx context.Context, tx pgx.Tx, relation, where string, args ...any) ([]core.Charge, []string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT vehicle_id, detected_at, reconstructed, started_after, started_before, ended_after, ended_before,
 			charge_type, start_soc, end_soc, target_soc, energy_soc_kwh, energy_power_kwh, lat, lon,
@@ -809,7 +814,7 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 			source, source_id, address, average_power_kw, cost_minor, cost_currency, energy_grid_kwh, window_matches, soc_matches
 		FROM `+relation+` WHERE `+where, args...)
 	if err != nil {
-		return nil, err //nolint:wrapcheck // wrapped by inAccount
+		return nil, nil, err //nolint:wrapcheck // wrapped by inAccount
 	}
 	var out []core.Charge
 	var vehicles []string
@@ -856,11 +861,11 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 		return nil
 	})
 	if err != nil {
-		return nil, err //nolint:wrapcheck // wrapped by inAccount
+		return nil, nil, err //nolint:wrapcheck // wrapped by inAccount
 	}
 	// The places set by hand, which PlaceOf takes over the positions: read with the
 	// charges, so that every reader of them, a filter by place included, follows them.
-	return out, markPlaces(ctx, tx, vehicles, out)
+	return out, vehicles, markPlaces(ctx, tx, vehicles, out)
 }
 
 // opt maps an absent value to NULL.

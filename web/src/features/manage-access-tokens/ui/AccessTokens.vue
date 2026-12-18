@@ -14,10 +14,8 @@ import {
 
 // AccessTokens lists the user's personal access tokens, issues one, and revokes them. A
 // token lets a program (a script, Home Assistant, an assistant, a phone) read the API
-// without the user's password; it reads, marks the trips' purpose only if the user lets
-// it (the scope trips:mark), and registers a phone for notifications only if the user lets
-// it (the scope notifications), and sets the charges' place only if the user lets it (the
-// scope charges:place). Its secret is shown once, right after it is issued,
+// without the user's password. Each kind of write needs its own permission,
+// off by default. Its secret is shown once, right after it is issued,
 // with a button to copy it: only its hash is kept.
 const { t } = useI18n()
 const f = useFormat()
@@ -34,6 +32,7 @@ const expiry = ref<Expiry>('90d')
 const markTrips = ref(false)
 const notifications = ref(false)
 const placeCharges = ref(false)
+const measurements = ref(false)
 const sent = ref(false)
 const status = ref('')
 const created = ref<CreatedAccessToken | null>(null)
@@ -81,6 +80,7 @@ async function openForm() {
   markTrips.value = false
   notifications.value = false
   placeCharges.value = false
+  measurements.value = false
   sent.value = false
   created.value = null
   status.value = ''
@@ -110,6 +110,7 @@ async function submit() {
         ...(markTrips.value ? (['trips:mark'] as const) : []),
         ...(notifications.value ? (['notifications'] as const) : []),
         ...(placeCharges.value ? (['charges:place'] as const) : []),
+        ...(measurements.value ? (['measurements:write'] as const) : []),
       ],
     })
     opened.value = false
@@ -223,6 +224,9 @@ async function confirmRevoke() {
               <span v-if="tok.scopes.includes('charges:place')" class="scopes places-charges">
                 · {{ t('accessTokens.placesCharges') }}</span
               >
+              <span v-if="tok.scopes.includes('measurements:write')" class="scopes measurements">
+                · {{ t('accessTokens.writesMeasurements') }}</span
+              >
             </p>
           </div>
           <v-btn
@@ -334,7 +338,15 @@ async function confirmRevoke() {
           :label="t('accessTokens.placeCharges')"
           :hint="t('accessTokens.placeChargesHelp')"
           persistent-hint
-          class="place-charges"
+          class="place-charges mb-2"
+        />
+        <v-checkbox
+          id="access-token-measurements"
+          v-model="measurements"
+          :label="t('accessTokens.measurements')"
+          :hint="t('accessTokens.measurementsHelp')"
+          persistent-hint
+          class="measurements"
         />
       </fieldset>
       <div class="d-flex flex-wrap ga-3">

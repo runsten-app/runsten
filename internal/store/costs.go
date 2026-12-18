@@ -484,7 +484,7 @@ func priced(ctx context.Context, tx pgx.Tx, vehicleID string, charges []core.Cha
 		return out, err
 	}
 	out.Deciding, out.Entered = all[len(charges):], costsOf(rows)
-	return out, nil
+	return out, matchMeasurements(ctx, tx, vehicleID, charges, out.Places)
 }
 
 // ChargeHistory implements api.Reader: every charge of the account, by vehicle, with all

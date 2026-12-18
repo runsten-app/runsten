@@ -35,6 +35,7 @@ components:
               - trips:mark
               - notifications
               - charges:place
+              - measurements:write
             type: string
           type: array
           uniqueItems: true
@@ -1022,7 +1023,24 @@ components:
           oneOf:
             - $ref: "#/components/schemas/ChargingLosses"
             - type: "null"
+        measurement:
+          description: Origin and precision of the selected external charger total, otherwise null.
+          oneOf:
+            - $ref: "#/components/schemas/Measurement"
+            - type: "null"
+        measurement_reason:
+          description: External session decision. Only matched and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available.
+          enum:
+            - none
+            - matched
+            - duplicate
+            - ambiguous
+            - conflict
+            - incomplete
+          type: string
       required:
+        - measurement_reason
+        - measurement
         - battery
         - charger
         - losses
@@ -1384,9 +1402,10 @@ components:
           minimum: 0
           type: number
         source:
-          description: The vehicle maker's charging history, including sessions imported at connection.
+          description: The vehicle maker’s history or a complete external session.
           enum:
             - manufacturer
+            - external
           type: string
       required:
         - kwh
@@ -2149,6 +2168,7 @@ components:
               - trips:mark
               - notifications
               - charges:place
+              - measurements:write
             type: string
           type: array
           uniqueItems: true
@@ -3681,6 +3701,101 @@ components:
         - url
         - attribution
       type: object
+    Measurement:
+      additionalProperties: false
+      properties:
+        charger:
+          type: string
+        coverage:
+          enum:
+            - complete
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        instance:
+          type: string
+        key:
+          type: string
+        method:
+          enum:
+            - session
+            - counter_delta
+          type: string
+        resolution_kwh:
+          format: double
+          type: number
+        source:
+          type: string
+        started_at:
+          format: date-time
+          type: string
+      required:
+        - source
+        - instance
+        - key
+        - charger
+        - started_at
+        - ended_at
+        - resolution_kwh
+        - coverage
+        - method
+      type: object
+    MeasurementInputBody:
+      additionalProperties: false
+      properties:
+        charger:
+          maxLength: 128
+          minLength: 1
+          pattern: ^[A-Za-z0-9_-]+$
+          type: string
+        coverage:
+          enum:
+            - complete
+            - partial
+            - unknown
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        kwh:
+          description: Energy delivered by the charger during this session.
+          format: double
+          minimum: 0
+          type: number
+        method:
+          description: A session total or the difference of counter readings for this session.
+          enum:
+            - session
+            - counter_delta
+          type: string
+        place:
+          format: uuid
+          type: string
+        resolution_kwh:
+          exclusiveMinimum: 0
+          format: double
+          type: number
+        started_at:
+          format: date-time
+          type: string
+        vehicle:
+          description: Pass null when unknown.
+          format: uuid
+          type:
+            - string
+            - "null"
+      required:
+        - charger
+        - place
+        - vehicle
+        - started_at
+        - ended_at
+        - kwh
+        - resolution_kwh
+        - coverage
+        - method
+      type: object
     MeterReading:
       additionalProperties: false
       properties:
@@ -3974,12 +4089,13 @@ components:
           minLength: 1
           type: string
         scopes:
-          description: "The writes it may make besides reading (trips:mark: PUT /vehicles/{vehicle}/trip-marks; notifications: PUT and DELETE /devices/{device}, PUT /notification-preferences; charges:place: PUT and DELETE /vehicles/{vehicle}/charges/{id}/place); empty: it only reads."
+          description: "The writes it may make besides reading (trips:mark: PUT /vehicles/{vehicle}/trip-marks; notifications: PUT and DELETE /devices/{device}, PUT /notification-preferences; charges:place: PUT and DELETE /vehicles/{vehicle}/charges/{id}/place; measurements:write: PUT and DELETE charging measurements); empty: it only reads."
           items:
             enum:
               - trips:mark
               - notifications
               - charges:place
+              - measurements:write
             type: string
           type: array
           uniqueItems: true
@@ -8335,7 +8451,7 @@ components:
       type: object
   securitySchemes:
     accessToken:
-      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`)."
+      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: record and withdraw charger sessions)."
       scheme: bearer
       type: http
     session:
@@ -8379,7 +8495,7 @@ info:
     scopes allow, nothing else (403 `insufficient_scope` otherwise). Its scope `trips:mark`
     allows `PUT /vehicles/{vehicle}/trip-marks`; `notifications` allows `PUT` and `DELETE /devices/{device}`
     and `PUT /notification-preferences`; `charges:place` allows `PUT` and
-    `DELETE /vehicles/{vehicle}/charges/{id}/place`. A token makes at most 120 requests at once then 2 per second (429
+    `DELETE /vehicles/{vehicle}/charges/{id}/place`. The scope **measurements:write** allows recording and withdrawing charger sessions. A token makes at most 120 requests at once then 2 per second (429
     `rate_limited`, with `Retry-After`). Requests that
     change state (`POST`, `PUT`, `DELETE`) from another origin are refused (403
     `cross_origin`), after the `Sec-Fetch-Site` or `Origin` header. A request body must be
@@ -8917,6 +9033,176 @@ paths:
       summary: Preview matching of charging receipts or statements
       tags:
         - costs
+  /charging-measurements/{source}/{instance}/{key}:
+    delete:
+      operationId: deleteChargingMeasurement
+      parameters:
+        - description: The reporting integration.
+          in: path
+          name: source
+          required: true
+          schema:
+            description: The reporting integration.
+            pattern: ^[A-Za-z0-9_-]{1,64}$
+            type: string
+        - description: Stable identifier of its installation.
+          in: path
+          name: instance
+          required: true
+          schema:
+            description: Stable identifier of its installation.
+            pattern: ^[A-Za-z0-9_-]{1,128}$
+            type: string
+        - description: Stable identifier of this session within the installation.
+          in: path
+          name: key
+          required: true
+          schema:
+            description: Stable identifier of this session within the installation.
+            pattern: ^[A-Za-z0-9_-]{1,200}$
+            type: string
+      responses:
+        "204":
+          description: Withdrawn or already absent.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `measurements:write`; this operation requires a session or that scope."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken:
+            - measurements:write
+      summary: Withdraw a charger session
+      tags:
+        - charges
+    put:
+      description: Replaces the entire observation at this key. It may precede the charge. Never creates a charge or changes billing.
+      operationId: putChargingMeasurement
+      parameters:
+        - description: The reporting integration.
+          in: path
+          name: source
+          required: true
+          schema:
+            description: The reporting integration.
+            pattern: ^[A-Za-z0-9_-]{1,64}$
+            type: string
+        - description: Stable identifier of its installation.
+          in: path
+          name: instance
+          required: true
+          schema:
+            description: Stable identifier of its installation.
+            pattern: ^[A-Za-z0-9_-]{1,128}$
+            type: string
+        - description: Stable identifier of this session within the installation.
+          in: path
+          name: key
+          required: true
+          schema:
+            description: Stable identifier of this session within the installation.
+            pattern: ^[A-Za-z0-9_-]{1,200}$
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeasurementInputBody"
+        required: true
+      responses:
+        "204":
+          description: Recorded.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `measurements:write`; this operation requires a session or that scope."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: No such place or vehicle in this account.
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken:
+            - measurements:write
+      summary: Record or correct a completed charger session
+      tags:
+        - charges
   /connection:
     get:
       description: Whether a Volvo ID is connected, the application key its vehicles are read with, the credential of Polestar's Data Portal, the refresh token of Tesla's Owner API, and the Polestar ID.

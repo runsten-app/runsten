@@ -18,7 +18,7 @@ curl -c jar -H 'Content-Type: application/json' \
 curl -b jar http://127.0.0.1:8081/api/v1/vehicles
 ```
 
-A program can send a personal access token instead, created in the settings under **API access**: `Authorization: Bearer rst_…`. A token reads what the session reads, but the session's and the tokens' routes, at most 120 requests at once then 2 per second. It changes nothing, unless it was created with **May mark the trips' purpose** (the scope `trips:mark`), which allows `PUT /api/v1/vehicles/{id}/trip-marks` alone; a token created with **May receive notifications** (the scope `notifications`) registers its device, its Live Activities and sets the notification preferences (`PUT`, `DELETE /api/v1/devices/{id}`, `PUT /api/v1/devices/{id}/live-activity-token`, `PUT /api/v1/devices/{id}/live-activities/{vehicle}`, `PUT /api/v1/notification-preferences`); a token created with **May set the charges' place** (the scope `charges:place`) sets a charge's place by hand and removes it (`PUT`, `DELETE /api/v1/vehicles/{id}/charges/{charge}/place`); any other write answers `403 insufficient_scope`.
+A program can send a personal access token instead, created in the settings under **API access**: `Authorization: Bearer rst_…`. A token reads what the session reads, but the session's and the tokens' routes, at most 120 requests at once then 2 per second. It changes nothing, unless it was created with **May mark the trips' purpose** (the scope `trips:mark`), which allows `PUT /api/v1/vehicles/{id}/trip-marks` alone; a token created with **May receive notifications** (the scope `notifications`) registers its device, its Live Activities and sets the notification preferences (`PUT`, `DELETE /api/v1/devices/{id}`, `PUT /api/v1/devices/{id}/live-activity-token`, `PUT /api/v1/devices/{id}/live-activities/{vehicle}`, `PUT /api/v1/notification-preferences`); a token created with **May set the charges' place** (the scope `charges:place`) sets a charge's place by hand and removes it (`PUT`, `DELETE /api/v1/vehicles/{id}/charges/{charge}/place`). **May write charger sessions** (`measurements:write`) allows the [external charger session writes](#external-charger-sessions). Any other write answers `403 insufficient_scope`.
 
 ```sh
 curl -H 'Authorization: Bearer rst_…' http://127.0.0.1:8081/api/v1/vehicles
@@ -73,13 +73,54 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 
 ## Charge energy
 
-Each completed charge in the list and detail responses has an `energy` object, even when costs are unavailable. Its three members are independently nullable.
+Each completed charge in the list and detail responses has an `energy` object, even when costs are unavailable. Its battery, charger and loss figures are independently nullable.
 
 - `battery` gives the selected gain in `kwh`, its `source` (`counter`, `soc`, `power` or `import`) and whether it is `estimated`.
-- `charger` gives the delivered `kwh`, including losses, from the manufacturer's history (`source` is `manufacturer`, `estimated` is false). The existing `energy_grid_kwh` keeps its historical meaning and remains nullable. Neither value establishes the share imported from the electricity grid.
+- `charger` gives the delivered `kwh`, including losses, from the manufacturer's history or an external session (`source` is `manufacturer` or `external`, `estimated` is false). The existing `energy_grid_kwh` keeps its historical meaning and remains nullable. Neither value establishes the share imported from the electricity grid.
 - `losses` gives `kwh`, `pct` of delivered energy (0–100) and `estimated`. A missing or [incomparable measurement](../guide/trips-and-charges.md#energy-at-the-charger-and-charging-losses) yields `null`, distinct from zero loss.
 
 Clients that also support older servers should check for `energy` before reading it. The individual energy fields remain available.
+
+## External charger sessions
+
+Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. This permission allows only the two writes below. Revoke the token to stop future requests. Revocation keeps the observations already sent.
+
+Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Choose stable identifiers for the integration, its installation and the session within that installation. Use letters, digits, underscores or hyphens, with at most 64, 128 and 200 characters respectively. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
+
+```sh
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  "$RUNSTEN/api/v1/charging-measurements/home_assistant/garage/wallbox-42" \
+  -d '{
+    "charger": "wallbox",
+    "place": "5e1f0000-0000-4000-8000-000000000001",
+    "vehicle": null,
+    "started_at": "2026-09-28T22:30:00Z",
+    "ended_at": "2026-09-29T01:15:00Z",
+    "kwh": 20,
+    "resolution_kwh": 0.01,
+    "coverage": "complete",
+    "method": "counter_delta"
+  }'
+```
+
+Use the place ID from your account and the vehicle ID if known, otherwise `null`. Give the charger identifier (up to 128 characters), a positive time interval, the delivered energy and the meter's positive resolution in kWh. Use `session` for a session total or `counter_delta` for a difference measured across that session. A period meter index cannot establish a session total. Report `partial` or `unknown` coverage if gaps, resets or interruptions prevent verifying the entire interval.
+
+Retry the same request after a timeout. To correct it, replace the whole body at the same URL. To withdraw it, send `DELETE` to that URL. Both return 204, including a repeated deletion. An unknown place or vehicle, including one in another account, returns 404. The account export includes `charging_measurements`, even before a charge exists. Deleting the place, the explicitly named vehicle or the account removes its measurements.
+
+Runsten never creates a charge from this input. It checks all overlapping charges at the effective place, including places set by hand, across vehicles, pages and periods. A vehicle ID restricts the search to that vehicle. Intervals that only touch do not overlap. The decision is recomputed after corrections, late arrivals, place changes and rebuilds.
+
+Read `energy.measurement_reason` on a completed charge.
+
+| Reason | Decision |
+|---|---|
+| `none` | No external session overlaps at this place for this vehicle. |
+| `incomplete` | Coverage is uncertain or the boundaries fall outside the car's respective start and end bounds. Separate fragments are never added. |
+| `ambiguous` | More than one charge could own the observation. It stays unassigned. |
+| `matched` | One complete session covers this charge alone, including any pauses. |
+| `duplicate` | Complete candidates agree on the total. The first by source, instance and key supplies it once. |
+| `conflict` | Complete candidates disagree. No external total is selected. |
+
+Only complete, unambiguous candidates compete for selection. For `matched` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. External totals can change the displayed energy balance and losses. They leave `energy_grid_kwh`, billed energy and costs unchanged.
 
 ## Charge filters
 

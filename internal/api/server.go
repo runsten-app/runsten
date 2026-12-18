@@ -242,6 +242,7 @@ type Config struct {
 	Costs          ChargeCosts
 	// ChargePlaces are the places the user set the charges at by hand.
 	ChargePlaces ChargePlaces
+	Measurements Measurements
 	// Marks are the purposes the user marked the trips with.
 	Marks TripMarks
 	// Meters are the readings of the places' meters, which the statement of the charges at
@@ -470,6 +471,7 @@ func New(cfg Config) *Server {
 	s.registerAccount(s.api)
 	s.registerAccountExport(s.api)
 	s.registerTokens(s.api)
+	s.registerMeasurements(s.api)
 	s.registerMQTT(s.api)
 	s.registerWebhooks(s.api)
 	s.registerInstance(s.api)

@@ -273,11 +273,13 @@ func TestAccessTokenOnEveryOperation(t *testing.T) {
 	scoped := map[string]auth.Scope{
 		"PUT /vehicles/{vehicle}/trip-marks": auth.ScopeMarkTrips,
 		"PUT /devices/{device}":              auth.ScopeNotifications, "DELETE /devices/{device}": auth.ScopeNotifications,
-		"PUT /notification-preferences":                   auth.ScopeNotifications,
-		"PUT /devices/{device}/live-activity-token":       auth.ScopeNotifications,
-		"PUT /devices/{device}/live-activities/{vehicle}": auth.ScopeNotifications,
-		"PUT /vehicles/{vehicle}/charges/{id}/place":      auth.ScopePlaceCharges,
-		"DELETE /vehicles/{vehicle}/charges/{id}/place":   auth.ScopePlaceCharges,
+		"PUT /notification-preferences":                           auth.ScopeNotifications,
+		"PUT /devices/{device}/live-activity-token":               auth.ScopeNotifications,
+		"PUT /devices/{device}/live-activities/{vehicle}":         auth.ScopeNotifications,
+		"PUT /charging-measurements/{source}/{instance}/{key}":    auth.ScopeMeasurements,
+		"DELETE /charging-measurements/{source}/{instance}/{key}": auth.ScopeMeasurements,
+		"PUT /vehicles/{vehicle}/charges/{id}/place":              auth.ScopePlaceCharges,
+		"DELETE /vehicles/{vehicle}/charges/{id}/place":           auth.ScopePlaceCharges,
 	}
 	for _, op := range specOperations(t) {
 		if op == "POST /session" {
