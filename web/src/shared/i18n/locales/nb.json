@@ -370,6 +370,7 @@
     "everySpots": "Punkter",
     "everyJourneys": "Strekninger"
   },
+  "exportMenu": "Rapport og nedlastinger",
   "readingsCsv": {
     "download": "Last ned alle avlesninger (CSV)",
     "tooLong": "Alle avlesninger: velg høyst 31 dager."

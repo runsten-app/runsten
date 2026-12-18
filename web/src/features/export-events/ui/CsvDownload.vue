@@ -9,6 +9,7 @@ import { tripsCsvPath, type PurposeFilter } from '@/entities/trip'
 // its place, the trips of their purpose, as a CSV file, for a spreadsheet: a link, not a fetch, so that the browser
 // saves the file as it comes.
 const props = defineProps<{
+  menu?: boolean
   kind: 'trips' | 'charges'
   vehicle: string
   from?: string
@@ -28,7 +29,19 @@ const label = computed(() => (props.kind === 'trips' ? t('trips.csv') : t('charg
 </script>
 
 <template>
-  <v-btn :href="href" download :prepend-icon="mdiDownload" variant="tonal" class="csv-download">
+  <div v-if="menu" role="listitem">
+    <v-list-item :href="href" download :prepend-icon="mdiDownload" class="csv-download">
+      {{ label }}
+    </v-list-item>
+  </div>
+  <v-btn
+    v-else
+    :href="href"
+    download
+    :prepend-icon="mdiDownload"
+    variant="tonal"
+    class="csv-download"
+  >
     {{ label }}
   </v-btn>
 </template>

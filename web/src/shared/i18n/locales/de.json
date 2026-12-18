@@ -370,6 +370,7 @@
     "everySpots": "Punkte",
     "everyJourneys": "Strecken"
   },
+  "exportMenu": "Bericht und Downloads",
   "readingsCsv": {
     "download": "Alle Messwerte herunterladen (CSV)",
     "tooLong": "Alle Messwerte: Wählen Sie höchstens 31 Tage."

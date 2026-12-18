@@ -39,7 +39,15 @@ vi.mock('@/entities/vehicle', async (original) => ({
   fetchVehicles: mocks.fetchVehicles,
 }))
 
+const display = vi.hoisted(() => ({ xs: false }))
+vi.mock('vuetify', async (original) => {
+  const v = await original<typeof import('vuetify')>()
+  const { ref } = await import('vue')
+  return { ...v, useDisplay: () => ({ ...v.useDisplay(), xs: ref(display.xs) }) }
+})
+
 beforeEach(() => {
+  display.xs = false
   Object.values(mocks).forEach((m) => m.mockReset())
   mocks.fetchTrips.mockResolvedValue(page2)
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
@@ -191,5 +199,26 @@ describe('TripsPage', () => {
     current.value = vehicles.items[1]?.id ?? 'other'
     await flushPromises()
     expect(wrapper.find('.selection-bar').text()).toContain('0 trips selected')
+  })
+  it('groups the report and downloads on phones, keeping the purpose and selection control', async () => {
+    display.xs = true
+    const { wrapper } = await page('?from=2026-09-01&to=2026-09-30&purpose=business')
+    expect(wrapper.find('.select-trips').exists()).toBe(true)
+    expect(wrapper.find('.csv-download').exists()).toBe(false)
+    const button = wrapper.get('button.export-menu')
+    expect(button.attributes('aria-label')).toBe('Report and downloads')
+    await button.trigger('click')
+    await flushPromises()
+    const menu = document.querySelector('.export-list')
+    expect(menu?.querySelector('a.trip-report-link')?.getAttribute('href')).toContain(
+      'purpose=business',
+    )
+    expect(menu?.querySelector('a.csv-download[download]')?.getAttribute('href')).toContain(
+      'purpose=business',
+    )
+    expect(menu?.querySelector('a.readings-download[download]')?.getAttribute('href')).toContain(
+      'readings.csv?from=',
+    )
+    wrapper.unmount()
   })
 })
