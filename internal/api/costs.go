@@ -167,7 +167,7 @@ func (s *Server) chargesOf(ctx context.Context, p PricedCharges, charger core.Va
 	book := s.addresses(ctx, p.Places, positions...)
 	out := make([]chargeJSON, len(p.Charges))
 	for i, c := range p.Charges {
-		out[i] = chargeOf(c, p.Places, costs[i], book)
+		out[i] = chargeOf(c, p.Places, costs[i], book, s.CostParams)
 	}
 	return out
 }

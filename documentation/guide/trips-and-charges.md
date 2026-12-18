@@ -68,6 +68,14 @@ The energy of a trip or a charge is an estimate: the change of the state of char
 
 A Tesla also measures the energy that goes into its battery during a charge: the charge shows it first, measured by the vehicle, beside the two estimates.
 
+### Energy at the charger and charging losses
+
+The charger delivers more energy than the battery usually gains. A maker's charging history can tell Runsten how much the charger delivered, including losses. This figure alone cannot tell you how much electricity came from the grid or from solar panels.
+
+Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
+
+For example, if the charger delivered 20 kWh and the estimated battery gain is 17.6 kWh, **estimated charging losses** are 2.4 kWh, or 12% of the energy delivered. Runsten only compares the figures when the first session starts and the last session ends within the car's respective time bounds. Losses stay hidden if either figure is missing, the charger total is zero or the gain falls outside the range from zero to the charger total.
+
 ## A charge
 
 <Screen view="charge" alt="A charge at home: its energy, its place and its cost." />

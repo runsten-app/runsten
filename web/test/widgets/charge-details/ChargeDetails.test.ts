@@ -184,18 +184,26 @@ describe('ChargeDetails', () => {
     const w = await mounted({
       ...charge,
       energy_grid_kwh: 30,
+      energy: {
+        ...charge.energy,
+        charger: { kwh: 30, source: 'manufacturer', estimated: false },
+        losses: { kwh: 3.6, pct: 12, estimated: true },
+      },
       cost: { ...charge.cost, energy_kwh: 30, efficiency: null },
     })
     expect(facts(w, 'energies')).toEqual({
-      'Energy drawn from the grid (recorded by the maker)': '30 kWh',
+      'Energy at the charger (recorded by the maker)': '30 kWh',
       // 30 − 26.4, the estimate from the state of charge.
-      'Charging losses': '3.6 kWh',
+      'Estimated charging losses': '3.6 kWh',
       'Energy (from state of charge)': '26.4 kWh',
       'Energy (from charging power)': '25.3 kWh',
     })
-    expect(plain(w.find('.losses-share').text())).toBe('12% of the energy drawn from the grid')
+    expect(w.get('.losses-basis').element.closest('.fact')?.querySelector('dt')?.textContent).toBe(
+      'Energy (from state of charge)',
+    )
+    expect(plain(w.find('.losses-share').text())).toBe('12% of the energy at the charger')
     expect(w.find('.energies .note').text()).toBe(
-      'The maker recorded the energy drawn from the grid, losses included: a cost estimated from a tariff rests on it. The losses are the difference with the energy that went into the battery, itself measured or estimated.',
+      'The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses when both figures cover the same charge.',
     )
     expect(costNotes(w)).toEqual([
       'Estimated from the tariff of Maison de Tante Agathe',
@@ -204,22 +212,30 @@ describe('ChargeDetails', () => {
     ])
   })
 
-  it('takes the integrated power for the losses of a charge that barely moved the SoC', async () => {
+  it('uses the server balance even when raw estimates differ', async () => {
     const w = await mounted({
       ...charge,
-      start_soc_pct: 66,
-      end_soc_pct: 66,
-      energy_soc_kwh: 0,
-      energy_power_kwh: 0.7,
-      energy_grid_kwh: 0.8,
+      energy_measured_kwh: 24,
+      energy_grid_kwh: 30,
+      energy: {
+        battery: { kwh: 24, source: 'counter', estimated: false },
+        charger: { kwh: 30, source: 'manufacturer', estimated: false },
+        losses: { kwh: 6, pct: 20, estimated: false },
+      },
     })
-    expect(facts(w, 'energies')['Charging losses']).toBe('0.1 kWh')
-    expect(plain(w.find('.losses-share').text())).toBe('13% of the energy drawn from the grid')
+    expect(facts(w, 'energies')['Charging losses']).toBe('6 kWh')
+    expect(plain(w.find('.losses-share').text())).toBe('20% of the energy at the charger')
   })
 
-  it('says no losses when the estimate exceeds the energy from the grid', async () => {
-    const w = await mounted({ ...charge, energy_grid_kwh: 25 })
-    expect(Object.keys(facts(w, 'energies'))).not.toContain('Charging losses')
+  it('keeps the maker total without inventing losses on older servers or mismatched windows', async () => {
+    for (const energy of [
+      undefined,
+      { ...charge.energy, charger: { kwh: 30, source: 'manufacturer', estimated: false } },
+    ]) {
+      const w = await mounted({ ...charge, energy, energy_grid_kwh: 30 })
+      expect(facts(w, 'energies')['Energy at the charger (recorded by the maker)']).toBe('30 kWh')
+      expect(w.find('.losses-share').exists()).toBe(false)
+    }
   })
 
   it('tells a reconstructed charge, both energies still shown', async () => {

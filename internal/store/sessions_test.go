@@ -68,6 +68,19 @@ func TestChargeSessions(t *testing.T) {
 		}
 	}
 
+	if !charges[0].ChargerWindowMatches || !charges[2].ChargerWindowMatches {
+		t.Fatal("matching session bounds lost")
+	}
+	// The midpoint still falls in the second charge but the session starts too late.
+	partial := session(t0.Add(25*time.Hour), 2*time.Hour, 17)
+	if err := s.SaveChargeSessions(ctx, a, v, "bmw", []core.ChargeSession{partial}, core.Value[core.Capacity]{}); err != nil {
+		t.Fatal(err)
+	}
+	charges, err = s.Charges(ctx, a, v)
+	if err != nil || charges[1].EnergyGridKWh != some(17) || charges[1].ChargerWindowMatches {
+		t.Fatalf("partial session: %+v, %v", charges, err)
+	}
+
 	// Another account sees none of them.
 	b, w := newVehicle(t, s, "token-b", "WBA00000000000002")
 	if err := s.SaveDerivation(ctx, b, w, time.Time{}, core.Result{Charges: []core.Charge{charge(t0)}, Cursor: res.Cursor}); err != nil {
@@ -136,6 +149,9 @@ func TestChargeSessionsImported(t *testing.T) {
 	if c.EnergyGridKWh != some(35.5) || c.EnergySoCKWh != some(32) || c.Capacity.V != capacity.V ||
 		c.StartSoC != some(30) || c.EndSoC != some(70) || c.OdometerKm != some(12000) || c.Position.V.Lat != 50.85 {
 		t.Errorf("charge = %+v", c)
+	}
+	if e := (core.Pricing{Params: core.DefaultCostParams()}).ChargeEnergy(c); e.LossesKWh != some(3.5) {
+		t.Errorf("imported session: %+v", e)
 	}
 	if c.EnergyPowerKWh.OK || c.Type.OK {
 		t.Errorf("an energy into the battery or a type the history does not tell: %+v", c)

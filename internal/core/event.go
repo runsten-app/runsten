@@ -121,6 +121,9 @@ type Charge struct {
 	// one of them has no energy: a part would bill too little. The derivation
 	// never sets it: the store reads it with the charge, the sessions coming a day later.
 	EnergyGridKWh Value[float64]
+	// ChargerWindowMatches means the first and last session boundaries agree
+	// with the vehicle's start and end bounds, including any pauses between.
+	ChargerWindowMatches bool
 	// Span is the stretch of that integral a battery capacity estimate rests on. Absent
 	// when no two of the charge's power readings follow each other below MaxSpanSoC: a
 	// reconstructed charge, or a vehicle that reports no charging power.
@@ -182,7 +185,7 @@ func (s ChargeSession) Imported(source string, capacity Value[Capacity], at time
 		Import: Some(Import{
 			Source: source, SourceID: strconv.FormatInt(s.Start.Unix(), 10), ImportedAt: at.UTC(),
 		}, at),
-		StartSoC: s.StartSoC, EndSoC: s.EndSoC, EnergyGridKWh: s.EnergyGridKWh,
+		StartSoC: s.StartSoC, EndSoC: s.EndSoC, EnergyGridKWh: s.EnergyGridKWh, ChargerWindowMatches: true,
 		Position: s.Position, OdometerKm: s.OdometerKm,
 	}
 	if e := energy(s.EndSoC, s.StartSoC, capacity); e.OK {

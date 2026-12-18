@@ -59,37 +59,12 @@ const placeRoute = computed(() => {
   return undefined
 })
 
-// minSoCRise is the API's: below it, the energy from the state of charge is noise, and
-// the cost rests on the integrated power when there is one.
-const minSoCRise = 2
-
-// batteryEnergy is the energy that reached the battery, as a cost would take it without
-// the grid's: the vehicle's measure; else the estimate from the state of charge, unless
-// it rose by less than minSoCRise and the power was integrated.
-function batteryEnergy(c: NonNullable<typeof charge.value>): number | null {
-  if (c.energy_measured_kwh !== null) return c.energy_measured_kwh
-  const rise =
-    c.start_soc_pct !== null && c.end_soc_pct !== null ? c.end_soc_pct - c.start_soc_pct : null
-  if (rise !== null && rise < minSoCRise && c.energy_power_kwh !== null) return c.energy_power_kwh
-  return c.energy_soc_kwh
-}
-
-// losses are the energy drawn from the grid that did not reach the battery, when the
-// vehicle's maker recorded the former. None when the battery's estimate exceeds the
-// grid's, an error of the estimate rather than a gain.
-const losses = computed(() => {
-  const c = charge.value
-  const battery = c ? batteryEnergy(c) : null
-  if (!c || c.energy_grid_kwh === null || c.energy_grid_kwh <= 0 || battery === null) return null
-  const kwh = c.energy_grid_kwh - battery
-  if (kwh < 0) return null
-  return {
-    energy: f.quantity(kwh, 'kWh'),
-    share: t('charge.lossesShare', {
-      share: f.quantity((kwh / c.energy_grid_kwh) * 100, 'percent'),
-    }),
-  }
-})
+// Older servers only expose the maker's total. Leave losses unknown there.
+const chargerKWh = computed(
+  () => charge.value?.energy?.charger?.kwh ?? charge.value?.energy_grid_kwh ?? null,
+)
+const losses = computed(() => charge.value?.energy?.losses)
+const lossesBasis = computed(() => losses.value && charge.value?.energy?.battery?.source)
 
 const cost = computed(() => f.chargeCost(charge.value?.cost ?? null))
 // costNotes say where the cost comes from, and why it is a range: an estimate from a
@@ -234,28 +209,53 @@ const costNotes = computed(() => {
           <v-card-text>
             <dl class="facts">
               <FactItem
-                v-if="charge.energy_grid_kwh !== null"
+                v-if="chargerKWh !== null"
                 :label="t('charge.energyGrid')"
-                :value="f.quantity(charge.energy_grid_kwh, 'kWh')"
+                :value="f.quantity(chargerKWh, 'kWh')"
               />
-              <FactItem v-if="losses" :label="t('charge.losses')" :value="losses.energy">
+              <FactItem
+                v-if="losses"
+                :label="losses.estimated ? t('charge.estimatedLosses') : t('charge.losses')"
+                :value="f.quantity(losses.kwh, 'kWh')"
+              >
                 <span class="losses-share d-block text-body-medium text-medium-emphasis mt-1">
-                  {{ losses.share }}
+                  {{ t('charge.lossesShare', { share: f.quantity(losses.pct, 'percent') }) }}
                 </span>
               </FactItem>
               <FactItem
                 v-if="charge.energy_measured_kwh !== null"
                 :label="t('charge.energyMeasured')"
                 :value="f.quantity(charge.energy_measured_kwh, 'kWh')"
-              />
+              >
+                <span
+                  v-if="lossesBasis === 'counter'"
+                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                >
+                  {{ t('charge.lossesBasis') }}
+                </span>
+              </FactItem>
               <FactItem
                 :label="t('charge.energySoc')"
                 :value="f.quantity(charge.energy_soc_kwh, 'kWh')"
-              />
+              >
+                <span
+                  v-if="lossesBasis === 'soc'"
+                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                >
+                  {{ t('charge.lossesBasis') }}
+                </span>
+              </FactItem>
               <FactItem
                 :label="t('charge.energyPower')"
                 :value="f.quantity(charge.energy_power_kwh, 'kWh')"
-              />
+              >
+                <span
+                  v-if="lossesBasis === 'power' || lossesBasis === 'import'"
+                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                >
+                  {{ t('charge.lossesBasis') }}
+                </span>
+              </FactItem>
               <FactItem
                 v-if="charge.average_power_kw !== null"
                 :label="t('charge.averagePower')"
@@ -264,10 +264,10 @@ const costNotes = computed(() => {
             </dl>
             <p class="note text-body-small text-medium-emphasis mt-3">
               {{
-                charge.imported
-                  ? t('charge.energyImportedNote')
-                  : charge.energy_grid_kwh !== null
-                    ? t('charge.energyGridNote')
+                chargerKWh !== null
+                  ? t('charge.energyGridNote')
+                  : charge.imported
+                    ? t('charge.energyImportedNote')
                     : charge.energy_measured_kwh !== null
                       ? t('charge.energyMeasuredNote')
                       : t('charge.energyNote')
