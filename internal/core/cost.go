@@ -130,10 +130,10 @@ func PlaceOf(c Charge, places []Place) (Place, bool) {
 	return places[i], true
 }
 
-// ChargesAt picks the charges of one group of ChargesByPlace. The zero value keeps every
-// charge.
+// ChargesAt filters by place and charging type. The zero value keeps every charge.
 type ChargesAt struct {
 	Group PlaceGroup
+	Type  ChargeType
 	// PlaceID is the place of PlaceGroupPlace: one the account does not have keeps none.
 	PlaceID string
 }
@@ -145,13 +145,20 @@ type PlaceGroup string
 const (
 	PlaceGroupAny        PlaceGroup = ""
 	PlaceGroupPlace      PlaceGroup = "place"       // the charges PlaceOf puts at a place
+	PlaceGroupElsewhere  PlaceGroup = "elsewhere"   // outside and no_position together
 	PlaceGroupOutside    PlaceGroup = "outside"     // with a position outside every place, or set outside by hand
 	PlaceGroupNoPosition PlaceGroup = "no_position" // without a position, at no place, not set by hand
 )
 
 // Keeps tells whether c belongs to the group, as ChargesByPlace counts it.
 func (at ChargesAt) Keeps(c Charge, places []Place) bool {
+	// Match the shares of a trip's price: an unknown type counts as AC.
+	if at.Type != "" && (at.Type == DC) != isDC(c) {
+		return false
+	}
 	switch at.Group {
+	case PlaceGroupElsewhere:
+		return placeIndex(c, places) < 0
 	case PlaceGroupPlace:
 		i := placeIndex(c, places)
 		return i >= 0 && places[i].ID == at.PlaceID

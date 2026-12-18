@@ -933,17 +933,23 @@ type chargeListInput struct {
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from." example:"2026-09-29T00:00:00Z"`
 	Cursor  string    `query:"cursor" doc:"The next_cursor of the previous page. It stays valid when from or to change."`
 	Limit   int       `query:"limit" minimum:"1" maximum:"200" default:"50" doc:"The maximum number of events of the page."`
-	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place: a place's ID (the charges whose place is this one, as charges.place), outside (at no place, with a position or set outside every place by hand) or no_position (no position, no place takes them, and not set outside by hand). A place the account does not have keeps none. Without it, every charge." example:"outside"`
+	ChargeFilters
 }
 
-// chargesAt reads the place parameter, whose pattern the schema checks.
-func chargesAt(place string) core.ChargesAt {
-	switch g := core.PlaceGroup(place); g {
-	case core.PlaceGroupAny, core.PlaceGroupOutside, core.PlaceGroupNoPosition:
-		return core.ChargesAt{Group: g}
+// ChargeFilters narrows the list, its CSV and the charges in its statistics alike.
+type ChargeFilters struct {
+	Place string `query:"place" pattern:"^(elsewhere|outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"A place ID, outside (a position outside every place or set outside by hand), no_position (no position and no place assigned), or elsewhere (outside and no_position together). An unknown place ID matches nothing." example:"outside"`
+	Type  string `query:"type" enum:"AC,DC" doc:"Charging type. AC includes charges of unknown type, as in a trip's price. Either filter excludes orphaned costs from the charge totals. Trips, parked intervals and the odometer are unaffected."`
+}
+
+func (in ChargeFilters) chargesAt() core.ChargesAt {
+	at := core.ChargesAt{Group: core.PlaceGroup(in.Place), Type: core.ChargeType(in.Type)}
+	switch at.Group {
+	case core.PlaceGroupAny, core.PlaceGroupOutside, core.PlaceGroupNoPosition, core.PlaceGroupElsewhere:
 	default:
-		return core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: strings.ToLower(place)}
+		at.Group, at.PlaceID = core.PlaceGroupPlace, strings.ToLower(in.Place)
 	}
+	return at
 }
 
 func (s *Server) listCharges(ctx context.Context, in *chargeListInput) (*body[page[chargeJSON]], error) {
@@ -955,7 +961,7 @@ func (s *Server) listCharges(ctx context.Context, in *chargeListInput) (*body[pa
 		if charger, err = s.chargerOf(ctx, v); err != nil {
 			return nil, err
 		}
-		q.Place = chargesAt(in.Place)
+		q.Place = in.chargesAt()
 		priced, err = s.Reader.ListCharges(ctx, acc, v.ID, q)
 		return priced.Charges, err //nolint:wrapcheck // logged by listEvents, never shown
 	}, func(c core.Charge) EventKey { return eventKey(c.Start, c.DetectedAt, c.Import) }, func(page []core.Charge, _ Vehicle, l AccountLimits) ([]chargeJSON, error) {

@@ -517,7 +517,7 @@ const chargeBatch = 200
 // position (core.PlaceOf), which SQL does not know: those of a place are kept from
 // batches read in the page's order, until the page is full or the period read.
 func chargePage(ctx context.Context, tx pgx.Tx, vehicleID string, q api.EventQuery) ([]core.Charge, error) {
-	if q.Place.Group == core.PlaceGroupAny {
+	if q.Place == (core.ChargesAt{}) {
 		where, args := eventPage(vehicleID, q)
 		return scanChargesOf(ctx, tx, chargeEvents, where, args...)
 	}

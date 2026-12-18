@@ -40,6 +40,7 @@ describe('PlaceSelect', () => {
       'All places',
       'Maison de Tante Agathe',
       'Work',
+      'Elsewhere or no position',
       'Elsewhere',
       'No position',
     ])
@@ -82,6 +83,8 @@ describe('placeQuery', () => {
     expect(placeQuery({ place: home?.id.toUpperCase() ?? '' })).toEqual({ place: home?.id })
     expect(placeQuery({ place: 'home' })).toEqual({})
     expect(placeQuery({ place: ['outside'] })).toEqual({})
+    expect(placeQuery({ type: 'DC' })).toEqual({ type: 'DC' })
+    expect(placeQuery({ type: 'fast', place: 'elsewhere' })).toEqual({ place: 'elsewhere' })
     expect(placeQuery({})).toEqual({})
   })
 })

@@ -15,6 +15,7 @@ export function useStats(
   bucket?: MaybeRefOrGetter<Bucket | undefined>,
   place?: MaybeRefOrGetter<string | undefined>,
   enabled: MaybeRefOrGetter<boolean> = true,
+  chargeType?: MaybeRefOrGetter<'AC' | 'DC' | undefined>,
 ) {
   const query = computed<StatsQuery>(() => ({
     from: toValue(from),
@@ -22,6 +23,7 @@ export function useStats(
     tz: browserTimeZone(),
     bucket: toValue(bucket),
     place: toValue(place),
+    type: toValue(chargeType),
   }))
   const q = useQuery({
     queryKey: computed(() => statsKeys.period(toValue(vehicle), query.value)),

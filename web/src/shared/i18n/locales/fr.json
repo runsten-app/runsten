@@ -2612,6 +2612,11 @@
     "now": "Maintenant"
   },
   "placeFilter": {
+    "ac": "AC ou inconnu",
+    "dc": "DC",
+    "elsewhere": "Ailleurs ou sans position",
+    "type": "Type de recharge",
+    "allTypes": "Tous les types",
     "label": "Lieu",
     "any": "Tous les lieux",
     "outside": "Ailleurs",

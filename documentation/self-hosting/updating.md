@@ -8,6 +8,10 @@ description: "Update a self-hosted Runsten, and the notes of the updates that ch
 
 **Settings → Account → About Runsten** shows the release the instance runs, and whether the instance checks for newer ones. With `RUNSTEN_UPDATE_CHECK=true` in `.env`, `runsten-api` reads the latest release on GitHub once a day (one request to GitHub's API, which carries nothing about the accounts), and that section tells a newer one, with its notes and how to update. While one is out, a dot on the user menu, on its **Settings** and on the settings' **Account** leads there from every page; it goes once the instance runs that release. The check is off by default: nothing is asked of GitHub, no dot is shown, and the section says how to turn it on and links to the [releases](https://github.com/runsten-app/runsten/releases). Either way, `deploy/update.sh --check` tells it on demand, and the health report (`/healthz/full`, with `RUNSTEN_HEALTH_TOKEN`) gives the version running.
 
+## Keeping the web interface and API together
+
+Use the same release for `runsten-web` and `runsten-api`. Compose starts the web interface after the API is healthy. If you deploy them separately, update all API instances before serving the new web interface. During a rollback, take the web interface offline until both services run the same release, then reload any open tabs. An older API can silently ignore the [charging type filter](../reference/api.md#charge-filters) and return both AC and DC charges in lists, totals and CSV files. Download any affected exports again after the versions match.
+
 ## With the update script
 
 In the directory of the [installation](./index.md#install):

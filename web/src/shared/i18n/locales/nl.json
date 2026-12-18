@@ -2612,6 +2612,11 @@
     "now": "Nu"
   },
   "placeFilter": {
+    "ac": "AC of onbekend",
+    "dc": "DC",
+    "elsewhere": "Elders of zonder positie",
+    "type": "Laadtype",
+    "allTypes": "Alle types",
     "label": "Locatie",
     "any": "Alle locaties",
     "outside": "Elders",

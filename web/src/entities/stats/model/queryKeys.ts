@@ -13,6 +13,7 @@ export const statsKeys = {
       q.tz,
       q.bucket ?? null,
       q.place ?? null,
+      ...(q.type ? [q.type] : []),
     ] as const,
   // Under the vehicle's statistics: what refreshes them refreshes the stops too.
   parked: (vehicle: string, from?: string, to?: string) =>

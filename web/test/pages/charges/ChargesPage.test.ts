@@ -20,6 +20,7 @@ vi.mock('@/widgets/period-chart', () => ({
       from: { type: String, default: undefined },
       to: { type: String, default: undefined },
       days: { type: Object, required: true },
+      chargeType: { type: String, default: undefined },
       place: { type: String, default: undefined },
     },
     render: () => null,
@@ -119,6 +120,37 @@ describe('ChargesPage', () => {
     expect(wrapper.find('.charge-statement-link').attributes('href')).toBe(
       `/vehicles/${vehicle}/charges/statement`,
     )
+  })
+
+  it('keeps the charging type with the place, including when switching types', async () => {
+    const router = testRouter()
+    await router.push(`/vehicles/${vehicle}/charges?place=elsewhere&type=DC`)
+    const { wrapper } = mountWith(ChargesPage, { router, props: { vehicle } })
+    await flushPromises()
+    expect(wrapper.find('.charge-type-select').text()).toContain('DC')
+    expect(wrapper.find('.place-select').text()).toContain('Elsewhere or no position')
+    expect(wrapper.find('.charge-statement-link').attributes('href')).not.toContain('place=')
+    expect(wrapper.find('a.csv-download').attributes('href')).toContain('?place=elsewhere&type=DC')
+    expect(wrapper.find('a.charge-summary').attributes('href')).toContain(
+      '?place=elsewhere&type=DC',
+    )
+    expect(wrapper.findComponent({ name: 'PeriodChart' }).props('chargeType')).toBe('DC')
+    const select = wrapper
+      .findAllComponents({ name: 'VSelect' })
+      .find((v) => v.classes().includes('charge-type-select'))
+    select?.vm.$emit('update:modelValue', 'AC')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.query).toEqual({ place: 'elsewhere', type: 'AC' }),
+    )
+    await flushPromises()
+    for (const fetch of [mocks.fetchCharges, mocks.fetchStats]) {
+      expect(fetch).toHaveBeenLastCalledWith(
+        vehicle,
+        expect.objectContaining({ place: 'elsewhere', type: 'AC' }),
+      )
+    }
+    select?.vm.$emit('update:modelValue', 'any')
+    await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ place: 'elsewhere' }))
   })
 
   it('leads to the statement of the place of the URL', async () => {

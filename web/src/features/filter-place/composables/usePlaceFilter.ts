@@ -13,5 +13,11 @@ export function usePlaceFilter() {
   function setPlace(p: ChargePlace | undefined) {
     return router.replace({ query: { ...route.query, place: p || undefined } })
   }
-  return { place, setPlace }
+  const chargeType = computed({
+    get: () => placeQuery(route.query).type,
+    set: (type) => {
+      void router.replace({ query: { ...route.query, type } })
+    },
+  })
+  return { place, setPlace, chargeType }
 }

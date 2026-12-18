@@ -4,8 +4,8 @@ export const chargeKeys = {
   details: () => ['charge'] as const,
   // Every list of a vehicle, whatever the period: where a charge may already be.
   lists: (vehicle: string) => ['charges', vehicle] as const,
-  list: (vehicle: string, from?: string, to?: string, place?: string) =>
-    ['charges', vehicle, from ?? null, to ?? null, place ?? null] as const,
+  list: (vehicle: string, from?: string, to?: string, place?: string, type?: 'AC' | 'DC') =>
+    ['charges', vehicle, from ?? null, to ?? null, place ?? null, ...(type ? [type] : [])] as const,
   detail: (vehicle: string, id: string) => ['charge', vehicle, id] as const,
   // A statement, under every charge (what changes them changes it), apart from the
   // lists, whose pages the details read.

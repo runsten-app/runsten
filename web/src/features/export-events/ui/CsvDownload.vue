@@ -14,6 +14,7 @@ const props = defineProps<{
   from?: string
   to?: string
   place?: string
+  chargeType?: 'AC' | 'DC'
   purpose?: PurposeFilter
 }>()
 const { t } = useI18n()
@@ -21,7 +22,7 @@ const href = computed(() => {
   const query = { from: props.from, to: props.to }
   return props.kind === 'trips'
     ? tripsCsvPath(props.vehicle, { ...query, purpose: props.purpose })
-    : chargesCsvPath(props.vehicle, { ...query, place: props.place })
+    : chargesCsvPath(props.vehicle, { ...query, place: props.place, type: props.chargeType })
 })
 const label = computed(() => (props.kind === 'trips' ? t('trips.csv') : t('charges.csv')))
 </script>

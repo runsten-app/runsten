@@ -970,9 +970,16 @@ func TestListChargesAtPlace(t *testing.T) {
 	}
 	charges := chargesAt(hours...)
 	away := core.Position{Lat: 48.85, Lon: 2.35}
-	var atWork, outside, none []time.Time // oldest first
+	var atWork, outside, none, dc, awayDC []time.Time // oldest first
 	for i := range charges {
 		c := &charges[i]
+		if i%61 == 0 {
+			c.Type = core.Value[core.ChargeType]{V: core.DC, OK: true}
+			dc = append(dc, c.DetectedAt)
+			if i%60 != 7 {
+				awayDC = append(awayDC, c.DetectedAt)
+			}
+		}
 		switch {
 		case i%60 == 7:
 			c.Position = core.Value[core.Position]{V: w.Position, OK: true}
@@ -1025,6 +1032,8 @@ func TestListChargesAtPlace(t *testing.T) {
 		{"a place, at once", core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: id}, 0, newest(atWork)},
 		{"outside, by pages", core.ChargesAt{Group: core.PlaceGroupOutside}, 50, newest(outside)},
 		{"no position, at once", core.ChargesAt{Group: core.PlaceGroupNoPosition}, 0, newest(none)},
+		{"DC elsewhere", core.ChargesAt{Group: core.PlaceGroupElsewhere, Type: core.DC}, 3, newest(awayDC)},
+		{"DC only", core.ChargesAt{Type: core.DC}, 3, newest(dc)},
 		{"every charge", core.ChargesAt{}, 120, newest(every)},
 		{"a place the account lacks", core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: "00000000-0000-0000-0000-000000000000"}, 3, nil},
 	} {

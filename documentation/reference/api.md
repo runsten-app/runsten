@@ -41,7 +41,7 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `GET /api/v1/vehicles/{id}/state` | the latest known values: SoC, range, odometer, position, charging, each with when it was read |
 | `GET /api/v1/vehicles/{id}/trips`, `…/charges` | newest first, by pages (`limit`, `cursor`), within a period (`from`, `to`) |
 | `GET /api/v1/vehicles/{id}/trips/{trip}`, `…/charges/{charge}` | one trip or charge |
-| `GET /api/v1/vehicles/{id}/trips.csv`, `…/charges.csv` | the trips or charges of a period (`from`, `to`; the charges of a `place`) as a CSV file, oldest first |
+| `GET /api/v1/vehicles/{id}/trips.csv`, `…/charges.csv` | the trips or charges of a period (`from`, `to`, with optional `place` and `type` for charges) as a CSV file, oldest first |
 | `GET /api/v1/vehicles/{id}/charge-statement` | the charges at a `place` that started in a period (`from`, `to`, at most 93 days), oldest first, each with the energy drawn from the grid (the maker's record, else an estimate over the efficiency, never a meter's reading), and their total; and, when the place's meter was read near the period's bounds, the energy it counted (`meter`), with its gap to the charges' |
 | `GET` / `POST /api/v1/places/{id}/meter-readings`, `DELETE …/meter-readings/{reading}` | the readings of a place's meter, entered by the user: the index (kWh) and when it was read, at most 1,000 per place |
 | `GET /api/v1/vehicles/{id}/readings.csv` | every value the vehicle reported within a period (`from`, `to`, both required, a month at most) as a CSV file, one row per value: `fetched_at`, `source`, `endpoint`, `field`, `value` ([Exporting your data](../guide/exporting.md#every-reading)) |
@@ -70,6 +70,12 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `GET`, `PUT /api/v1/notification-preferences` | what the user is told of: the account's kinds, a default for every vehicle, each vehicle's own choice (`on`, `off`, `default`); a `PUT` sets the kinds it lists, and leaves the others. The vehicles' kinds include `not_charged` (plugged in at one of your places in the evening, the state of charge not risen by the morning; on by default), `battery_low` (parked under a threshold; on by default) and `left_open` (parked and unlocked, or a window open, for more than 15 minutes; off by default, and listed only for a vehicle whose maker reports its locks or its windows). `battery_low` carries a `threshold` in %, from 5 to 50: 20 unless set, in `vehicles_default` the value for every vehicle, in each vehicle its own, `null` when it follows the default; a `PUT` item may carry it with or without its `enabled` or `choice`, and `null` resets it |
 | `GET /api/v1/charge-costs/orphans` | the entered costs that no charge takes any more |
 | `PUT /api/v1/charge-costs/orphans/{cost}/charge`, `DELETE …/orphans/{cost}` | attach one to a charge; delete it |
+
+## Charge filters
+
+`charges`, `charges.csv` and the charges in `stats` take the same filters. Combine `type=AC` or `type=DC` with a place ID, `outside`, `no_position` or `elsewhere` in `place`. Either filter can be used alone. `elsewhere` combines `outside` and `no_position`. AC includes unknown types, as in [the cost of a trip](../guide/costs.md#the-cost-of-a-trip).
+
+Older servers silently ignore `type`. Before relying on it, check the OpenAPI document for the **deployed release**. If the version is unknown, try `GET /api/v1/vehicles/{id}/charges?type=invalid&limit=1` on a vehicle you can read. A supporting server returns HTTP 400 with `invalid_parameter` for `type`. A successful response means the server ignored the filter. Repeat the check after a rollback.
 
 ## Conventions
 

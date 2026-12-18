@@ -41,7 +41,7 @@ type chargesCSVInput struct {
 	Vehicle string    `path:"vehicle" doc:"The vehicle ID."`
 	From    time.Time `query:"from" doc:"Keeps the events that may have happened, at least partly, at or after this time, as the lists do." example:"2026-09-01T00:00:00Z"`
 	To      time.Time `query:"to" doc:"Keeps the events that may have happened, at least partly, before this time. With from, it must come after from." example:"2026-10-01T00:00:00Z"`
-	Place   string    `query:"place" pattern:"^(outside|no_position|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$" doc:"Keeps the charges of one group of the statistics' charges_by_place, as the list does with the same parameter: a place's ID, outside or no_position." example:"outside"`
+	ChargeFilters
 }
 
 type csvOutput struct {
@@ -171,7 +171,7 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 		if charger, err = s.chargerOf(ctx, v); err != nil {
 			return nil, err
 		}
-		q.Place = chargesAt(in.Place)
+		q.Place = in.chargesAt()
 		priced, err = s.Reader.ListCharges(ctx, acc, v.ID, q)
 		return priced.Charges, err //nolint:wrapcheck // logged by csvEvents, never shown
 	})

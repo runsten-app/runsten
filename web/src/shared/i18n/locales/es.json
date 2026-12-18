@@ -2612,6 +2612,11 @@
     "now": "Ahora"
   },
   "placeFilter": {
+    "ac": "AC o desconocido",
+    "dc": "DC",
+    "elsewhere": "Otro lugar o sin posición",
+    "type": "Tipo de carga",
+    "allTypes": "Todos los tipos",
     "label": "Lugar",
     "any": "Todos los lugares",
     "outside": "Otro lugar",

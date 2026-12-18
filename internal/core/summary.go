@@ -459,7 +459,7 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 			chargeTemp.add(c)
 		}
 	}
-	if at.Group == PlaceGroupAny {
+	if at == (ChargesAt{}) {
 		for _, o := range costs.Orphans {
 			add(o.WindowAfter, func(a *acc) {
 				a.s.Charges.Orphaned.Count++
