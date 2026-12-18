@@ -2,8 +2,10 @@
 import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Charge, MeasurementEdit, MeasurementOption } from '@/entities/charge'
+import { ErrorSummary } from '@/shared/ui'
 import { useFormat } from '@/shared/lib'
 import { useEditMeasurement } from '../composables/useMeasurements'
+import { measurementEdit, validate } from '../model/validate'
 import ReadingSummary from './ReadingSummary.vue'
 
 const props = defineProps<{ charge: Charge; vehicle: string }>()
@@ -26,7 +28,21 @@ const awaitingPlace = computed(() =>
 )
 const root = ref<HTMLElement>()
 const draft = ref('')
-const invalid = ref(false)
+const sent = ref(false)
+const reading = computed(() => validate(props.charge, draft.value))
+const invalid = computed(() => sent.value && !reading.value)
+const summary = ref<InstanceType<typeof ErrorSummary>>()
+const issues = computed(() => [
+  ...(invalid.value ? [{ field: 'charger-total', text: t('readings.invalid') }] : []),
+  ...(error.value ? [{ text: t('readings.error') }] : []),
+])
+async function focusSummary() {
+  await nextTick()
+  summary.value?.focus()
+}
+watch(error, (failure) => {
+  if (failure) void focusSummary()
+})
 watch(
   manual,
   (r) => {
@@ -38,31 +54,23 @@ watch(
 )
 const hasAlternatives = computed(() => options.value.filter((r) => r.selectable).length > 1)
 const reason = computed(() => props.charge.energy.measurement_reason)
-function edit(
-  action: MeasurementEdit['action'],
-  id: string,
-  kwh: number | null = null,
-  resolution: number | null = null,
-) {
+function edit(action: MeasurementEdit['action'], id: string) {
+  send(measurementEdit(props.charge, action, id))
+}
+function send(body: MeasurementEdit) {
+  if (isPending.value) return
+  const { id } = body
   const c = props.charge
-  invalid.value = false
+  sent.value = false
   const focused = root.value?.contains(document.activeElement)
   mutate(
     {
       vehicle: props.vehicle,
       id: c.id,
-      body: {
-        action,
-        id,
-        kwh,
-        resolution_kwh: resolution,
-        started_after: c.start.after,
-        ended_before: c.end.before,
-        place: c.place?.id ?? '',
-      },
+      body,
     },
     {
-      onSettled: async () => {
+      onSuccess: async () => {
         await nextTick()
         if (focused && document.activeElement === document.body) {
           const section = root.value
@@ -74,17 +82,12 @@ function edit(
     },
   )
 }
-function clearFeedback() {
-  invalid.value = false
-  reset()
-}
 function save() {
-  const value = draft.value.trim().replace(',', '.')
-  if (!/^\d{1,9}(\.\d{1,3})?$/.test(value)) {
-    invalid.value = true
-    return
-  }
-  edit('save', '', Number(value), 10 ** -(value.split('.')[1]?.length ?? 0))
+  if (isPending.value) return
+  reset()
+  sent.value = true
+  if (!reading.value) return focusSummary()
+  send(reading.value)
 }
 function selected(r: MeasurementOption) {
   const m = props.charge.energy.measurement
@@ -105,6 +108,13 @@ function selected(r: MeasurementOption) {
       t('readings.error')
     }}</v-alert>
     <template v-else>
+      <ErrorSummary
+        v-if="issues.length"
+        ref="summary"
+        class="mt-3"
+        :title="t('readings.title')"
+        :items="issues"
+      />
       <p v-if="reason === 'conflict' || reason === 'ambiguous'" class="mt-3 font-weight-medium">
         {{ reason === 'conflict' ? t('readings.conflict') : t('readings.ambiguous') }}
       </p>
@@ -122,16 +132,18 @@ function selected(r: MeasurementOption) {
         <div class="d-flex flex-wrap ga-2 mt-2">
           <v-btn
             v-if="r.chosen"
-            :disabled="isPending"
+            :aria-disabled="isPending"
             variant="tonal"
             @click="edit('undo', r.id)"
             >{{ t('readings.undo') }}</v-btn
           >
           <v-btn
-            v-else-if="
-              r.selectable && (hasAlternatives || r.confirmation_required || reason === 'ambiguous')
+            v-if="
+              (!r.chosen || r.confirmation_required) &&
+              r.selectable &&
+              (hasAlternatives || r.confirmation_required || reason === 'ambiguous')
             "
-            :disabled="isPending"
+            :aria-disabled="isPending"
             color="primary"
             variant="tonal"
             @click="edit(r.confirmation_required ? 'confirm' : 'choose', r.id)"
@@ -143,7 +155,7 @@ function selected(r: MeasurementOption) {
           >
           <v-btn
             v-if="r.origin.method === 'manual'"
-            :disabled="isPending"
+            :aria-disabled="isPending"
             variant="text"
             color="error"
             @click="edit('remove', r.id)"
@@ -158,7 +170,9 @@ function selected(r: MeasurementOption) {
         @submit.prevent="save"
       >
         <v-text-field
+          id="charger-total"
           v-model="draft"
+          :aria-invalid="invalid ? 'true' : undefined"
           :label="t('readings.field')"
           inputmode="decimal"
           density="compact"
@@ -167,16 +181,13 @@ function selected(r: MeasurementOption) {
           flat
           hide-details="auto"
           :error-messages="invalid ? t('readings.invalid') : undefined"
-          :disabled="isPending"
-          @update:model-value="clearFeedback"
+          :readonly="isPending"
+          @update:model-value="reset()"
         />
-        <v-btn type="submit" variant="tonal" color="primary" :disabled="isPending">{{
+        <v-btn type="submit" variant="tonal" color="primary" :aria-disabled="isPending">{{
           manual ? t('readings.update') : t('readings.save')
         }}</v-btn>
       </form>
-      <v-alert v-if="error" type="error" variant="tonal" class="mt-2">{{
-        t('readings.error')
-      }}</v-alert>
       <p role="status" class="text-body-small">
         <span v-if="isSuccess">{{ t('readings.saved') }}</span>
       </p>

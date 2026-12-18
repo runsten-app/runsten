@@ -145,9 +145,9 @@ With a session cookie, send `POST /api/v1/vehicles/{vehicle}/charges/{id}/measur
 }
 ```
 
-For the other actions, send the candidate's `id` and set both numeric fields to `null`. Use `remove` for a manual reading, `choose` for a selectable total or `undo` for the current choice. When `confirmation_required` is true, use `confirm` only after verifying the new link. This also updates a manual reading's interval and place. A choice applies to one vehicle and one window. Undo restores automatic matching. Success returns 204. On 404, reload the charge and verify the window, place and candidate before retrying. Integration tokens cannot make these edits.
+For the other actions, send the candidate's `id` and set both numeric fields to `null`. Use `remove` for a manual reading, `choose` for a selectable total or `undo` for the current choice. When `confirmation_required` is true, use `confirm` only after verifying the new link. This also updates a manual reading's interval and place. A choice applies to one vehicle and one window. An integration correction changes the candidate ID and requires fresh confirmation of a previous choice. Identical retries keep the ID. A pending choice can be undone on the original vehicle. The API refuses an edit when several charges share the proposed vehicle, place and window. Undo restores automatic matching. Success returns 204. On 404, reload the charge and verify the window, place and candidate before retrying. Integration tokens cannot make these edits.
 
-`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context.
+`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context.
 
 ## Charge filters
 

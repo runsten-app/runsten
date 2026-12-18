@@ -76,9 +76,9 @@ Under **Charger readings** on a completed charge, enter the total shown by the c
 
 A charger can also report a [completed session through the API](../reference/api.md#external-charger-sessions). Runsten selects a complete, unambiguous total at the charge's place even if it arrives later. It never adds that total to the maker's figure. The API explains which figure it used and why. These observations leave your costs unchanged.
 
-Compare the times, sources and coverage below the energy figures. When totals disagree, Runsten keeps the maker's figure if available. **Use this reading** selects one complete total for this charge. **Undo choice** restores automatic matching and keeps the readings. A partial session cannot supply the total.
+Compare the times, sources and coverage below the energy figures. When totals disagree and you have not chosen a reading, Runsten keeps the maker's figure if available. Your choice takes priority until you undo it or the link needs confirmation. **Use this reading** selects one complete total for this charge. **Undo choice** restores automatic matching and keeps the readings. A partial session cannot supply the total.
 
-Runsten checks the link again after rebuilding the history. A change to the detection time alone keeps it. If the time window or place changes, check the old reading against the new charge before selecting **Confirm for this charge**. For a split charge, only confirm if the total belongs to that part alone.
+Runsten checks the link again after rebuilding the history. A change to the detection time alone keeps it. If the time window or place changes, or an integration corrects the chosen reading, check the old reading against the new charge before selecting **Confirm for this charge**. For a split charge, only confirm if the total belongs to that part alone.
 
 Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, open the matching charge. A session on its own never creates a charge.
 

@@ -30,7 +30,7 @@ type MeasurementMatch struct {
 }
 
 func (m ChargingMeasurement) overlaps(c Charge, vehicle, place string) bool {
-	return (m.Method == "manual" || m.PlaceID == place) && (m.VehicleID == "" || m.VehicleID == vehicle) &&
+	return (m.Method == "manual" || m.PlaceID == place || m.ChosenVehicle == vehicle && vehicle != "") && (m.VehicleID == "" || m.VehicleID == vehicle) &&
 		m.Start.Before(c.End.Before) && c.Start.After.Before(m.End)
 }
 
@@ -52,7 +52,7 @@ type ownership struct{ possible, exact int }
 
 func (m ChargingMeasurement) anchored(c Charge, vehicle, place string) bool {
 	if m.ChosenVehicle != "" {
-		return vehicle == m.ChosenVehicle && place == m.ChosenPlace && c.Start.After.Equal(m.ChosenStart) && c.End.Before.Equal(m.ChosenEnd)
+		return !m.ChosenStart.IsZero() && vehicle == m.ChosenVehicle && place == m.ChosenPlace && c.Start.After.Equal(m.ChosenStart) && c.End.Before.Equal(m.ChosenEnd)
 	}
 	return m.Method == "manual" && place == m.PlaceID && m.Start.Equal(c.Start.After) && m.End.Equal(c.End.Before)
 }
@@ -96,7 +96,8 @@ func selectMeasurement(c Charge, vehicle, place string, observations []ChargingM
 		}
 		o := MeasurementOption{Reading: m, Selectable: manual || m.covers(c)}
 		o.Confirm = (manual || m.ChosenVehicle != "") && !anchored
-		o.Chosen = m.ChosenVehicle != "" && anchored
+		// A pending choice can still be undone on its original vehicle.
+		o.Chosen = m.ChosenVehicle != "" && m.ChosenVehicle == vehicle
 		match.Options = append(match.Options, o)
 		switch {
 		case o.Confirm:

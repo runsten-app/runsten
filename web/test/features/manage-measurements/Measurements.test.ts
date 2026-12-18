@@ -153,3 +153,74 @@ it('reads unassigned sessions on demand and continues after an empty batch', asy
   expect(w.text()).toContain('evcc')
   expect(w.text()).toContain('Complete')
 })
+
+it('focuses errors, revalidates the draft and keeps the submit button focused during a write', async () => {
+  const { wrapper: w } = mountWith(ChargeMeasurements, {
+    attachTo: document.body,
+    props: { charge, vehicle: 'car' },
+  })
+  const input = w.get('input')
+  await input.setValue('-1')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(document.activeElement).toBe(w.get('.error-summary').element)
+  expect(input.attributes('aria-invalid')).toBe('true')
+  await w.get('.error-summary a').trigger('click')
+  expect(document.activeElement).toBe(input.element)
+  await input.setValue('-2')
+  expect(input.attributes('aria-invalid')).toBe('true')
+  await input.setValue('3.20')
+  expect(w.find('.error-summary').exists()).toBe(false)
+  let rejectSave: (reason: Error) => void = () => {
+    throw new Error('Save has not started')
+  }
+  editMeasurement.mockReturnValueOnce(
+    new Promise((_, reject) => {
+      rejectSave = reject
+    }),
+  )
+  const submit = w.get('button[type="submit"]')
+  ;(submit.element as HTMLButtonElement).focus()
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(submit.attributes('disabled')).toBeUndefined()
+  expect(document.activeElement).toBe(submit.element)
+  await w.get('form').trigger('submit')
+  expect(editMeasurement).toHaveBeenCalledTimes(1)
+  rejectSave(new Error())
+  await flushPromises()
+  expect(document.activeElement).toBe(w.get('.error-summary').element)
+  w.unmount()
+})
+
+it('offers both confirmation and undo for a changed choice', () => {
+  const w = mountEditor([{ ...option, chosen: true, confirmation_required: true }], 'confirmation')
+  expect(w.text()).toContain('Undo choice')
+  expect(w.text()).toContain('Confirm for this charge')
+})
+
+it('keeps focus on Load more until the last batch, then returns it to the disclosure', async () => {
+  let finish: (value: unknown) => void = () => {
+    throw new Error('Fetch has not started')
+  }
+  fetchUnassigned.mockResolvedValueOnce({ items: [], next: 'cursor' }).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve
+    }),
+  )
+  const { wrapper: w } = mountWith(UnassignedMeasurements, { attachTo: document.body })
+  const toggle = w.get('button')
+  await toggle.trigger('click')
+  await flushPromises()
+  const more = w.get('#unassigned button')
+  ;(more.element as HTMLButtonElement).focus()
+  await more.trigger('click')
+  await flushPromises()
+  expect(document.activeElement).toBe(more.element)
+  await more.trigger('click')
+  expect(fetchUnassigned).toHaveBeenCalledTimes(2)
+  finish({ items: [option], next: '' })
+  await flushPromises()
+  expect(document.activeElement).toBe(toggle.element)
+  w.unmount()
+})

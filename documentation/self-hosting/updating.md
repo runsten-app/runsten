@@ -41,6 +41,8 @@ The backups stay in `backups/`, one per update: copy them off the server with th
 
 ### Going back
 
+After migration `0065`, the previous API cannot read manual charger totals with a null place. A single such row can hide the charger totals for a whole page. Before rolling back, stop writes and [back up the upgraded database](./backup.md) separately to preserve new readings and choices. Restore the **pre-update** backup with the previous release as described below. Keep the upgraded backup for use with a compatible release. Restoring it later replaces any changes made while running the previous release.
+
 After migration `0064`, older API binaries and export workers omit external charger sessions from account exports even if the database still holds them. Once you restore the updated release, restart all export workers and request a **new export**. Downloading an existing ZIP again returns the archive built by the old worker. For a command-line export, run the updated binary.
 
 Should a release not suit you, go back to the previous one with the backup the update took, named after that release:

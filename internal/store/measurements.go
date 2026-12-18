@@ -14,16 +14,21 @@ import (
 )
 
 // PutMeasurement replaces the whole observation atomically. Both references
-// include the account, even for an update of an existing key.
+// include the account, even for an update of an existing key. A correction
+// rotates the candidate ID and invalidates the approved window. Retain the
+// chosen vehicle to request confirmation. Exact retries leave both intact.
 func (s *Store) PutMeasurement(ctx context.Context, account string, m core.ChargingMeasurement) error {
 	err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements
+		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
 			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13)
-			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET
+			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id,chosen_start=NULL,chosen_end=NULL,
 			(charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)=
 			(excluded.charger,excluded.place_id,excluded.vehicle_id,excluded.started_at,excluded.ended_at,excluded.kwh,
-			excluded.resolution_kwh,excluded.coverage,excluded.method)`,
+			excluded.resolution_kwh,excluded.coverage,excluded.method)
+			WHERE (old.charger,old.place_id,old.vehicle_id,old.started_at,old.ended_at,old.kwh,old.resolution_kwh,old.coverage,old.method)
+			IS DISTINCT FROM (excluded.charger,excluded.place_id,excluded.vehicle_id,excluded.started_at,excluded.ended_at,excluded.kwh,
+				excluded.resolution_kwh,excluded.coverage,excluded.method)`,
 			account, m.Source, m.Instance, m.ExternalKey, m.Charger, m.PlaceID, m.VehicleID, m.Start, m.End, m.KWh, m.ResolutionKWh, m.Coverage, m.Method)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
@@ -114,18 +119,23 @@ func measurementCharges(ctx context.Context, tx pgx.Tx, observations []core.Char
 func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]core.ChargingMeasurement, error) {
 	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,coalesce(place_id::text,manual_place::text,''),coalesce(vehicle_id::text,''),
 			started_at,ended_at,kwh,resolution_kwh,coverage,method,
-			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),coalesce(chosen_start,started_at),coalesce(chosen_end,ended_at)
+			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end
 		FROM charging_measurements WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("reading measurements: %w", err)
 	}
 	var observations []core.ChargingMeasurement
 	var m core.ChargingMeasurement
+	var start, end *time.Time
 	_, err = pgx.ForEachRow(rows, []any{
 		&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID,
 		&m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method,
-		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &m.ChosenStart, &m.ChosenEnd,
+		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end,
 	}, func() error {
+		m.ChosenStart, m.ChosenEnd = time.Time{}, time.Time{}
+		if start != nil && end != nil {
+			m.ChosenStart, m.ChosenEnd = *start, *end
+		}
 		observations = append(observations, m)
 		return nil
 	})
@@ -135,10 +145,33 @@ func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any)
 	return observations, nil
 }
 
+func lockMeasurementCharge(ctx context.Context, tx pgx.Tx, vehicle string, ref api.EventRef) error {
+	query := `SELECT 1 FROM charges WHERE vehicle_id=$1 AND detected_at=$2 FOR SHARE`
+	args := []any{vehicle, ref.DetectedAt}
+	if ref.Source != "" {
+		query = `SELECT 1 FROM imported_charges WHERE vehicle_id=$1 AND source=$2 AND source_id=$3 FOR SHARE`
+		args = []any{vehicle, ref.Source, ref.SourceID}
+	}
+	tag, err := tx.Exec(ctx, query, args...)
+	if err != nil {
+		return fmt.Errorf("locking charge for measurement: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return api.ErrNotFound
+	}
+	return nil
+}
+
 // EditMeasurement checks the charge again in the snapshot used for the edit.
 // Neither a stale form nor a rebuilt detection ID can silently move a total.
 func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, ref api.EventRef, edit api.MeasurementEdit) error {
 	err := s.inAccountTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, account, func(tx pgx.Tx) error {
+		// SaveDerivation replaces rows by deletion and insertion. Hold the
+		// source row through commit. Under repeatable read a concurrent
+		// replacement that wins the race raises a serialization failure.
+		if err := lockMeasurementCharge(ctx, tx, vehicle, ref); err != nil {
+			return err
+		}
 		where, args := eventRef(vehicle, ref)
 		cs, err := scanChargesOf(ctx, tx, chargeEvents, where, args...)
 		if err != nil {
@@ -159,6 +192,23 @@ func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, re
 		start, end := c.Start.After, c.End.Before
 		if !start.Before(end) || !edit.Start.Equal(start) || !edit.End.Equal(end) || edit.Place != p.ID {
 			return api.ErrNotFound
+		}
+		// Source IDs can distinguish imported charges with identical windows,
+		// but the persisted anchor cannot. Never acknowledge an ambiguous edit.
+		if edit.Action == "save" || edit.Action == "choose" || edit.Action == "confirm" {
+			peers, err := scanChargesOf(ctx, tx, chargeEvents, `vehicle_id=$1 AND started_after=$2 AND ended_before=$3`, vehicle, start, end)
+			if err != nil {
+				return err
+			}
+			matches := 0
+			for _, peer := range peers {
+				if place, _ := core.PlaceOf(peer, places); place.ID == p.ID {
+					matches++
+				}
+			}
+			if matches != 1 {
+				return api.ErrNotFound
+			}
 		}
 		var target *core.MeasurementOption
 		for i, o := range c.Measurement.Options {
