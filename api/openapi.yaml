@@ -1029,7 +1029,7 @@ components:
             - $ref: "#/components/schemas/Measurement"
             - type: "null"
         measurement_reason:
-          description: External session decision. Only matched and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available.
+          description: External session decision. Only matched, chosen and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available.
           enum:
             - none
             - matched
@@ -1038,8 +1038,16 @@ components:
             - conflict
             - incomplete
             - unavailable
+            - confirmation
+            - chosen
           type: string
+        measurements:
+          description: Overlapping charger readings. Only selectable readings can be chosen.
+          items:
+            $ref: "#/components/schemas/MeasurementOption"
+          type: array
       required:
+        - measurements
         - measurement_reason
         - measurement
         - battery
@@ -3710,6 +3718,8 @@ components:
         coverage:
           enum:
             - complete
+            - partial
+            - unknown
           type: string
         ended_at:
           format: date-time
@@ -3722,6 +3732,7 @@ components:
           enum:
             - session
             - counter_delta
+            - manual
           type: string
         resolution_kwh:
           format: double
@@ -3741,6 +3752,50 @@ components:
         - resolution_kwh
         - coverage
         - method
+      type: object
+    MeasurementEdit:
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+            - save
+            - remove
+            - choose
+            - confirm
+            - undo
+          type: string
+        ended_before:
+          format: date-time
+          type: string
+        id:
+          description: Candidate ID, empty for save.
+          type: string
+        kwh:
+          format: double
+          minimum: 0
+          type:
+            - number
+            - "null"
+        place:
+          description: Place ID or the empty string outside saved places.
+          type: string
+        resolution_kwh:
+          exclusiveMinimum: 0
+          format: double
+          type:
+            - number
+            - "null"
+        started_after:
+          format: date-time
+          type: string
+      required:
+        - action
+        - started_after
+        - ended_before
+        - place
+        - id
+        - kwh
+        - resolution_kwh
       type: object
     MeasurementInputBody:
       additionalProperties: false
@@ -3796,6 +3851,31 @@ components:
         - resolution_kwh
         - coverage
         - method
+      type: object
+    MeasurementOption:
+      additionalProperties: false
+      properties:
+        chosen:
+          type: boolean
+        confirmation_required:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        kwh:
+          format: double
+          type: number
+        origin:
+          $ref: "#/components/schemas/Measurement"
+        selectable:
+          type: boolean
+      required:
+        - origin
+        - id
+        - kwh
+        - selectable
+        - confirmation_required
+        - chosen
       type: object
     MeterReading:
       additionalProperties: false
@@ -7787,6 +7867,20 @@ components:
         - recommended_front_kpa
         - recommended_rear_kpa
       type: object
+    Unassigned:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MeasurementOption"
+          type: array
+        next:
+          description: Pass as cursor, even for an empty batch. Empty at the end.
+          type: string
+      required:
+        - items
+        - next
+      type: object
     UnpricedCharges:
       additionalProperties: false
       properties:
@@ -9034,6 +9128,61 @@ paths:
       summary: Preview matching of charging receipts or statements
       tags:
         - costs
+  /charging-measurements/unassigned:
+    get:
+      operationId: unassignedMeasurements
+      parameters:
+        - explode: false
+          in: query
+          name: cursor
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unassigned"
+          description: Unassigned sessions.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_parameter`: `from`, `to`, `limit` or `cursor`; the message names the parameter."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: List charger sessions without a selected charge
+      tags:
+        - charges
   /charging-measurements/{source}/{instance}/{key}:
     delete:
       operationId: deleteChargingMeasurement
@@ -12845,6 +12994,71 @@ paths:
       summary: Enter the cost of a charge
       tags:
         - costs
+  /vehicles/{vehicle}/charges/{id}/measurements:
+    post:
+      operationId: editChargeMeasurement
+      parameters:
+        - in: path
+          name: vehicle
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MeasurementEdit"
+        required: true
+      responses:
+        "204":
+          description: Updated.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, or no such event for it. Or the candidate or window is no longer available."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Edit a manual charger total or choose a measurement
+      tags:
+        - charges
   /vehicles/{vehicle}/charges/{id}/place:
     delete:
       description: The charge takes its place from its position again. Nothing to remove is no error.

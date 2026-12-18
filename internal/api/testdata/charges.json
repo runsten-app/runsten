@@ -17,6 +17,7 @@
         "before": "2026-09-28T21:56:00Z"
       },
       "energy": {
+        "measurements": [],
         "measurement_reason": "none",
         "measurement": null,
         "battery": {
@@ -79,6 +80,7 @@
         "before": "2026-09-28T04:00:00Z"
       },
       "energy": {
+        "measurements": [],
         "measurement_reason": "none",
         "measurement": null,
         "battery": {

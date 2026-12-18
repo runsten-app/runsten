@@ -13,21 +13,24 @@ type MeasurementKey struct {
 // ChargingMeasurement describes delivered energy, never a period meter index.
 type ChargingMeasurement struct {
 	MeasurementKey
-	Charger, PlaceID, VehicleID string
-	Start, End                  time.Time
-	KWh, ResolutionKWh          float64
-	Coverage, Method            string
+	ID, Charger, PlaceID, VehicleID string
+	Start, End                      time.Time
+	KWh, ResolutionKWh              float64
+	Coverage, Method                string
+	ChosenVehicle, ChosenPlace      string
+	ChosenStart, ChosenEnd          time.Time
 }
 
 // MeasurementMatch is computed on read. Only a selected observation can change
 // the displayed energy balance. Prices still use the original charge.
 type MeasurementMatch struct {
 	Reason   string
+	Options  []MeasurementOption
 	Selected *ChargingMeasurement
 }
 
 func (m ChargingMeasurement) overlaps(c Charge, vehicle, place string) bool {
-	return m.PlaceID == place && (m.VehicleID == "" || m.VehicleID == vehicle) &&
+	return (m.Method == "manual" || m.PlaceID == place || m.ChosenVehicle == vehicle && vehicle != "") && (m.VehicleID == "" || m.VehicleID == vehicle) &&
 		m.Start.Before(c.End.Before) && c.Start.After.Before(m.End)
 }
 
@@ -36,57 +39,93 @@ func (m ChargingMeasurement) covers(c Charge) bool {
 		!m.End.Before(c.End.After) && !m.End.After(c.End.Before)
 }
 
+// MeasurementOption distinguishes a usable total from a possible link that
+// needs confirmation. Partial readings can be inspected but never selected.
+type MeasurementOption struct {
+	Reading                     *ChargingMeasurement
+	Selectable, Confirm, Chosen bool
+}
+
+// Count exact windows separately: an explicit choice can disambiguate cars,
+// but cannot distinguish two charges of the same car with identical bounds.
+type ownership struct{ possible, exact int }
+
+func (m ChargingMeasurement) anchored(c Charge, vehicle, place string) bool {
+	if m.ChosenVehicle != "" {
+		return !m.ChosenStart.IsZero() && vehicle == m.ChosenVehicle && place == m.ChosenPlace && c.Start.After.Equal(m.ChosenStart) && c.End.Before.Equal(m.ChosenEnd)
+	}
+	return m.Method == "manual" && place == m.PlaceID && m.Start.Equal(c.Start.After) && m.End.Equal(c.End.Before)
+}
+
 // MatchMeasurements counts every possible owner before considering coverage.
-// A second possible car, even off the requested page, rules out attribution.
-// Each input measurement must occur once, in stable source order.
+// A second possible car, even off the requested page, rules out automatic attribution.
 func MatchMeasurements(page []Charge, vehicle string, places []Place, observations []ChargingMeasurement, candidates iter.Seq2[string, Charge]) {
-	owners := make([]int, len(observations))
+	counts := make([]ownership, len(observations))
 	for id, c := range candidates {
-		p, ok := PlaceOf(c, places)
-		if !ok {
-			continue
-		}
+		p, _ := PlaceOf(c, places)
 		for j, m := range observations {
 			if m.overlaps(c, id, p.ID) {
-				owners[j]++
+				counts[j].possible++
+				if m.anchored(c, id, p.ID) {
+					counts[j].exact++
+				}
 			}
 		}
 	}
-	for i := range page {
-		c := &page[i]
-		c.Measurement = MeasurementMatch{}
-		if p, ok := PlaceOf(*c, places); ok {
-			c.Measurement = selectMeasurement(*c, vehicle, p.ID, observations, owners)
-		}
+	for i, c := range page {
+		p, _ := PlaceOf(c, places)
+		page[i].Measurement = selectMeasurement(c, vehicle, p.ID, observations, counts)
 	}
 }
 
-// Only unique, complete observations compete. Any disagreement between them
-// keeps the manufacturer's value, regardless of the order of the sources.
-func selectMeasurement(c Charge, vehicle, place string, observations []ChargingMeasurement, owners []int) MeasurementMatch {
+func selectMeasurement(c Charge, vehicle, place string, observations []ChargingMeasurement, counts []ownership) MeasurementMatch {
 	var match MeasurementMatch
+	var chosen *ChargingMeasurement
+	conflict := false
 	for j := range observations {
 		m := &observations[j]
 		if !m.overlaps(c, vehicle, place) {
 			continue
 		}
+		count := counts[j]
+		manual := m.Method == "manual"
+		anchored := m.anchored(c, vehicle, place) && count.exact == 1
+		// Once assigned, keep the same session out of every other charge.
+		if (manual || m.ChosenVehicle != "") && count.exact == 1 && !anchored {
+			continue
+		}
+		o := MeasurementOption{Reading: m, Selectable: manual || m.covers(c)}
+		o.Confirm = (manual || m.ChosenVehicle != "") && !anchored
+		// A pending choice can still be undone on its original vehicle.
+		o.Chosen = m.ChosenVehicle != "" && m.ChosenVehicle == vehicle
+		match.Options = append(match.Options, o)
 		switch {
-		case owners[j] != 1:
+		case o.Confirm:
 			if match.Selected == nil {
+				match.Reason = "confirmation"
+			}
+		case !manual && !o.Chosen && count.possible != 1:
+			if match.Selected == nil && match.Reason != "confirmation" {
 				match.Reason = "ambiguous"
 			}
-		case !m.covers(c):
+		case !o.Selectable:
 			if match.Reason == "" {
 				match.Reason = "incomplete"
 			}
+		case o.Chosen:
+			chosen = m
 		case match.Selected == nil:
-			match = MeasurementMatch{Reason: "matched", Selected: m}
+			match.Reason, match.Selected = "matched", m
 		case match.Selected.KWh != m.KWh:
-			return MeasurementMatch{Reason: "conflict"}
+			conflict = true
 		default:
-			// Equal totals from two paths are one reading, never two contributions.
 			match.Reason = "duplicate"
 		}
+	}
+	if chosen != nil {
+		match.Reason, match.Selected = "chosen", chosen
+	} else if conflict {
+		match.Reason, match.Selected = "conflict", nil
 	}
 	return match
 }

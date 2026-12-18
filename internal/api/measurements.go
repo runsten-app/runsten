@@ -13,6 +13,8 @@ import (
 
 // Measurements stores completed charger sessions independently of derivation.
 type Measurements interface {
+	EditMeasurement(context.Context, string, string, EventRef, MeasurementEdit) error
+	UnassignedMeasurements(context.Context, string, time.Time, string) ([]core.ChargingMeasurement, string, error)
 	PutMeasurement(context.Context, string, core.ChargingMeasurement) error
 	DeleteMeasurement(context.Context, string, core.MeasurementKey) error
 }
@@ -74,6 +76,14 @@ func (s *Server) deleteMeasurement(ctx context.Context, in *MeasurementPath) (*s
 }
 
 func (s *Server) registerMeasurements(api huma.API) {
+	huma.Register(api, s.operation(huma.Operation{
+		OperationID: "editChargeMeasurement", Method: http.MethodPost, Path: "/vehicles/{vehicle}/charges/{id}/measurements", Tags: []string{"charges"},
+		Summary: "Edit a manual charger total or choose a measurement", DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
+	}, "Updated.", writeErrors(map[int]string{http.StatusNotFound: errEvent + " Or the candidate or window is no longer available."})), s.editMeasurement)
+	huma.Register(api, s.operation(huma.Operation{
+		OperationID: "unassignedMeasurements", Method: http.MethodGet, Path: "/charging-measurements/unassigned", Tags: []string{"charges"},
+		Summary: "List charger sessions without a selected charge",
+	}, "Unassigned sessions.", map[int]string{http.StatusBadRequest: errParameter, http.StatusUnauthorized: errUnauthorized, http.StatusInternalServerError: errInternal}), s.unassigned)
 	const path = "/charging-measurements/{source}/{instance}/{key}"
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
@@ -86,4 +96,83 @@ func (s *Server) registerMeasurements(api huma.API) {
 	}, auth.ScopeMeasurements, "Withdrawn or already absent.", map[int]string{
 		http.StatusBadRequest: errBody, http.StatusUnauthorized: errUnauthorized, http.StatusForbidden: errCrossOrigin, http.StatusInternalServerError: errInternal,
 	}), s.deleteMeasurement)
+}
+
+// MeasurementEdit includes the window and place shown to the driver.
+type MeasurementEdit struct {
+	Action     string    `json:"action" enum:"save,remove,choose,confirm,undo"`
+	Start      time.Time `json:"started_after"`
+	End        time.Time `json:"ended_before"`
+	Place      string    `json:"place" doc:"Place ID or the empty string outside saved places."`
+	ID         string    `json:"id" doc:"Candidate ID, empty for save."`
+	KWh        *float64  `json:"kwh" nullable:"true" minimum:"0"`
+	Resolution *float64  `json:"resolution_kwh" nullable:"true" exclusiveMinimum:"0"`
+}
+
+type editMeasurementInput struct {
+	Vehicle string `path:"vehicle"`
+	ID      string `path:"id"`
+	Body    MeasurementEdit
+}
+
+func (s *Server) editMeasurement(ctx context.Context, in *editMeasurementInput) (*struct{}, error) {
+	b := in.Body
+	if b.Action == "save" {
+		if b.KWh == nil || b.Resolution == nil || b.ID != "" {
+			return nil, apiError(http.StatusBadRequest, codeInvalidBody, "save requires kwh, resolution_kwh and an empty id")
+		}
+	} else if !uuidPattern.MatchString(b.ID) || b.KWh != nil || b.Resolution != nil {
+		return nil, apiError(http.StatusBadRequest, codeInvalidBody, "expected a candidate id and null kwh and resolution_kwh")
+	}
+	v, err := s.accountVehicle(ctx, in.Vehicle)
+	if err != nil {
+		return nil, err
+	}
+	ref, err := s.chargeRef(ctx, v, in.ID)
+	if err != nil {
+		return nil, err
+	}
+	if err = s.Measurements.EditMeasurement(ctx, sessionFrom(ctx).AccountID, v.ID, ref, b); err != nil {
+		return nil, s.costError("measurement edit failed", "charge or candidate no longer available", err)
+	}
+	return &struct{}{}, nil
+}
+
+type measurementOptionJSON struct {
+	Origin     measurementJSON `json:"origin"`
+	ID         string          `json:"id" format:"uuid"`
+	KWh        float64         `json:"kwh"`
+	Selectable bool            `json:"selectable"`
+	Confirm    bool            `json:"confirmation_required"`
+	Chosen     bool            `json:"chosen"`
+}
+
+func optionOf(o core.MeasurementOption) measurementOptionJSON {
+	m := o.Reading
+	return measurementOptionJSON{Origin: originOf(m), ID: m.ID, KWh: m.KWh, Selectable: o.Selectable, Confirm: o.Confirm, Chosen: o.Chosen}
+}
+
+type unassignedInput struct {
+	Cursor string `query:"cursor" format:"uuid"`
+}
+type unassignedJSON struct {
+	Items []measurementOptionJSON `json:"items" nullable:"false"`
+	Next  string                  `json:"next" doc:"Pass as cursor, even for an empty batch. Empty at the end."`
+}
+
+func (s *Server) unassigned(ctx context.Context, in *unassignedInput) (*body[unassignedJSON], error) {
+	account := sessionFrom(ctx).AccountID
+	limits, err := s.limitsOf(ctx, account)
+	if err != nil {
+		return nil, err
+	}
+	ms, next, err := s.Measurements.UnassignedMeasurements(ctx, account, limits.HistoryFrom, in.Cursor)
+	if err != nil {
+		return nil, s.internal("reading unassigned measurements", err)
+	}
+	out := unassignedJSON{Items: make([]measurementOptionJSON, 0, len(ms)), Next: next}
+	for i := range ms {
+		out.Items = append(out.Items, optionOf(core.MeasurementOption{Reading: &ms[i]}))
+	}
+	return respond(out), nil
 }

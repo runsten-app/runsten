@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"runsten/internal/auth"
 	"runsten/internal/core"
@@ -112,5 +113,53 @@ func TestMeasurementBalance(t *testing.T) {
 	}
 	if energy.Reason != "matched" || energy.Measurement.Key != "42" || energy.Charger.Source != "external" || energy.Charger.KWh != 28 || energy.Losses.KWh != 4 {
 		t.Fatalf("balance: %+v", energy)
+	}
+}
+
+func (m *memReader) EditMeasurement(_ context.Context, _, _ string, _ EventRef, b MeasurementEdit) error {
+	if b.Action == "save" {
+		m.measurement.KWh = *b.KWh
+		return nil
+	}
+	return ErrNotFound
+}
+
+func (m *memReader) UnassignedMeasurements(_ context.Context, _ string, _ time.Time, _ string) ([]core.ChargingMeasurement, string, error) {
+	return []core.ChargingMeasurement{m.measurement}, "", nil
+}
+
+func TestDriverMeasurements(t *testing.T) {
+	e, c := readerEnv(t)
+	url := e.api.URL + "/api/v1/vehicles/" + car + "/charges/2026-09-28T18:30:00.000000Z/measurements"
+	const window = `"started_after":"2026-09-28T18:20:00Z","ended_before":"2026-09-28T21:56:00Z","place":""`
+	save := `{"action":"save","id":"","kwh":12.3,"resolution_kwh":0.1,` + window + `}`
+	for _, tc := range []struct {
+		body, media string
+		want        int
+	}{
+		{save, "text/plain", 415},
+		{save, jsonType, 204},
+		{strings.Replace(save, "12.3", "-1", 1), jsonType, 400},
+		{`{"action":"choose","kwh":null,"resolution_kwh":null,` + window + `}`, jsonType, 400},
+		{`{"action":"choose","kwh":null,"resolution_kwh":null,"id":"` + car + `",` + window + `}`, jsonType, 404},
+	} {
+		r, b := do(t, noFollow(), http.MethodPost, url, tc.media, tc.body, c)
+		if r.status != tc.want {
+			t.Errorf("%d: %s", r.status, b)
+		}
+	}
+	if e.reader.measurement.KWh != 12.3 {
+		t.Fatal("missing total")
+	}
+	if r, _ := withBearer(t, http.MethodPost, url, tokenWith(t, e, c, "measurements:write"), jsonType, save); r.status != 403 {
+		t.Fatalf("writer: %d", r.status)
+	}
+	e.reader.measurement = core.ChargingMeasurement{ID: car, Method: "manual", Coverage: "complete", KWh: 12.3, ResolutionKWh: 0.1, Start: e.reader.charges[car][0].Start.After, End: e.reader.charges[car][0].End.Before}
+	list := e.api.URL + "/api/v1/charging-measurements/unassigned"
+	if r, b := get(t, noFollow(), list, c); r.status != 200 || !strings.Contains(b, "12.3") {
+		t.Errorf("list %d %s", r.status, b)
+	}
+	if r, _ := get(t, noFollow(), list+"?cursor=bad", c); r.status != 400 {
+		t.Errorf("bad cursor: %d", r.status)
 	}
 }

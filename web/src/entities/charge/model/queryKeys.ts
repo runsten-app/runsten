@@ -1,4 +1,5 @@
 export const chargeKeys = {
+  unassigned: () => ['charges', 'unassigned-measurements'] as const,
   // Every list and every charge of every vehicle: what a change of the costs touches.
   all: () => ['charges'] as const,
   details: () => ['charge'] as const,

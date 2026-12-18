@@ -1,3 +1,4 @@
+export { editMeasurement, fetchUnassigned } from './api/measurementApi'
 export {
   chargesCsvPath,
   fetchCharge,
@@ -18,6 +19,8 @@ export {
 export { deleteChargePlace, setChargePlace } from './api/placeApi'
 export type {
   Charge,
+  MeasurementEdit,
+  MeasurementOption,
   ChargeInProgress,
   ChargePage,
   ChargeStatement,

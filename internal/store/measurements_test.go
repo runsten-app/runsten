@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"runsten/internal/api"
 	"runsten/internal/core"
@@ -210,5 +211,286 @@ func TestMeasurementFailure(t *testing.T) {
 	period, err := s.PeriodEvents(ctx, a, v, t0, t0.Add(2*time.Hour))
 	if err != nil || len(period.Charges) != 1 || period.Charges[0].Measurement.Reason != "" {
 		t.Fatalf("period: %+v %v", period, err)
+	}
+}
+
+func TestDriverMeasurements(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	b, w := newVehicle(t, s, "other", "WBA00000000000002")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	cs := chargesAt(0)
+	save := func() { t.Helper(); check(s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs})) }
+	save()
+	check(s.SaveDerivation(ctx, b, w, time.Time{}, core.Result{Charges: cs}))
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	edit := api.MeasurementEdit{Start: t0, End: t0.Add(time.Hour), Action: "save", KWh: new(23.5), Resolution: new(0.1)}
+	apply := func() { t.Helper(); check(s.EditMeasurement(ctx, a, v, ref, edit)) }
+	read := func(reason string) core.MeasurementMatch {
+		t.Helper()
+		p, ok, err := s.FindCharge(ctx, a, v, ref)
+		check(err)
+		if !ok || p.Charges[0].Measurement.Reason != reason {
+			t.Fatalf("expected %s, got %+v", reason, p.Charges)
+		}
+		e := (core.Pricing{}).ChargeEnergy(p.Charges[0])
+		if e.BatteryKWh.OK || e.LossesKWh.OK {
+			t.Fatal("invented battery or losses")
+		}
+		return e.Measurement
+	}
+	list := func(account string, want int) {
+		t.Helper()
+		ms, next, err := s.UnassignedMeasurements(ctx, account, time.Time{}, "")
+		check(err)
+		if len(ms) != want || next != "" {
+			t.Fatalf("unassigned: %+v", ms)
+		}
+	}
+	check(s.SetChargeCost(ctx, a, v, core.EnteredCost{ChargeDetectedAt: ref.DetectedAt, AmountMinor: 1250}))
+	apply()
+	id := read("matched").Selected.ID
+	edit.KWh = new(24.5)
+	apply()
+	if got := read("matched").Selected; got.KWh != 24.5 || got.ID != id {
+		t.Fatal(got)
+	}
+	list(a, 0)
+	edit.Action, edit.ID = "choose", id
+	apply()
+	cs[0].DetectedAt = cs[0].DetectedAt.Add(time.Minute)
+	ref.DetectedAt = cs[0].DetectedAt
+	save()
+	read("chosen")
+	cs[0].End.Before = cs[0].End.Before.Add(time.Minute)
+	save()
+	if got := read("confirmation"); got.Selected != nil || !got.Options[0].Confirm {
+		t.Fatal("uncertain link")
+	}
+	list(a, 1)
+	list(b, 0)
+	edit.End = cs[0].End.Before
+	if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("confirmed implicitly: %v", err)
+	}
+	edit.Action = "confirm"
+	apply()
+	read("chosen")
+	edit.Action = "undo"
+	apply()
+	read("matched")
+	place, err := s.CreatePlace(ctx, a, home(t))
+	check(err)
+	read("confirmation")
+	if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("stale place: %v", err)
+	}
+	edit.Place, edit.Action = place, "confirm"
+	apply()
+	read("chosen")
+	edit.Action = "remove"
+	foreign := edit
+	foreign.Place, foreign.End = "", t0.Add(time.Hour)
+	if err := s.EditMeasurement(ctx, b, w, api.EventRef{DetectedAt: chargesAt(0)[0].DetectedAt}, foreign); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("foreign removal: %v", err)
+	}
+	apply()
+	read("")
+	p, _, err := s.FindCharge(ctx, a, v, ref)
+	check(err)
+	if len(p.Entered) != 1 || p.Entered[0].AmountMinor != 1250 {
+		t.Fatal("lost entered cost")
+	}
+}
+
+func TestChooseCompetingMeasurements(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	place, err := s.CreatePlace(ctx, a, home(t))
+	check(err)
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"}, PlaceID: place, Start: t0, End: t0.Add(time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22}
+	check(s.PutMeasurement(ctx, a, m))
+	m.Source = "evcc"
+	m.KWh = 24
+	check(s.PutMeasurement(ctx, a, m))
+	list := func(want int) {
+		t.Helper()
+		ms, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+		check(err)
+		if len(ms) != want {
+			t.Fatalf("unassigned: %+v", ms)
+		}
+	}
+	list(2)
+	cs := chargesAt(0)
+	check(s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}))
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	read := func() core.MeasurementMatch {
+		t.Helper()
+		p, _, err := s.FindCharge(ctx, a, v, ref)
+		check(err)
+		return p.Charges[0].Measurement
+	}
+	got := read()
+	if got.Selected != nil || got.Reason != "conflict" || len(got.Options) != 2 {
+		t.Fatal(got)
+	}
+	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: m.End}
+	for _, o := range got.Options {
+		edit.ID = o.Reading.ID
+		check(s.EditMeasurement(ctx, a, v, ref, edit))
+		if got := read(); got.Reason != "chosen" || got.Selected.KWh != o.Reading.KWh {
+			t.Fatal(got)
+		}
+		list(1)
+	}
+	edit.Action = "undo"
+	check(s.EditMeasurement(ctx, a, v, ref, edit))
+	if read().Reason != "conflict" {
+		t.Fatal("choice not cleared")
+	}
+	list(2)
+	m.Coverage = "partial"
+	check(s.PutMeasurement(ctx, a, m))
+	edit.Action = "choose"
+	edit.ID = read().Options[0].Reading.ID
+	if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("partial: %v", err)
+	}
+}
+
+func TestMeasurementReview(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	place, err := s.CreatePlace(ctx, a, home(t))
+	check(err)
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"}, PlaceID: place, Start: t0, End: t0.Add(time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22}
+	check(s.PutMeasurement(ctx, a, m))
+	cs := chargesAt(0)
+	check(s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}))
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	read := func() core.MeasurementMatch {
+		t.Helper()
+		p, _, err := s.FindCharge(ctx, a, v, ref)
+		check(err)
+		return p.Charges[0].Measurement
+	}
+	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: m.End, ID: read().Selected.ID}
+	apply := func() { t.Helper(); check(s.EditMeasurement(ctx, a, v, ref, edit)) }
+	apply()
+	check(s.PutMeasurement(ctx, a, m))
+	if got := read(); got.Reason != "chosen" || got.Selected.ID != edit.ID {
+		t.Fatalf("retry: %+v", got)
+	}
+	m.KWh = 25
+	check(s.PutMeasurement(ctx, a, m))
+	if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("stale candidate: %v", err)
+	}
+	got := read()
+	if got.Selected != nil || got.Reason != "confirmation" || len(got.Options) != 1 || got.Options[0].Reading.ID == edit.ID {
+		t.Fatalf("correction: %+v", got)
+	}
+	edit.Action, edit.ID = "confirm", got.Options[0].Reading.ID
+	apply()
+	if got := read(); got.Selected.KWh != 25 || got.Reason != "chosen" {
+		t.Fatal(got)
+	}
+	check(s.SetChargePlace(ctx, a, v, ref, core.Value[core.PlaceMark]{OK: true}))
+	edit.Place = ""
+	if got := read(); got.Reason != "confirmation" || !got.Options[0].Chosen || !got.Options[0].Confirm {
+		t.Fatalf("place change: %+v", got)
+	}
+	apply()
+	if read().Reason != "chosen" {
+		t.Fatal("confirmation failed")
+	}
+	edit.Action = "undo"
+	apply()
+	if got := read(); len(got.Options) != 0 || got.Selected != nil {
+		t.Fatal("automatic place restriction lost")
+	}
+}
+
+func TestIdenticalImportedMeasurementWindows(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	place, err := s.CreatePlace(ctx, a, home(t))
+	check(err)
+	end := t0.Add(time.Hour)
+	insert := func(id string) {
+		check(s.inAccount(ctx, a, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, `INSERT INTO imported_charges(account_id,vehicle_id,source,source_id,started_at,ended_at) VALUES($1,$2,'test',$3,$4,$5)`, a, v, id, t0, end)
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}))
+	}
+	insert("one")
+	ref := api.EventRef{Source: "test", SourceID: "one"}
+	edit := api.MeasurementEdit{Action: "save", Start: t0, End: end, Place: place, KWh: new(21.), Resolution: new(1.)}
+	check(s.EditMeasurement(ctx, a, v, ref, edit))
+	p, _, err := s.FindCharge(ctx, a, v, ref)
+	check(err)
+	edit.ID = p.Charges[0].Measurement.Selected.ID
+	insert("two")
+	for _, action := range []string{"save", "choose", "confirm"} {
+		edit.Action = action
+		if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {
+			t.Fatalf("%s: %v", action, err)
+		}
+	}
+}
+
+func TestMeasurementEditLocksChargeAgainstRebuild(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	cs := chargesAt(0)
+	if err := s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}); err != nil {
+		t.Fatal(err)
+	}
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		if err := lockMeasurementCharge(ctx, tx, v, ref); err != nil {
+			return err
+		}
+		conflict := s.inAccount(ctx, a, func(other pgx.Tx) error {
+			_, err := other.Exec(ctx, `SELECT 1 FROM charges WHERE vehicle_id=$1 AND detected_at=$2 FOR UPDATE NOWAIT`, v, ref.DetectedAt)
+			return err //nolint:wrapcheck // wrapped by inAccount
+		})
+		var pg *pgconn.PgError
+		if !errors.As(conflict, &pg) || pg.Code != "55P03" {
+			t.Errorf("expected row lock conflict, got %v", conflict)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
