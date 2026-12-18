@@ -44,3 +44,32 @@ func TestMeasurementWindows(t *testing.T) {
 		})
 	}
 }
+
+func TestMeasurementChoiceAcrossVehicles(t *testing.T) {
+	c := fixture()
+	places := []Place{flatPlace()}
+	m := ChargingMeasurement{
+		PlaceID: "home", Start: c.Start.Before, End: c.End.After, KWh: 21, Coverage: "complete",
+		ChosenVehicle: "first", ChosenStart: c.Start.After, ChosenEnd: c.End.Before, ChosenPlace: "home",
+	}
+	match := func(id string) MeasurementMatch {
+		page := []Charge{c}
+		MatchMeasurements(page, id, places, []ChargingMeasurement{m}, func(yield func(string, Charge) bool) {
+			yield("first", c)
+			yield("second", c)
+		})
+		return page[0].Measurement
+	}
+	if got := match("first"); got.Selected == nil || got.Reason != "chosen" {
+		t.Fatal(got)
+	}
+	if got := match("second"); got.Selected != nil || len(got.Options) != 0 {
+		t.Fatal("session reused by another vehicle")
+	}
+	m.ChosenVehicle = ""
+	for _, v := range []string{"first", "second"} {
+		if got := match(v); got.Reason != "ambiguous" || got.Selected != nil || !got.Options[0].Selectable {
+			t.Fatal(got)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import { useCharge } from '@/features/browse-charges'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { ChargeCostEditor } from '@/features/enter-charge-cost'
+import { ChargeMeasurements } from '@/features/manage-measurements'
 import { ChargePlaceEditor } from '@/features/set-charge-place'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
@@ -60,6 +61,7 @@ const placeRoute = computed(() => {
 })
 
 // Older servers only expose the maker's total. Leave losses unknown there.
+const manual = computed(() => charge.value?.energy?.measurement?.method === 'manual')
 const external = computed(() => charge.value?.energy?.charger?.source === 'external')
 const chargerKWh = computed(
   () => charge.value?.energy?.charger?.kwh ?? charge.value?.energy_grid_kwh ?? null,
@@ -211,7 +213,13 @@ const costNotes = computed(() => {
             <dl class="facts">
               <FactItem
                 v-if="chargerKWh !== null"
-                :label="external ? t('charge.energyExternal') : t('charge.energyGrid')"
+                :label="
+                  manual
+                    ? t('readings.manual')
+                    : external
+                      ? t('charge.energyExternal')
+                      : t('charge.energyGrid')
+                "
                 :value="f.quantity(chargerKWh, 'kWh')"
               />
               <FactItem
@@ -263,7 +271,7 @@ const costNotes = computed(() => {
                 :value="f.quantity(charge.average_power_kw, 'kW')"
               />
             </dl>
-            <p class="note text-body-small text-medium-emphasis mt-3">
+            <p v-if="!manual" class="note text-body-small text-medium-emphasis mt-3">
               {{
                 external
                   ? t('charge.energyExternalNote')
@@ -277,6 +285,12 @@ const costNotes = computed(() => {
               }}
             </p>
             <ChargeCapacity :id="charge.id" :vehicle />
+            <ChargeMeasurements
+              v-if="charge.energy?.measurements"
+              :key="charge.id"
+              :charge
+              :vehicle
+            />
           </v-card-text>
         </v-card>
       </v-col>

@@ -46,7 +46,7 @@ func (s *Store) DeleteMeasurement(ctx context.Context, account string, k core.Me
 // the charge, including the response to an already committed place or cost edit.
 // A nested pgx transaction is a savepoint in the same repeatable-read snapshot.
 func enrichCharges(ctx context.Context, tx pgx.Tx, vehicle string, p api.PricedCharges) error {
-	if len(p.Charges) == 0 || len(p.Places) == 0 {
+	if len(p.Charges) == 0 {
 		return nil
 	}
 	err := pgx.BeginFunc(ctx, tx, func(inner pgx.Tx) error {
@@ -70,7 +70,7 @@ func enrichCharges(ctx context.Context, tx pgx.Tx, vehicle string, p api.PricedC
 func matchMeasurements(ctx context.Context, tx pgx.Tx, vehicle string, page []core.Charge, places []core.Place) error {
 	var starts, ends []time.Time
 	for _, c := range page {
-		if _, ok := core.PlaceOf(c, places); ok {
+		if c.Start.After.Before(c.End.Before) {
 			starts = append(starts, c.Start.After)
 			ends = append(ends, c.End.Before)
 		}
@@ -78,31 +78,16 @@ func matchMeasurements(ctx context.Context, tx pgx.Tx, vehicle string, page []co
 	if len(starts) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,place_id::text,coalesce(vehicle_id::text,''),
-			started_at,ended_at,kwh,resolution_kwh,coverage,method
-			FROM charging_measurements WHERE (vehicle_id IS NULL OR vehicle_id=$1)
-			AND tstzrange(started_at,ended_at) && (SELECT range_agg(tstzrange(a,b)) FROM unnest($2::timestamptz[],$3::timestamptz[]) w(a,b))
-			ORDER BY source,instance,external_key`, vehicle, starts, ends)
+	observations, err := readMeasurements(ctx, tx, `(vehicle_id IS NULL OR vehicle_id=$1)
+		AND tstzrange(started_at,ended_at) && (SELECT range_agg(tstzrange(a,b)) FROM unnest($2::timestamptz[],$3::timestamptz[]) w(a,b))
+		ORDER BY source,instance,external_key`, vehicle, starts, ends)
 	if err != nil {
-		return fmt.Errorf("reading measurements: %w", err)
-	}
-	var observations []core.ChargingMeasurement
-	var m core.ChargingMeasurement
-	starts, ends = nil, nil
-	_, err = pgx.ForEachRow(rows, []any{&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID, &m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method}, func() error {
-		observations = append(observations, m)
-		starts = append(starts, m.Start)
-		ends = append(ends, m.End)
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("scanning measurements: %w", err)
+		return err
 	}
 	if len(observations) == 0 {
 		return nil
 	}
-	candidates, vehicles, err := scanVehicleCharges(ctx, tx, chargeEvents, `tstzrange(started_after,ended_before) &&
-			(SELECT range_agg(tstzrange(a,b)) FROM unnest($1::timestamptz[],$2::timestamptz[]) w(a,b))`, starts, ends)
+	candidates, vehicles, err := measurementCharges(ctx, tx, observations)
 	if err != nil {
 		return err
 	}
@@ -114,4 +99,175 @@ func matchMeasurements(ctx context.Context, tx pgx.Tx, vehicle string, page []co
 		}
 	})
 	return nil
+}
+
+func measurementCharges(ctx context.Context, tx pgx.Tx, observations []core.ChargingMeasurement) ([]core.Charge, []string, error) {
+	var starts, ends []time.Time
+	for _, m := range observations {
+		starts = append(starts, m.Start)
+		ends = append(ends, m.End)
+	}
+	return scanVehicleCharges(ctx, tx, chargeEvents, `tstzrange(started_after,ended_before) &&
+		(SELECT range_agg(tstzrange(a,b)) FROM unnest($1::timestamptz[],$2::timestamptz[]) w(a,b))`, starts, ends)
+}
+
+func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]core.ChargingMeasurement, error) {
+	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,coalesce(place_id::text,manual_place::text,''),coalesce(vehicle_id::text,''),
+			started_at,ended_at,kwh,resolution_kwh,coverage,method,
+			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),coalesce(chosen_start,started_at),coalesce(chosen_end,ended_at)
+		FROM charging_measurements WHERE `+where, args...)
+	if err != nil {
+		return nil, fmt.Errorf("reading measurements: %w", err)
+	}
+	var observations []core.ChargingMeasurement
+	var m core.ChargingMeasurement
+	_, err = pgx.ForEachRow(rows, []any{
+		&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID,
+		&m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method,
+		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &m.ChosenStart, &m.ChosenEnd,
+	}, func() error {
+		observations = append(observations, m)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scanning measurements: %w", err)
+	}
+	return observations, nil
+}
+
+// EditMeasurement checks the charge again in the snapshot used for the edit.
+// Neither a stale form nor a rebuilt detection ID can silently move a total.
+func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, ref api.EventRef, edit api.MeasurementEdit) error {
+	err := s.inAccountTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead}, account, func(tx pgx.Tx) error {
+		where, args := eventRef(vehicle, ref)
+		cs, err := scanChargesOf(ctx, tx, chargeEvents, where, args...)
+		if err != nil {
+			return err
+		}
+		if len(cs) != 1 {
+			return api.ErrNotFound
+		}
+		places, err := queryPlaces(ctx, tx, "TRUE")
+		if err != nil {
+			return err
+		}
+		if err = matchMeasurements(ctx, tx, vehicle, cs, places); err != nil {
+			return err
+		}
+		c := cs[0]
+		p, _ := core.PlaceOf(c, places)
+		start, end := c.Start.After, c.End.Before
+		if !start.Before(end) || !edit.Start.Equal(start) || !edit.End.Equal(end) || edit.Place != p.ID {
+			return api.ErrNotFound
+		}
+		var target *core.MeasurementOption
+		for i, o := range c.Measurement.Options {
+			if o.Reading.ID == edit.ID {
+				target = &c.Measurement.Options[i]
+			}
+		}
+		if edit.Action == "save" {
+			if edit.KWh == nil || edit.Resolution == nil {
+				return api.ErrNotFound
+			}
+			tag, err := tx.Exec(ctx, `INSERT INTO charging_measurements
+				(account_id,source,instance,external_key,charger,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,manual_place)
+				VALUES ($1,'@manual',$2::uuid::text,gen_random_uuid()::text,'manual',$2,$3,$4,$5,$6,'complete','manual',NULLIF($7,'')::uuid)
+				ON CONFLICT (account_id,vehicle_id,started_at,ended_at) WHERE method='manual'
+				DO UPDATE SET kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
+				WHERE charging_measurements.manual_place IS NOT DISTINCT FROM excluded.manual_place`, account, vehicle, start, end, *edit.KWh, *edit.Resolution, p.ID)
+			if err == nil && tag.RowsAffected() == 0 {
+				return api.ErrNotFound
+			}
+			return err //nolint:wrapcheck // wrapped by inAccountTx
+		}
+		if target == nil {
+			return api.ErrNotFound
+		}
+		m := target.Reading
+		switch edit.Action {
+		case "remove":
+			if m.Method != "manual" {
+				return api.ErrNotFound
+			}
+			_, err = tx.Exec(ctx, `DELETE FROM charging_measurements WHERE id=$1 AND method='manual'`, m.ID)
+		case "undo":
+			if !target.Chosen && (!target.Confirm || m.ChosenVehicle != vehicle) {
+				return api.ErrNotFound
+			}
+			_, err = tx.Exec(ctx, clearChoice+"id=$1", m.ID)
+		case "choose", "confirm":
+			if !target.Selectable || target.Confirm != (edit.Action == "confirm") {
+				return api.ErrNotFound
+			}
+			// A correction may have moved the previous selection out of the
+			// candidate list. Release its slot even when it is no longer visible.
+			if _, err = tx.Exec(ctx, clearChoice+`chosen_vehicle=$1 AND chosen_start=$2 AND chosen_end=$3`, vehicle, start, end); err != nil {
+				return fmt.Errorf("clearing choice: %w", err)
+			}
+			_, err = tx.Exec(ctx, `UPDATE charging_measurements SET chosen_vehicle=$2,chosen_start=$3,chosen_end=$4,chosen_place=NULLIF($5,'')::uuid,
+				started_at=CASE WHEN method='manual' THEN $3 ELSE started_at END,
+				ended_at=CASE WHEN method='manual' THEN $4 ELSE ended_at END,
+				manual_place=CASE WHEN method='manual' THEN NULLIF($5,'')::uuid ELSE NULL END WHERE id=$1`, m.ID, vehicle, start, end, p.ID)
+		default:
+			return api.ErrNotFound
+		}
+		return err //nolint:wrapcheck // wrapped by inAccountTx
+	})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && (pg.Code == "23505" || pg.Code == "40001") {
+		return api.ErrNotFound
+	}
+	return err
+}
+
+const clearChoice = `UPDATE charging_measurements SET chosen_vehicle=NULL,chosen_start=NULL,chosen_end=NULL,chosen_place=NULL WHERE `
+
+// UnassignedMeasurements includes observations that have no charge at all.
+// Expand from the batch to the affected vehicles, then resolve their charges
+// with all competitors, including sessions outside this batch.
+func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from time.Time, cursor string) ([]core.ChargingMeasurement, string, error) {
+	var out []core.ChargingMeasurement
+	var next string
+	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
+		const batch = 100
+		ms, err := readMeasurements(ctx, tx, `ended_at>$1 AND ($2='' OR id>NULLIF($2,'')::uuid) ORDER BY id LIMIT $3`, from, cursor, batch+1)
+		if err != nil || len(ms) == 0 {
+			return err
+		}
+		if len(ms) > batch {
+			ms = ms[:batch]
+			next = ms[batch-1].ID
+		}
+		cs, vs, err := measurementCharges(ctx, tx, ms)
+		if err != nil {
+			return err
+		}
+		places, err := queryPlaces(ctx, tx, "TRUE")
+		if err != nil {
+			return err
+		}
+		byVehicle := map[string][]core.Charge{}
+		for i, c := range cs {
+			byVehicle[vs[i]] = append(byVehicle[vs[i]], c)
+		}
+		used := map[string]bool{}
+		for v, page := range byVehicle {
+			if err := matchMeasurements(ctx, tx, v, page, places); err != nil {
+				return err
+			}
+			for _, c := range page {
+				if m := c.Measurement.Selected; m != nil {
+					used[m.ID] = true
+				}
+			}
+		}
+		for _, m := range ms {
+			if !used[m.ID] {
+				out = append(out, m)
+			}
+		}
+		return nil
+	})
+	return out, next, err
 }

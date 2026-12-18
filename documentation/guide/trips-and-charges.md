@@ -72,7 +72,15 @@ A Tesla also measures the energy that goes into its battery during a charge: the
 
 The charger delivers more energy than the battery usually gains. A maker's charging history can tell Runsten how much the charger delivered, including losses. This figure alone cannot tell you how much electricity came from the grid or from solar panels.
 
+Under **Charger readings** on a completed charge, enter the total shown by the charger in kWh, including losses. Use the energy for this session only. A cumulative meter index belongs under [Meter](./costs.md) on the place's page. You can save the reading without a place, a price, a currency or a known battery gain. Change the number and select **Update reading** to correct it, or **Remove reading** to delete it. The cost and any amount you entered stay the same.
+
 A charger can also report a [completed session through the API](../reference/api.md#external-charger-sessions). Runsten selects a complete, unambiguous total at the charge's place even if it arrives later. It never adds that total to the maker's figure. The API explains which figure it used and why. These observations leave your costs unchanged.
+
+Compare the times, sources and coverage below the energy figures. When totals disagree, Runsten keeps the maker's figure if available. **Use this reading** selects one complete total for this charge. **Undo choice** restores automatic matching and keeps the readings. A partial session cannot supply the total.
+
+Runsten checks the link again after rebuilding the history. A change to the detection time alone keeps it. If the time window or place changes, check the old reading against the new charge before selecting **Confirm for this charge**. For a split charge, only confirm if the total belongs to that part alone.
+
+Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, open the matching charge. A session on its own never creates a charge.
 
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 

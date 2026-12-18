@@ -122,8 +122,32 @@ Read `energy.measurement_reason` on a completed charge.
 | `matched` | One complete session covers this charge alone, including any pauses. |
 | `duplicate` | Complete candidates agree on the total. The first by source, instance and key supplies it once. |
 | `conflict` | Complete candidates disagree. No external total is selected. |
+| `confirmation` | A previous link is uncertain. Check the observation before confirming. |
+| `chosen` | The driver selected a complete reading for this charge. |
 
-Only complete, unambiguous candidates compete for selection. For `matched` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. External totals can change the displayed energy balance and losses. They leave `energy_grid_kwh`, billed energy and costs unchanged.
+Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. External totals can change the displayed energy balance and losses. They leave `energy_grid_kwh`, billed energy and costs unchanged.
+
+### Driver readings and choices
+
+`energy.measurements` lists overlapping candidates with an account-local `id`, `kwh`, `origin` (source, installation, key, charger, times, coverage, method and resolution), `selectable`, `chosen` and `confirmation_required`. A driver's reading has method `manual` and uses the charge's outer bounds. Its source `@manual` is outside the integration key alphabet. The selected total uses charger source `external` for both integrations and manual readings.
+
+With a session cookie, send `POST /api/v1/vehicles/{vehicle}/charges/{id}/measurements` with the charge's current `start.after`, `end.before` and place ID (empty string outside saved places). For example, to enter or correct a reading without a price:
+
+```json
+{
+  "action": "save",
+  "started_after": "2026-09-28T18:20:00Z",
+  "ended_before": "2026-09-28T21:56:00Z",
+  "place": "",
+  "id": "",
+  "kwh": 30.25,
+  "resolution_kwh": 0.01
+}
+```
+
+For the other actions, send the candidate's `id` and set both numeric fields to `null`. Use `remove` for a manual reading, `choose` for a selectable total or `undo` for the current choice. When `confirmation_required` is true, use `confirm` only after verifying the new link. This also updates a manual reading's interval and place. A choice applies to one vehicle and one window. Undo restores automatic matching. Success returns 204. On 404, reload the charge and verify the window, place and candidate before retrying. Integration tokens cannot make these edits.
+
+`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context.
 
 ## Charge filters
 

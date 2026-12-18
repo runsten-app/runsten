@@ -14,12 +14,13 @@ type measurementJSON struct {
 	Start      time.Time `json:"started_at"`
 	End        time.Time `json:"ended_at"`
 	Resolution float64   `json:"resolution_kwh"`
-	Coverage   string    `json:"coverage" enum:"complete"`
-	Method     string    `json:"method" enum:"session,counter_delta"`
+	Coverage   string    `json:"coverage" enum:"complete,partial,unknown"`
+	Method     string    `json:"method" enum:"session,counter_delta,manual"`
 }
 
 type chargeEnergyJSON struct {
-	Reason      string                   `json:"measurement_reason" enum:"none,matched,duplicate,ambiguous,conflict,incomplete,unavailable" doc:"External session decision. Only matched and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available."`
+	Options     []measurementOptionJSON  `json:"measurements" nullable:"false" doc:"Overlapping charger readings. Only selectable readings can be chosen."`
+	Reason      string                   `json:"measurement_reason" enum:"none,matched,duplicate,ambiguous,conflict,incomplete,unavailable,confirmation,chosen" doc:"External session decision. Only matched, chosen and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available."`
 	Measurement null[measurementJSON]    `json:"measurement" doc:"Origin and precision of the selected external charger total, otherwise null."`
 	Battery     null[batteryGainJSON]    `json:"battery" doc:"Selected battery gain, or null without a usable value. The vehicle counter takes priority, then power or an imported figure for a small rise in state of charge, otherwise the change in state of charge times capacity."`
 	Charger     null[chargerEnergyJSON]  `json:"charger" doc:"Energy delivered at the charger including losses. This does not identify the energy bought from the grid. Null without a measurement."`
@@ -46,13 +47,17 @@ type chargingLossesJSON struct {
 
 func chargeEnergyOf(e core.ChargeEnergy) chargeEnergyJSON {
 	out := chargeEnergyJSON{Reason: e.Measurement.Reason}
+	out.Options = make([]measurementOptionJSON, 0, len(e.Measurement.Options))
+	for _, o := range e.Measurement.Options {
+		out.Options = append(out.Options, optionOf(o))
+	}
 	if out.Reason == "" {
 		out.Reason = "none"
 	}
 	source := "manufacturer"
 	if m := e.Measurement.Selected; m != nil {
 		source = "external"
-		out.Measurement = known(measurementJSON{Source: m.Source, Instance: m.Instance, Key: m.ExternalKey, Charger: m.Charger, Start: m.Start.UTC(), End: m.End.UTC(), Resolution: m.ResolutionKWh, Coverage: m.Coverage, Method: m.Method})
+		out.Measurement = known(originOf(m))
 	}
 	estimated := e.BatterySource != "counter"
 	if e.BatteryKWh.OK {
@@ -65,4 +70,8 @@ func chargeEnergyOf(e core.ChargeEnergy) chargeEnergyJSON {
 		out.Losses = known(chargingLossesJSON{KWh: e.LossesKWh.V, Pct: e.LossesPct.V, Estimated: estimated})
 	}
 	return out
+}
+
+func originOf(m *core.ChargingMeasurement) measurementJSON {
+	return measurementJSON{Source: m.Source, Instance: m.Instance, Key: m.ExternalKey, Charger: m.Charger, Start: m.Start.UTC(), End: m.End.UTC(), Resolution: m.ResolutionKWh, Coverage: m.Coverage, Method: m.Method}
 }
