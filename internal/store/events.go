@@ -505,7 +505,10 @@ func (s *Store) ListCharges(ctx context.Context, accountID, vehicleID string, q 
 			return err
 		}
 		out, err = priced(ctx, tx, vehicleID, charges)
-		return err
+		if err != nil || q.SkipMeasurements {
+			return err
+		}
+		return enrichCharges(ctx, tx, vehicleID, out)
 	})
 	return out, err
 }
@@ -565,7 +568,10 @@ func (s *Store) FindCharge(ctx context.Context, accountID, vehicleID string, ref
 			return err
 		}
 		out, err = priced(ctx, tx, vehicleID, charges)
-		return err
+		if err != nil {
+			return err
+		}
+		return enrichCharges(ctx, tx, vehicleID, out)
 	})
 	return out, len(out.Charges) > 0, err
 }

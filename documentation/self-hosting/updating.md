@@ -41,6 +41,8 @@ The backups stay in `backups/`, one per update: copy them off the server with th
 
 ### Going back
 
+After migration `0064`, older API binaries and export workers omit external charger sessions from account exports even if the database still holds them. Once you restore the updated release, restart all export workers and request a **new export**. Downloading an existing ZIP again returns the archive built by the old worker. For a command-line export, run the updated binary.
+
 Should a release not suit you, go back to the previous one with the backup the update took, named after that release:
 
 ```sh

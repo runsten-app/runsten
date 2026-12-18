@@ -1037,6 +1037,7 @@ components:
             - ambiguous
             - conflict
             - incomplete
+            - unavailable
           type: string
       required:
         - measurement_reason

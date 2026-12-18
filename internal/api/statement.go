@@ -103,7 +103,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	if !from.Before(to) {
 		return respond(out), nil // nor a meter's energy: the period is hidden
 	}
-	q := EventQuery{From: from, To: to, Place: core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: id}}
+	q := EventQuery{SkipMeasurements: true, From: from, To: to, Place: core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: id}}
 	priced, err := s.Reader.ListCharges(ctx, acc, v.ID, q)
 	if err != nil {
 		return nil, s.internal("charges not read", err)

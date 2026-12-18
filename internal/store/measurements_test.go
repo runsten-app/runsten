@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"runsten/internal/api"
 	"runsten/internal/core"
 	"runsten/internal/oauth"
@@ -158,5 +160,55 @@ func TestChargingMeasurements(t *testing.T) {
 	check(s.DeletePlace(ctx, a, place))
 	if export(a) {
 		t.Fatal("place deletion")
+	}
+}
+
+// A missing privilege aborts a PostgreSQL statement. The savepoint must
+// preserve the charge and the user's edit, and billing reads skip the lookup.
+func TestMeasurementFailure(t *testing.T) {
+	s, url := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "a", "WBA00000000000001")
+	place, err := s.CreatePlace(ctx, a, home(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cs := chargesAt(0)
+	if err := s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}); err != nil {
+		t.Fatal(err)
+	}
+	db, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(ctx)
+	if _, err := db.Exec(ctx, "REVOKE SELECT ON charging_measurements FROM runsten_app"); err != nil {
+		t.Fatal(err)
+	}
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	mark := core.Value[core.PlaceMark]{OK: true, V: core.PlaceMark{PlaceID: core.Value[string]{V: place, OK: true}}}
+	if err := s.SetChargePlace(ctx, a, v, ref, mark); err != nil {
+		t.Fatal(err)
+	}
+	cost := core.EnteredCost{ChargeDetectedAt: ref.DetectedAt, AmountMinor: 1240}
+	if err := s.SetChargeCost(ctx, a, v, cost); err != nil {
+		t.Fatal(err)
+	}
+	p, found, err := s.FindCharge(ctx, a, v, ref)
+	if err != nil || !found || p.Charges[0].PlaceMark != mark || p.Charges[0].Measurement.Reason != "unavailable" {
+		t.Fatalf("detail after edit: %+v %v", p, err)
+	}
+	if len(p.Entered) != 1 || p.Entered[0].AmountMinor != cost.AmountMinor {
+		t.Fatalf("missing saved cost: %+v", p.Entered)
+	}
+	for _, skip := range []bool{false, true} {
+		p, err := s.ListCharges(ctx, a, v, api.EventQuery{SkipMeasurements: skip})
+		if err != nil || len(p.Charges) != 1 || (p.Charges[0].Measurement.Reason == "unavailable") == skip {
+			t.Fatalf("list skip=%t: %+v %v", skip, p, err)
+		}
+	}
+	period, err := s.PeriodEvents(ctx, a, v, t0, t0.Add(2*time.Hour))
+	if err != nil || len(period.Charges) != 1 || period.Charges[0].Measurement.Reason != "" {
+		t.Fatalf("period: %+v %v", period, err)
 	}
 }

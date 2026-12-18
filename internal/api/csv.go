@@ -172,6 +172,7 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 			return nil, err
 		}
 		q.Place = in.chargesAt()
+		q.SkipMeasurements = true
 		priced, err = s.Reader.ListCharges(ctx, acc, v.ID, q)
 		return priced.Charges, err //nolint:wrapcheck // logged by csvEvents, never shown
 	})

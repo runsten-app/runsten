@@ -42,13 +42,32 @@ func (s *Store) DeleteMeasurement(ctx context.Context, account string, k core.Me
 	})
 }
 
+// Keep a failed optional read from aborting the transaction that supplies
+// the charge, including the response to an already committed place or cost edit.
+// A nested pgx transaction is a savepoint in the same repeatable-read snapshot.
+func enrichCharges(ctx context.Context, tx pgx.Tx, vehicle string, p api.PricedCharges) error {
+	if len(p.Charges) == 0 || len(p.Places) == 0 {
+		return nil
+	}
+	err := pgx.BeginFunc(ctx, tx, func(inner pgx.Tx) error {
+		return matchMeasurements(ctx, inner, vehicle, p.Charges, p.Places)
+	})
+	if err == nil {
+		return nil
+	}
+	if ctx.Err() != nil || tx.Conn().PgConn().TxStatus() != 'T' {
+		return fmt.Errorf("reading charger sessions: %w", err)
+	}
+	for i := range p.Charges {
+		p.Charges[i].Measurement = core.MeasurementMatch{Reason: "unavailable"}
+	}
+	return nil
+}
+
 // Only measurements touching this page can affect it. Expand back out from
 // their full intervals to all competing charges, including imports and other
 // vehicles, under the same repeatable-read snapshot as the page.
 func matchMeasurements(ctx context.Context, tx pgx.Tx, vehicle string, page []core.Charge, places []core.Place) error {
-	if len(page) == 0 || len(places) == 0 {
-		return nil
-	}
 	var starts, ends []time.Time
 	for _, c := range page {
 		if _, ok := core.PlaceOf(c, places); ok {

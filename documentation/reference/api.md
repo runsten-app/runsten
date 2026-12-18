@@ -105,14 +105,17 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json
 
 Use the place ID from your account and the vehicle ID if known, otherwise `null`. Give the charger identifier (up to 128 characters), a positive time interval, the delivered energy and the meter's positive resolution in kWh. Use `session` for a session total or `counter_delta` for a difference measured across that session. A period meter index cannot establish a session total. Report `partial` or `unknown` coverage if gaps, resets or interruptions prevent verifying the entire interval.
 
-Retry the same request after a timeout. To correct it, replace the whole body at the same URL. To withdraw it, send `DELETE` to that URL. Both return 204, including a repeated deletion. An unknown place or vehicle, including one in another account, returns 404. The account export includes `charging_measurements`, even before a charge exists. Deleting the place, the explicitly named vehicle or the account removes its measurements.
+Use one writer per key and finish retrying a request before sending a correction or withdrawal. The last write wins. A delayed PUT can overwrite a correction or restore a withdrawn session, and a delayed DELETE can remove a replacement. Retry after a timeout only while the intended state is unchanged. To correct it, replace the whole body at the same URL. To withdraw it, send `DELETE` to that URL. Both return 204, including a repeated deletion. An unknown place or vehicle, including one in another account, returns 404. The account export includes `charging_measurements`, even before a charge exists. Deleting the place, the explicitly named vehicle or the account removes its measurements.
 
-Runsten never creates a charge from this input. It checks all overlapping charges at the effective place, including places set by hand, across vehicles, pages and periods. A vehicle ID restricts the search to that vehicle. Intervals that only touch do not overlap. The decision is recomputed after corrections, late arrivals, place changes and rebuilds.
+Runsten never creates a charge from this input. It checks all overlapping completed charges at the effective place, including places set by hand, across vehicles, pages and periods. A vehicle ID restricts the search to that vehicle. Intervals that only touch do not overlap. The decision is recomputed after corrections, late arrivals, place changes and rebuilds.
+
+A charge in progress has no final interval yet. It enters the comparison once completed, so an earlier match can become ambiguous.
 
 Read `energy.measurement_reason` on a completed charge.
 
 | Reason | Decision |
 |---|---|
+| `unavailable` | The external lookup failed. The charge still shows its original figures. Retry the read later. |
 | `none` | No external session overlaps at this place for this vehicle. |
 | `incomplete` | Coverage is uncertain or the boundaries fall outside the car's respective start and end bounds. Separate fragments are never added. |
 | `ambiguous` | More than one charge could own the observation. It stays unassigned. |

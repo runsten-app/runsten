@@ -19,7 +19,7 @@ type measurementJSON struct {
 }
 
 type chargeEnergyJSON struct {
-	Reason      string                   `json:"measurement_reason" enum:"none,matched,duplicate,ambiguous,conflict,incomplete" doc:"External session decision. Only matched and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available."`
+	Reason      string                   `json:"measurement_reason" enum:"none,matched,duplicate,ambiguous,conflict,incomplete,unavailable" doc:"External session decision. Only matched and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available."`
 	Measurement null[measurementJSON]    `json:"measurement" doc:"Origin and precision of the selected external charger total, otherwise null."`
 	Battery     null[batteryGainJSON]    `json:"battery" doc:"Selected battery gain, or null without a usable value. The vehicle counter takes priority, then power or an imported figure for a small rise in state of charge, otherwise the change in state of charge times capacity."`
 	Charger     null[chargerEnergyJSON]  `json:"charger" doc:"Energy delivered at the charger including losses. This does not identify the energy bought from the grid. Null without a measurement."`
