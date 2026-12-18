@@ -474,6 +474,8 @@
     "lossesBasis": "Used to calculate losses",
     "lossesShare": "{share} of the energy at the charger",
     "energyMeasuredNote": "The vehicle measured the energy into its battery: a cost estimated from a tariff rests on it. The two others are estimates, for comparison.",
+    "energyExternal": "Energy at the charger (external measurement)",
+    "energyExternalNote": "An integration reported this total, including losses. Runsten does not use it for tariff estimates.",
     "energyGridNote": "The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses only when both figures cover the same charge.",
     "position": "Position",
     "address": "Address",
@@ -1960,7 +1962,7 @@
   },
   "accessTokens": {
     "title": "API access",
-    "help": "A personal access token lets a program read your data through the API without your password: a script, Home Assistant, an AI assistant, the mobile app. It reads only what you see here, and changes nothing unless you let it mark your trips' purpose, set your charges' place or receive notifications. Revoke it when the program no longer needs it.",
+    "help": "A personal access token lets a program read your data through the API without your password: a script, Home Assistant, an AI assistant, the mobile app. It reads only what you see here. You choose which changes it can make. Revoke it when the program no longer needs it.",
     "loading": "Loading the access tokens",
     "none": "No access token yet.",
     "createdAt": "Created {at}",

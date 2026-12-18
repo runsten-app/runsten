@@ -474,6 +474,8 @@
     "lossesBasis": "Gebruikt om verliezen te berekenen",
     "lossesShare": "{share} van de energie aan de laadpaal",
     "energyMeasuredNote": "Het voertuig heeft de energie gemeten die in zijn batterij is gegaan: een kostenschatting op basis van een tarief gaat daarvan uit. De andere twee zijn schattingen, ter vergelijking.",
+    "energyExternal": "Energie bij de laadpaal (externe meting)",
+    "energyExternalNote": "Een integratie heeft dit totaal inclusief verliezen doorgegeven. Runsten gebruikt het niet om de kosten volgens het tarief te schatten.",
     "energyGridNote": "De fabrikant registreert de energie aan de laadpaal, inclusief verliezen. Runsten gebruikt die voor de tariefberekening en toont verliezen alleen als beide waarden dezelfde laadbeurt dekken.",
     "position": "Positie",
     "address": "Adres",
@@ -1960,7 +1962,7 @@
   },
   "accessTokens": {
     "title": "API-toegang",
-    "help": "Met een persoonlijk toegangstoken kan een programma uw gegevens via de API lezen zonder uw wachtwoord: een script, Home Assistant, een AI-assistent, de mobiele app. Het leest alleen wat u hier ziet, en verandert niets, tenzij u het toestaat het doel van uw ritten te markeren, de locatie van uw laadsessies te kiezen of meldingen te ontvangen. Trek het in zodra het programma het niet meer nodig heeft.",
+    "help": "Met een persoonlijk toegangstoken kan een programma uw gegevens via de API lezen zonder uw wachtwoord: een script, Home Assistant, een AI-assistent, de mobiele app. Het leest alleen wat u hier ziet. U kiest wat het mag wijzigen. Trek het in zodra het programma het niet meer nodig heeft.",
     "loading": "Toegangstokens laden",
     "none": "Nog geen toegangstoken.",
     "createdAt": "Aangemaakt {at}",

@@ -474,6 +474,8 @@
     "lossesBasis": "Används för att beräkna förluster",
     "lossesShare": "{share} av energin vid laddaren",
     "energyMeasuredNote": "Fordonet mätte energin in i batteriet: en kostnad uppskattad från en taxa bygger på den. De två andra är uppskattningar, för jämförelse.",
+    "energyExternal": "Energi vid laddstationen (extern mätning)",
+    "energyExternalNote": "En integration rapporterade denna summa inklusive förluster. Runsten använder den inte för att uppskatta kostnaden enligt tariffen.",
     "energyGridNote": "Tillverkaren registrerar energin vid laddaren inklusive förluster. Runsten använder den för att beräkna kostnaden enligt tariffen och visar förluster endast när båda värdena gäller samma laddning.",
     "position": "Position",
     "address": "Adress",
@@ -1960,7 +1962,7 @@
   },
   "accessTokens": {
     "title": "API-åtkomst",
-    "help": "En personlig åtkomsttoken låter ett program läsa dina data via API:et utan ditt lösenord: ett skript, Home Assistant, en AI-assistent, mobilappen. Den läser bara det du ser här, och ändrar ingenting, om du inte låter den markera dina resors syfte, välja plats för dina laddningar eller ta emot aviseringar. Återkalla den när programmet inte längre behöver den.",
+    "help": "En personlig åtkomsttoken låter ett program läsa dina data via API:et utan ditt lösenord: ett skript, Home Assistant, en AI-assistent, mobilappen. Det läser bara det du ser här. Du väljer vad det får ändra. Återkalla den när programmet inte längre behöver den.",
     "loading": "Läser in åtkomsttokens",
     "none": "Inga åtkomsttokens ännu.",
     "createdAt": "Skapad {at}",

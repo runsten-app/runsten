@@ -474,6 +474,8 @@
     "lossesBasis": "Valor usado para calcular las pérdidas",
     "lossesShare": "{share} de la energía en el cargador",
     "energyMeasuredNote": "El vehículo midió la energía que entró en su batería: el costo estimado a partir de una tarifa se basa en ella. Las otras dos son estimaciones, a modo de comparación.",
+    "energyExternal": "Energía en el cargador (medición externa)",
+    "energyExternalNote": "Una integración ha comunicado este total, incluidas las pérdidas. Runsten no lo usa para estimar el coste según la tarifa.",
     "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas solo si ambos valores cubren la misma carga.",
     "position": "Posición",
     "address": "Dirección",
@@ -1960,7 +1962,7 @@
   },
   "accessTokens": {
     "title": "Acceso a la API",
-    "help": "Un token de acceso personal permite que un programa lea sus datos mediante la API sin su contraseña: un script, Home Assistant, un asistente de IA, la aplicación móvil. Solo lee lo que usted ve aquí, y no cambia nada, salvo que usted le permita marcar el motivo de sus trayectos, elegir el lugar de sus cargas o recibir las notificaciones. Revóquelo cuando el programa ya no lo necesite.",
+    "help": "Un token de acceso personal permite que un programa lea sus datos mediante la API sin su contraseña: un script, Home Assistant, un asistente de IA, la aplicación móvil. Solo lee lo que usted ve aquí. Usted elige qué cambios puede hacer. Revóquelo cuando el programa ya no lo necesite.",
     "loading": "Cargando los tokens de acceso",
     "none": "Aún no hay ningún token de acceso.",
     "createdAt": "Creado: {at}",
