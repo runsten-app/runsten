@@ -474,7 +474,7 @@
     "lossesBasis": "Valore usato per calcolare le perdite",
     "lossesShare": "{share} dell’energia alla colonnina",
     "energyMeasuredNote": "Il veicolo ha misurato l’energia entrata nella batteria: un costo stimato da una tariffa si basa su questa. Le altre due sono stime, per confronto.",
-    "energyGridNote": "Il costruttore registra l’energia alla colonnina, perdite incluse. Runsten la usa per stimare il costo in base alla tariffa e mostra le perdite se entrambi i valori coprono la stessa ricarica.",
+    "energyGridNote": "Il costruttore registra l’energia alla colonnina, perdite incluse. Runsten la usa per stimare il costo in base alla tariffa e mostra le perdite solo se entrambi i valori coprono la stessa ricarica.",
     "position": "Posizione",
     "address": "Indirizzo",
     "map": "Mappa della ricarica",

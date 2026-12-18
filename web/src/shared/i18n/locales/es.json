@@ -474,7 +474,7 @@
     "lossesBasis": "Valor usado para calcular las pérdidas",
     "lossesShare": "{share} de la energía en el cargador",
     "energyMeasuredNote": "El vehículo midió la energía que entró en su batería: el costo estimado a partir de una tarifa se basa en ella. Las otras dos son estimaciones, a modo de comparación.",
-    "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas si ambos valores cubren la misma carga.",
+    "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas solo si ambos valores cubren la misma carga.",
     "position": "Posición",
     "address": "Dirección",
     "map": "Mapa de la carga",

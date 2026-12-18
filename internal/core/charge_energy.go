@@ -31,6 +31,11 @@ func (pr Pricing) ChargeEnergy(c Charge) ChargeEnergy {
 	if !battery.OK || !e.ChargerKWh.OK || !c.ChargerWindowMatches || !c.End.Before.After(c.Start.After) {
 		return e
 	}
+	// After an unseen drive the first reading may already be well into
+	// charging. Comparing that partial gain with a full session inflates losses.
+	if source == "soc" && !c.ChargerSoCMatches {
+		return e
+	}
 	delivered := e.ChargerKWh.V
 	if delivered > 0 && battery.V >= 0 && battery.V <= delivered {
 		e.LossesKWh = known(delivered - battery.V)

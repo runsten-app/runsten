@@ -203,7 +203,7 @@ describe('ChargeDetails', () => {
     )
     expect(plain(w.find('.losses-share').text())).toBe('12% of the energy at the charger')
     expect(w.find('.energies .note').text()).toBe(
-      'The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses when both figures cover the same charge.',
+      'The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses only when both figures cover the same charge.',
     )
     expect(costNotes(w)).toEqual([
       'Estimated from the tariff of Maison de Tante Agathe',

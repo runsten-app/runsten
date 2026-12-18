@@ -474,7 +474,7 @@
     "lossesBasis": "Für die Verlustberechnung verwendet",
     "lossesShare": "{share} der Energie an der Ladesäule",
     "energyMeasuredNote": "Das Fahrzeug hat die in seine Batterie geladene Energie gemessen: Darauf beruhen aus einem Tarif geschätzte Kosten. Die beiden anderen Werte sind Schätzungen, zum Vergleich.",
-    "energyGridNote": "Der Hersteller erfasst die Energie an der Ladesäule einschließlich der Verluste. Runsten verwendet sie für die Tarifberechnung und zeigt Verluste an, wenn beide Werte denselben Ladevorgang abdecken.",
+    "energyGridNote": "Der Hersteller erfasst die Energie an der Ladesäule einschließlich der Verluste. Runsten verwendet sie für die Tarifberechnung und zeigt Verluste nur an, wenn beide Werte denselben Ladevorgang abdecken.",
     "position": "Position",
     "address": "Adresse",
     "map": "Karte des Ladevorgangs",

@@ -474,7 +474,7 @@
     "lossesBasis": "Gebruikt om verliezen te berekenen",
     "lossesShare": "{share} van de energie aan de laadpaal",
     "energyMeasuredNote": "Het voertuig heeft de energie gemeten die in zijn batterij is gegaan: een kostenschatting op basis van een tarief gaat daarvan uit. De andere twee zijn schattingen, ter vergelijking.",
-    "energyGridNote": "De fabrikant registreert de energie aan de laadpaal, inclusief verliezen. Runsten gebruikt die voor de tariefberekening en toont verliezen als beide waarden dezelfde laadbeurt dekken.",
+    "energyGridNote": "De fabrikant registreert de energie aan de laadpaal, inclusief verliezen. Runsten gebruikt die voor de tariefberekening en toont verliezen alleen als beide waarden dezelfde laadbeurt dekken.",
     "position": "Positie",
     "address": "Adres",
     "map": "Kaart van de laadsessie",

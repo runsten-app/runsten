@@ -474,7 +474,7 @@
     "lossesBasis": "Används för att beräkna förluster",
     "lossesShare": "{share} av energin vid laddaren",
     "energyMeasuredNote": "Fordonet mätte energin in i batteriet: en kostnad uppskattad från en taxa bygger på den. De två andra är uppskattningar, för jämförelse.",
-    "energyGridNote": "Tillverkaren registrerar energin vid laddaren inklusive förluster. Runsten använder den för att beräkna kostnaden enligt tariffen och visar förluster när båda värdena gäller samma laddning.",
+    "energyGridNote": "Tillverkaren registrerar energin vid laddaren inklusive förluster. Runsten använder den för att beräkna kostnaden enligt tariffen och visar förluster endast när båda värdena gäller samma laddning.",
     "position": "Position",
     "address": "Adress",
     "map": "Karta över laddningen",

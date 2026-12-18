@@ -49,6 +49,8 @@ func TestChargeSessions(t *testing.T) {
 		session(t0.Add(72*time.Hour+5*time.Minute), time.Hour, 10),
 		{Start: t0.Add(74 * time.Hour), End: t0.Add(75 * time.Hour)},
 	}
+	// Only the outer readings describe the entire interrupted charge.
+	sessions[0].EndSoC, sessions[1].StartSoC = some(55), some(55)
 	// Without a snapshot, the vehicle was never read: no cutoff, nothing imported.
 	if err := s.SaveChargeSessions(ctx, a, v, "bmw", sessions, core.Value[core.Capacity]{}); err != nil {
 		t.Fatal(err)
@@ -70,6 +72,25 @@ func TestChargeSessions(t *testing.T) {
 
 	if !charges[0].ChargerWindowMatches || !charges[2].ChargerWindowMatches {
 		t.Fatal("matching session bounds lost")
+	}
+	if !charges[0].ChargerSoCMatches || !charges[2].ChargerSoCMatches {
+		t.Fatal("expected matching battery levels at the outer session bounds")
+	}
+	// The car first reported 40% after charging had already started at 25%.
+	// Neither this nor a missing endpoint changes the historical billed total.
+	sessions[0].StartSoC = some(25)
+	fix[1].EndSoC = core.Value[float64]{}
+	if err := s.SaveChargeSessions(ctx, a, v, "bmw", []core.ChargeSession{sessions[0], fix[1]}, core.Value[core.Capacity]{}); err != nil {
+		t.Fatal(err)
+	}
+	charges, err = s.Charges(ctx, a, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, total := range map[int]float64{0: 22, 2: 42} {
+		if !charges[i].ChargerWindowMatches || charges[i].ChargerSoCMatches || charges[i].EnergyGridKWh != some(total) {
+			t.Errorf("incompatible levels for charge %d: %+v", i, charges[i])
+		}
 	}
 	// The midpoint still falls in the second charge but the session starts too late.
 	partial := session(t0.Add(25*time.Hour), 2*time.Hour, 17)

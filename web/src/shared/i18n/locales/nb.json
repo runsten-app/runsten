@@ -474,7 +474,7 @@
     "lossesBasis": "Brukt til å beregne ladetap",
     "lossesShare": "{share} av energien ved laderen",
     "energyMeasuredNote": "Bilen målte energien som gikk inn i batteriet: en kostnad anslått ut fra en tariff bygger på den. De to andre er anslag, til sammenligning.",
-    "energyGridNote": "Produsenten registrerer energien ved laderen, inkludert ladetap. Runsten bruker den til å beregne kostnaden ut fra tariffen og viser tapet når begge verdiene dekker samme lading.",
+    "energyGridNote": "Produsenten registrerer energien ved laderen, inkludert ladetap. Runsten bruker den til å beregne kostnaden ut fra tariffen og viser tapet bare når begge verdiene dekker samme lading.",
     "position": "Posisjon",
     "address": "Adresse",
     "map": "Kart over ladingen",

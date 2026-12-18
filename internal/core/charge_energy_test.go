@@ -19,7 +19,12 @@ func TestChargeEnergy(t *testing.T) {
 			t.Errorf("%s: %+v", source, e)
 		}
 	}
+	if e := pr.ChargeEnergy(c); e.LossesKWh.OK || e.LossesPct.OK || e.BatteryKWh != known(8.) || e.ChargerKWh != known(10.) {
+		t.Errorf("unconfirmed battery window: %+v", e)
+	}
+	c.ChargerSoCMatches = true
 	check("soc", 8, 2)
+	c.ChargerSoCMatches = false
 	pr.Params.MinSoCRise = 3
 	check("power", 7, 3)
 	c.Import = known(Import{})

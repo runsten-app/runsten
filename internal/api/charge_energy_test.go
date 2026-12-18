@@ -38,6 +38,7 @@ func TestChargeEnergyJSON(t *testing.T) {
 		t.Fatalf("energy: %+v", got)
 	}
 	ch.EnergyMeasuredKWh.OK = false
+	ch.ChargerSoCMatches = true
 	if balance := chargeEnergyOf(core.Pricing{Params: core.DefaultCostParams()}.ChargeEnergy(*ch)); !balance.Losses.ok || !balance.Losses.v.Estimated {
 		t.Fatalf("expected estimated losses: %+v", balance)
 	}
