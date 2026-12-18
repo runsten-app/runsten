@@ -49,7 +49,15 @@ vi.mock('@/entities/vehicle', async (original) => ({
   fetchVehicles: mocks.fetchVehicles,
 }))
 
+const display = vi.hoisted(() => ({ xs: false }))
+vi.mock('vuetify', async (original) => {
+  const v = await original<typeof import('vuetify')>()
+  const { ref } = await import('vue')
+  return { ...v, useDisplay: () => ({ ...v.useDisplay(), xs: ref(display.xs) }) }
+})
+
 beforeEach(() => {
+  display.xs = false
   Object.values(mocks).forEach((m) => m.mockReset())
   mocks.fetchCharges.mockResolvedValue(charges)
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
@@ -177,5 +185,24 @@ describe('ChargesPage', () => {
     expect(wrapper.findAll('.charge-summary')).toHaveLength(2)
     expect(wrapper.find('.csv-download').exists()).toBe(false)
     expect(wrapper.find('.readings-download').exists()).toBe(false)
+  })
+  it('keeps charge filters and the readings limit in the phone menu', async () => {
+    display.xs = true
+    const router = testRouter()
+    await router.push(`/vehicles/${vehicle}/charges?place=elsewhere&type=DC`)
+    const { wrapper } = mountWith(ChargesPage, { router, props: { vehicle } })
+    await flushPromises()
+    await wrapper.get('button.export-menu').trigger('click')
+    await flushPromises()
+    const menu = document.querySelector('.export-list')
+    expect(menu?.querySelector('a.charge-statement-link')?.getAttribute('href')).toBe(
+      `/vehicles/${vehicle}/charges/statement`,
+    )
+    expect(menu?.querySelector('a.csv-download[download]')?.getAttribute('href')).toContain(
+      'place=elsewhere&type=DC',
+    )
+    expect(menu?.querySelector('a.readings-download')).toBeNull()
+    expect(menu?.textContent).toContain('choose 31 days at most')
+    wrapper.unmount()
   })
 })

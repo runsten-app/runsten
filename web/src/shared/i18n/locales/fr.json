@@ -370,6 +370,7 @@
     "everySpots": "Lieux",
     "everyJourneys": "Trajets"
   },
+  "exportMenu": "Rapport et téléchargements",
   "readingsCsv": {
     "download": "Télécharger tous les relevés (CSV)",
     "tooLong": "Tous les relevés : choisissez 31 jours au plus."

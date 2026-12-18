@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { mdiPrinterOutline } from '@mdi/js'
 import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CsvDownload, ReadingsDownload } from '@/features/export-events'
+import { CsvDownload, ExportActions, ReadingsDownload } from '@/features/export-events'
 import { PeriodPicker, usePeriod } from '@/features/filter-period'
 import { PlaceSelect, usePlaceFilter } from '@/features/filter-place'
 import { HistoryLimitNotice, useLimits } from '@/features/view-limits'
@@ -35,25 +34,25 @@ const { lacks } = useLimits()
       <!-- Every value the vehicle reported is no list of its own: its file sits with
            the lists' ones. -->
       <div class="d-flex flex-wrap align-center ga-2">
-        <v-btn
-          :to="{ name: 'charge-statement', params: { vehicle }, query: statementQuery }"
-          :prepend-icon="mdiPrinterOutline"
-          variant="tonal"
-          class="charge-statement-link"
+        <ExportActions
+          v-slot="{ menu }"
+          :report="{ name: 'charge-statement', params: { vehicle }, query: statementQuery }"
+          link-class="charge-statement-link"
+          :label="t('statement.open')"
         >
-          {{ t('statement.open') }}
-        </v-btn>
-        <template v-if="period.valid && !lacks('csv')">
-          <CsvDownload
-            kind="charges"
-            :vehicle="vehicle"
-            :from="period.from"
-            :to="period.to"
-            :place
-            :charge-type
-          />
-          <ReadingsDownload :vehicle="vehicle" :from="period.from" :to="period.to" />
-        </template>
+          <template v-if="period.valid && !lacks('csv')">
+            <CsvDownload
+              :menu
+              kind="charges"
+              :vehicle="vehicle"
+              :from="period.from"
+              :to="period.to"
+              :place
+              :charge-type
+            />
+            <ReadingsDownload :menu :vehicle="vehicle" :from="period.from" :to="period.to" />
+          </template>
+        </ExportActions>
       </div>
     </div>
     <HistoryLimitNotice />

@@ -370,6 +370,7 @@
     "everySpots": "Punten",
     "everyJourneys": "Trajecten"
   },
+  "exportMenu": "Rapport en downloads",
   "readingsCsv": {
     "download": "Alle uitlezingen downloaden (CSV)",
     "tooLong": "Alle uitlezingen: kies hoogstens 31 dagen."

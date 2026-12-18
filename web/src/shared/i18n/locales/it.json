@@ -370,6 +370,7 @@
     "everySpots": "Punti",
     "everyJourneys": "Tragitti"
   },
+  "exportMenu": "Rapporto e download",
   "readingsCsv": {
     "download": "Scarica tutte le letture (CSV)",
     "tooLong": "Tutte le letture: scelga al massimo 31 giorni."

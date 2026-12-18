@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { mdiPrinterOutline } from '@mdi/js'
 import { defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CsvDownload, ReadingsDownload } from '@/features/export-events'
+import { CsvDownload, ExportActions, ReadingsDownload } from '@/features/export-events'
 import { periodQuery, PeriodPicker, usePeriod } from '@/features/filter-period'
 import { MarkSelectionBar, PurposeFilter, usePurposeFilter } from '@/features/mark-trip-purpose'
 import { HistoryLimitNotice, useLimits } from '@/features/view-limits'
@@ -45,28 +44,28 @@ const { lacks } = useLimits()
         <v-btn variant="tonal" class="select-trips" @click="toggleSelecting">
           {{ selecting ? t('purpose.done') : t('purpose.select') }}
         </v-btn>
-        <v-btn
-          :to="{
+        <ExportActions
+          v-slot="{ menu }"
+          :report="{
             name: 'trip-report',
             params: { vehicle },
             query: { ...periodQuery($route.query), purpose },
           }"
-          :prepend-icon="mdiPrinterOutline"
-          variant="tonal"
-          class="trip-report-link"
+          link-class="trip-report-link"
+          :label="t('report.open')"
         >
-          {{ t('report.open') }}
-        </v-btn>
-        <template v-if="!lacks('csv')">
-          <CsvDownload
-            kind="trips"
-            :vehicle="vehicle"
-            :from="period.from"
-            :to="period.to"
-            :purpose
-          />
-          <ReadingsDownload :vehicle="vehicle" :from="period.from" :to="period.to" />
-        </template>
+          <template v-if="!lacks('csv')">
+            <CsvDownload
+              :menu
+              kind="trips"
+              :vehicle="vehicle"
+              :from="period.from"
+              :to="period.to"
+              :purpose
+            />
+            <ReadingsDownload :menu :vehicle="vehicle" :from="period.from" :to="period.to" />
+          </template>
+        </ExportActions>
       </div>
     </div>
     <HistoryLimitNotice />

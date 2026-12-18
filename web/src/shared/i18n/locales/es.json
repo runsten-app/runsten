@@ -370,6 +370,7 @@
     "everySpots": "Puntos",
     "everyJourneys": "Recorridos"
   },
+  "exportMenu": "Informe y descargas",
   "readingsCsv": {
     "download": "Descargar todas las lecturas (CSV)",
     "tooLong": "Todas las lecturas: elija 31 días como máximo."
