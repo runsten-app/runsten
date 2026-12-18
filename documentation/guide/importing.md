@@ -98,7 +98,7 @@ BMW keeps the charging sessions of the last 30 days. When you [connect your BMW 
 
 #### What is imported
 
-- **Charges**: their exact times, the state of charge the car displayed at both ends, the **energy drawn from the grid**, losses included, as BMW measured it, the energy the battery took, estimated from the state of charge and the car's capacity, the position and the odometer. Their cost is the tariff of their place on the grid's energy, with no assumed efficiency ([Places, tariffs and costs](./costs.md)).
+- **Charges**: their exact times, the state of charge the car displayed at both ends, the **energy delivered at the charger**, losses included, as BMW measured it, the energy the battery took, estimated from the state of charge and the car's capacity, the position and the odometer. Their cost is the tariff of their place on the energy delivered at the charger, with no assumed efficiency ([Places, tariffs and costs](./costs.md)).
 - **Not imported**: AC or DC, and what a session cost, which BMW does not tell; trips, which BMW does not keep.
 
 A session still running at Runsten's first reading is left to the charge Runsten reads from it. The import is made once: deleting it is final, as BMW's sessions already read are not imported again.

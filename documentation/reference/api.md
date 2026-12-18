@@ -71,6 +71,16 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `GET /api/v1/charge-costs/orphans` | the entered costs that no charge takes any more |
 | `PUT /api/v1/charge-costs/orphans/{cost}/charge`, `DELETE …/orphans/{cost}` | attach one to a charge; delete it |
 
+## Charge energy
+
+Each completed charge in the list and detail responses has an `energy` object, even when costs are unavailable. Its three members are independently nullable.
+
+- `battery` gives the selected gain in `kwh`, its `source` (`counter`, `soc`, `power` or `import`) and whether it is `estimated`.
+- `charger` gives the delivered `kwh`, including losses, from the manufacturer's history (`source` is `manufacturer`, `estimated` is false). The existing `energy_grid_kwh` keeps its historical meaning and remains nullable. Neither value establishes the share imported from the electricity grid.
+- `losses` gives `kwh`, `pct` of delivered energy (0–100) and `estimated`. A missing or [incomparable measurement](../guide/trips-and-charges.md#energy-at-the-charger-and-charging-losses) yields `null`, distinct from zero loss.
+
+Clients that also support older servers should check for `energy` before reading it. The individual energy fields remain available.
+
 ## Charge filters
 
 `charges`, `charges.csv` and the charges in `stats` take the same filters. Combine `type=AC` or `type=DC` with a place ID, `outside`, `no_position` or `elsewhere` in `place`. Either filter can be used alone. `elsewhere` combines `outside` and `no_position`. AC includes unknown types, as in [the cost of a trip](../guide/costs.md#the-cost-of-a-trip).

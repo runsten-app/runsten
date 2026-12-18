@@ -14,6 +14,15 @@
     "after": "2026-09-27T21:40:00Z",
     "before": "2026-09-27T21:40:00Z"
   },
+  "energy": {
+    "battery": {
+      "kwh": 12.8,
+      "source": "soc",
+      "estimated": true
+    },
+    "charger": null,
+    "losses": null
+  },
   "type": "AC",
   "start_soc_pct": 74,
   "end_soc_pct": 90,

@@ -696,17 +696,26 @@ const (
 		start_range_km, end_range_km, end_usable_soc, max_current_a, phases, outside_temp_c,
 		NULL::text AS source, NULL::text AS source_id, NULL::text AS address,
 		NULL::double precision AS average_power_kw, NULL::bigint AS cost_minor, NULL::text AS cost_currency,
-		(SELECT CASE WHEN count(s.energy_grid_kwh) = count(*) THEN sum(s.energy_grid_kwh) END FROM charge_sessions s
+		sessions.energy_grid_kwh, sessions.window_matches, sessions.soc_matches
+		FROM charges CROSS JOIN LATERAL (
+			SELECT CASE WHEN count(s.energy_grid_kwh) = count(*) THEN sum(s.energy_grid_kwh) END AS energy_grid_kwh,
+				coalesce(min(s.started_at) BETWEEN charges.started_after AND charges.started_before
+					AND max(s.ended_at) BETWEEN charges.ended_after AND charges.ended_before, false) AS window_matches,
+				coalesce((array_agg(s.start_soc ORDER BY s.started_at, s.source))[1] = charges.start_soc
+					AND (array_agg(s.end_soc ORDER BY s.ended_at DESC, s.started_at DESC, s.source))[1] = charges.end_soc,
+					false) AS soc_matches
+			FROM charge_sessions s
 			WHERE s.vehicle_id = charges.vehicle_id AND s.started_at <= charges.ended_before AND s.ended_at >= charges.started_after
-			AND s.started_at + (s.ended_at - s.started_at) / 2 BETWEEN charges.started_after AND charges.ended_before) AS energy_grid_kwh
-		FROM charges`
+			AND s.started_at + (s.ended_at - s.started_at) / 2 BETWEEN charges.started_after AND charges.ended_before
+		) sessions`
 	importedChargeColumns = `vehicle_id, imported_at, source || ':' || source_id, false,
 		started_at, started_at, ended_at, ended_at,
 		charge_type, start_soc, end_soc, NULL, energy_soc_kwh, energy_kwh, lat, lon,
 		capacity_kwh, capacity_source, NULL, NULL, NULL,
 		NULL, NULL, odometer_km, ARRAY[source], energy_measured_kwh,
 		start_range_km, end_range_km, end_usable_soc, max_current_a, phases, outside_temp_c,
-		source, source_id, address, average_power_kw, cost_minor, cost_currency, energy_grid_kwh
+		source, source_id, address, average_power_kw, cost_minor, cost_currency, energy_grid_kwh, energy_grid_kwh IS NOT NULL AS window_matches,
+		start_soc IS NOT NULL AND end_soc IS NOT NULL AS soc_matches
 		FROM imported_charges`
 	derivedCharges = `(SELECT ` + derivedChargeColumns + `) charges`
 	chargeEvents   = `(SELECT ` + derivedChargeColumns + ` UNION ALL SELECT ` + importedChargeColumns + `) charges`
@@ -797,7 +806,7 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 			capacity_kwh, capacity_source, span_start_soc, span_end_soc, span_energy_kwh,
 			span_max_gap_s, span_duration_s, odometer_km, sources, energy_measured_kwh,
 			start_range_km, end_range_km, end_usable_soc, max_current_a, phases, outside_temp_c,
-			source, source_id, address, average_power_kw, cost_minor, cost_currency, energy_grid_kwh
+			source, source_id, address, average_power_kw, cost_minor, cost_currency, energy_grid_kwh, window_matches, soc_matches
 		FROM `+relation+` WHERE `+where, args...)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // wrapped by inAccount
@@ -816,7 +825,7 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 		&typ, &soc0, &soc1, &target, &esoc, &epow, &lat, &lon, &capKWh, &capSource,
 		&span0, &span1, &spanKWh, &gapS, &durS, &odo, &sources, &emeas,
 		&range0, &range1, &usable1, &current, &phases, &outside,
-		&source, &sourceID, &addr, &power, &costMinor, &currency, &egrid,
+		&source, &sourceID, &addr, &power, &costMinor, &currency, &egrid, &c.ChargerWindowMatches, &c.ChargerSoCMatches,
 	}, func() error {
 		ch := core.Charge{
 			DetectedAt: c.DetectedAt.UTC(), Reconstructed: c.Reconstructed,
@@ -827,6 +836,7 @@ func scanChargesOf(ctx context.Context, tx pgx.Tx, relation, where string, args 
 			StartSoC: val(soc0), EndSoC: val(soc1), TargetSoC: val(target),
 			StartRangeKm: val(range0), EndRangeKm: val(range1), EndUsableSoC: val(usable1),
 			EnergySoCKWh: val(esoc), EnergyPowerKWh: val(epow), EnergyMeasuredKWh: val(emeas), EnergyGridKWh: val(egrid),
+			ChargerWindowMatches: c.ChargerWindowMatches, ChargerSoCMatches: c.ChargerSoCMatches,
 			Position: position(lat, lon),
 			Span:     span(span0, span1, spanKWh, gapS, durS), OdometerKm: val(odo),
 			Capacity: capacity(capKWh, capSource), AveragePowerKW: val(power),

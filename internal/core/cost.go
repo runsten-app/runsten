@@ -379,13 +379,8 @@ func (pr Pricing) Unpriced(c Charge, entered Value[EnteredCost]) (Place, bool) {
 // (EnergyPowerKWh). Assumption: the charging power the vehicle reports is what went into
 // the battery, as the SoC change.
 func (pr Pricing) chargeEnergy(c Charge) Value[float64] {
-	if c.EnergyMeasuredKWh.OK {
-		return c.EnergyMeasuredKWh
-	}
-	if rise := diff(c.EndSoC, c.StartSoC); rise.OK && rise.V < pr.Params.MinSoCRise && c.EnergyPowerKWh.OK {
-		return c.EnergyPowerKWh
-	}
-	return c.EnergySoCKWh
+	gain, _ := pr.batteryGain(c)
+	return gain
 }
 
 // span is the time a charge's energy went through: [Start.After, End.Before], or an

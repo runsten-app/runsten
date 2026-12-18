@@ -691,6 +691,7 @@ func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[
 
 type chargeJSON struct {
 	EventFields
+	Energy            chargeEnergyJSON     `json:"energy" doc:"Battery gain, charger measurement and comparable losses, independent of the cost."`
 	Type              null[chargeTypeJSON] `json:"type"`
 	StartSoCPct       *float64             `json:"start_soc_pct"`
 	EndSoCPct         *float64             `json:"end_soc_pct"`
@@ -713,11 +714,12 @@ type chargeJSON struct {
 	Cost          null[costJSON]          `json:"cost" doc:"What the charge cost: entered by the user, or for an imported charge what the application says it cost in the account's currency; or else estimated from the tariff of its place. null when unknown: without the account's currency, outside every place without an entered or imported cost, without an energy to rest on (energy_grid_kwh, else energy_measured_kwh, else energy_soc_kwh, or energy_power_kwh for a rise of the state of charge below 2 points), or when the tariff has no version for a part of the charge's window."`
 }
 
-func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], book addressBook) chargeJSON {
+func chargeOf(c core.Charge, places []core.Place, cost core.Value[core.Cost], book addressBook, params core.CostParams) chargeJSON {
 	place, atPlace := core.PlaceOf(c, places)
 	ref := nullOf(core.Value[core.Place]{V: place, OK: place.ID != ""}, placeRefOf)
 	address := chargeAddress(c, ref, book)
 	return chargeJSON{
+		Energy:      chargeEnergyOf(core.Pricing{Params: params}.ChargeEnergy(c)),
 		EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 		Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		StartSoCPct: opt(c.StartSoC, same), EndSoCPct: opt(c.EndSoC, same), TargetSoCPct: opt(c.TargetSoC, same),
