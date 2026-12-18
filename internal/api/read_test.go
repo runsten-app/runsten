@@ -50,6 +50,8 @@ func golden(t *testing.T, name, body string) {
 // memReader is an in-memory Reader, States and ChargeCosts, filtering and paging like
 // the store. The currency and places are those of its memSettings.
 type memReader struct {
+	measurement core.ChargingMeasurement
+
 	pictures map[string][]byte
 	vehicles map[string][]Vehicle // by account
 	trips    map[string][]core.Trip

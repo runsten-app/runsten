@@ -167,6 +167,33 @@ describe('AccessTokens', () => {
     expect(items[1]?.find('.places-charges').exists()).toBe(false)
   })
 
+  it('lets a token write charger sessions, off by default, and says so in the list', async () => {
+    const script: CreatedAccessToken = {
+      ...created,
+      name: 'Script',
+      scopes: ['measurements:write'],
+    }
+    const w = await mounted()
+    await w.find('.new').trigger('click')
+    const box = w.find<HTMLInputElement>('#access-token-measurements')
+    expect(box.element.checked).toBe(false)
+    expect(w.find('.measurements').text()).toContain('May write charger sessions')
+    await w.find('#access-token-name').setValue('Script')
+    await box.setValue(true)
+    api.createAccessToken.mockResolvedValue(script)
+    api.fetchAccessTokens.mockResolvedValue([script, homeAssistant])
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(api.createAccessToken).toHaveBeenCalledWith({
+      name: 'Script',
+      expiry: '90d',
+      scopes: ['measurements:write'],
+    })
+    const items = w.findAll('.token')
+    expect(items[0]?.find('.measurements').text()).toBe('· writes charger sessions')
+    expect(items[1]?.find('.measurements').exists()).toBe(false)
+  })
+
   it('says how to copy by hand without the clipboard', async () => {
     const w = await mounted()
     await w.find('.new').trigger('click')

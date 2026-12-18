@@ -60,6 +60,7 @@ const placeRoute = computed(() => {
 })
 
 // Older servers only expose the maker's total. Leave losses unknown there.
+const external = computed(() => charge.value?.energy?.charger?.source === 'external')
 const chargerKWh = computed(
   () => charge.value?.energy?.charger?.kwh ?? charge.value?.energy_grid_kwh ?? null,
 )
@@ -210,7 +211,7 @@ const costNotes = computed(() => {
             <dl class="facts">
               <FactItem
                 v-if="chargerKWh !== null"
-                :label="t('charge.energyGrid')"
+                :label="external ? t('charge.energyExternal') : t('charge.energyGrid')"
                 :value="f.quantity(chargerKWh, 'kWh')"
               />
               <FactItem
@@ -264,13 +265,15 @@ const costNotes = computed(() => {
             </dl>
             <p class="note text-body-small text-medium-emphasis mt-3">
               {{
-                chargerKWh !== null
-                  ? t('charge.energyGridNote')
-                  : charge.imported
-                    ? t('charge.energyImportedNote')
-                    : charge.energy_measured_kwh !== null
-                      ? t('charge.energyMeasuredNote')
-                      : t('charge.energyNote')
+                external
+                  ? t('charge.energyExternalNote')
+                  : chargerKWh !== null
+                    ? t('charge.energyGridNote')
+                    : charge.imported
+                      ? t('charge.energyImportedNote')
+                      : charge.energy_measured_kwh !== null
+                        ? t('charge.energyMeasuredNote')
+                        : t('charge.energyNote')
               }}
             </p>
             <ChargeCapacity :id="charge.id" :vehicle />

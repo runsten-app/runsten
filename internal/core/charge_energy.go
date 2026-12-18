@@ -5,6 +5,7 @@ package core
 type ChargeEnergy struct {
 	BatteryKWh, ChargerKWh Value[float64]
 	BatterySource          string
+	Measurement            MeasurementMatch
 	LossesKWh, LossesPct   Value[float64]
 }
 
@@ -28,7 +29,13 @@ func (pr Pricing) batteryGain(c Charge) (Value[float64], string) {
 func (pr Pricing) ChargeEnergy(c Charge) ChargeEnergy {
 	battery, source := pr.batteryGain(c)
 	e := ChargeEnergy{BatteryKWh: battery, BatterySource: source, ChargerKWh: c.EnergyGridKWh}
-	if !battery.OK || !e.ChargerKWh.OK || !c.ChargerWindowMatches || !c.End.Before.After(c.Start.After) {
+	e.Measurement = c.Measurement
+	comparable := c.ChargerWindowMatches
+	if m := c.Measurement.Selected; m != nil {
+		e.ChargerKWh = known(m.KWh)
+		comparable = true
+	}
+	if !battery.OK || !e.ChargerKWh.OK || !comparable || !c.End.Before.After(c.Start.After) {
 		return e
 	}
 	// After an unseen drive the first reading may already be well into

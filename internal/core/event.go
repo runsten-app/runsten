@@ -127,6 +127,7 @@ type Charge struct {
 	// ChargerSoCMatches confirms that the battery estimate spans the same
 	// change in state of charge as the maker's first and last sessions.
 	ChargerSoCMatches bool
+	Measurement       MeasurementMatch // external observation, resolved on read only
 	// Span is the stretch of that integral a battery capacity estimate rests on. Absent
 	// when no two of the charge's power readings follow each other below MaxSpanSoC: a
 	// reconstructed charge, or a vehicle that reports no charging power.

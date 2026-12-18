@@ -72,6 +72,8 @@ A Tesla also measures the energy that goes into its battery during a charge: the
 
 The charger delivers more energy than the battery usually gains. A maker's charging history can tell Runsten how much the charger delivered, including losses. This figure alone cannot tell you how much electricity came from the grid or from solar panels.
 
+A charger can also report a [completed session through the API](../reference/api.md#external-charger-sessions). Runsten selects a complete, unambiguous total at the charge's place even if it arrives later. It never adds that total to the maker's figure. The API explains which figure it used and why. These observations leave your costs unchanged.
+
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 
 For example, if the charger delivered 20 kWh and the estimated battery gain is 17.6 kWh, **estimated charging losses** are 2.4 kWh, or 12% of the energy delivered. Runsten only compares the figures when the first session starts and the last session ends within the car's respective time bounds. For a gain estimated from the state of charge, the starting and ending levels must also match those in the maker’s history. If the car first reports its level partway through a charge, the missing gain would otherwise look like a loss. Losses stay hidden if either figure is missing, the charger total is zero or the gain falls outside the range from zero to the charger total.
