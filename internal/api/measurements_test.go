@@ -68,6 +68,13 @@ func TestMeasurementWrites(t *testing.T) {
 	if m := e.reader.measurement; m.VehicleID != car || m.ExternalKey != "session-42" || m.KWh != 12 {
 		t.Errorf("saved %+v", m)
 	}
+	supply := strings.TrimSuffix(body, "}") + `,"supply":{"method":"reported","storage_or_other_generation":false,"valuation":{"currency":"EUR","amount_minor":420},"intervals":[{"started_at":"2026-09-28T18:30:00Z","ended_at":"2026-09-28T19:30:00Z","grid_kwh":2,"solar_kwh":10}]}}`
+	if r, b := withBearer(t, http.MethodPut, url, bearer, jsonType, supply); r.status != 204 || e.reader.measurement.Supply == nil || e.reader.measurement.Supply.Valuation.Minor != 420 {
+		t.Fatal(r.status, b)
+	}
+	if r, _ := withBearer(t, http.MethodPut, url, bearer, jsonType, strings.Replace(supply, "solar_kwh\":10", "solar_kwh\":11", 1)); r.status != 400 {
+		t.Fatal(r.status)
+	}
 	if r, _ := withBearer(t, http.MethodPost, e.api.URL+"/api/v1/places", bearer, jsonType, workBody); r.status != http.StatusForbidden {
 		t.Errorf("unrelated write %d", r.status)
 	}

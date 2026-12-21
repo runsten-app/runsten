@@ -29,6 +29,7 @@
       "cost_per_100km": null
     },
     "charges": {
+      "supply": null,
       "count": 0,
       "reconstructed": 0,
       "energy_soc_kwh": 0,
@@ -129,6 +130,7 @@
         "cost_per_100km": null
       },
       "charges": {
+        "supply": null,
         "count": 0,
         "reconstructed": 0,
         "energy_soc_kwh": 0,
@@ -228,6 +230,7 @@
         "cost_per_100km": null
       },
       "charges": {
+        "supply": null,
         "count": 0,
         "reconstructed": 0,
         "energy_soc_kwh": 0,
@@ -327,6 +330,7 @@
         "cost_per_100km": null
       },
       "charges": {
+        "supply": null,
         "count": 0,
         "reconstructed": 0,
         "energy_soc_kwh": 0,

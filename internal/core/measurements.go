@@ -12,6 +12,8 @@ type MeasurementKey struct {
 
 // ChargingMeasurement describes delivered energy, never a period meter index.
 type ChargingMeasurement struct {
+	Supply  *Supply
+	Overlap bool
 	MeasurementKey
 	ID, Charger, PlaceID, VehicleID string
 	Start, End                      time.Time

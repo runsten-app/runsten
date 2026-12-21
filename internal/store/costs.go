@@ -216,7 +216,7 @@ func queryPlaces(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]c
 	}
 	// ::float8: numeric(10,5) to the nearest double, as ParseFloat of its text would.
 	rows, err = tx.Query(ctx, `
-		SELECT place_id, valid_from, price_per_kwh::float8, windows FROM place_tariffs
+		SELECT place_id, valid_from, price_per_kwh::float8, feed_in_per_kwh::float8, windows FROM place_tariffs
 		WHERE place_id = ANY($1::uuid[]) ORDER BY place_id, valid_from`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("tariffs: %w", err)
@@ -224,12 +224,13 @@ func queryPlaces(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]c
 	var placeID string
 	var from time.Time
 	var price float64
+	var feed *float64
 	var windows []windowJSON
-	_, err = pgx.ForEachRow(rows, []any{&placeID, &from, &price, &windows}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&placeID, &from, &price, &feed, &windows}, func() error {
 		i := slices.IndexFunc(out, func(pl core.Place) bool { return pl.ID == placeID })
 		out[i].Tariff = append(out[i].Tariff, core.TariffVersion{
-			ValidFrom:   core.Date{Year: from.Year(), Month: from.Month(), Day: from.Day()},
-			PricePerKWh: price, Windows: priceWindows(windows),
+			ValidFrom: core.Date{Year: from.Year(), Month: from.Month(), Day: from.Day()},
+			FeedIn:    val(feed), PricePerKWh: price, Windows: priceWindows(windows),
 		})
 		windows = nil
 		return nil
@@ -356,10 +357,10 @@ func saveTariff(ctx context.Context, tx pgx.Tx, accountID, placeID string, versi
 	}
 	for _, v := range versions {
 		_, err := tx.Exec(ctx, `
-			INSERT INTO place_tariffs (account_id, place_id, valid_from, price_per_kwh, windows)
-			VALUES ($1, $2, $3, $4, $5)`,
+			INSERT INTO place_tariffs (account_id, place_id, valid_from, price_per_kwh, windows,feed_in_per_kwh)
+			VALUES ($1, $2, $3, $4, $5,$6)`,
 			accountID, placeID, time.Date(v.ValidFrom.Year, v.ValidFrom.Month, v.ValidFrom.Day, 0, 0, 0, 0, time.UTC),
-			v.PricePerKWh, windowsJSON(v.Windows))
+			v.PricePerKWh, windowsJSON(v.Windows), opt(v.FeedIn))
 		if err != nil {
 			return fmt.Errorf("insert tariff: %w", err)
 		}

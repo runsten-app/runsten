@@ -34,15 +34,16 @@ func (p MeasurementPath) key() core.MeasurementKey {
 type measurementInput struct {
 	MeasurementPath
 	Body struct {
-		Charger    string    `json:"charger" minLength:"1" maxLength:"128" pattern:"^[A-Za-z0-9_-]+$"`
-		Place      string    `json:"place" format:"uuid"`
-		Vehicle    *string   `json:"vehicle" format:"uuid" nullable:"true" doc:"Pass null when unknown."`
-		Start      time.Time `json:"started_at"`
-		End        time.Time `json:"ended_at"`
-		KWh        float64   `json:"kwh" minimum:"0" doc:"Energy delivered by the charger during this session."`
-		Resolution float64   `json:"resolution_kwh" exclusiveMinimum:"0"`
-		Coverage   string    `json:"coverage" enum:"complete,partial,unknown"`
-		Method     string    `json:"method" enum:"session,counter_delta" doc:"A session total or the difference of counter readings for this session."`
+		Supply     *supplyInput `json:"supply,omitempty"`
+		Charger    string       `json:"charger" minLength:"1" maxLength:"128" pattern:"^[A-Za-z0-9_-]+$"`
+		Place      string       `json:"place" format:"uuid"`
+		Vehicle    *string      `json:"vehicle" format:"uuid" nullable:"true" doc:"Pass null when unknown."`
+		Start      time.Time    `json:"started_at"`
+		End        time.Time    `json:"ended_at"`
+		KWh        float64      `json:"kwh" minimum:"0" doc:"Energy delivered by the charger during this session."`
+		Resolution float64      `json:"resolution_kwh" exclusiveMinimum:"0"`
+		Coverage   string       `json:"coverage" enum:"complete,partial,unknown"`
+		Method     string       `json:"method" enum:"session,counter_delta" doc:"A session total or the difference of counter readings for this session."`
 	}
 }
 
@@ -52,6 +53,12 @@ func (s *Server) putMeasurement(ctx context.Context, in *measurementInput) (*str
 		MeasurementKey: in.key(), Charger: b.Charger, PlaceID: b.Place,
 		Start: b.Start.UTC().Truncate(time.Microsecond), End: b.End.UTC().Truncate(time.Microsecond),
 		KWh: b.KWh, ResolutionKWh: b.Resolution, Coverage: b.Coverage, Method: b.Method,
+	}
+	if b.Supply != nil {
+		m.Supply = b.Supply.observation()
+		if !m.Supply.ValidFor(m) {
+			return nil, invalidBody("supply", "invalid currency, interval bounds or energy total")
+		}
 	}
 	if !m.Start.Before(m.End) {
 		return nil, apiError(http.StatusBadRequest, codeInvalidBody, "ended_at must follow started_at at microsecond precision")

@@ -109,19 +109,20 @@ type chargesByTypeJSON struct {
 }
 
 type chargeStatsJSON struct {
-	Count               int               `json:"count" minimum:"0" doc:"The charges that started in the period or interval, reconstructed ones included."`
-	Reconstructed       int               `json:"reconstructed" minimum:"0"`
-	EnergySoCKWh        float64           `json:"energy_soc_kwh" doc:"The sum of the known ΔSoC × battery capacity estimates, reconstructed charges included."`
-	EnergySoCUnknown    int               `json:"energy_soc_unknown" minimum:"0"`
-	EnergyPowerKWh      float64           `json:"energy_power_kwh" doc:"The sum of the known integrated power estimates, kept apart from energy_soc_kwh: observed charges only."`
-	EnergyPowerUnknown  int               `json:"energy_power_unknown" minimum:"0"`
-	ChargingTimeS       spanJSON          `json:"charging_time_s" doc:"The sum of the durations of the observed charges, as driving_time_s."`
-	ChargingTimeUnknown int               `json:"charging_time_unknown" minimum:"0" doc:"The charges without a duration: the reconstructed ones."`
-	Cost                costSumJSON       `json:"cost" doc:"The sum of the known costs of the charges, entered ones included: every total their bounds allow lies within [min_minor, max_minor]. {0, 0} over no charge, and without the account's currency."`
-	CostUnknown         int               `json:"cost_unknown" minimum:"0" doc:"The charges whose cost is unknown, left out of cost: all of them without the account's currency."`
-	CostEntered         int               `json:"cost_entered" minimum:"0" doc:"The charges whose cost was entered, counted in cost."`
-	OrphanedCosts       orphanedCostsJSON `json:"orphaned_costs" doc:"The entered costs that no charge takes (GET /charge-costs/orphans) whose window starts in the period or interval, apart: they are in no cost, which would count twice the charge they were entered for, most often detected again with its tariff's cost."`
-	ByType              chargesByTypeJSON `json:"by_type" doc:"The same figures by type of charge, but the orphaned costs: they have no type."`
+	Supply              null[supplyTotalsJSON] `json:"supply"`
+	Count               int                    `json:"count" minimum:"0" doc:"The charges that started in the period or interval, reconstructed ones included."`
+	Reconstructed       int                    `json:"reconstructed" minimum:"0"`
+	EnergySoCKWh        float64                `json:"energy_soc_kwh" doc:"The sum of the known ΔSoC × battery capacity estimates, reconstructed charges included."`
+	EnergySoCUnknown    int                    `json:"energy_soc_unknown" minimum:"0"`
+	EnergyPowerKWh      float64                `json:"energy_power_kwh" doc:"The sum of the known integrated power estimates, kept apart from energy_soc_kwh: observed charges only."`
+	EnergyPowerUnknown  int                    `json:"energy_power_unknown" minimum:"0"`
+	ChargingTimeS       spanJSON               `json:"charging_time_s" doc:"The sum of the durations of the observed charges, as driving_time_s."`
+	ChargingTimeUnknown int                    `json:"charging_time_unknown" minimum:"0" doc:"The charges without a duration: the reconstructed ones."`
+	Cost                costSumJSON            `json:"cost" doc:"The sum of the known costs of the charges, entered ones included: every total their bounds allow lies within [min_minor, max_minor]. {0, 0} over no charge, and without the account's currency."`
+	CostUnknown         int                    `json:"cost_unknown" minimum:"0" doc:"The charges whose cost is unknown, left out of cost: all of them without the account's currency."`
+	CostEntered         int                    `json:"cost_entered" minimum:"0" doc:"The charges whose cost was entered, counted in cost."`
+	OrphanedCosts       orphanedCostsJSON      `json:"orphaned_costs" doc:"The entered costs that no charge takes (GET /charge-costs/orphans) whose window starts in the period or interval, apart: they are in no cost, which would count twice the charge they were entered for, most often detected again with its tariff's cost."`
+	ByType              chargesByTypeJSON      `json:"by_type" doc:"The same figures by type of charge, but the orphaned costs: they have no type."`
 }
 
 // ParkedStatsFields sum parked intervals. Exported, as PlaceStatsFields, for
@@ -391,8 +392,14 @@ func chargeTypeStatsOf(s core.ChargeTypeStats) chargeTypeStatsJSON {
 }
 
 func chargeStatsOf(s core.ChargeStats) chargeStatsJSON {
+	var supply null[supplyTotalsJSON]
+	if s.Supply.Sessions > 0 {
+		v := supplyTotalsOf(s.Supply)
+		supply = known(v)
+	}
 	return chargeStatsJSON{
-		Count: s.Count, Reconstructed: s.Reconstructed,
+		Supply: supply,
+		Count:  s.Count, Reconstructed: s.Reconstructed,
 		EnergySoCKWh: s.EnergySoCKWh, EnergySoCUnknown: s.EnergySoCUnknown,
 		EnergyPowerKWh: s.EnergyPowerKWh, EnergyPowerUnknown: s.EnergyPowerUnknown,
 		ChargingTimeS: spanOf(s.ChargingTime), ChargingTimeUnknown: s.ChargingTimeUnknown,

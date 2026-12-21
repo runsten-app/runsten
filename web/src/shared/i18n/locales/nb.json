@@ -450,6 +450,21 @@
     "end": "Ingen flere ladinger.",
     "csv": "Last ned CSV"
   },
+  "supply": {
+    "title": "Strømkilder",
+    "grid": "Nett",
+    "solar": "Sol",
+    "unknown": "Ukjent kilde",
+    "spend": "Nettkostnad",
+    "forgone": "Tapt inntekt fra strømsalg",
+    "savings": "Besparelse mot bare nettstrøm",
+    "source": "Kildens verdsetting",
+    "feed": "Salgspris (valgfritt)",
+    "reported": "Rapportert fordeling",
+    "estimated": "Anslått fordeling",
+    "unpriced": "Krever fullstendig fordeling og samsvarende prisintervaller.",
+    "sessions": "{n} av {total} ladinger"
+  },
   "readings": {
     "sources": "Kilder til ladedata",
     "observed": "Kildene vises etter at en økt er mottatt. Sjekk øktene uten tilordning nedenfor ved motstridende målinger.",

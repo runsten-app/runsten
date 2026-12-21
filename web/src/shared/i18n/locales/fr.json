@@ -450,6 +450,21 @@
     "end": "Il n'y a pas d'autre charge.",
     "csv": "Télécharger en CSV"
   },
+  "supply": {
+    "title": "Origine de l’électricité",
+    "grid": "Réseau",
+    "solar": "Solaire",
+    "unknown": "Origine inconnue",
+    "spend": "Dépense réseau",
+    "forgone": "Revenu d’injection sacrifié",
+    "savings": "Économie par rapport au tout réseau",
+    "source": "Valorisation de la source",
+    "feed": "Tarif d’injection (facultatif)",
+    "reported": "Répartition déclarée",
+    "estimated": "Répartition estimée",
+    "unpriced": "Le calcul nécessite une répartition complète et des intervalles tarifaires concordants.",
+    "sessions": "{n} recharges sur {total}"
+  },
   "readings": {
     "sources": "Sources des données de recharge",
     "observed": "Les sources apparaissent après réception d’une session. En cas de conflit, consultez les sessions non attribuées ci-dessous.",

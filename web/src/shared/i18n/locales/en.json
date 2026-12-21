@@ -450,6 +450,21 @@
     "end": "No more charges.",
     "csv": "Download CSV"
   },
+  "supply": {
+    "title": "Energy sources",
+    "grid": "Grid",
+    "solar": "Solar",
+    "unknown": "Unattributed",
+    "spend": "Grid spend",
+    "forgone": "Forgone feed-in income",
+    "savings": "Savings vs. all-grid charging",
+    "source": "Source valuation",
+    "feed": "Feed-in price (optional)",
+    "reported": "Reported split",
+    "estimated": "Estimated split",
+    "unpriced": "A complete split and matching price intervals are needed.",
+    "sessions": "{n} of {total} charges"
+  },
   "readings": {
     "sources": "Charging data sources",
     "observed": "Paths appear after a session is received. Check unassigned sessions below to resolve conflicting readings.",

@@ -450,6 +450,21 @@
     "end": "Non ci sono altre ricariche.",
     "csv": "Scarica il CSV"
   },
+  "supply": {
+    "title": "Origine dell’energia",
+    "grid": "Rete",
+    "solar": "Solare",
+    "unknown": "Non attribuita",
+    "spend": "Spesa di rete",
+    "forgone": "Ricavi da immissione persi",
+    "savings": "Risparmio rispetto alla sola rete",
+    "source": "Valutazione della fonte",
+    "feed": "Tariffa di immissione (facoltativa)",
+    "reported": "Ripartizione dichiarata",
+    "estimated": "Ripartizione stimata",
+    "unpriced": "Servono una ripartizione completa e intervalli tariffari corrispondenti.",
+    "sessions": "{n} ricariche su {total}"
+  },
   "readings": {
     "sources": "Origine dei dati di ricarica",
     "observed": "Le fonti appaiono alla ricezione di una sessione. In caso di conflitto, controlla le sessioni non assegnate qui sotto.",

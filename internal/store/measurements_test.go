@@ -79,6 +79,22 @@ func TestChargingMeasurements(t *testing.T) {
 	}
 	first := func() core.Charge { return read(v, api.EventQuery{Limit: 1})[0] }
 	assert(first(), "matched", 20)
+	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 14}}}
+	put()
+	if b := first().Measurement.Selected.SupplyBalance(); b.Solar != 14 || b.Grid != 6 {
+		t.Fatal(b)
+	}
+	extraReading := m
+	extraReading.ExternalKey = "another"
+	extraReading.Charger = "other"
+	extraReading.Coverage = "partial"
+	check(s.PutMeasurement(ctx, a, extraReading))
+	if b := first().Measurement.Selected.SupplyBalance(); b.Unknown != 20 {
+		t.Fatal(b)
+	}
+	check(s.DeleteMeasurement(ctx, a, extraReading.MeasurementKey))
+	m.Supply = nil
+	put()
 	checkPricing := func(want float64) {
 		t.Helper()
 		ref := api.EventRef{DetectedAt: cs[0].DetectedAt}

@@ -434,3 +434,35 @@ describe('ChargeDetails', () => {
     expect(w.find('.choose-currency').exists()).toBe(false)
   })
 })
+
+it('separates reported energy and grid spend from the source valuation', async () => {
+  const totals = {
+    sessions: 1,
+    grid_kwh: 6,
+    solar_kwh: 14,
+    unknown_kwh: 0,
+    grid_spend_minor: 150,
+    forgone_minor: 70,
+    savings_minor: 280,
+  }
+  const supply = {
+    method: 'reported',
+    coverage: 'complete',
+    totals,
+    valuation: { currency: 'EUR', amount_minor: 200 },
+  }
+  const w = await mounted({
+    ...charge,
+    energy: { ...charge.energy, supply },
+    cost: { ...charge.cost, energy_kwh: 6, efficiency: null, min_minor: 150, max_minor: 150 },
+  })
+  for (const label of [
+    'Grid · 6 kWh',
+    'Solar · 14 kWh',
+    'Grid spend · €1.50',
+    'Forgone feed-in income · €0.70',
+    'Savings vs. all-grid charging · €2.80',
+    'Source valuation · €2.00',
+  ])
+    expect(plain(w.text())).toContain(label)
+})

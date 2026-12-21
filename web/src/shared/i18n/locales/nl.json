@@ -450,6 +450,21 @@
     "end": "Geen laadsessies meer.",
     "csv": "CSV downloaden"
   },
+  "supply": {
+    "title": "Herkomst van stroom",
+    "grid": "Net",
+    "solar": "Zon",
+    "unknown": "Onbekende herkomst",
+    "spend": "Netkosten",
+    "forgone": "Misgelopen terugleververgoeding",
+    "savings": "Besparing ten opzichte van netstroom",
+    "source": "Waardering door de bron",
+    "feed": "Teruglevertarief (optioneel)",
+    "reported": "Gemelde verdeling",
+    "estimated": "Geschatte verdeling",
+    "unpriced": "Een volledige verdeling en overeenkomende tariefperioden zijn vereist.",
+    "sessions": "{n} van {total} laadbeurten"
+  },
   "readings": {
     "sources": "Bronnen van laadgegevens",
     "observed": "Bronnen verschijnen na ontvangst van een sessie. Controleer bij conflicten de niet-toegewezen sessies hieronder.",

@@ -237,6 +237,7 @@ const (
 // Cost is the cost of a charge: every amount its bounds allow lies in [Min, Max], in
 // minor units of Currency. An entered cost has Min = Max.
 type Cost struct {
+	Supply   SupplyTotals
 	Currency Currency
 	Min, Max int64
 	Source   CostSource
@@ -327,6 +328,15 @@ func (pr Pricing) ChargeCost(c Charge, entered Value[EnteredCost]) Value[Cost] {
 		return Value[Cost]{}
 	}
 
+	if m := c.Measurement.Selected; m != nil && m.Supply != nil {
+		cost.Supply = m.ValueSupply(place, pr.Currency.V)
+		if !cost.Supply.Spend.OK {
+			return Value[Cost]{}
+		}
+		cost.Min, cost.Max = cost.Supply.Spend.V, cost.Supply.Spend.V
+		cost.Source, cost.EnergyKWh = CostTariff, known(cost.Supply.Grid)
+		return known(cost)
+	}
 	from, to := span(c)
 	segs := place.Prices().Segments(from, to)
 	if !covers(segs, from, to) {

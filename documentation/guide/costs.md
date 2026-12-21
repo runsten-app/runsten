@@ -36,6 +36,18 @@ A tariff is a list of prices, each from a day on, in the place's time zone. **Ne
 - A new price leaves the past charges at theirs; correcting a price changes them.
 - A tariff applies from its first day on, never before. When charges at the place started earlier, its page says how many, and offers to start the tariff on the day of the first.
 
+## Solar charging
+
+A charger can report how much energy came from the grid and how much came from solar panels. The charge shows the physical split separately from the service that sent the reading. An estimate is labelled. Unattributed kWh stay visible. A household battery, another generator or an overlapping session on another charger at the same place makes the whole split uncertain.
+
+Enter the **Feed-in price** on each dated tariff to value the electricity you could have sold. Leave it empty if unknown, or enter zero if exports earn nothing. For a complete split, the tariff cost is the grid purchase. Runsten shows lost export income separately. Savings compare buying the entire charge from the grid at the same times with the grid purchase plus lost income.
+
+For example, of 20 kWh delivered, 6 came from the grid and 14 from solar. At €0.25/kWh for purchases and €0.05/kWh for exports, you spend €1.50 and give up €0.70. Buying all 20 kWh would have cost €5.00, so the saving is €2.80.
+
+A missing split leaves the usual tariff estimate in place. A partial split or an interval spanning different purchase prices leaves the grid cost unknown. Missing export prices leave solar savings unknown. Entered and imported amounts still take priority. A service’s valuation remains separate. Tariff edits recalculate the comparison when you next open the charge.
+
+Statistics count only sessions with a selected split in these figures. Each charge belongs to its start period, even across midnight. The number of included sessions appears alongside the period’s charge count. A missing amount or an override prevents showing a misleading partial sum.
+
 ## The cost of a charge
 
 Runsten applies the place's tariff to the selected [charger reading](./trips-and-charges.md#energy-at-the-charger-and-charging-losses), including losses. An explicit choice takes priority over an automatic match. If readings disagree and you have not chosen one, the maker's total applies when available. Runsten never adds the two figures together.

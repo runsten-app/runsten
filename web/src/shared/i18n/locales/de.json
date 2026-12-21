@@ -450,6 +450,21 @@
     "end": "Keine weiteren Ladevorgänge.",
     "csv": "CSV herunterladen"
   },
+  "supply": {
+    "title": "Stromherkunft",
+    "grid": "Netz",
+    "solar": "Solar",
+    "unknown": "Nicht zugeordnet",
+    "spend": "Netzkosten",
+    "forgone": "Entgangene Einspeisevergütung",
+    "savings": "Ersparnis gegenüber reinem Netzbezug",
+    "source": "Bewertung der Quelle",
+    "feed": "Einspeisetarif (optional)",
+    "reported": "Gemeldete Aufteilung",
+    "estimated": "Geschätzte Aufteilung",
+    "unpriced": "Vollständige Aufteilung und passende Tarifintervalle erforderlich.",
+    "sessions": "{n} von {total} Ladevorgängen"
+  },
   "readings": {
     "sources": "Datenquellen für Ladevorgänge",
     "observed": "Quellen erscheinen nach Eingang einer Sitzung. Prüfen Sie bei Konflikten unten die nicht zugeordneten Sitzungen.",

@@ -36,7 +36,7 @@ func home(t *testing.T) core.Place {
 		Name: "Maison", Position: core.Position{Lat: 45.764, Lon: 4.8357}, RadiusM: 100, Location: paris,
 		WithoutPosition: true, MaxPowerKW: some(11), Efficiency: some(0.8),
 		Tariff: []core.TariffVersion{
-			{ValidFrom: core.Date{Year: 2026, Month: time.January, Day: 1}, PricePerKWh: 0.1356},
+			{ValidFrom: core.Date{Year: 2026, Month: time.January, Day: 1}, PricePerKWh: 0.1356, FeedIn: some(0.042)},
 			{ValidFrom: core.Date{Year: 2026, Month: time.August, Day: 1}, PricePerKWh: 0.21420, Windows: []core.PriceWindow{
 				{From: 22 * 60, To: 6 * 60, PricePerKWh: 0.1589},
 				{

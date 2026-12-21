@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
+import { useSupply } from '@/entities/charge'
 import { useStats } from '@/features/view-stats'
 import { isApiError } from '@/shared/api'
 import { useFormat, type Bucket } from '@/shared/lib'
@@ -14,6 +15,7 @@ import { TileFigure } from '@/shared/ui'
 const props = defineProps<{ vehicle: string; from?: string; to?: string; bucket: Bucket }>()
 const { t } = useI18n()
 const f = useFormat()
+const formatSupply = useSupply()
 const route = useRoute()
 const { stats, isPending, error } = useStats(
   () => props.vehicle,
@@ -102,6 +104,16 @@ const tiles = computed<Tile[]>(() => {
         ...note(ch.by_type.unknown.count, t('stats.charges.typeUnknown', ch.by_type.unknown.count)),
       ],
     },
+    ...(ch.supply
+      ? [
+          {
+            key: 'supply',
+            label: t('supply.title'),
+            value: t('supply.sessions', { n: ch.supply.sessions, total: ch.count }),
+            notes: formatSupply(ch.supply, stats.value?.currency),
+          },
+        ]
+      : []),
     ...costTile(ch),
     ...drivingCostTiles(tr),
     {

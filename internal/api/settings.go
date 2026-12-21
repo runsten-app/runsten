@@ -185,6 +185,7 @@ type priceWindowJSON struct {
 }
 
 type tariffVersionJSON struct {
+	FeedIn      *float64          `json:"feed_in_per_kwh,omitempty" minimum:"0" maximum:"10000" doc:"Optional feed-in price per kWh, effective on the same local day. Zero explicitly means no compensation."`
 	ValidFrom   string            `json:"valid_from" format:"date" doc:"The day from which the version applies, from midnight in the place's time zone, until the next version. A new price is a new version: the costs of past charges stay those of their version." example:"2026-08-01"`
 	PricePerKWh float64           `json:"price_per_kwh" minimum:"0" maximum:"10000" doc:"The price outside every window, in major units of the account's currency per kWh, taxes included, with at most 5 decimals." example:"0.2142"`
 	Windows     []priceWindowJSON `json:"windows" maxItems:"24" nullable:"false" doc:"Times of the week with their own price, tried in order: the last window that holds an instant gives its price. [] for a single price."`
@@ -262,8 +263,8 @@ func placeOf(p core.Place) placeJSON {
 	})
 	for _, v := range versions {
 		j := tariffVersionJSON{
-			ValidFrom:   fmt.Sprintf("%04d-%02d-%02d", v.ValidFrom.Year, v.ValidFrom.Month, v.ValidFrom.Day),
-			PricePerKWh: v.PricePerKWh, Windows: []priceWindowJSON{},
+			ValidFrom: fmt.Sprintf("%04d-%02d-%02d", v.ValidFrom.Year, v.ValidFrom.Month, v.ValidFrom.Day),
+			FeedIn:    opt(v.FeedIn, same), PricePerKWh: v.PricePerKWh, Windows: []priceWindowJSON{},
 		}
 		for _, w := range v.Windows {
 			jw := priceWindowJSON{From: clockOf(w.From), To: clockOf(w.To), PricePerKWh: w.PricePerKWh, Days: []weekdayJSON{}, Months: []monthJSON{}}
@@ -341,6 +342,12 @@ func corePlace(id string, f PlaceFields) (core.Place, error) {
 			return core.Place{}, invalidBody(at+".price_per_kwh", tooManyDecimals)
 		}
 		version := core.TariffVersion{ValidFrom: date, PricePerKWh: v.PricePerKWh}
+		if v.FeedIn != nil {
+			if decimals(*v.FeedIn) > maxPriceDecimals {
+				return core.Place{}, invalidBody(at+".feed_in_per_kwh", tooManyDecimals)
+			}
+			version.FeedIn = core.Value[float64]{V: *v.FeedIn, OK: true}
+		}
 		for j, w := range v.Windows {
 			if decimals(w.PricePerKWh) > maxPriceDecimals {
 				return core.Place{}, invalidBody(fmt.Sprintf("%s.windows[%d].price_per_kwh", at, j), tooManyDecimals)

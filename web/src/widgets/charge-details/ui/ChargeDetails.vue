@@ -2,6 +2,7 @@
 import { mdiMapMarkerPlus, mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useSupply } from '@/entities/charge'
 import { useCharge } from '@/features/browse-charges'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
@@ -11,6 +12,7 @@ import { ChargePlaceEditor } from '@/features/set-charge-place'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
 import {
+  currencyUnit,
   datedAt,
   formatCoordinate,
   openedEvent,
@@ -66,6 +68,8 @@ const external = computed(() => charge.value?.energy?.charger?.source === 'exter
 const chargerKWh = computed(
   () => charge.value?.energy?.charger?.kwh ?? charge.value?.energy_grid_kwh ?? null,
 )
+const formatSupply = useSupply()
+const supply = computed(() => charge.value?.energy?.supply)
 const losses = computed(() => charge.value?.energy?.losses)
 const lossesBasis = computed(() => losses.value && charge.value?.energy?.battery?.source)
 
@@ -77,6 +81,7 @@ const costNotes = computed(() => {
   if (!c) {
     if (!settings.value) return []
     if (!currency.value) return [t('charge.cost.noCurrency')]
+    if (supply.value) return [t('supply.unpriced')]
     // At a place, with its energy and no entered cost: only a price is missing, before
     // the first of the tariff.
     const ch = charge.value
@@ -97,6 +102,7 @@ const costNotes = computed(() => {
     return notes
   }
   const notes = [t('charge.cost.tariff', { place: charge.value?.place?.name ?? '' })]
+  if (supply.value) return [...notes, t('supply.spend')]
   if (c.energy_kwh !== null && c.efficiency === null)
     notes.push(
       external.value && chargerKWh.value === c.energy_kwh
@@ -273,7 +279,7 @@ const costNotes = computed(() => {
                 :value="f.quantity(charge.average_power_kw, 'kW')"
               />
             </dl>
-            <p v-if="!manual" class="note text-body-small text-medium-emphasis mt-3">
+            <p v-if="!manual && !supply" class="note text-body-small text-medium-emphasis mt-3">
               {{
                 external
                   ? t('charge.energyExternalNote')
@@ -286,6 +292,29 @@ const costNotes = computed(() => {
                         : t('charge.energyNote')
               }}
             </p>
+            <section v-if="supply" class="mt-4">
+              <v-divider class="mb-4" />
+              <h3 class="text-title-small">{{ t('supply.title') }}</h3>
+              <p class="text-body-small text-medium-emphasis">
+                {{ supply.method === 'reported' ? t('supply.reported') : t('supply.estimated') }} ·
+                {{
+                  supply.coverage === 'complete'
+                    ? t('readings.complete')
+                    : supply.coverage === 'partial'
+                      ? t('readings.partial')
+                      : t('readings.unknown')
+                }}
+              </p>
+              <p v-for="line in formatSupply(supply.totals, currency)" :key="line" class="mt-1">
+                {{ line }}
+              </p>
+              <p v-if="supply.valuation" class="text-body-small mt-2">
+                {{ t('supply.source') }} ·
+                {{
+                  f.amount(supply.valuation.amount_minor, currencyUnit(supply.valuation.currency))
+                }}
+              </p>
+            </section>
             <ChargeCapacity :id="charge.id" :vehicle />
             <ChargeMeasurements
               v-if="charge.energy?.measurements"

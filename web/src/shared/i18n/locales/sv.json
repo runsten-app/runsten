@@ -450,6 +450,21 @@
     "end": "Inga fler laddningar.",
     "csv": "Ladda ner CSV"
   },
+  "supply": {
+    "title": "Elens ursprung",
+    "grid": "Elnät",
+    "solar": "Sol",
+    "unknown": "Okänt ursprung",
+    "spend": "Kostnad för köpt el",
+    "forgone": "Utebliven intäkt från såld el",
+    "savings": "Besparing mot enbart köpt el",
+    "source": "Källans värdering",
+    "feed": "Inmatningstariff (valfri)",
+    "reported": "Rapporterad fördelning",
+    "estimated": "Uppskattad fördelning",
+    "unpriced": "Fullständig fördelning och matchande prisintervall krävs.",
+    "sessions": "{n} av {total} laddningar"
+  },
   "readings": {
     "sources": "Källor till laddningsdata",
     "observed": "Källorna visas när en session har tagits emot. Kontrollera otilldelade sessioner nedan vid motstridiga värden.",

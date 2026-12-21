@@ -168,6 +168,7 @@ func (s *Server) chargesOf(ctx context.Context, p PricedCharges, charger core.Va
 	out := make([]chargeJSON, len(p.Charges))
 	for i, c := range p.Charges {
 		out[i] = chargeOf(c, p.Places, costs[i], book, s.CostParams)
+		out[i].Energy.Supply = supplyOf(c.Measurement.Selected, costs[i], !l.NoCosts)
 	}
 	return out
 }

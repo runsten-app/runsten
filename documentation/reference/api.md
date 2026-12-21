@@ -151,6 +151,32 @@ For the other actions, send the candidate's `id` and set both numeric fields to 
 
 `GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context. Each session’s `targets` lists the vehicle and charge IDs where a driver can select it.
 
+### Grid and solar supply
+
+Add an optional `supply` object to the completed session PUT. For example, a 20 kWh session may include the following split.
+
+```json
+{
+  "method": "reported",
+  "storage_or_other_generation": false,
+  "valuation": { "currency": "EUR", "amount_minor": 180 },
+  "intervals": [
+    {
+      "started_at": "2026-09-28T11:00:00Z",
+      "ended_at": "2026-09-28T13:00:00Z",
+      "grid_kwh": 6,
+      "solar_kwh": 14
+    }
+  ]
+}
+```
+
+Use `reported` for direct measurements. Use `estimated` for a local calculation on aligned intervals with a single charger, no storage and no other generation. At each instant subtract household demand excluding the charger from solar generation, clamp the surplus between zero and charging power, then integrate. Keep household traces local. Set `valuation` to null if the source provides no amount.
+
+Send up to 288 non-overlapping intervals in chronological order inside the session. Omit gaps. Include only known quantities, with a combined total at most the delivered energy. Split intervals at price changes, including local midnight when tariffs change. Replacing the session without `supply` removes the split.
+
+Set `feed_in_per_kwh` on each applicable place tariff version, in major currency units with up to five decimal places. Zero means no export compensation. Omission means unknown. Read the selected split at `energy.supply` and period sums at `charges.supply` in statistics totals and buckets. A null split means no supply data. See [Solar charging](../guide/costs.md#solar-charging) for the calculation.
+
 ## Charge filters
 
 `charges`, `charges.csv` and the charges in `stats` take the same filters. Combine `type=AC` or `type=DC` with a place ID, `outside`, `no_position` or `elsewhere` in `place`. Either filter can be used alone. `elsewhere` combines `outside` and `no_position`. AC includes unknown types, as in [the cost of a trip](../guide/costs.md#the-cost-of-a-trip).

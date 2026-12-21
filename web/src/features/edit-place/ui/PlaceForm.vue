@@ -132,6 +132,7 @@ const labels = computed<Record<string, string>>(() => ({
 const versionLabels = computed<Record<string, string>>(() => ({
   from: t('place.tariff.validFrom'),
   price: t('place.tariff.price'),
+  feed: t('supply.feed'),
   window: t('place.tariff.windows'),
 }))
 const windowLabels = computed<Record<string, string>>(() => ({

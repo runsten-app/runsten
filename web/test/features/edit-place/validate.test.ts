@@ -264,3 +264,17 @@ describe('validate', () => {
     expect(issue?.where).toEqual({ version: 1, window: 2 })
   })
 })
+
+it('keeps zero feed-in compensation distinct from an unknown price', () => {
+  const draft = valid()
+  const first = draft.tariff[0]
+  if (!first) throw Error('missing tariff')
+  first.feed = '0'
+  expect(check(draft).fields?.tariff[0]?.feed_in_per_kwh).toBe(0)
+  first.feed = '0,075'
+  expect(check(draft).fields?.tariff[0]?.feed_in_per_kwh).toBe(0.075)
+  first.feed = ''
+  expect(check(draft).fields?.tariff[0]).not.toHaveProperty('feed_in_per_kwh')
+  first.feed = '-1'
+  expect(check(draft).issues[0]?.field).toBe(field.feed(0))
+})

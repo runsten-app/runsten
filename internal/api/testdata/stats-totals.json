@@ -29,6 +29,7 @@
       "cost_per_100km": null
     },
     "charges": {
+      "supply": null,
       "count": 2,
       "reconstructed": 1,
       "energy_soc_kwh": 44,
