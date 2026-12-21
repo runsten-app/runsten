@@ -1,6 +1,7 @@
 export {
   changeInstallation,
   fetchInstallations,
+  fetchMeasurementSources,
   editMeasurement,
   fetchUnassigned,
 } from './api/measurementApi'

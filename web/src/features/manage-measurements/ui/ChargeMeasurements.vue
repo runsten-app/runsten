@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiChevronUp, mdiChevronDown } from '@mdi/js'
 import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Charge, MeasurementEdit, MeasurementOption } from '@/entities/charge'
@@ -75,7 +76,10 @@ function send(body: MeasurementEdit) {
         if (focused && document.activeElement === document.body) {
           const section = root.value
           const group = id ? section?.querySelector(`[aria-labelledby="reading-${id}"]`) : null
-          const control = group?.querySelector('button') ?? section?.querySelector('input')
+          const control =
+            group instanceof HTMLElement && group.style.display === 'none'
+              ? section?.querySelector<HTMLButtonElement>('button[aria-expanded]')
+              : (group?.querySelector('button') ?? section?.querySelector('input'))
           control?.focus()
         }
       },
@@ -95,15 +99,45 @@ function selected(r: MeasurementOption) {
     m && m.source === r.origin.source && m.instance === r.origin.instance && m.key === r.origin.key
   )
 }
+const expanded = ref(false)
+const alternatives = computed(() => options.value.filter((r) => !selected(r)))
+const battery = computed(() => props.charge.energy.battery)
 </script>
 <template>
   <section ref="root" class="measurements mt-4">
     <v-divider class="mb-4" />
     <h3 class="text-title-small">{{ t('readings.title') }}</h3>
-    <p v-if="charge.energy.measurement && charge.energy_grid_kwh !== null" class="mt-2">
-      {{ t('charge.energyGrid') }} · {{ f.quantity(charge.energy_grid_kwh, 'kWh') }}
+    <p v-if="battery" class="mt-2">
+      {{
+        battery.source === 'counter'
+          ? t('charge.energyMeasured')
+          : battery.source === 'soc'
+            ? t('charge.energySoc')
+            : battery.source === 'import'
+              ? t('readings.imported')
+              : t('charge.energyPower')
+      }}
+      · {{ f.quantity(battery.kwh, 'kWh', 3) }}
     </p>
-    <p class="text-body-small text-medium-emphasis mt-1">{{ t('readings.help') }}</p>
+    <p v-if="!charge.energy.measurement" class="mt-2">
+      {{
+        reason === 'incomplete'
+          ? t('readings.incomplete')
+          : reason === 'confirmation'
+            ? t('readings.warning')
+            : reason === 'none'
+              ? t('readings.missing')
+              : ''
+      }}
+      {{
+        charge.energy.charger?.source === 'manufacturer'
+          ? t('readings.maker')
+          : charge.cost?.efficiency != null
+            ? t('readings.estimate')
+            : t('readings.noTotal')
+      }}
+    </p>
+
     <v-alert v-if="reason === 'unavailable'" type="error" variant="tonal" class="mt-3">{{
       t('readings.error')
     }}</v-alert>
@@ -118,8 +152,22 @@ function selected(r: MeasurementOption) {
       <p v-if="reason === 'conflict' || reason === 'ambiguous'" class="mt-3 font-weight-medium">
         {{ reason === 'conflict' ? t('readings.conflict') : t('readings.ambiguous') }}
       </p>
+      <v-btn
+        v-if="alternatives.length || (charge.energy.measurement && charge.energy_grid_kwh !== null)"
+        variant="text"
+        class="mt-2"
+        :append-icon="expanded ? mdiChevronUp : mdiChevronDown"
+        color="primary"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+        >{{ t('readings.alternatives') }}</v-btn
+      >
+      <p v-if="expanded && charge.energy.measurement && charge.energy_grid_kwh !== null">
+        {{ t('charge.energyGrid') }} · {{ f.quantity(charge.energy_grid_kwh, 'kWh') }}
+      </p>
       <div
         v-for="r in options"
+        v-show="selected(r) || expanded"
         :key="r.id"
         class="mt-4"
         role="group"
@@ -141,6 +189,7 @@ function selected(r: MeasurementOption) {
             v-if="
               (!r.chosen || r.confirmation_required) &&
               r.selectable &&
+              (!selected(r) || expanded) &&
               (hasAlternatives || r.confirmation_required || reason === 'ambiguous')
             "
             :aria-disabled="isPending"
@@ -163,6 +212,7 @@ function selected(r: MeasurementOption) {
           >
         </div>
       </div>
+      <p class="text-body-small text-medium-emphasis mt-4">{{ t('readings.help') }}</p>
       <form
         v-if="!awaitingPlace"
         class="mt-4 d-flex flex-wrap ga-2 align-start"

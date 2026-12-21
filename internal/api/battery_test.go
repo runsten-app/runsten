@@ -193,7 +193,7 @@ func TestBatteryExclusionHistory(t *testing.T) {
 	e.reader.charges[car] = []core.Charge{old, overlap}
 	b := readBattery(t, e.api.URL+"/api/v1/vehicles/"+car+"/battery", c)
 	if b.Excluded.SpanSoC != 2 || len(b.Exclusions) != 1 ||
-		b.Exclusions[0].Charge != capacityChargeID(overlap.DetectedAt, overlap.Import) {
+		b.Exclusions[0].Charge != ChargeEventID(overlap.DetectedAt, overlap.Import) {
 		t.Errorf("excluded = %+v, visible rejections = %+v", b.Excluded, b.Exclusions)
 	}
 }

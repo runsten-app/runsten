@@ -147,7 +147,8 @@ func changeOf(c core.CapacityChange) capacityChangeJSON {
 	return capacityChangeJSON{Since: c.Since, InitialKWh: c.InitialKWh, ChangePct: c.ChangePct}
 }
 
-func capacityChargeID(at time.Time, imported core.Value[core.Import]) string {
+// ChargeEventID identifies an imported or detected charge in a vehicle route.
+func ChargeEventID(at time.Time, imported core.Value[core.Import]) string {
 	id := at.UTC().Format(idFormat)
 	if imported.OK {
 		id = imported.V.Source + ":" + imported.V.SourceID
@@ -157,7 +158,7 @@ func capacityChargeID(at time.Time, imported core.Value[core.Import]) string {
 
 func estimateOf(e core.CapacityEstimate) capacityEstimateJSON {
 	return capacityEstimateJSON{
-		InCurrent: e.InCurrent, Charge: capacityChargeID(e.Charge, e.Import), At: e.At, OdometerKm: opt(e.OdometerKm, same),
+		InCurrent: e.InCurrent, Charge: ChargeEventID(e.Charge, e.Import), At: e.At, OdometerKm: opt(e.OdometerKm, same),
 		Source: estimateSourceJSON(e.Source), Type: nullOf(e.Type, text[core.ChargeType, chargeTypeJSON]),
 		SpanSoC: e.SpanSoC, CapacityKWh: e.CapacityKWh,
 	}
@@ -285,13 +286,13 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	if !limits.HistoryFrom.IsZero() {
 		for _, charge := range p.Charges {
 			if limits.hides(charge.Start, charge.End) {
-				hidden[capacityChargeID(charge.DetectedAt, charge.Import)] = true
+				hidden[ChargeEventID(charge.DetectedAt, charge.Import)] = true
 			}
 		}
 	}
 	out.Exclusions = make([]capacityExclusionJSON, 0, len(t.Exclusions))
 	for _, x := range t.Exclusions {
-		id := capacityChargeID(x.Charge, x.Import)
+		id := ChargeEventID(x.Charge, x.Import)
 		if hidden[id] {
 			continue
 		}

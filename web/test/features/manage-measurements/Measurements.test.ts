@@ -1,17 +1,24 @@
+import { reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { ChargeMeasurements, UnassignedMeasurements } from '@/features/manage-measurements'
+import {
+  ChargeMeasurements,
+  MeasurementSources,
+  UnassignedMeasurements,
+} from '@/features/manage-measurements'
 import { mountWith } from '@test/utils'
 import charge from '@fixtures/charge.json'
 
-const { editMeasurement, fetchUnassigned } = vi.hoisted(() => ({
+const { editMeasurement, fetchMeasurementSources, fetchUnassigned } = vi.hoisted(() => ({
   editMeasurement: vi.fn(),
   fetchUnassigned: vi.fn(),
+  fetchMeasurementSources: vi.fn(),
 }))
 vi.mock('@/entities/charge', async (original) => ({
   ...(await original<typeof import('@/entities/charge')>()),
   editMeasurement,
   fetchUnassigned,
+  fetchMeasurementSources,
 }))
 beforeEach(() => {
   editMeasurement.mockReset().mockResolvedValue(undefined)
@@ -222,5 +229,94 @@ it('keeps focus on Load more until the last batch, then returns it to the disclo
   finish({ items: [option], next: '' })
   await flushPromises()
   expect(document.activeElement).toBe(toggle.element)
+  w.unmount()
+})
+
+it('hides installation identifiers and keeps conflicting readings behind a disclosure', async () => {
+  const secret = {
+    ...origin,
+    charger: 'sensor.garage',
+    source: 'unknown_private',
+    instance: 'secret',
+    key: 'private_session',
+  }
+  const w = mountEditor([{ ...option, origin: secret }, manual], 'conflict')
+  const button = w.get('button[aria-expanded]')
+  expect(button.attributes('aria-expanded')).toBe('false')
+  expect(w.get('[role="group"]').attributes('style')).toContain('display: none')
+  await button.trigger('click')
+  expect(button.attributes('aria-expanded')).toBe('true')
+  expect(w.text()).toContain('Charger → Integration → Runsten')
+  expect(w.html()).not.toMatch(/sensor.garage|unknown_private|secret|private_session/)
+})
+it('loads observed paths on demand and distinguishes stale sessions from missing receipt times', async () => {
+  const item = {
+    place: 'Home',
+    place_id: 'p',
+    number: 1,
+    charger: 'Zappi',
+    vehicle: 'v',
+    ended_at: '2020-01-01T12:00:00Z',
+    received_at: null,
+    coverage: 'partial',
+  }
+  fetchMeasurementSources.mockResolvedValueOnce({
+    items: [
+      { ...item, via: 'evcc' },
+      { ...item, via: 'Home Assistant' },
+    ],
+  })
+  const { wrapper: w } = mountWith(MeasurementSources, {
+    props: { labels: new Map([['v', 'Family car']]) },
+  })
+  expect(fetchMeasurementSources).not.toHaveBeenCalled()
+  w.get('details').element.setAttribute('open', '')
+  await w.get('details').trigger('toggle')
+  await flushPromises()
+  expect(w.findAll('h4')).toHaveLength(1)
+  for (const label of [
+    'Home · Zappi 1',
+    'Family car',
+    'Home Assistant',
+    'evcc',
+    'Partial',
+    'Update time unknown',
+    'No session in the last 30 days',
+  ])
+    expect(w.text()).toContain(label)
+})
+
+it.each([false, true])('restores visible focus after undo with expanded=%s', async (expanded) => {
+  const other = { ...option, id: 'two', origin: { ...origin, source: 'ha' } }
+  const chosen = reactive({
+    ...charge,
+    energy: {
+      ...charge.energy,
+      measurement: origin,
+      measurement_reason: 'chosen',
+      measurements: [{ ...option, chosen: true }, other],
+    },
+  })
+  const { wrapper: w } = mountWith(ChargeMeasurements, {
+    attachTo: document.body,
+    props: { vehicle: 'car', charge: chosen },
+  })
+  const toggle = w.get('button[aria-expanded]')
+  if (expanded) await toggle.trigger('click')
+  const undo = w.get('[aria-labelledby="reading-one"] button')
+  expect(undo.text()).toBe('Undo choice')
+  ;(undo.element as HTMLButtonElement).focus()
+  editMeasurement.mockImplementationOnce(async () => {
+    Object.assign(chosen.energy, {
+      measurement: null,
+      measurement_reason: 'conflict',
+      measurements: [option, other],
+    })
+  })
+  await undo.trigger('click')
+  await flushPromises()
+  expect(document.activeElement).toBe(
+    expanded ? w.get('[aria-labelledby="reading-one"] button').element : toggle.element,
+  )
   w.unmount()
 })
