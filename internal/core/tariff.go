@@ -43,6 +43,8 @@ func (d Date) compare(o Date) int {
 // TariffVersion is a tariff valid from the start of a day, in the place's zone, until the
 // next version.
 type TariffVersion struct {
+	FeedIn      Value[float64]
+	ClearFeedIn bool // explicit removal on replacement, never stored
 	ValidFrom   Date
 	PricePerKWh float64 // outside any window
 	// Windows are tried in order: the last one that holds an instant gives its price.

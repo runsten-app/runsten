@@ -166,7 +166,7 @@ type ReceiptMatchParams struct {
 	// crossing midnight.
 	DateBuffer time.Duration
 	// EnergyMargin is the relative tolerance around the charge's grid-side energy
-	// (Pricing.billedEnergy: selected charger total, then the maker's EnergyGridKWh, else battery energy
+	// (attributed grid purchases when supplied, otherwise selected charger total, then the maker's EnergyGridKWh, else battery energy
 	// over the charge's efficiency).
 	EnergyMargin float64
 	// EnergyFloorKWh is the minimum absolute energy tolerance, so short top-ups are not
@@ -255,7 +255,7 @@ type ReceiptCandidate struct {
 type ReceiptMatchedCandidate struct {
 	Candidate ReceiptCandidate
 	Place     Value[Place]
-	// ExpectedGridKWh is Pricing.billedEnergy: the selected charger total, then the maker's EnergyGridKWh,
+	// ExpectedGridKWh uses grid purchases for attributed sessions, otherwise the selected charger total, then the maker's EnergyGridKWh,
 	// else the battery energy over the charge's efficiency (Place.Efficiency or CostParams).
 	ExpectedGridKWh       Value[float64]
 	ExpectedGridEstimated bool
@@ -286,6 +286,7 @@ func MatchReceipts(
 		cand       ReceiptCandidate
 		place      Value[Place]
 		gridKWh    Value[float64]
+		uncertain  bool
 		estimated  bool
 		locTokens  map[string]bool
 		mid        time.Time
@@ -298,6 +299,18 @@ func MatchReceipts(
 		}
 		place, atPlace := PlaceOf(rc.Charge, pr.Places)
 		gridKWh, eta := pr.billedEnergy(rc.Charge, place)
+		estimated := eta.OK
+		uncertain := rc.Charge.Measurement.AgreedKWh.OK
+		if m := rc.Charge.Measurement.Selected; m != nil && m.Supply != nil {
+			b := m.SupplyBalance()
+			uncertain = b.Unknown > 0
+			gridKWh = known(b.Grid)
+			estimated = m.Supply.Method == "estimated"
+		}
+		if uncertain {
+			gridKWh = Value[float64]{}
+			estimated = false
+		}
 		var locText strings.Builder
 		if atPlace {
 			locText.WriteString(place.Name)
@@ -310,7 +323,7 @@ func MatchReceipts(
 			cand:      rc,
 			place:     Value[Place]{V: place, OK: atPlace},
 			gridKWh:   gridKWh,
-			estimated: eta.OK,
+			estimated: estimated, uncertain: uncertain,
 			locTokens: locationTokenSet(locText.String()),
 			mid:       mid,
 			start:     cStart,
@@ -437,7 +450,7 @@ func MatchReceipts(
 		// Even flat fees display expected energy. A candidate discarded by the
 		// location tie-breaker, however, cannot change the winning charge.
 		if m.Status == ReceiptUnavailable || slices.ContainsFunc(passing, func(sc scored) bool {
-			return cands[sc.idx].cand.Charge.Measurement.Reason == "unavailable"
+			return cands[sc.idx].cand.Charge.Measurement.Reason == "unavailable" || l.BilledKWh.OK && cands[sc.idx].uncertain
 		}) {
 			m.Status = ReceiptUnavailable
 			out[i] = m

@@ -237,13 +237,13 @@ const (
 // Cost is the cost of a charge: every amount its bounds allow lies in [Min, Max], in
 // minor units of Currency. An entered cost has Min = Max.
 type Cost struct {
+	Supply   SupplyTotals
 	Currency Currency
 	Min, Max int64
 	Source   CostSource
 	Place    Value[Place] // the place of the charge
-	// EnergyKWh is the billed energy: for a tariff, the one the vehicle's maker recorded
-	// as drawn from the grid, else an estimate; as read on the receipt for an entered cost
-	// (unknown if not given).
+	// EnergyKWh is the delivered total for a tariff (charger, maker, or estimate).
+	// Supply.Grid is the purchased part when attributed. Entered costs use receipt kWh.
 	EnergyKWh Value[float64]
 	// Efficiency is the one applied to estimate EnergyKWh; unknown for an entered cost,
 	// and for an energy drawn from the grid, which none stands between.
@@ -319,7 +319,7 @@ func (pr Pricing) ChargeCost(c Charge, entered Value[EnteredCost]) Value[Cost] {
 		cost.Min, cost.Max, cost.Source = p.V.Minor, p.V.Minor, CostImported
 		return known(cost)
 	}
-	if !atPlace {
+	if !atPlace || c.Measurement.AgreedKWh.OK {
 		return Value[Cost]{}
 	}
 	energy, eta := pr.billedEnergy(c, place)
@@ -327,6 +327,15 @@ func (pr Pricing) ChargeCost(c Charge, entered Value[EnteredCost]) Value[Cost] {
 		return Value[Cost]{}
 	}
 
+	if m := c.Measurement.Selected; m != nil && m.Supply != nil {
+		cost.Supply = m.ValueSupply(place, pr.Currency.V)
+		if !cost.Supply.Spend.OK {
+			return Value[Cost]{}
+		}
+		cost.Min, cost.Max = cost.Supply.Spend.V, cost.Supply.Spend.V
+		cost.Source, cost.EnergyKWh = CostTariff, energy
+		return known(cost)
+	}
 	from, to := span(c)
 	segs := place.Prices().Segments(from, to)
 	if !covers(segs, from, to) {
@@ -354,6 +363,9 @@ func (pr Pricing) HasTariff(c Charge) bool {
 func (pr Pricing) billedEnergy(c Charge, place Place) (energy, eta Value[float64]) {
 	if m := c.Measurement.Selected; m != nil {
 		return known(m.KWh), Value[float64]{}
+	}
+	if c.Measurement.AgreedKWh.OK {
+		return c.Measurement.AgreedKWh, Value[float64]{}
 	}
 	if c.EnergyGridKWh.OK {
 		return c.EnergyGridKWh, Value[float64]{}

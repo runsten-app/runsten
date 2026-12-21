@@ -3,6 +3,7 @@ import { ref, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUnassigned } from '../composables/useMeasurements'
 import ReadingSummary from './ReadingSummary.vue'
+defineProps<{ labels?: Map<string, string> }>()
 const { t } = useI18n()
 const open = ref(false)
 const { items, error, isFetching, hasNextPage, fetchNextPage, refetch } = useUnassigned(open)
@@ -40,7 +41,17 @@ async function loadMore() {
       >{{ open ? t('readings.hide') : t('readings.show') }}</v-btn
     >
     <div v-show="open" id="unassigned" class="mt-3">
-      <ReadingSummary v-for="r in items" :key="r.id" :reading="r" class="mb-3" />
+      <div v-for="r in items" :key="r.id" class="mb-3">
+        <ReadingSummary :reading="r" />
+        <RouterLink
+          v-for="target in r.targets"
+          :key="target.vehicle + target.charge"
+          class="d-block text-primary"
+          :to="{ name: 'charge', params: { vehicle: target.vehicle, id: target.charge } }"
+        >
+          {{ t('readings.review') }} {{ labels?.get(target.vehicle) }}
+        </RouterLink>
+      </div>
       <v-alert v-if="error" type="error" variant="tonal">{{ t('readings.error') }}</v-alert>
       <p v-else-if="!items.length && !isFetching && !hasNextPage" role="status">
         {{ t('readings.none') }}

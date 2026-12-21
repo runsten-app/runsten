@@ -17,6 +17,7 @@ export type WindowDraft = {
 export type VersionDraft = {
   key: number
   validFrom: string
+  feed?: string
   price: string
   windows: WindowDraft[]
 }
@@ -56,6 +57,7 @@ export function draftOf(place: Place): PlaceDraft {
       key: key(),
       validFrom: v.valid_from,
       price: String(v.price_per_kwh),
+      ...(v.feed_in_per_kwh == null ? {} : { feed: String(v.feed_in_per_kwh) }),
       windows: v.windows.map((w) => ({
         key: key(),
         days: [...w.days],
@@ -106,6 +108,7 @@ export function nextVersion(tariff: readonly VersionDraft[], today: string): Ver
     key: key(),
     validFrom: after > today ? after : today,
     price: latest.price,
+    ...(latest.feed === undefined ? {} : { feed: latest.feed }),
     windows: latest.windows.map((w) => ({
       ...w,
       key: key(),

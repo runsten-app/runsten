@@ -36,6 +36,18 @@ A tariff is a list of prices, each from a day on, in the place's time zone. **Ne
 - A new price leaves the past charges at theirs; correcting a price changes them.
 - A tariff applies from its first day on, never before. When charges at the place started earlier, its page says how many, and offers to start the tariff on the day of the first.
 
+## Solar charging
+
+A charger can report how much energy came from the grid and how much came from solar panels. The charge shows the physical split separately from the service that sent the reading. An estimate is labelled. Unattributed kWh stay visible. A household battery, another generator or another vehicle charging at the same place at the same time makes the whole split uncertain.
+
+Enter the **Feed-in price** on each dated tariff to value the electricity you could have sold. Leave it empty if unknown, or enter zero if exports earn nothing. For a complete split, the tariff cost is the grid purchase. Runsten shows lost export income separately. Savings compare buying the entire charge from the grid at the same times with the grid purchase plus lost income.
+
+For example, of 20 kWh delivered, 6 came from the grid and 14 from solar. At €0.25/kWh for purchases and €0.05/kWh for exports, you spend €1.50 and give up €0.70. Buying all 20 kWh would have cost €5.00, so the saving is €2.80.
+
+A missing split leaves the usual tariff estimate in place. A partial split or an interval spanning different purchase prices leaves the grid cost unknown. Missing export prices leave solar savings unknown. Entered and imported amounts still take priority. A service’s valuation remains separate. Tariff edits recalculate the comparison when you next open the charge.
+
+Statistics count only sessions with a selected split in these figures. Each charge belongs to its start period, even across midnight. The number of included sessions appears alongside the period’s charge count. A missing amount or an override prevents showing a misleading partial sum.
+
 ## The cost of a charge
 
 Runsten applies the place's tariff to the selected [charger reading](./trips-and-charges.md#energy-at-the-charger-and-charging-losses), including losses. An explicit choice takes priority over an automatic match. If readings disagree and you have not chosen one, the maker's total applies when available. Runsten never adds the two figures together.
@@ -56,7 +68,7 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 **Settings → Costs**, under **Charging receipts**, imports one or more charging receipts or monthly statements — **Runsten CSV** or **Factur-X / ZUGFeRD** (`.pdf` with embedded XML, or standalone `.xml`) — and matches each line against the derived charges of every vehicle in the account before anything is saved (up to 50 files, 32 MiB together, 2,000 rows; individual files up to 4 MiB for CSV/XML and 16 MiB for PDF).
 
-- **Matching:** Each line is matched by its time window (15-minute buffer for timestamps, ±2 hours around midnight for date-only lines in your browser's time zone) and its billed grid energy against each charge's grid-side energy (selected charger reading, then maker’s total, then an estimate using charging efficiency). When multiple charges fit, `delivery_location` breaks ties without rejecting charges that lack a position. Unmatched lines are skipped — a receipt never creates a charge.
+- **Matching:** Each line is matched by its time window (15-minute buffer for timestamps, ±2 hours around midnight for date-only lines in your browser's time zone) and its billed grid energy against each charge's grid-side energy (grid share for a complete split, otherwise an unsplit charger reading, then maker’s total, then an estimate using charging efficiency). When multiple charges fit, `delivery_location` breaks ties without rejecting charges that lack a position. Unmatched lines are skipped — a receipt never creates a charge.
 - **Review and conflicts:** Unique matches are pre-selected; ambiguous lines ask you to pick the charge; charges that already carry an entered cost ask for explicit confirmation to replace it.
 - **Foreign currencies:** When a line's currency differs from your account's currency, Runsten shows its matching charge(s) and asks for an exchange rate (or a converted amount per line) before it can be applied. The original foreign amount is appended to the note.
 - **Deduplication:** Each applied line records a canonical fingerprint on its entered cost so re-uploading the same statement (including both the XML and PDF copies of a Factur-X / ZUGFeRD invoice, or a CSV with matching period, amount, energy, seller, and location) skips already imported lines. Deleting an entered cost frees its fingerprint.

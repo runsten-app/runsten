@@ -79,6 +79,32 @@ func TestChargingMeasurements(t *testing.T) {
 	}
 	first := func() core.Charge { return read(v, api.EventQuery{Limit: 1})[0] }
 	assert(first(), "matched", 20)
+	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 14}}}
+	put()
+	for _, query := range []string{"UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", "DELETE FROM place_tariffs WHERE place_id=$1"} {
+		err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, query, place)
+			return err
+		})
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "P0001" {
+			t.Fatalf("legacy write %s: %v", query, err)
+		}
+	}
+	if b := first().Measurement.Selected.SupplyBalance(); b.Solar != 14 || b.Grid != 6 {
+		t.Fatal(b)
+	}
+	extraReading := m
+	extraReading.ExternalKey = "another"
+	extraReading.Charger = "other"
+	extraReading.Coverage = "partial"
+	check(s.PutMeasurement(ctx, a, extraReading))
+	if b := first().Measurement.Selected.SupplyBalance(); b.Grid != 6 || b.Solar != 14 {
+		t.Fatal(b)
+	}
+	check(s.DeleteMeasurement(ctx, a, extraReading.MeasurementKey))
+	m.Supply = nil
+	put()
 	checkPricing := func(want float64) {
 		t.Helper()
 		ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
@@ -134,7 +160,18 @@ func TestChargingMeasurements(t *testing.T) {
 	save(second, cs)
 	assert(first(), "ambiguous", 0)
 	assert(read(second, api.EventQuery{})[0], "ambiguous", 0)
+	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(unused) != 1 || len(unused[0].Targets) != 2 || unused[0].Targets[0].Vehicle == unused[0].Targets[1].Vehicle {
+		t.Fatalf("cross-vehicle targets: %+v", unused)
+	}
 	m.VehicleID = v
+	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 16}}}
+	put()
+	if b := first().Measurement.Selected.SupplyBalance(); b.Unknown != 22 {
+		t.Fatal(b)
+	}
+	m.Supply = nil
 	put()
 	assert(first(), "matched", 22)
 	assert(read(second, api.EventQuery{})[0], "", 0)
@@ -364,6 +401,22 @@ func TestChooseCompetingMeasurements(t *testing.T) {
 		}
 	}
 	list(2)
+	paths, err := s.MeasurementSources(ctx, a, time.Time{})
+	check(err)
+	if len(paths) != 2 || paths[0].Received == nil || paths[0].Via != "evcc" || paths[1].Via != "Home Assistant" || paths[0].Number != paths[1].Number {
+		t.Fatalf("paths: %+v", paths)
+	}
+	check(s.PutMeasurement(ctx, a, m))
+	again, err := s.MeasurementSources(ctx, a, time.Time{})
+	check(err)
+	if !again[0].Received.Equal(*paths[0].Received) {
+		t.Fatal("retry changed receipt time")
+	}
+	hidden, err := s.MeasurementSources(ctx, a, m.End)
+	check(err)
+	if len(hidden) != 0 {
+		t.Fatal(hidden)
+	}
 	cs := chargesAt(0)
 	check(s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}))
 	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
@@ -376,6 +429,11 @@ func TestChooseCompetingMeasurements(t *testing.T) {
 	got := read()
 	if got.Selected != nil || got.Reason != "conflict" || len(got.Options) != 2 {
 		t.Fatal(got)
+	}
+	unused, _, err := s.UnassignedMeasurements(ctx, a, t0.Add(30*time.Minute), "")
+	check(err)
+	if len(unused) != 2 || len(unused[0].Targets) != 1 || unused[0].Targets[0].Vehicle != v {
+		t.Fatal(unused)
 	}
 	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: m.End}
 	for _, o := range got.Options {
@@ -488,6 +546,15 @@ func TestIdenticalImportedMeasurementWindows(t *testing.T) {
 	check(err)
 	edit.ID = p.Charges[0].Measurement.Selected.ID
 	insert("two")
+	check(s.PutMeasurement(ctx, a, core.ChargingMeasurement{
+		MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"},
+		PlaceID:        place, Start: t0, End: end, Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22,
+	}))
+	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(unused) != 2 || len(unused[0].Targets) != 0 || len(unused[1].Targets) != 0 {
+		t.Fatalf("identical imports: %+v", unused)
+	}
 	for _, action := range []string{"save", "choose", "confirm"} {
 		edit.Action = action
 		if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {

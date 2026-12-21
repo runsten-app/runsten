@@ -80,7 +80,9 @@ Compare the times, sources and coverage below the energy figures. When totals di
 
 Runsten checks the link again after rebuilding the history. A change to the detection time alone keeps it. If the time window or place changes, or an integration corrects the chosen reading, check the old reading against the new charge before selecting **Confirm for this charge**. For a split charge, only confirm if the total belongs to that part alone.
 
-Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, open the matching charge. A session on its own never creates a charge.
+Open **Settings → Costs → Charging data sources** to see which chargers and services reported sessions at each place. The latest session and the last update can differ when a service corrects an older reading. After 30 days without a session Runsten flags the gap. A car that charges elsewhere can have a quiet charger at home. Paths appear after their first reading and disappear when no readings remain in your history. The reporting service cannot tell you how much power came from solar panels.
+
+Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Other readings** on the charge. A session on its own never creates a charge.
 
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 

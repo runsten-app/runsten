@@ -15,6 +15,7 @@ export const field = {
   timeZone: 'place-time-zone',
   tariff: 'place-tariff',
   validFrom: (v: number) => `place-v${v}-from`,
+  feed: (v: number) => `place-v${v}-feed`,
   price: (v: number) => `place-v${v}-price`,
   addWindow: (v: number) => `place-v${v}-add-window`,
   days: (v: number, w: number) => `place-v${v}-w${w}-days`,
@@ -114,6 +115,7 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
     else if (!isCalendarDay(v.validFrom)) add({ field: field.validFrom(i), rule: 'notDate', where })
     else if (d.tariff.findIndex((o) => o.validFrom === v.validFrom) < i)
       add({ field: field.validFrom(i), rule: 'sameDay', where })
+    const feed = number(v.feed ?? '', field.feed(i), { ...price, optional: true }, where)
     const base = number(v.price, field.price(i), price, where)
     if (v.windows.length > limits.windows_per_version)
       add({
@@ -125,6 +127,7 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
     return {
       valid_from: v.validFrom,
       price_per_kwh: base ?? 0,
+      ...(v.feed === undefined ? {} : { feed_in_per_kwh: feed }),
       windows: v.windows.map((w, j) => checkWindow(w, i, j)),
     }
   })

@@ -134,14 +134,14 @@ Read `energy.measurement_reason` on a completed charge.
 | `incomplete` | Coverage is uncertain or the boundaries fall outside the car's respective start and end bounds. Separate fragments are never added. |
 | `ambiguous` | More than one charge could own the observation. It stays unassigned. |
 | `matched` | One complete session covers this charge alone, including any pauses. |
-| `duplicate` | Complete candidates agree on the total. The first by source, instance and key supplies it once. |
-| `conflict` | Complete candidates disagree. No external total is selected. |
+| `duplicate` | Complete candidates agree on the total and supply attribution. The first by source, instance and key supplies it once. |
+| `conflict` | Complete candidates disagree. If only supply differs, the shared delivered total remains available without a tariff estimate. |
 | `confirmation` | A previous link is uncertain. Check the observation before confirming. |
 | `chosen` | The driver selected a complete reading for this charge. |
 
 If charger readings cannot be checked, a receipt preview returns `unavailable` with no candidates for each affected line. Retry those lines later. Other lines can still be confirmed. A trip whose price depends on a fallback tariff has a null cost and is counted as unpriced in the printable report. CSV exports fail if the missing readings could change a tariff amount, including when the charger was the only source of energy. A statement can still use valid period meter indexes for reimbursement. It counts affected charges as unknown and omits the gap to the meter. Without usable indexes, retry the statement after the readings recover.
 
-Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. A selected reading supplies the delivered energy for tariff calculations, receipt matching and statements. It includes losses. The manufacturer field `energy_grid_kwh` stays unchanged. Corrections and withdrawals affect calculations on the next read. Entered and imported amounts retain priority.
+Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. Statements use delivered energy. With a complete supply split, tariffs and receipt matching use only the purchased share. It includes losses. The manufacturer field `energy_grid_kwh` stays unchanged. Corrections and withdrawals affect calculations on the next read. Entered and imported amounts retain priority.
 
 ### Driver readings and choices
 
@@ -163,7 +163,35 @@ With a session cookie, send `POST /api/v1/vehicles/{vehicle}/charges/{id}/measur
 
 For the other actions, send the candidate's `id` and set both numeric fields to `null`. Use `remove` for a manual reading, `choose` for a selectable total or `undo` for the current choice. When `confirmation_required` is true, use `confirm` only after verifying the new link. This also updates a manual reading's interval and place. A choice applies to one vehicle and one window. An integration correction changes the candidate ID and requires fresh confirmation of a previous choice. Identical retries keep the ID. A pending choice can be undone on the original vehicle. The API refuses an edit when several charges share the proposed vehicle, place and window. Undo restores automatic matching. Success returns 204. On 404, reload the charge and verify the window, place and candidate before retrying. Integration tokens cannot make these edits.
 
-`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context.
+`GET /api/v1/charging-measurements/sources` groups visible external sessions by place, charger, reporting service and installation. The charger number is local to this response. Unknown device and service names become `other`. The latest session supplies coverage, end time and the optional vehicle ID. `received_at` is the latest insert or correction among retained sessions, null when unknown. Replaying a session unchanged leaves the timestamp alone.
+
+`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context. Each session’s `targets` lists the vehicle and charge IDs where a driver can select it.
+
+### Grid and solar supply
+
+Add an optional `supply` object to the completed session PUT. For example, a 20 kWh session may include the following split.
+
+```json
+{
+  "method": "reported",
+  "storage_or_other_generation": false,
+  "valuation": { "currency": "EUR", "amount_minor": 180 },
+  "intervals": [
+    {
+      "started_at": "2026-09-28T11:00:00Z",
+      "ended_at": "2026-09-28T13:00:00Z",
+      "grid_kwh": 6,
+      "solar_kwh": 14
+    }
+  ]
+}
+```
+
+Use `reported` for direct measurements. Use `estimated` for a local calculation on aligned intervals with a single charger, no storage and no other generation. At each instant subtract household demand excluding the charger from solar generation, clamp the surplus between zero and charging power, then integrate. Keep household traces local. Set `valuation` to null if the source provides no amount.
+
+Send up to 288 non-overlapping intervals in chronological order inside the session. Omit gaps. Include only known quantities, with a combined total at most the delivered energy. Split intervals at price changes, including local midnight when tariffs change. Replacing the session without `supply` removes the split. During an upgrade or rollback, route writes only to compatible servers. The database rejects older servers replacing attributed observations or tariffs with feed-in rates.
+
+Set `feed_in_per_kwh` on each applicable place tariff version, in major currency units with up to five decimal places. Zero means no export compensation. On replacement, omission preserves the rate for the same `valid_from` date. Send `null` to clear it. A new date without a rate has unknown compensation. Removing a version removes its rate. If two readings agree on delivery but disagree on supply, the delivered total stays available. Choose a reading to price the charge. Receipt matching uses grid purchases for a complete split. An uncertain split cannot confirm a receipt with billed kWh. Read the selected split at `energy.supply` and period sums at `charges.supply` in statistics totals and buckets. A null split means no supply data. See [Solar charging](../guide/costs.md#solar-charging) for the calculation.
 
 ## Charge filters
 

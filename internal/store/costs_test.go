@@ -36,7 +36,7 @@ func home(t *testing.T) core.Place {
 		Name: "Maison", Position: core.Position{Lat: 45.764, Lon: 4.8357}, RadiusM: 100, Location: paris,
 		WithoutPosition: true, MaxPowerKW: some(11), Efficiency: some(0.8),
 		Tariff: []core.TariffVersion{
-			{ValidFrom: core.Date{Year: 2026, Month: time.January, Day: 1}, PricePerKWh: 0.1356},
+			{ValidFrom: core.Date{Year: 2026, Month: time.January, Day: 1}, PricePerKWh: 0.1356, FeedIn: some(0.042)},
 			{ValidFrom: core.Date{Year: 2026, Month: time.August, Day: 1}, PricePerKWh: 0.21420, Windows: []core.PriceWindow{
 				{From: 22 * 60, To: 6 * 60, PricePerKWh: 0.1589},
 				{
@@ -209,6 +209,25 @@ func TestPlaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	samePlaces(t, got, []core.Place{h, w})
+	legacy := got[0]
+	legacy.Tariff[0].FeedIn = core.Value[float64]{}
+	if err := s.ReplacePlace(ctx, a, legacy, ""); err != nil {
+		t.Fatal(err)
+	}
+	if legacy.Tariff[0].FeedIn != h.Tariff[0].FeedIn {
+		t.Fatal("lost rate on omission")
+	}
+	legacy.Tariff[0].FeedIn = core.Value[float64]{}
+	legacy.Tariff[0].ClearFeedIn = true
+	if err := s.ReplacePlace(ctx, a, legacy, ""); err != nil {
+		t.Fatal(err)
+	}
+	if p, ok, err := s.Place(ctx, a, h.ID); err != nil || !ok || p.Tariff[0].FeedIn.OK {
+		t.Fatalf("explicit clear: %+v %v", p, err)
+	}
+	if err := s.ReplacePlace(ctx, a, h, ""); err != nil {
+		t.Fatal(err)
+	}
 	// numeric(10,5) and jsonb give back the very floats written.
 	if v := got[0].Tariff; v[0].PricePerKWh != 0.1356 || v[1].PricePerKWh != 0.2142 || v[1].Windows[1].PricePerKWh != 0.12345 {
 		t.Errorf("prices = %+v", v)

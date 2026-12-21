@@ -1029,7 +1029,7 @@ components:
             - $ref: "#/components/schemas/Measurement"
             - type: "null"
         measurement_reason:
-          description: External session decision. Only matched, chosen and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available.
+          description: External session decision. Conflicting splits can retain an agreed external total without selecting a source.
           enum:
             - none
             - matched
@@ -1046,7 +1046,13 @@ components:
           items:
             $ref: "#/components/schemas/MeasurementOption"
           type: array
+        supply:
+          description: Physical attribution of the selected charger session, null when unreported.
+          oneOf:
+            - $ref: "#/components/schemas/Supply"
+            - type: "null"
       required:
+        - supply
         - measurements
         - measurement_reason
         - measurement
@@ -1324,7 +1330,12 @@ components:
           format: int64
           minimum: 0
           type: integer
+        supply:
+          oneOf:
+            - $ref: "#/components/schemas/SupplyTotals"
+            - type: "null"
       required:
+        - supply
         - count
         - reconstructed
         - energy_soc_kwh
@@ -2115,7 +2126,7 @@ components:
             - number
             - "null"
         energy_kwh:
-          description: "The billed energy. For a tariff, the selected charger total, then the maker's energy_grid_kwh; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
+          description: "For a tariff, energy delivered including solar. Only the grid share is priced when attributed. Uses the selected charger total, then the maker's energy_grid_kwh; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
           format: double
           type:
             - number
@@ -3893,6 +3904,8 @@ components:
         started_at:
           format: date-time
           type: string
+        supply:
+          $ref: "#/components/schemas/SupplyInput"
         vehicle:
           description: Pass null when unknown.
           format: uuid
@@ -3934,6 +3947,79 @@ components:
         - selectable
         - confirmation_required
         - chosen
+      type: object
+    MeasurementSource:
+      additionalProperties: false
+      properties:
+        charger:
+          enum:
+            - Zappi
+            - Wallbox
+            - other
+          type: string
+        coverage:
+          enum:
+            - complete
+            - partial
+            - unknown
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        number:
+          description: Charger number within this place and response only.
+          format: int64
+          type: integer
+        place:
+          type: string
+        place_id:
+          type: string
+        received_at:
+          description: Last changed session received, unknown for older readings.
+          format: date-time
+          type:
+            - string
+            - "null"
+        vehicle:
+          description: Vehicle on the last session if specified.
+          type: string
+        via:
+          enum:
+            - Home Assistant
+            - evcc
+            - other
+          type: string
+      required:
+        - place
+        - place_id
+        - number
+        - charger
+        - via
+        - vehicle
+        - ended_at
+        - received_at
+        - coverage
+      type: object
+    MeasurementSources:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MeasurementSource"
+          type: array
+      required:
+        - items
+      type: object
+    MeasurementTarget:
+      additionalProperties: false
+      properties:
+        charge:
+          type: string
+        vehicle:
+          type: string
+      required:
+        - vehicle
+        - charge
       type: object
     MeterReading:
       additionalProperties: false
@@ -6056,10 +6142,10 @@ components:
         end:
           $ref: "#/components/schemas/Bounds"
         energy_grid_estimated:
-          description: True when energy_grid_kwh was estimated via efficiency; false when recorded by the maker or unknown.
+          description: True for a locally estimated split or an efficiency estimate.
           type: boolean
         energy_grid_kwh:
-          description: "The charge's grid-side energy used for matching: the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
+          description: "The charge's grid-side energy used for matching: the grid share of a complete split or, without attribution, the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
           format: double
           type:
             - number
@@ -6891,6 +6977,19 @@ components:
         - installed
         - install_start
       type: object
+    SourceValue:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          format: int64
+          type: integer
+        currency:
+          pattern: ^[A-Z]{3}$
+          type: string
+      required:
+        - currency
+        - amount_minor
+      type: object
     Span:
       additionalProperties: false
       properties:
@@ -7209,9 +7308,138 @@ components:
         - trips_by_purpose
         - charges_by_place
       type: object
+    Supply:
+      additionalProperties: false
+      properties:
+        coverage:
+          enum:
+            - complete
+            - partial
+            - unknown
+          type: string
+        method:
+          enum:
+            - reported
+            - estimated
+          type: string
+        totals:
+          $ref: "#/components/schemas/SupplyTotals"
+        valuation:
+          oneOf:
+            - $ref: "#/components/schemas/SourceValue"
+            - type: "null"
+      required:
+        - method
+        - coverage
+        - valuation
+        - totals
+      type: object
+    SupplyInput:
+      additionalProperties: false
+      properties:
+        intervals:
+          description: Ordered non-overlapping intervals. Omit gaps. Unallocated kWh remain unknown.
+          items:
+            $ref: "#/components/schemas/SupplyInterval"
+          maxItems: 288
+          type: array
+        method:
+          description: Reported by the charger or estimated locally on aligned intervals after household demand.
+          enum:
+            - reported
+            - estimated
+          type: string
+        storage_or_other_generation:
+          description: Keep all energy unattributed if storage or another generator could supply the charger.
+          type: boolean
+        valuation:
+          oneOf:
+            - $ref: "#/components/schemas/SourceValue"
+            - type: "null"
+      required:
+        - method
+        - storage_or_other_generation
+        - valuation
+        - intervals
+      type: object
+    SupplyInterval:
+      additionalProperties: false
+      properties:
+        ended_at:
+          format: date-time
+          type: string
+        grid_kwh:
+          format: double
+          maximum: 100000
+          minimum: 0
+          type: number
+        solar_kwh:
+          format: double
+          maximum: 100000
+          minimum: 0
+          type: number
+        started_at:
+          format: date-time
+          type: string
+      required:
+        - started_at
+        - ended_at
+        - grid_kwh
+        - solar_kwh
+      type: object
+    SupplyTotals:
+      additionalProperties: false
+      properties:
+        forgone_minor:
+          description: Feed-in income forgone in account currency.
+          format: int64
+          type:
+            - integer
+            - "null"
+        grid_kwh:
+          format: double
+          type: number
+        grid_spend_minor:
+          description: Grid purchases in account currency. Null for incomplete pricing or a cost override.
+          format: int64
+          type:
+            - integer
+            - "null"
+        savings_minor:
+          description: All-grid price less grid spend and forgone income. May be negative.
+          format: int64
+          type:
+            - integer
+            - "null"
+        sessions:
+          description: Selected sessions with supply data. Other sessions are outside these sums.
+          format: int64
+          type: integer
+        solar_kwh:
+          format: double
+          type: number
+        unknown_kwh:
+          format: double
+          type: number
+      required:
+        - sessions
+        - grid_kwh
+        - solar_kwh
+        - unknown_kwh
+        - grid_spend_minor
+        - forgone_minor
+        - savings_minor
+      type: object
     TariffVersion:
       additionalProperties: false
       properties:
+        feed_in_per_kwh:
+          description: Optional feed-in price per kWh, effective on the same local day. Zero means no compensation. On replacement, omission keeps the rate for that date and null clears it.
+          maximum: 10000
+          minimum: 0
+          type:
+            - number
+            - "null"
         price_per_kwh:
           description: The price outside every window, in major units of the account's currency per kWh, taxes included, with at most 5 decimals.
           examples:
@@ -7945,7 +8173,7 @@ components:
       properties:
         items:
           items:
-            $ref: "#/components/schemas/MeasurementOption"
+            $ref: "#/components/schemas/UnassignedItem"
           type: array
         next:
           description: Pass as cursor, even for an empty batch. Empty at the end.
@@ -7953,6 +8181,37 @@ components:
       required:
         - items
         - next
+      type: object
+    UnassignedItem:
+      additionalProperties: false
+      properties:
+        chosen:
+          type: boolean
+        confirmation_required:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        kwh:
+          format: double
+          type: number
+        origin:
+          $ref: "#/components/schemas/Measurement"
+        selectable:
+          type: boolean
+        targets:
+          description: Charges where an unassigned reading may be selected.
+          items:
+            $ref: "#/components/schemas/MeasurementTarget"
+          type: array
+      required:
+        - targets
+        - origin
+        - id
+        - kwh
+        - selectable
+        - confirmation_required
+        - chosen
       type: object
     UnpricedCharges:
       additionalProperties: false
@@ -9126,7 +9385,7 @@ paths:
         - costs
   /charge-costs/receipts/preview:
     post:
-      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
+      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the grid share of a complete split or, without attribution, the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
       operationId: previewReceiptImport
       parameters:
         - description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.
@@ -9376,6 +9635,48 @@ paths:
         - accessToken:
             - measurements:write
       summary: Bind one measurement credential to an installation
+      tags:
+        - charges
+  /charging-measurements/sources:
+    get:
+      operationId: measurementSources
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeasurementSources"
+          description: Reporting paths.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: List charger paths observed in the available history
       tags:
         - charges
   /charging-measurements/unassigned:

@@ -15,6 +15,7 @@
     "before": "2026-09-28T21:56:00Z"
   },
   "energy": {
+    "supply": null,
     "measurements": [],
     "measurement_reason": "none",
     "measurement": null,

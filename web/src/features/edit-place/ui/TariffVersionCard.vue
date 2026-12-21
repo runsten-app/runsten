@@ -23,6 +23,7 @@ const f = useFormat()
 const id = computed(() => ({
   validFrom: field.validFrom(props.index),
   price: field.price(props.index),
+  feed: field.feed(props.index),
   add: field.addWindow(props.index),
 }))
 const legend = computed(() =>
@@ -82,6 +83,18 @@ function removeWindow(j: number) {
             :label="t('place.tariff.price')"
             :error-messages="error(id.price)"
             :aria-invalid="error(id.price) ? 'true' : undefined"
+            :suffix="priceSuffix"
+            inputmode="decimal"
+            autocomplete="off"
+            density="compact"
+            class="price"
+          />
+          <v-text-field
+            :id="id.feed"
+            v-model="v.feed"
+            :label="t('supply.feed')"
+            :error-messages="error(id.feed)"
+            :aria-invalid="error(id.feed) ? 'true' : undefined"
             :suffix="priceSuffix"
             inputmode="decimal"
             autocomplete="off"

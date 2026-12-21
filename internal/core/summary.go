@@ -90,6 +90,7 @@ type ChargeTypeStats struct {
 
 // ChargeStats sums charges. The two energy estimates stay apart, as on each charge.
 type ChargeStats struct {
+	Supply               SupplyTotals
 	Count, Reconstructed int
 
 	EnergySoCKWh     float64
@@ -1027,6 +1028,15 @@ func (a *acc) trip(t Trip, cost Value[TripCost]) {
 
 func (a *acc) charge(c Charge, cost Value[Cost]) {
 	s := &a.s.Charges
+	if m := c.Measurement.Selected; m != nil && m.Supply != nil {
+		b := m.SupplyBalance()
+		if cost.OK && cost.V.Supply.Sessions > 0 {
+			b = cost.V.Supply
+		}
+		s.Supply.add(b)
+	} else if c.Measurement.AgreedKWh.OK {
+		s.Supply.add(SupplyTotals{Sessions: 1, Unknown: c.Measurement.AgreedKWh.V})
+	}
 	s.Count++
 	if c.Reconstructed {
 		s.Reconstructed++
