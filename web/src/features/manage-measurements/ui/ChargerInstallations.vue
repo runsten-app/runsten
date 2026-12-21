@@ -1,25 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import { chargeKeys, fetchInstallations, changeInstallation } from '@/entities/charge'
-import { fetchPlaces, placeKeys } from '@/entities/place'
+import { changeInstallation } from '@/entities/charge'
 import { ErrorSummary } from '@/shared/ui'
+import { useInstallations } from '../composables/useInstallations'
 import { validate } from '../model/installation'
 
 const { t } = useI18n()
 const open = ref(false)
-const { data: places, error: placeError } = useQuery({
-  enabled: open,
-  queryKey: placeKeys.list(),
-  queryFn: fetchPlaces,
-})
-const { data, error, refetch, isFetching } = useQuery({
-  enabled: open,
-  queryKey: chargeKeys.installations(),
-  queryFn: fetchInstallations,
-  refetchOnMount: 'always',
-})
+const { places, placeError, data, error, refetch, isFetching } = useInstallations(open)
+const heading = ref<HTMLElement>()
 const name = ref('')
 const place = ref('')
 const source = ref('ha')
@@ -93,16 +83,22 @@ async function change(input: Parameters<typeof changeInstallation>[0], close?: (
     const result = await changeInstallation(input)
     if (open.value) code.value = result.code
     disconnected.value = open.value && input.action === 'revoke'
-    close?.()
     if (input.action === 'create') name.value = ''
     await refetch()
   } catch {
-    close?.()
     failed.value = true
-    await focusErrors()
   } finally {
     busy.value = false
+    close?.()
   }
+  // Let the refreshed row render and the dialog finish restoring its activator.
+  await nextTick()
+  if (!open.value) return
+  if (failed.value) return focusErrors()
+  const target = input.action === 'revoke' ? 'charger-new-' + input.id : 'charger-code'
+  const control = document.getElementById(target) ?? heading.value
+  await nextTick()
+  control?.focus()
 }
 function closeCode() {
   code.value = ''
@@ -119,7 +115,7 @@ async function copy() {
 </script>
 <template>
   <details @toggle="open = ($event.target as HTMLDetailsElement).open">
-    <summary class="text-title-medium">{{ t('installations.title') }}</summary>
+    <summary ref="heading" class="text-title-medium">{{ t('installations.title') }}</summary>
     <p class="text-body-small text-medium-emphasis my-2">{{ t('installations.help') }}</p>
     <v-alert v-if="error || placeError" type="error" variant="tonal">{{
       t('readings.error')
@@ -153,9 +149,13 @@ async function copy() {
             :aria-labelledby="`charger-${action}-${item.id}`"
           >
             <template #activator="{ props }">
-              <v-btn v-bind="props" variant="text" :disabled="busy">{{
-                actionLabel(action)
-              }}</v-btn>
+              <v-btn
+                v-bind="props"
+                :id="action === 'rotate' ? 'charger-new-' + item.id : undefined"
+                variant="text"
+                :disabled="busy"
+                >{{ actionLabel(action) }}</v-btn
+              >
             </template>
             <template #default="{ isActive }">
               <v-card>
