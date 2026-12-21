@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -60,15 +61,26 @@ func (s *Server) putMeasurement(ctx context.Context, in *measurementInput) (*str
 	}
 	if b.Vehicle != nil {
 		v, err := s.accountVehicle(ctx, *b.Vehicle)
+		var problem *errorJSON
+		if errors.As(err, &problem) && problem.Detail.Code == codeNotFound {
+			return nil, rejectedMeasurement()
+		}
 		if err != nil {
 			return nil, err
 		}
 		m.VehicleID = v.ID
 	}
 	if err := s.Measurements.PutMeasurement(ctx, sessionFrom(ctx).AccountID, m); err != nil {
-		return nil, s.costError("measurement not saved", "no such place or vehicle", err)
+		if errors.Is(err, ErrNotFound) {
+			return nil, rejectedMeasurement()
+		}
+		return nil, s.internal("measurement not saved", err)
 	}
 	return &struct{}{}, nil
+}
+
+func rejectedMeasurement() *errorJSON {
+	return apiError(http.StatusNotFound, codeChargerRejected, "unknown installation, place or vehicle")
 }
 
 func (s *Server) deleteMeasurement(ctx context.Context, in *MeasurementPath) (*struct{}, error) {
@@ -93,7 +105,7 @@ func (s *Server) registerMeasurements(api huma.API) {
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
 		Summary: "Record or correct a completed charger session", Description: "Replaces the entire observation at this key. It may precede the charge. Never creates a charge. A selected session updates tariff estimates.",
 		DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
-	}, auth.ScopeMeasurements, "Recorded.", writeErrors(map[int]string{http.StatusNotFound: "Unknown installation, place or vehicle."})), s.putMeasurement)
+	}, auth.ScopeMeasurements, "Recorded.", writeErrors(map[int]string{http.StatusNotFound: "`charger_rejected`: unknown installation, place or vehicle."})), s.putMeasurement)
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "deleteChargingMeasurement", Method: http.MethodDelete, Path: path, Tags: []string{"charges"},
 		Summary: "Withdraw a charger session", DefaultStatus: http.StatusNoContent,

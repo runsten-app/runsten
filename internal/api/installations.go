@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -72,7 +73,10 @@ func (s *Server) pairInstallation(ctx context.Context, in *pairInput) (*struct{}
 		return nil, apiError(http.StatusForbidden, codeInsufficientScope, "a measurement token is required")
 	}
 	if err := s.Measurements.PairInstallation(ctx, sess.AccountID, sess.TokenID, in.Source, in.Instance, in.Body.Place, in.Body.Secret); err != nil {
-		return nil, s.costError("pairing installation", "pairing unavailable", err)
+		if errors.Is(err, ErrNotFound) {
+			return nil, apiError(http.StatusNotFound, codeChargerRejected, "pairing unavailable")
+		}
+		return nil, s.internal("pairing installation", err)
 	}
 	return &struct{}{}, nil
 }
@@ -94,7 +98,7 @@ func (s *Server) registerInstallations(a huma.API) {
 	huma.Register(a, s.scopedOperation(huma.Operation{
 		OperationID: "pairChargerInstallation", Method: http.MethodPut, Path: path + "/{source}/{instance}", Tags: []string{"charges"},
 		Summary: "Bind one measurement credential to an installation", DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
-	}, auth.ScopeMeasurements, "Paired.", writeErrors(map[int]string{http.StatusNotFound: "Pairing unavailable."})), s.pairInstallation)
+	}, auth.ScopeMeasurements, "Paired.", writeErrors(map[int]string{http.StatusNotFound: "`charger_rejected`: pairing unavailable."})), s.pairInstallation)
 }
 
 // MeasurementWriter identifies the authenticated credential. A signed-in

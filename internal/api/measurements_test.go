@@ -64,6 +64,9 @@ func TestMeasurementWrites(t *testing.T) {
 		{http.MethodPut, url, body, 204},
 	} {
 		r, b := withBearer(t, tc.method, tc.url, bearer, jsonType, tc.body)
+		if tc.status == http.StatusNotFound {
+			wantError(t, b, codeChargerRejected)
+		}
 		if r.status != tc.status {
 			t.Errorf("%s %s: %d %s, want %d", tc.method, tc.body, r.status, b, tc.status)
 		}
@@ -248,7 +251,11 @@ func TestInstallations(t *testing.T) {
 		{"PUT", path, "text/plain", pair, 415},
 		{"DELETE", e.api.URL + "/api/v1/charging-measurements/other/x/y", "", "", 404},
 	} {
-		if r, b := withBearer(t, tc.method, tc.url, bearer, tc.mime, tc.data); r.status != tc.want {
+		r, b := withBearer(t, tc.method, tc.url, bearer, tc.mime, tc.data)
+		if tc.method == http.MethodPut && tc.want == http.StatusNotFound {
+			wantError(t, b, codeChargerRejected)
+		}
+		if r.status != tc.want {
 			t.Error(tc, r.status, b)
 		}
 	}

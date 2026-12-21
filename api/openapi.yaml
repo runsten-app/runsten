@@ -2626,6 +2626,7 @@ components:
             - invalid_credentials
             - cross_origin
             - not_found
+            - charger_rejected
             - method_not_allowed
             - unsupported_media_type
             - too_many_attempts
@@ -9343,7 +9344,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: Pairing unavailable.
+          description: "`charger_rejected`: pairing unavailable."
         "415":
           content:
             application/json:
@@ -9574,7 +9575,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: Unknown installation, place or vehicle.
+          description: "`charger_rejected`: unknown installation, place or vehicle."
         "415":
           content:
             application/json:

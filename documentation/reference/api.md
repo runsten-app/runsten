@@ -93,6 +93,8 @@ Only a signed-in session can list installations with `GET /api/v1/charger-instal
 
 Unpaired tokens, including existing tokens, cannot write or withdraw sessions. Pair existing integrations again. A new installation cannot modify legacy observations. The owner can still withdraw them from a signed-in session. For completed sessions, the source, installation and place must match the pairing. Out-of-scope writes return 404.
 
+For pairing and session PUTs, check `error.code` on a 404. Only `charger_rejected` signals an explicit refusal. Keep pending data on an ambiguous 404 such as `not_found` from an older server or a missing route. Retry with backoff while the request is still valid. The message can change.
+
 Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Keep the assigned installation UUID and choose a stable key per session. Use letters, digits, underscores or hyphens, at most 64 for the source and 200 for the key. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
 
 ```sh

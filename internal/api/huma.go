@@ -131,6 +131,7 @@ const (
 	codeInvalidCredentials   errorCode = "invalid_credentials" //nolint:gosec // an error code, not a credential
 	codeCrossOrigin          errorCode = "cross_origin"
 	codeNotFound             errorCode = "not_found"
+	codeChargerRejected      errorCode = "charger_rejected"
 	codeMethodNotAllowed     errorCode = "method_not_allowed"
 	codeUnsupportedMediaType errorCode = "unsupported_media_type"
 	codeTooManyAttempts      errorCode = "too_many_attempts"
@@ -180,7 +181,7 @@ const (
 // Schema lists the codes.
 func (errorCode) Schema(huma.Registry) *huma.Schema {
 	return enumSchema(codeInvalidParameter, codeInvalidBody, codeUnauthorized, codeInvalidCredentials,
-		codeCrossOrigin, codeNotFound, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
+		codeCrossOrigin, codeNotFound, codeChargerRejected, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
 		codeCurrencyInUse, codeCurrencyChanged, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
 		codeBrokerRefused, codeTokenRefused, codeSourceUnavailable, codeAuthorizationExpired, codeImportActive, codeExportActive, codeInvalidFile, codeInsufficientScope, codeRateLimited,
 		codeNotTesla, codeNoMatchingCar, codeNoHistory, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,
