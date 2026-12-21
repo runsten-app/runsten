@@ -3272,6 +3272,7 @@
       "tooLarge": "The upload is too large or not a valid upload form.",
       "network": "The server could not be reached. Try again.",
       "internal": "Something went wrong on the server. Try again.",
+      "matchesChanged": "The receipt matches changed. No costs were saved. Review the refreshed lines and select them again.",
       "chargeHasCost": "A selected charge already has an entered cost. Preview again to review conflicts.",
       "duplicateReceipt": "One of the selected lines was already imported.",
       "importedCharge": "A selected charge was imported and cannot take an entered cost.",

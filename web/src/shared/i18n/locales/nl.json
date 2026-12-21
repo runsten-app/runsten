@@ -3273,6 +3273,7 @@
       "tooLarge": "De upload is te groot of geen geldig uploadformulier.",
       "network": "De server is niet bereikbaar. Probeer het opnieuw.",
       "internal": "Er ging iets mis op de server. Probeer het opnieuw.",
+      "matchesChanged": "De koppelingen zijn gewijzigd. Er zijn geen kosten opgeslagen. Controleer de bijgewerkte regels en selecteer ze opnieuw.",
       "chargeHasCost": "Een geselecteerde laadsessie heeft al ingevoerde kosten. Bekijk het voorbeeld opnieuw.",
       "duplicateReceipt": "Een van de geselecteerde regels is al geïmporteerd.",
       "importedCharge": "Een geselecteerde laadsessie is geïmporteerd en kan geen handmatige kosten krijgen.",

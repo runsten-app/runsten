@@ -3273,6 +3273,7 @@
       "tooLarge": "Il caricamento è troppo grande o il modulo di invio non è valido.",
       "network": "Impossibile raggiungere il server. Riprovi.",
       "internal": "Si è verificato un errore sul server. Riprovi.",
+      "matchesChanged": "Gli abbinamenti sono cambiati. Nessun costo salvato. Controlla le righe aggiornate e selezionale di nuovo.",
       "chargeHasCost": "Una ricarica selezionata ha già un costo inserito. Ricarichi l'anteprima.",
       "duplicateReceipt": "Una delle righe selezionate è già stata importata.",
       "importedCharge": "Una ricarica selezionata è importata e non può ricevere un costo inserito.",

@@ -3272,6 +3272,7 @@
       "tooLarge": "Uppladdningen är för stor eller inte ett giltigt uppladdningsformulär.",
       "network": "Servern kunde inte nås. Försök igen.",
       "internal": "Något gick fel på servern. Försök igen.",
+      "matchesChanged": "Kopplingarna har ändrats. Inga kostnader sparades. Kontrollera de uppdaterade raderna och välj dem igen.",
       "chargeHasCost": "En vald laddning har redan en inmatad kostnad. Förhandsgranska igen.",
       "duplicateReceipt": "En av de valda raderna har redan importerats.",
       "importedCharge": "En vald laddning är importerad och kan inte ta en inmatad kostnad.",

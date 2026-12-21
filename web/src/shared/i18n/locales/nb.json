@@ -3272,6 +3272,7 @@
       "tooLarge": "Opplastingen er for stor eller ikke et gyldig opplastingsskjema.",
       "network": "Kunne ikke nå serveren. Prøv igjen.",
       "internal": "Noe gikk galt på serveren. Prøv igjen.",
+      "matchesChanged": "Koblingene er endret. Ingen kostnader ble lagret. Kontroller de oppdaterte linjene og velg dem på nytt.",
       "chargeHasCost": "En valgt lading har allerede en kostnad. Last forhåndsvisningen på nytt.",
       "duplicateReceipt": "En av de valgte linjene er allerede importert.",
       "importedCharge": "En valgt lading er importert og kan ikke få en registrert kostnad.",

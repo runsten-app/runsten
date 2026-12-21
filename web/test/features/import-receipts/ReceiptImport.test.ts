@@ -77,6 +77,30 @@ async function upload(w: VueWrapper, ...files: File[]) {
 }
 
 describe('ReceiptImport', () => {
+  it('requires a new choice when the match changes before applying', async () => {
+    const { w } = await mounted()
+    await upload(w, csvFile)
+    api.previewReceiptImport.mockResolvedValueOnce({
+      ...preview,
+      items: [{ ...item0, candidates: item1.candidates }, ...preview.items.slice(1)],
+    })
+    await w.get('.apply-btn').trigger('click')
+    await flushPromises()
+    expect(api.applyReceiptImport).not.toHaveBeenCalled()
+    expect(w.get('.apply-error').text()).toContain('matches changed')
+    expect(w.get('.apply-btn').attributes('disabled')).toBeDefined()
+  })
+
+  it('does not apply when the new preview fails', async () => {
+    const { w } = await mounted()
+    await upload(w, csvFile)
+    api.previewReceiptImport.mockRejectedValueOnce(new ApiError(500, 'internal', ''))
+    await w.get('.apply-btn').trigger('click')
+    await flushPromises()
+    expect(api.applyReceiptImport).not.toHaveBeenCalled()
+    expect(w.find('.preview-error').exists()).toBe(true)
+  })
+
   it('disables upload and explains when no account currency is set', async () => {
     const { w } = await mounted(null)
     expect(w.find('.no-currency').text()).toContain('Choose an account currency')

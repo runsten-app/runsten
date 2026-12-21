@@ -60,6 +60,8 @@ const rateTouched = ref<Record<string, boolean>>({})
 const overrideTouched = ref<Record<string, boolean>>({})
 const appliedReport = ref<ReceiptApplyResult | null>(null)
 let previewGeneration = 0
+let reviewedFiles: File[] = []
+const matchesChanged = ref(false)
 
 const accountCurrency = computed(() => preview.value?.currency ?? props.currency)
 const accountUnit = computed(() =>
@@ -90,6 +92,7 @@ const previewErrorText = computed(() => {
 })
 
 const applyErrorText = computed(() => {
+  if (matchesChanged.value) return t('receiptImport.error.matchesChanged')
   const e = applyError.value
   if (!e) return null
   if (isApiError(e, 'charge_has_cost')) return t('receiptImport.error.chargeHasCost')
@@ -365,6 +368,8 @@ async function picked(event: Event) {
   const files = Array.from(input.files ?? [])
   input.value = ''
   if (!files.length) return
+  matchesChanged.value = false
+  reviewedFiles = []
   statusText.value = ''
   appliedReport.value = null
   resetPreviewError()
@@ -374,6 +379,7 @@ async function picked(event: Event) {
   try {
     const res = await previewReceipts(files)
     if (generation !== previewGeneration) return
+    reviewedFiles = files
     preview.value = res
     rows.value = initReviewRows(res.items)
     clearRates()
@@ -390,6 +396,8 @@ async function picked(event: Event) {
 
 async function clearPreview(restoreFocus = true) {
   previewGeneration++
+  reviewedFiles = []
+  matchesChanged.value = false
   previewLoading.value = false
   preview.value = null
   rows.value = []
@@ -410,10 +418,38 @@ watch(
 )
 
 async function submitApply() {
-  if (!built.value.canApply || previewLoading.value) return
+  if (!built.value.canApply || previewLoading.value || applyPending.value || !preview.value) return
   resetApplyError()
+  matchesChanged.value = false
+  const generation = previewGeneration
+  const selection = built.value.items
+  const reviewed = preview.value
+  previewLoading.value = true
   try {
-    const res = await applyReceipts(built.value.items)
+    // A corrected or withdrawn reading can move a suggestion to a different
+    // charge while the driver reviews the file. Never silently accept a new target.
+    const fresh = await previewReceipts(reviewedFiles)
+    if (generation !== previewGeneration || selection !== built.value.items) return
+    if (
+      fresh.currency !== reviewed.currency ||
+      rows.value.some(
+        (row, i) => row.selected && JSON.stringify(row.item) !== JSON.stringify(fresh.items[i]),
+      )
+    ) {
+      preview.value = fresh
+      rows.value = initReviewRows(fresh.items).map((row) => ({
+        ...row,
+        selected: false,
+        excluded: true,
+      }))
+      clearRates()
+      matchesChanged.value = true
+      await nextTick()
+      applySummaryRef.value?.focus()
+      return
+    }
+    const res = await applyReceipts(selection)
+    reviewedFiles = []
     previewGeneration++
     previewLoading.value = false
     appliedReport.value = res
@@ -424,8 +460,12 @@ async function submitApply() {
     heading.value?.focus()
     statusText.value = t('receiptImport.applied', { n: res.applied }, res.applied)
   } catch {
+    if (generation !== previewGeneration) return
     await nextTick()
-    applySummaryRef.value?.focus()
+    if (previewError.value) heading.value?.focus()
+    else applySummaryRef.value?.focus()
+  } finally {
+    if (generation === previewGeneration) previewLoading.value = false
   }
 }
 </script>

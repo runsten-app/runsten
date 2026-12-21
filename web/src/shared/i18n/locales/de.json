@@ -3273,6 +3273,7 @@
       "tooLarge": "Der Upload ist zu groß oder kein gültiges Upload-Formular.",
       "network": "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
       "internal": "Auf dem Server ist ein Fehler aufgetreten. Versuchen Sie es erneut.",
+      "matchesChanged": "Die Zuordnungen haben sich geändert. Keine Kosten gespeichert. Aktualisierte Zeilen prüfen und erneut auswählen.",
       "chargeHasCost": "Ein ausgewählter Ladevorgang hat bereits eingetragene Kosten. Laden Sie die Vorschau neu.",
       "duplicateReceipt": "Eine der ausgewählten Zeilen wurde bereits importiert.",
       "importedCharge": "Ein ausgewählter Ladevorgang wurde importiert und kann keine manuellen Kosten erhalten.",

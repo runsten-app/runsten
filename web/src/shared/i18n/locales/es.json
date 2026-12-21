@@ -3273,6 +3273,7 @@
       "tooLarge": "La subida es demasiado grande o el formulario de envío no es válido.",
       "network": "No se pudo contactar con el servidor. Inténtelo de nuevo.",
       "internal": "Algo salió mal en el servidor. Inténtelo de nuevo.",
+      "matchesChanged": "Las coincidencias han cambiado. No se guardó ningún coste. Revisa las líneas actualizadas y vuelve a seleccionarlas.",
       "chargeHasCost": "Una carga seleccionada ya tiene un costo introducido. Vuelva a previsualizar.",
       "duplicateReceipt": "Una de las líneas seleccionadas ya fue importada.",
       "importedCharge": "Una carga seleccionada fue importada y no admite un costo introducido.",
