@@ -184,7 +184,8 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 	}
 	rows := make([][]string, len(charges))
 	for i, j := range s.chargesOf(ctx, priced, charger, l) {
-		if j.Cost.ok && j.Cost.v.Source == costSourceJSON(core.CostTariff) && charges[i].Measurement.Reason == "unavailable" {
+		if !l.NoCosts && charges[i].Measurement.Reason == "unavailable" &&
+			((j.Cost.ok && j.Cost.v.Source == costSourceJSON(core.CostTariff)) || (!j.Cost.ok && s.pricing(priced, charger).HasTariff(charges[i]))) {
 			return nil, s.internal("charge export incomplete", errors.New("charger readings unavailable"))
 		}
 		typ := ""
