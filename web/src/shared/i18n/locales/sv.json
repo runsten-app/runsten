@@ -466,9 +466,9 @@
     "sessions": "{n} av {total}",
     "totalCharges": "Laddningar totalt",
     "shown": "Visas i diagrammet",
-    "withoutSplit": "Utan fördelning",
-    "withSplit": "Med fördelning per källa",
-    "period": "Hela perioden"
+    "period": "Hela perioden",
+    "notShown": "Visas inte i diagrammet",
+    "inChart": "Ingår i diagrammet över energikällor"
   },
   "installations": {
     "title": "Laddinstallationer",

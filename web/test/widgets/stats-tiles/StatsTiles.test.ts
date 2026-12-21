@@ -150,6 +150,15 @@ describe('StatsTiles', () => {
     expect(wrapper.find('.orphans a').classes()).toContain('text-primary')
   })
 
+  it('distinguishes no charges from charges without energy', async () => {
+    const s = structuredClone(stats) as Stats
+    Object.assign(s.totals.charges, { estimated: 0, measured: 0, charger_kwh: 0 })
+    fetchStats.mockResolvedValue(s)
+    expect(tile(await tiles(), 'energy').value).toBe('Unknown')
+    s.totals.charges.count = 0
+    expect(tile(await tiles(), 'energy').value).toBe('0 kWh')
+  })
+
   it('says unknown when every cost is, and zero over no charge', async () => {
     const s = structuredClone(stats) as Stats
     s.totals.charges.cost_unknown = s.totals.charges.count

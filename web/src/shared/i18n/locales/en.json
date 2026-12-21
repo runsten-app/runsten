@@ -466,9 +466,9 @@
     "sessions": "{n} of {total}",
     "totalCharges": "Total charges",
     "shown": "Shown in this chart",
-    "withoutSplit": "No breakdown",
-    "withSplit": "With source breakdown",
-    "period": "Whole period"
+    "period": "Whole period",
+    "notShown": "Not shown in this chart",
+    "inChart": "Included in the energy sources chart"
   },
   "installations": {
     "title": "Charger installations",

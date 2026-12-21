@@ -466,9 +466,9 @@
     "sessions": "{n} von {total}",
     "totalCharges": "Ladevorgänge insgesamt",
     "shown": "Im Diagramm",
-    "withoutSplit": "Ohne Aufteilung",
-    "withSplit": "Mit Aufteilung nach Quelle",
-    "period": "Gesamter Zeitraum"
+    "period": "Gesamter Zeitraum",
+    "notShown": "Nicht im Diagramm",
+    "inChart": "Im Energiequellen-Diagramm"
   },
   "installations": {
     "title": "Ladeinstallationen",

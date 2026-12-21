@@ -94,7 +94,7 @@ const balance = computed(() => {
   color: rgb(var(--v-theme-on-surface));
   background: rgb(var(--v-theme-surface-variant));
   padding: 0.5rem;
-  border-radius: 0.6rem;
+  border-radius: var(--v-control-radius);
   min-height: 44px;
   max-width: 100%;
   cursor: pointer;
@@ -122,7 +122,7 @@ strong {
   height: 0.95rem;
   background: rgb(var(--v-theme-chart-5));
   margin: 0.5rem 0;
-  border-radius: 0.3rem;
+  border-radius: var(--v-control-radius);
   overflow: hidden;
 }
 .track div {

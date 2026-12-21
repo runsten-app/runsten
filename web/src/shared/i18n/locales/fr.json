@@ -466,9 +466,9 @@
     "sessions": "{n} sur {total}",
     "totalCharges": "Recharges au total",
     "shown": "Dans ce graphique",
-    "withoutSplit": "Sans répartition",
-    "withSplit": "Avec répartition par source",
-    "period": "Toute la période"
+    "period": "Toute la période",
+    "notShown": "Hors graphique",
+    "inChart": "Dans le graphique des sources"
   },
   "installations": {
     "title": "Installations de recharge",

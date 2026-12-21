@@ -466,9 +466,9 @@
     "sessions": "{n} de {total}",
     "totalCharges": "Recargas totales",
     "shown": "En este gráfico",
-    "withoutSplit": "Sin desglose",
-    "withSplit": "Con desglose por origen",
-    "period": "Todo el período"
+    "period": "Todo el período",
+    "notShown": "Fuera del gráfico",
+    "inChart": "Incluidas en el gráfico de fuentes"
   },
   "installations": {
     "title": "Instalaciones de carga",
@@ -3363,7 +3363,7 @@
     "baseline": "Sin energía solar",
     "stored": "Por kWh almacenado",
     "help": "La energía solar utilizada podría haberse vendido. Este ingreso perdido no se factura.",
-    "missing": "Indica el precio de vertido para calcular el ahorro. Si no se remunera, introduce cero.",
+    "missing": "Indique el precio de vertido para calcular el ahorro. Si no se remunera, introduzca cero.",
     "average": "Precios medios redondeados"
   },
   "energyBalance": {

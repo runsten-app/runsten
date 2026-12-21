@@ -29,7 +29,7 @@ Runsten compares battery gain and delivered energy only for sessions with matchi
 
 When a selected reading includes an energy breakdown, **Energy sources** shows grid, solar and unattributed energy in stacked bars. Select a bar or choose a day, week or month from the list to see its figures and any known savings. Choose **Whole period** to return to the totals.
 
-The session count shows how many charges contributed. The solar percentage includes unattributed energy in its denominator. A gap means there is no breakdown for that interval.
+The session count shows how many charges contributed to the chart. If readings agree on the total but disagree on its source, the chart includes that session with all its energy unattributed. The solar percentage includes unattributed energy in its denominator. A gap means there is no breakdown for that interval.
 
 ## Consumption by outside temperature
 

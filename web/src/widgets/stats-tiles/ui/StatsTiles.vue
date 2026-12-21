@@ -101,7 +101,7 @@ const tiles = computed<Tile[]>(() => {
       ? [
           {
             key: 'supply',
-            label: t('supply.withSplit'),
+            label: t('supply.inChart'),
             value: t('supply.sessions', { n: ch.supply.sessions, total: ch.count }),
             notes: formatSupply(ch.supply, stats.value?.currency),
           },

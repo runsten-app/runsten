@@ -466,9 +466,9 @@
     "sessions": "{n} su {total}",
     "totalCharges": "Ricariche totali",
     "shown": "Nel grafico",
-    "withoutSplit": "Senza ripartizione",
-    "withSplit": "Con ripartizione per fonte",
-    "period": "Intero periodo"
+    "period": "Intero periodo",
+    "notShown": "Fuori dal grafico",
+    "inChart": "Incluse nel grafico delle fonti"
   },
   "installations": {
     "title": "Impianti di ricarica",

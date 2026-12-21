@@ -101,11 +101,10 @@ test('Costs: a place from the charge, its cost in the details, the list and the 
       .locator('.cost')
     await expect(line).toHaveText(/^€\d+\.\d{2}$/)
     if (created) await expect(line).toHaveText(estimated)
-    // The imported charge's cost is the app's, in euros: none is unknown, unless an
-    // older stack left another charge.
-    await expect(page.locator('.period-totals')).toContainText(
-      / · €\d+\.\d{2}( · cost unknown for 1 charge)?$/,
-    )
+    // Coverage follows the total on a separate line, including estimates.
+    const totals = page.locator('.period-totals')
+    await expect(totals).toContainText(/ · €\d+\.\d{2}\s/)
+    await expect(totals).toContainText(/\d+ estimated/)
     await checkView(page, testInfo, 'charges-cost')
 
     // Entered: an empty form tells what is missing in a summary that takes the focus.

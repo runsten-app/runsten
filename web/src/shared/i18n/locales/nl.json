@@ -466,9 +466,9 @@
     "sessions": "{n} van {total}",
     "totalCharges": "Totaal laadsessies",
     "shown": "In deze grafiek",
-    "withoutSplit": "Zonder verdeling",
-    "withSplit": "Met verdeling per bron",
-    "period": "Hele periode"
+    "period": "Hele periode",
+    "notShown": "Buiten de grafiek",
+    "inChart": "In de grafiek met energiebronnen"
   },
   "installations": {
     "title": "Laadinstallaties",

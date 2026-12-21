@@ -406,7 +406,7 @@ it('separates missing intervals, unattributed energy and solar savings', async (
   await flushPromises()
   expect(chart.get('[role="status"]').text()).toContain('Unknown')
   expect(chart.get('.coverage').text()).toContain('Shown in this chart')
-  expect(chart.get('.supply-selection').text()).toContain('With source breakdown')
+  expect(chart.get('.supply-selection').text()).toContain('Included in the energy sources chart')
   await w.get('.charge-period select').setValue('')
   expect(chart.text()).toContain('60%')
 })

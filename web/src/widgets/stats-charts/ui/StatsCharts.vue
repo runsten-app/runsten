@@ -151,7 +151,7 @@ const supply = computed(() => {
   const coverage = [
     { label: t('supply.totalCharges'), value: charges.count },
     { label: t('supply.shown'), value: total.sessions },
-    { label: t('supply.withoutSplit'), value: charges.count - total.sessions },
+    { label: t('supply.notShown'), value: charges.count - total.sessions },
   ]
   const summary = coverage.map((item) => item.label + ' · ' + f.number(item.value)).join('. ')
   const chosen = intervals.value.find((b) => b.start === selectedStart.value)?.charges ?? charges
@@ -469,7 +469,7 @@ const time = computed(() => {
       </dl>
       <p v-if="selectedStart" class="supply-selection text-body-medium mb-2">
         {{ labels[intervals.findIndex((b) => b.start === selectedStart)] }} ·
-        {{ t('supply.withSplit') }} ·
+        {{ t('supply.inChart') }} ·
         {{ t('supply.sessions', { n: supply.split?.sessions ?? 0, total: supply.count }) }}
       </p>
       <div role="status" class="supply-figures">
@@ -630,7 +630,7 @@ const time = computed(() => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 0.875rem 0;
   background: rgb(var(--v-theme-surface-variant));
-  border-radius: 0.75rem;
+  border-radius: var(--v-control-radius);
   margin-bottom: 1rem;
 }
 .coverage > div {
