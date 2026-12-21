@@ -224,7 +224,9 @@ func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, re
 				(account_id,source,instance,external_key,charger,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,manual_place)
 				VALUES ($1,'@manual',$2::uuid::text,gen_random_uuid()::text,'manual',$2,$3,$4,$5,$6,'complete','manual',NULLIF($7,'')::uuid)
 				ON CONFLICT (account_id,vehicle_id,started_at,ended_at) WHERE method='manual'
-				DO UPDATE SET kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
+				DO UPDATE SET id=CASE WHEN (charging_measurements.kwh,charging_measurements.resolution_kwh)
+                IS DISTINCT FROM (excluded.kwh,excluded.resolution_kwh) THEN excluded.id ELSE charging_measurements.id END,
+                kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
 				WHERE charging_measurements.manual_place IS NOT DISTINCT FROM excluded.manual_place`, account, vehicle, start, end, *edit.KWh, *edit.Resolution, p.ID)
 			if err == nil && tag.RowsAffected() == 0 {
 				return api.ErrNotFound
