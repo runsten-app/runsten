@@ -450,6 +450,24 @@
     "end": "Keine weiteren Ladevorgänge.",
     "csv": "CSV herunterladen"
   },
+  "installations": {
+    "title": "Ladeinstallationen",
+    "help": "Wähle pro Installation einen gespeicherten Ort und einen eigenen Token. Für Home Assistant gilt ha.",
+    "name": "Name der Installation",
+    "place": "Ort",
+    "source": "Quelle",
+    "create": "Code erstellen",
+    "paired": "Gekoppelt",
+    "pending": "Kopplung ausstehend",
+    "inactive": "Inaktiv",
+    "rotate": "Neuer Code",
+    "revoke": "Trennen",
+    "warning": "Verbindung und Code werden sofort ungültig. Gespeicherte Ladevorgänge bleiben erhalten.",
+    "code": "Kopplungscode",
+    "once": "Füge diesen einmaligen Code innerhalb von 15 Minuten in die Integration ein.",
+    "copy": "Kopieren",
+    "copied": "Kopiert"
+  },
   "readings": {
     "title": "Messwerte der Ladestation",
     "help": "Gesamtwert mit Verlusten eingeben. Der gewählte Wert aktualisiert die Tarifschätzung. Eingegebene und importierte Beträge bleiben gleich.",
@@ -2004,7 +2022,7 @@
     "notifies": "empfängt Benachrichtigungen",
     "writesMeasurements": "übermittelt Ladevorgänge",
     "measurements": "Darf Ladevorgänge übermitteln",
-    "measurementsHelp": "Ladevorgänge aller Installationen dieses Kontos hinzufügen, korrigieren oder entfernen. Messwerte können Kostenschätzungen, Belegzuordnungen und Erstattungsnachweise ändern.",
+    "measurementsHelp": "Messwerte der gekoppelten Installation hinzufügen, korrigieren und entfernen. Ausgewählte Werte beeinflussen die Kostenschätzung.",
     "placesCharges": "legt den Ort der Ladevorgänge fest",
     "new": "Neues Zugriffstoken",
     "name": "Name",

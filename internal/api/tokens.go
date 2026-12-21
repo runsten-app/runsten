@@ -109,7 +109,7 @@ func (s *Server) authenticate(w http.ResponseWriter, r *http.Request, tokens boo
 		case readOnly:
 		case scope == "":
 			return auth.Session{}, failReadOnly, nil
-		case !t.Allows(scope):
+		case !t.Allows(scope) || (scope == auth.ScopeMeasurements && sess.TokenID == ""):
 			return auth.Session{}, failNoScope(scope), nil
 		}
 		return sess, authFailure{}, nil

@@ -83,15 +83,19 @@ Clients that also support older servers should check for `energy` before reading
 
 ## External charger sessions
 
-Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. This permission allows only the two writes below. Revoke the token to stop future requests. Revocation keeps the observations already sent.
+Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. Use a separate token per installation. Selected readings affect cost estimates, receipts and statements. Only grant this permission to a trusted integration. Revoke the token to stop future requests. Revocation keeps the observations already sent.
 
-Grant this permission only to a writer you trust across the account. Source and installation identifiers distinguish sessions. They do not authenticate the device. Any writer with this permission can replace or withdraw another installation’s external session. This also applies to existing tokens. Selected readings can change estimated costs, receipt suggestions and reimbursement statements. The permission does not allow entering a cost or confirming a receipt.
+Under **Settings → Costs → Charger installations**, choose the saved place, a name and a source (`ha` for Home Assistant). The setup code contains the place UUID, installation UUID and single-use secret separated by dots. Keep the code private. Send the secret only in the JSON body, within 15 minutes. With the new bearer token, call `PUT /api/v1/charger-installations/{source}/{instance}` with `{"place":"<place UUID>","secret":"<secret>"}`. A successful pairing returns 204. An invalid, expired or reused code returns 404.
 
-Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Choose stable identifiers for the integration, its installation and the session within that installation. Use letters, digits, underscores or hyphens, with at most 64, 128 and 200 characters respectively. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
+Only a signed-in session can list installations with `GET /api/v1/charger-installations` or manage them with `POST /api/v1/charger-installations`. Send `{"action":"create","name":"Garage","source":"ha","place":"<place UUID>"}` or `{"action":"rotate","id":"<installation UUID>"}` for a new code. Rotation and `{"action":"revoke","id":"<installation UUID>"}` immediately invalidate both the old association and outstanding code. They preserve the installation ID and history. Revoke the token separately to stop its read access.
+
+Unpaired tokens, including existing tokens, cannot write or withdraw sessions. Pair existing integrations again. A new installation cannot modify legacy observations. The owner can still withdraw them from a signed-in session. For completed sessions, the source, installation and place must match the pairing. Out-of-scope writes return 404.
+
+Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Keep the assigned installation UUID and choose a stable key per session. Use letters, digits, underscores or hyphens, at most 64 for the source and 200 for the key. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
 
 ```sh
 curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  "$RUNSTEN/api/v1/charging-measurements/home_assistant/garage/wallbox-42" \
+  "$RUNSTEN/api/v1/charging-measurements/ha/$INSTANCE/wallbox-42" \
   -d '{
     "charger": "wallbox",
     "place": "5e1f0000-0000-4000-8000-000000000001",

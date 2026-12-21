@@ -450,6 +450,24 @@
     "end": "Geen laadsessies meer.",
     "csv": "CSV downloaden"
   },
+  "installations": {
+    "title": "Laadinstallaties",
+    "help": "Kies per installatie een opgeslagen locatie en een eigen token. Gebruik ha voor Home Assistant.",
+    "name": "Installatienaam",
+    "place": "Locatie",
+    "source": "Bron",
+    "create": "Code maken",
+    "paired": "Gekoppeld",
+    "pending": "Wacht op koppeling",
+    "inactive": "Inactief",
+    "rotate": "Nieuwe code",
+    "revoke": "Ontkoppelen",
+    "warning": "De huidige verbinding en code vervallen direct. Opgeslagen sessies blijven bewaard.",
+    "code": "Koppelcode",
+    "once": "Plak deze eenmalige code binnen 15 minuten in de integratie.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd"
+  },
   "readings": {
     "title": "Metingen van de laadpaal",
     "help": "Voer het totaal inclusief verliezen in. De gekozen meting werkt de tarieframing bij. Ingevoerde en geïmporteerde bedragen blijven gelijk.",
@@ -2004,7 +2022,7 @@
     "notifies": "ontvangt meldingen",
     "writesMeasurements": "verstuurt laadsessies",
     "measurements": "Mag laadsessies versturen",
-    "measurementsHelp": "Sessies van elke installatie op dit account toevoegen, corrigeren of verwijderen. Metingen kunnen kostenramingen, de koppeling van bonnen en vergoedingsoverzichten wijzigen.",
+    "measurementsHelp": "Metingen van de gekoppelde installatie toevoegen, corrigeren en verwijderen. Geselecteerde metingen beïnvloeden de geschatte kosten.",
     "placesCharges": "kiest de locatie van de laadsessies",
     "new": "Nieuw toegangstoken",
     "name": "Naam",

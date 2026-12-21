@@ -21,6 +21,9 @@ func (m *memReader) PutMeasurement(_ context.Context, _ string, obs core.Chargin
 }
 
 func (m *memReader) DeleteMeasurement(_ context.Context, _ string, k core.MeasurementKey) error {
+	if k.Source == "other" {
+		return ErrNotFound
+	}
 	if m.measurement.MeasurementKey == k {
 		m.measurement = core.ChargingMeasurement{}
 	}
@@ -190,5 +193,63 @@ func TestDriverMeasurements(t *testing.T) {
 	}
 	if r, _ := get(t, noFollow(), list+"?cursor=bad", c); r.status != 400 {
 		t.Errorf("bad cursor: %d", r.status)
+	}
+}
+
+func (*memReader) Installations(context.Context, string) ([]ChargerInstallation, error) {
+	return []ChargerInstallation{}, nil
+}
+
+func (*memReader) ChangeInstallation(_ context.Context, _ string, b InstallationChange) (string, error) {
+	if b.Place != placeID(1) {
+		return "", ErrNotFound
+	}
+	return "setup", nil
+}
+
+func (*memReader) PairInstallation(_ context.Context, _, writer, source, _, _, _ string) error {
+	if writer == "" || source != "ha" {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func TestInstallations(t *testing.T) {
+	e, c := readerEnv(t)
+	url := e.api.URL + "/api/v1/charger-installations"
+	bearer := tokenWith(t, e, c, "measurements:write")
+	post := `{"action":"create","name":"Garage","source":"ha","place":"` + placeID(1) + `"}`
+	pair := `{"place":"` + placeID(1) + `","secret":"` + strings.Repeat("a", 64) + `"}`
+	path := url + "/ha/" + placeID(2)
+	for _, tc := range []struct {
+		method, url, mime, data string
+		want                    int
+	}{
+		{"GET", url, "", "", 200},
+		{"POST", url, jsonType, post, 200},
+		{"POST", url, jsonType, "{}", 400},
+		{"POST", url, jsonType, strings.Replace(post, placeID(1), placeID(2), 1), 404},
+		{"POST", url, "text/plain", post, 415},
+		{"PUT", path, jsonType, pair, 403},
+	} {
+		if r, b := do(t, noFollow(), tc.method, tc.url, tc.mime, tc.data, c); r.status != tc.want {
+			t.Error(tc, r.status, b)
+		}
+	}
+	for _, tc := range []struct {
+		method, url, mime, data string
+		want                    int
+	}{
+		{"GET", url, "", "", 403},
+		{"POST", url, jsonType, post, 403},
+		{"PUT", path, jsonType, pair, 204},
+		{"PUT", path, jsonType, "{}", 400},
+		{"PUT", strings.Replace(path, "/ha/", "/other/", 1), jsonType, pair, 404},
+		{"PUT", path, "text/plain", pair, 415},
+		{"DELETE", e.api.URL + "/api/v1/charging-measurements/other/x/y", "", "", 404},
+	} {
+		if r, b := withBearer(t, tc.method, tc.url, bearer, tc.mime, tc.data); r.status != tc.want {
+			t.Error(tc, r.status, b)
+		}
 	}
 }

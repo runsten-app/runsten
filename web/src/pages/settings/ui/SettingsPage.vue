@@ -10,7 +10,7 @@ import { ReceiptImport } from '@/features/import-receipts'
 import { AccessTokens } from '@/features/manage-access-tokens'
 import { MqttBroker } from '@/features/manage-mqtt'
 import { OrphanCosts } from '@/features/manage-orphan-costs'
-import { UnassignedMeasurements } from '@/features/manage-measurements'
+import { ChargerInstallations, UnassignedMeasurements } from '@/features/manage-measurements'
 import { WebhookSettings } from '@/features/manage-webhooks'
 import { useVehicles } from '@/features/select-vehicle'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
@@ -126,6 +126,7 @@ const titleId = computed(() => `settings-area-${props.area}`)
             class="part"
           />
 
+          <ChargerInstallations class="part" />
           <UnassignedMeasurements class="part" />
           <OrphanCosts v-if="!lacks('costs')" class="part" />
         </template>
