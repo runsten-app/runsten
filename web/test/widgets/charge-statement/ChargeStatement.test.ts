@@ -122,6 +122,16 @@ describe('ChargeStatement', () => {
     expect((await mounted()).find('.since').exists()).toBe(false)
   })
 
+  it('identifies the charger separately from the maker and the period meter', async () => {
+    fetchChargeStatement.mockResolvedValue({
+      ...full,
+      charges: [{ ...charge, energy_source: 'charger', efficiency: null }],
+    })
+    const w = await mounted()
+    expect(w.find('tbody').text()).toContain('Charger reading')
+    expect(w.find('.estimate').exists()).toBe(false)
+  })
+
   it('asks for the price, and the currency before the amount', async () => {
     fetchChargeStatement.mockResolvedValue({
       ...full,

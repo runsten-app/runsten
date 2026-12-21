@@ -83,9 +83,7 @@ const costNotes = computed(() => {
     const place = ch?.place
     if (
       place &&
-      (ch?.energy_grid_kwh !== null ||
-        ch?.energy_measured_kwh !== null ||
-        ch?.energy_soc_kwh !== null)
+      (chargerKWh.value !== null || ch?.energy_measured_kwh !== null || ch?.energy_soc_kwh !== null)
     )
       return [t('charge.cost.unpriced', { place: place.name })]
     return [t('charge.cost.unknown')]
@@ -100,7 +98,11 @@ const costNotes = computed(() => {
   }
   const notes = [t('charge.cost.tariff', { place: charge.value?.place?.name ?? '' })]
   if (c.energy_kwh !== null && c.efficiency === null)
-    notes.push(t('charge.cost.grid', { energy: f.quantity(c.energy_kwh, 'kWh') }))
+    notes.push(
+      external.value && chargerKWh.value === c.energy_kwh
+        ? t('charge.cost.billed', { energy: f.quantity(c.energy_kwh, 'kWh') })
+        : t('charge.cost.grid', { energy: f.quantity(c.energy_kwh, 'kWh') }),
+    )
   if (c.energy_kwh !== null && c.efficiency !== null)
     notes.push(
       t('charge.cost.estimate', {

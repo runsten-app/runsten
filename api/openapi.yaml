@@ -826,7 +826,7 @@ components:
           $ref: "#/components/schemas/ChargeEnergy"
           description: Battery gain, charger measurement and comparable losses, independent of the cost.
         energy_grid_kwh:
-          description: "The energy the vehicle's maker recorded as drawn from the grid over the charge, losses included (a BMW's charging history): a measurement, which the cost bills as it is, no efficiency between. The sum of the maker's sessions whose middle falls within [start.after, end.before]; for a charge imported from that history at the connection (its sources bmw, imported), its session's. null for a vehicle whose maker records none (Volvo, Polestar, Tesla), a charge imported from another application, when one of the sessions has none, and until the maker's history is read, once a day."
+          description: "The energy the vehicle's maker recorded as drawn from the grid over the charge, losses included (a BMW's charging history): used without efficiency when no charger reading is selected. The sum of the maker's sessions whose middle falls within [start.after, end.before]; for a charge imported from that history at the connection (its sources bmw, imported), its session's. null for a vehicle whose maker records none (Volvo, Polestar, Tesla), a charge imported from another application, when one of the sessions has none, and until the maker's history is read, once a day."
           format: double
           minimum: 0
           type:
@@ -2085,13 +2085,13 @@ components:
             - USD
           type: string
         efficiency:
-          description: "For a tariff, the assumed share of the energy drawn from the grid that reaches the battery: the place's, or else the default of the settings (default_efficiency: ac for AC and unknown types, dc for DC). null for an entered or imported cost, and for a tariff's on energy_grid_kwh, which none stands between."
+          description: "For a tariff, the assumed share of the energy drawn from the grid that reaches the battery: the place's, or else the default of the settings (default_efficiency: ac for AC and unknown types, dc for DC). null for an entered or imported cost, and when the tariff uses a charger or maker measurement."
           format: double
           type:
             - number
             - "null"
         energy_kwh:
-          description: "The billed energy. For a tariff, the charge's energy_grid_kwh when its maker recorded it; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
+          description: "The billed energy. For a tariff, the selected charger total, then the maker's energy_grid_kwh; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
           format: double
           type:
             - number
@@ -5988,7 +5988,7 @@ components:
           description: True when energy_grid_kwh was estimated via efficiency; false when recorded by the maker or unknown.
           type: boolean
         energy_grid_kwh:
-          description: "The charge's grid-side energy used for matching: the maker's energy_grid_kwh when recorded, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
+          description: "The charge's grid-side energy used for matching: the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
           format: double
           type:
             - number
@@ -6969,7 +6969,7 @@ components:
           pattern: Z$
           type: string
         efficiency:
-          description: "The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for the maker's record, which none stands between, and without an energy."
+          description: "The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for measurements and missing energy."
           exclusiveMinimum: 0
           format: double
           maximum: 1
@@ -6980,18 +6980,19 @@ components:
           $ref: "#/components/schemas/Bounds"
           description: When the event ended.
         energy_kwh:
-          description: "The energy drawn from the grid, losses included, to the hundredth of a kWh. Never a certified meter's reading: the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."
+          description: "Energy at the charger, losses included, to the hundredth of a kWh. Never a certified meter's reading: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."
           format: double
           minimum: 0
           type:
             - number
             - "null"
         energy_source:
-          description: "maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."
+          description: "charger: selected charger total. maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."
           oneOf:
             - enum:
                 - maker
                 - estimate
+                - charger
               type: string
             - type: "null"
         id:
@@ -9053,7 +9054,7 @@ paths:
         - costs
   /charge-costs/receipts/preview:
     post:
-      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
+      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
       operationId: previewReceiptImport
       parameters:
         - description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.
@@ -9260,7 +9261,7 @@ paths:
       tags:
         - charges
     put:
-      description: Replaces the entire observation at this key. It may precede the charge. Never creates a charge or changes billing.
+      description: Replaces the entire observation at this key. It may precede the charge. Never creates a charge. A selected session updates tariff estimates.
       operationId: putChargingMeasurement
       parameters:
         - description: The reporting integration.
@@ -12462,7 +12463,7 @@ paths:
         - battery
   /vehicles/{vehicle}/charge-statement:
     get:
-      description: "The charges of a vehicle at one place over a month or a quarter, each with the energy drawn from the grid, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy is never a certified meter's reading: the vehicle's maker's record when it gives one, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."
+      description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy is never a certified meter's reading: the selected charger total, then the maker's record, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."
       operationId: getChargeStatement
       parameters:
         - description: The vehicle ID.

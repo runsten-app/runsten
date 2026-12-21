@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Messwerte der Ladestation",
-    "help": "Gib die Gesamtenergie dieser Ladung einschließlich der Verluste ein. Der Preis bleibt gleich.",
+    "help": "Gesamtwert mit Verlusten eingeben. Der gewählte Wert aktualisiert die Tarifschätzung. Eingegebene und importierte Beträge bleiben gleich.",
     "field": "Gesamtenergie (kWh)",
     "save": "Wert speichern",
     "update": "Wert ändern",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} der Energie an der Ladesäule",
     "energyMeasuredNote": "Das Fahrzeug hat die in seine Batterie geladene Energie gemessen: Darauf beruhen aus einem Tarif geschätzte Kosten. Die beiden anderen Werte sind Schätzungen, zum Vergleich.",
     "energyExternal": "Energie an der Ladestation (externe Messung)",
-    "energyExternalNote": "Eine Integration hat diesen Gesamtwert einschließlich der Verluste gemeldet. Runsten verwendet ihn nicht für die Kostenschätzung nach Tarif.",
+    "energyExternalNote": "Dieser Ladewert enthält Verluste und wird für die Tarifschätzung verwendet.",
     "energyGridNote": "Der Hersteller erfasst die Energie an der Ladesäule einschließlich der Verluste. Runsten verwendet sie für die Tarifberechnung und zeigt Verluste nur an, wenn beide Werte denselben Ladevorgang abdecken.",
     "position": "Position",
     "address": "Adresse",
@@ -3156,9 +3156,10 @@
     "error": "Der Nachweis konnte nicht geladen werden. Versuchen Sie es gleich noch einmal.",
     "start": "Beginn",
     "end": "Ende",
-    "energy": "Energie aus dem Netz",
+    "energy": "Energie an der Ladestation",
     "basis": "Quelle",
     "source": {
+      "charger": "Ladewert",
       "maker": "Aufzeichnung des Herstellers",
       "estimate": "Geschätzt",
       "estimateAt": "Geschätzt, Wirkungsgrad {efficiency}"
@@ -3167,7 +3168,7 @@
     "amount": "Betrag",
     "noPrice": "Nicht eingegeben",
     "noCurrency": "Wählen Sie die Währung des Kontos in den Einstellungen",
-    "note": "Die Energie ist die aus dem Netz bezogene, Ladeverluste eingeschlossen. Sie wurde nicht an einem geeichten Zähler abgelesen: Es ist die Aufzeichnung des Fahrzeugherstellers, wenn er eine liefert, sonst eine Schätzung aus der Batterie und dem Ladewirkungsgrad.",
+    "note": "Die Werte enthalten Verluste und stammen nicht von einem geeichten Zähler. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
     "estimateNote": "Eine Schätzung ist die in die Batterie geladene Energie, vom Fahrzeug gemessen oder aus seinem Ladestand berechnet, geteilt durch den Wirkungsgrad: den Anteil der Netzenergie, der die Batterie erreicht. Sie kann um einige Prozent von einem Zählerstand abweichen.",
     "unknown": "{n} Ladevorgang hat keine bekannte Energie: Er fehlt in der Summe. | {n} Ladevorgänge haben keine bekannte Energie: Sie fehlen in der Summe.",
     "issued": "Erstellt mit Runsten am {date}.",

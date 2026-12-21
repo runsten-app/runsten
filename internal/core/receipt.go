@@ -165,7 +165,7 @@ type ReceiptMatchParams struct {
 	// crossing midnight.
 	DateBuffer time.Duration
 	// EnergyMargin is the relative tolerance around the charge's grid-side energy
-	// (Pricing.billedEnergy: maker's EnergyGridKWh when recorded, else battery energy
+	// (Pricing.billedEnergy: selected charger total, then the maker's EnergyGridKWh, else battery energy
 	// over the charge's efficiency).
 	EnergyMargin float64
 	// EnergyFloorKWh is the minimum absolute energy tolerance, so short top-ups are not
@@ -254,7 +254,7 @@ type ReceiptCandidate struct {
 type ReceiptMatchedCandidate struct {
 	Candidate ReceiptCandidate
 	Place     Value[Place]
-	// ExpectedGridKWh is Pricing.billedEnergy: the maker's EnergyGridKWh when recorded,
+	// ExpectedGridKWh is Pricing.billedEnergy: the selected charger total, then the maker's EnergyGridKWh,
 	// else the battery energy over the charge's efficiency (Place.Efficiency or CostParams).
 	ExpectedGridKWh       Value[float64]
 	ExpectedGridEstimated bool

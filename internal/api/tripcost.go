@@ -42,7 +42,7 @@ func (s *Server) tripCostsOf(ctx context.Context, v Vehicle, model vehicleModel,
 	}
 	// Every charge that started in the windows: the lists keep those that end after
 	// from, and TripCosts the ones that started in each trip's window.
-	q := EventQuery{SkipMeasurements: true, From: first.Add(-core.TripPriceWindow - time.Second), To: last}
+	q := EventQuery{From: first.Add(-core.TripPriceWindow - time.Second), To: last}
 	// The charges the account's history hides price nothing: it reads no more than it sees.
 	if l.HistoryFrom.After(q.From) {
 		q.From = l.HistoryFrom

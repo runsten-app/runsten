@@ -87,7 +87,7 @@ func (s *Server) registerMeasurements(api huma.API) {
 	const path = "/charging-measurements/{source}/{instance}/{key}"
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
-		Summary: "Record or correct a completed charger session", Description: "Replaces the entire observation at this key. It may precede the charge. Never creates a charge or changes billing.",
+		Summary: "Record or correct a completed charger session", Description: "Replaces the entire observation at this key. It may precede the charge. Never creates a charge. A selected session updates tariff estimates.",
 		DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
 	}, auth.ScopeMeasurements, "Recorded.", writeErrors(map[int]string{http.StatusNotFound: "No such place or vehicle in this account."})), s.putMeasurement)
 	huma.Register(api, s.scopedOperation(huma.Operation{

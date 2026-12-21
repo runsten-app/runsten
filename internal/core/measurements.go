@@ -22,7 +22,7 @@ type ChargingMeasurement struct {
 }
 
 // MeasurementMatch is computed on read. Only a selected observation can change
-// the displayed energy balance. Prices still use the original charge.
+// the energy balance and the energy used to calculate a tariff.
 type MeasurementMatch struct {
 	Reason   string
 	Options  []MeasurementOption

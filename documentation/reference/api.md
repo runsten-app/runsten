@@ -42,7 +42,7 @@ A request body is sent as `application/json`, but the files of an import, as `mu
 | `GET /api/v1/vehicles/{id}/trips`, `…/charges` | newest first, by pages (`limit`, `cursor`), within a period (`from`, `to`) |
 | `GET /api/v1/vehicles/{id}/trips/{trip}`, `…/charges/{charge}` | one trip or charge |
 | `GET /api/v1/vehicles/{id}/trips.csv`, `…/charges.csv` | the trips or charges of a period (`from`, `to`, with optional `place` and `type` for charges) as a CSV file, oldest first |
-| `GET /api/v1/vehicles/{id}/charge-statement` | the charges at a `place` that started in a period (`from`, `to`, at most 93 days), oldest first, each with the energy drawn from the grid (the maker's record, else an estimate over the efficiency, never a meter's reading), and their total; and, when the place's meter was read near the period's bounds, the energy it counted (`meter`), with its gap to the charges' |
+| `GET /api/v1/vehicles/{id}/charge-statement` | the charges at a `place` that started in a period (`from`, `to`, at most 93 days), oldest first, each with the charger energy (`energy_source` is `charger` for a selected reading, `maker` for the manufacturer's record, `estimate` for an efficiency estimate, or null when unknown), and their total; and, when the place's meter was read near the period's bounds, the energy it counted (`meter`), with its gap to the charges' |
 | `GET` / `POST /api/v1/places/{id}/meter-readings`, `DELETE …/meter-readings/{reading}` | the readings of a place's meter, entered by the user: the index (kWh) and when it was read, at most 1,000 per place |
 | `GET /api/v1/vehicles/{id}/readings.csv` | every value the vehicle reported within a period (`from`, `to`, both required, a month at most) as a CSV file, one row per value: `fetched_at`, `source`, `endpoint`, `field`, `value` ([Exporting your data](../guide/exporting.md#every-reading)) |
 | `GET /api/v1/vehicles/{id}/charging` | the charge in progress, `null` when none: what it added so far, its power, its cost so far, and `read_at`, its latest reading; not an event of the list, which has it under the same `id` once over |
@@ -125,7 +125,7 @@ Read `energy.measurement_reason` on a completed charge.
 | `confirmation` | A previous link is uncertain. Check the observation before confirming. |
 | `chosen` | The driver selected a complete reading for this charge. |
 
-Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. External totals can change the displayed energy balance and losses. They leave `energy_grid_kwh`, billed energy and costs unchanged.
+Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. A selected reading supplies the delivered energy for tariff calculations, receipt matching and statements. It includes losses. The manufacturer field `energy_grid_kwh` stays unchanged. Corrections and withdrawals affect calculations on the next read. Entered and imported amounts retain priority.
 
 ### Driver readings and choices
 

@@ -97,7 +97,36 @@ func TestMeasurementBalance(t *testing.T) {
 		Charger:        "wallbox", Start: ch.Start.Before, End: ch.End.Before, KWh: 28, ResolutionKWh: 0.01, Coverage: "complete", Method: "session",
 	}}
 	after := read()
-	for _, key := range []string{"cost", "energy_grid_kwh", "energy_measured_kwh"} {
+	var cost struct {
+		Min        int64   `json:"min_minor"`
+		Max        int64   `json:"max_minor"`
+		Energy     float64 `json:"energy_kwh"`
+		Efficiency *float64
+	}
+	if err := json.Unmarshal(after["cost"], &cost); err != nil || cost.Energy != 28 || cost.Efficiency != nil || cost.Min == 0 || cost.Min >= cost.Max {
+		t.Fatalf("tariff: %s", after["cost"])
+	}
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	_, list := get(t, noFollow(), base+"/charges", c)
+	if !strings.Contains(list, string(after["cost"])) {
+		t.Fatalf("list cost differs: %s", list)
+	}
+	_, csv := get(t, noFollow(), base+"/charges.csv", c)
+	if !strings.Contains(csv, ",tariff,28,,") {
+		t.Fatalf("csv: %s", csv)
+	}
+	st := readStatement(t, e, c, statementDay)
+	if st.EnergyKWh != 28 || len(st.Charges) != 1 || st.Charges[0].Source == nil || *st.Charges[0].Source != "charger" || st.Charges[0].Efficiency != nil {
+		t.Fatalf("statement: %+v", st)
+	}
+	e.clk.Advance(18 * time.Hour)
+	_, totals := get(t, noFollow(), base+"/stats", c)
+	var report stats
+	if err := json.Unmarshal([]byte(totals), &report); err != nil || report.Totals.Charges.Cost.MinMinor != cost.Min || report.Totals.Charges.Cost.MaxMinor != cost.Max {
+		t.Fatalf("stats cost: %+v", report.Totals.Charges.Cost)
+	}
+
+	for _, key := range []string{"energy_grid_kwh", "energy_measured_kwh"} {
 		if string(before[key]) != string(after[key]) || len(after[key]) == 0 {
 			t.Errorf("%s: %s vs %s", key, before[key], after[key])
 		}

@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Letture della colonnina",
-    "help": "Inserisci il totale della ricarica, perdite incluse. Il prezzo non cambia.",
+    "help": "Inserisci il totale con le perdite. La lettura scelta aggiorna la stima in base alla tariffa. Gli importi inseriti e importati restano invariati.",
     "field": "Totale alla colonnina (kWh)",
     "save": "Salva lettura",
     "update": "Aggiorna lettura",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} dell’energia alla colonnina",
     "energyMeasuredNote": "Il veicolo ha misurato l’energia entrata nella batteria: un costo stimato da una tariffa si basa su questa. Le altre due sono stime, per confronto.",
     "energyExternal": "Energia alla stazione di ricarica (misura esterna)",
-    "energyExternalNote": "Un’integrazione ha fornito questo totale, perdite incluse. Runsten non lo usa per stimare il costo in base alla tariffa.",
+    "energyExternalNote": "Questo totale include le perdite e serve a stimare il costo in base alla tariffa.",
     "energyGridNote": "Il costruttore registra l’energia alla colonnina, perdite incluse. Runsten la usa per stimare il costo in base alla tariffa e mostra le perdite solo se entrambi i valori coprono la stessa ricarica.",
     "position": "Posizione",
     "address": "Indirizzo",
@@ -3156,9 +3156,10 @@
     "error": "Non è stato possibile caricare il prospetto. Riprova tra un momento.",
     "start": "Inizio",
     "end": "Fine",
-    "energy": "Energia prelevata dalla rete",
+    "energy": "Energia alla colonnina",
     "basis": "Fonte",
     "source": {
+      "charger": "Lettura della colonnina",
       "maker": "Registrazione del costruttore",
       "estimate": "Stimata",
       "estimateAt": "Stimata, rendimento {efficiency}"
@@ -3167,7 +3168,7 @@
     "amount": "Importo",
     "noPrice": "Non inserito",
     "noCurrency": "Scegli la valuta dell'account nelle impostazioni",
-    "note": "L'energia è quella prelevata dalla rete, perdite di ricarica comprese. Non è stata letta su un contatore certificato: è la registrazione del costruttore del veicolo quando ne fornisce una, altrimenti una stima a partire dalla batteria e dal rendimento di ricarica.",
+    "note": "I totali includono le perdite e non provengono da un contatore certificato. Ogni riga mostra la lettura scelta, il dato del produttore o una stima.",
     "estimateNote": "Una stima è l'energia entrata nella batteria, misurata dal veicolo o ricavata dal suo livello di carica, divisa per il rendimento: la quota dell'energia della rete che arriva alla batteria. Può discostarsi di qualche punto percentuale dalla lettura di un contatore.",
     "unknown": "{n} ricarica non ha un'energia nota: è esclusa dal totale. | {n} ricariche non hanno un'energia nota: sono escluse dal totale.",
     "issued": "Redatto con Runsten il {date}.",

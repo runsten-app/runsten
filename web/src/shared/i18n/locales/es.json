@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Lecturas del cargador",
-    "help": "Introduzca el total de esta carga, incluidas las pérdidas. El precio no cambia.",
+    "help": "Introduce el total con pérdidas. La lectura elegida actualiza la estimación según tarifa. Los importes introducidos e importados se conservan.",
     "field": "Total del cargador (kWh)",
     "save": "Guardar lectura",
     "update": "Actualizar lectura",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} de la energía en el cargador",
     "energyMeasuredNote": "El vehículo midió la energía que entró en su batería: el costo estimado a partir de una tarifa se basa en ella. Las otras dos son estimaciones, a modo de comparación.",
     "energyExternal": "Energía en el cargador (medición externa)",
-    "energyExternalNote": "Una integración ha comunicado este total, incluidas las pérdidas. Runsten no lo usa para estimar el coste según la tarifa.",
+    "energyExternalNote": "Este total del cargador incluye pérdidas y se usa para estimar el coste según tarifa.",
     "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas solo si ambos valores cubren la misma carga.",
     "position": "Posición",
     "address": "Dirección",
@@ -3156,9 +3156,10 @@
     "error": "No se pudo cargar el justificante. Inténtelo de nuevo en un momento.",
     "start": "Inicio",
     "end": "Fin",
-    "energy": "Energía de la red",
+    "energy": "Energía en el cargador",
     "basis": "Origen",
     "source": {
+      "charger": "Lectura del cargador",
       "maker": "Registro del fabricante",
       "estimate": "Estimada",
       "estimateAt": "Estimada, rendimiento {efficiency}"
@@ -3167,7 +3168,7 @@
     "amount": "Importe",
     "noPrice": "Sin introducir",
     "noCurrency": "Elija la moneda de la cuenta en los ajustes",
-    "note": "La energía es la tomada de la red, pérdidas de carga incluidas. No se leyó en un contador certificado: es el registro del fabricante del vehículo cuando lo proporciona; si no, una estimación a partir de la batería y del rendimiento de carga.",
+    "note": "Los totales incluyen pérdidas y no proceden de un contador certificado. Cada fila muestra la lectura elegida, el dato del fabricante o una estimación.",
     "estimateNote": "Una estimación es la energía que entró en la batería, medida por el vehículo o deducida de su nivel de carga, dividida por el rendimiento: la parte de la energía de la red que llega a la batería. Puede diferir unos pocos por ciento de la lectura de un contador.",
     "unknown": "{n} carga no tiene energía conocida: queda fuera del total. | {n} cargas no tienen energía conocida: quedan fuera del total.",
     "issued": "Elaborado con Runsten el {date}.",

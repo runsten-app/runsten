@@ -74,7 +74,7 @@ type receiptCandidateJSON struct {
 	Start               boundsJSON                    `json:"start"`
 	End                 boundsJSON                    `json:"end"`
 	Type                null[chargeTypeJSON]          `json:"type"`
-	EnergyGridKWh       *float64                      `json:"energy_grid_kwh" doc:"The charge's grid-side energy used for matching: the maker's energy_grid_kwh when recorded, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."`
+	EnergyGridKWh       *float64                      `json:"energy_grid_kwh" doc:"The charge's grid-side energy used for matching: the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."`
 	EnergyGridEstimated bool                          `json:"energy_grid_estimated" doc:"True when energy_grid_kwh was estimated via efficiency; false when recorded by the maker or unknown."`
 	Place               null[placeRefJSON]            `json:"place"`
 	Address             *string                       `json:"address"`
@@ -391,7 +391,7 @@ func (s *Server) registerReceipts(api huma.API) {
 		Description: "Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone " +
 			"Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line " +
 			"against the derived charges of every vehicle in the account, without writing anything. Energy is checked against " +
-			"each charge's grid-side energy (the maker's `energy_grid_kwh` when recorded, else battery energy over the charge's " +
+			"each charge's grid-side energy (the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's " +
 			"efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, " +
 			"`currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB " +
 			"together, and 2,000 rows.",

@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Mätvärden från laddaren",
-    "help": "Ange totalen för laddningen inklusive förluster. Priset ändras inte.",
+    "help": "Ange totalen med förluster. Vald mätning uppdaterar prisberäkningen. Inmatade och importerade belopp ändras inte.",
     "field": "Totalt vid laddaren (kWh)",
     "save": "Spara mätvärde",
     "update": "Ändra mätvärde",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} av energin vid laddaren",
     "energyMeasuredNote": "Fordonet mätte energin in i batteriet: en kostnad uppskattad från en taxa bygger på den. De två andra är uppskattningar, för jämförelse.",
     "energyExternal": "Energi vid laddstationen (extern mätning)",
-    "energyExternalNote": "En integration rapporterade denna summa inklusive förluster. Runsten använder den inte för att uppskatta kostnaden enligt tariffen.",
+    "energyExternalNote": "Detta värde inkluderar förluster och används för prisberäkningar.",
     "energyGridNote": "Tillverkaren registrerar energin vid laddaren inklusive förluster. Runsten använder den för att beräkna kostnaden enligt tariffen och visar förluster endast när båda värdena gäller samma laddning.",
     "position": "Position",
     "address": "Adress",
@@ -3156,9 +3156,10 @@
     "error": "Sammanställningen kunde inte läsas in. Försök igen om en stund.",
     "start": "Start",
     "end": "Slut",
-    "energy": "Energi från elnätet",
+    "energy": "Energi vid laddaren",
     "basis": "Källa",
     "source": {
+      "charger": "Laddmätning",
       "maker": "Tillverkarens registrering",
       "estimate": "Uppskattad",
       "estimateAt": "Uppskattad, verkningsgrad {efficiency}"
@@ -3167,7 +3168,7 @@
     "amount": "Belopp",
     "noPrice": "Inte angivet",
     "noCurrency": "Välj kontots valuta i inställningarna",
-    "note": "Energin är den som togs från elnätet, laddförluster inräknade. Den har inte lästs av på en certifierad mätare: den är biltillverkarens egen registrering när tillverkaren ger en, annars en uppskattning utifrån batteriet och laddningens verkningsgrad.",
+    "note": "Summorna inkluderar förluster och kommer inte från en certifierad mätare. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
     "estimateNote": "En uppskattning är energin som gick in i batteriet, mätt av bilen eller beräknad från laddnivån, delad med verkningsgraden: den andel av nätets energi som når batteriet. Den kan avvika några procent från en mätaravläsning.",
     "unknown": "{n} laddning har ingen känd energi: den ingår inte i summan. | {n} laddningar har ingen känd energi: de ingår inte i summan.",
     "issued": "Upprättad med Runsten {date}.",

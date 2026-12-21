@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Målinger fra laderen",
-    "help": "Oppgi totalen for denne ladingen, inkludert tap. Prisen endres ikke.",
+    "help": "Oppgi totalen med tap. Valgt måling oppdaterer prisanslaget. Registrerte og importerte beløp endres ikke.",
     "field": "Totalt ved laderen (kWh)",
     "save": "Lagre måling",
     "update": "Endre måling",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} av energien ved laderen",
     "energyMeasuredNote": "Bilen målte energien som gikk inn i batteriet: en kostnad anslått ut fra en tariff bygger på den. De to andre er anslag, til sammenligning.",
     "energyExternal": "Energi ved ladestasjonen (ekstern måling)",
-    "energyExternalNote": "En integrasjon rapporterte denne summen inkludert tap. Runsten bruker den ikke til å anslå kostnader ut fra tariffen.",
+    "energyExternalNote": "Denne målingen inkluderer tap og brukes til prisanslag.",
     "energyGridNote": "Produsenten registrerer energien ved laderen, inkludert ladetap. Runsten bruker den til å beregne kostnaden ut fra tariffen og viser tapet bare når begge verdiene dekker samme lading.",
     "position": "Posisjon",
     "address": "Adresse",
@@ -3156,9 +3156,10 @@
     "error": "Oversikten kunne ikke lastes. Prøv igjen om et øyeblikk.",
     "start": "Start",
     "end": "Slutt",
-    "energy": "Energi fra strømnettet",
+    "energy": "Energi ved laderen",
     "basis": "Kilde",
     "source": {
+      "charger": "Lademåling",
       "maker": "Produsentens registrering",
       "estimate": "Anslått",
       "estimateAt": "Anslått, virkningsgrad {efficiency}"
@@ -3167,7 +3168,7 @@
     "amount": "Beløp",
     "noPrice": "Ikke oppgitt",
     "noCurrency": "Velg kontoens valuta i innstillingene",
-    "note": "Energien er den som ble hentet fra strømnettet, medregnet ladetap. Den er ikke avlest på en sertifisert måler: Den er bilprodusentens egen registrering når produsenten gir en, ellers et anslag ut fra batteriet og ladevirkningsgraden.",
+    "note": "Summene inkluderer tap og kommer ikke fra en sertifisert måler. Hver rad viser valgt lademåling, produsentens tall eller et anslag.",
     "estimateNote": "Et anslag er energien som gikk inn i batteriet, målt av bilen eller regnet ut fra ladenivået, delt på virkningsgraden: andelen av nettets energi som når batteriet. Det kan avvike noen prosent fra en måleravlesning.",
     "unknown": "{n} lading har ingen kjent energi: den er holdt utenfor summen. | {n} ladinger har ingen kjent energi: de er holdt utenfor summen.",
     "issued": "Laget med Runsten {date}.",

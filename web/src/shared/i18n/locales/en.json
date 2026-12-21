@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Charger readings",
-    "help": "Enter the total for this charge, including losses. This does not change the price.",
+    "help": "Enter the total including losses. A selected reading updates the tariff estimate. Entered and imported amounts stay unchanged.",
     "field": "Charger total (kWh)",
     "save": "Save reading",
     "update": "Update reading",
@@ -504,7 +504,7 @@
     "lossesShare": "{share} of the energy at the charger",
     "energyMeasuredNote": "The vehicle measured the energy into its battery: a cost estimated from a tariff rests on it. The two others are estimates, for comparison.",
     "energyExternal": "Energy at the charger (external measurement)",
-    "energyExternalNote": "An integration reported this total, including losses. Runsten does not use it for tariff estimates.",
+    "energyExternalNote": "This charger total includes losses and is used for tariff estimates.",
     "energyGridNote": "The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses only when both figures cover the same charge.",
     "position": "Position",
     "address": "Address",
@@ -3156,9 +3156,10 @@
     "error": "The statement could not be loaded. Try again in a moment.",
     "start": "Start",
     "end": "End",
-    "energy": "Energy from the grid",
+    "energy": "Energy at the charger",
     "basis": "Source",
     "source": {
+      "charger": "Charger reading",
       "maker": "Maker's record",
       "estimate": "Estimated",
       "estimateAt": "Estimated, {efficiency} efficiency"
@@ -3167,7 +3168,7 @@
     "amount": "Amount",
     "noPrice": "Not entered",
     "noCurrency": "Choose the account's currency in the settings",
-    "note": "The energy is the one drawn from the grid, charging losses included. It was not read on a certified meter: it is the vehicle maker's own record when the maker gives one, else an estimate from the battery and the charging efficiency.",
+    "note": "Session totals include losses. They are not read on a certified meter. Each row shows the selected charger reading, the maker’s record or an estimate.",
     "estimateNote": "An estimate is the energy that went into the battery, measured by the vehicle or worked out from its state of charge, divided by the efficiency: the share of the grid's energy that reaches the battery. It may differ from a meter's reading by a few percent.",
     "unknown": "{n} charge has no known energy: it is left out of the total. | {n} charges have no known energy: they are left out of the total.",
     "issued": "Made with Runsten on {date}.",
