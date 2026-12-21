@@ -114,7 +114,7 @@ type chargesByTypeJSON struct {
 
 type chargerTotalsJSON struct {
 	Sessions      int     `json:"sessions" minimum:"1" doc:"Charges with a selected charger reading or a manufacturer total."`
-	Delivered     float64 `json:"delivered_kwh" minimum:"0" doc:"Energy delivered across those sessions, including losses."`
+	Delivered     float64 `json:"delivered_kwh" minimum:"0" doc:"Energy delivered across those sessions, including losses, rounded to hundredths of a kWh per session."`
 	Comparable    int     `json:"comparable" minimum:"0" doc:"Sessions with a comparable battery gain."`
 	ComparableKWh float64 `json:"comparable_kwh" minimum:"0" doc:"Energy delivered for comparable sessions only."`
 	Losses        float64 `json:"losses_kwh" minimum:"0" doc:"Sum of losses for comparable sessions only. Ignore when comparable is zero."`
@@ -418,7 +418,7 @@ func chargeStatsOf(s core.ChargeStats) chargeStatsJSON {
 	}
 	var charger null[chargerTotalsJSON]
 	if c := s.Charger; c.Sessions > 0 {
-		charger = known(chargerTotalsJSON{Sessions: c.Sessions, Delivered: c.DeliveredKWh, Comparable: c.Comparable, ComparableKWh: c.ComparableKWh, Losses: c.LossesKWh, Estimated: c.Estimated})
+		charger = known(chargerTotalsJSON{Sessions: c.Sessions, Delivered: float64(c.DeliveredHundredths) / 100, Comparable: c.Comparable, ComparableKWh: c.ComparableKWh, Losses: c.LossesKWh, Estimated: c.Estimated})
 	}
 	return chargeStatsJSON{
 		ChargerKWh: float64(s.AC.ChargerHundredths+s.DC.ChargerHundredths+s.UnknownType.ChargerHundredths) / 100,

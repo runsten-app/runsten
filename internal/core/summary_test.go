@@ -1674,7 +1674,7 @@ func TestChargerTotalsCompareOnlyAlignedSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := ChargerTotals{Sessions: 2, DeliveredKWh: 25, Comparable: 1, ComparableKWh: 10, LossesKWh: 2, Estimated: true}
+	want := ChargerTotals{Sessions: 2, DeliveredHundredths: 2500, Comparable: 1, ComparableKWh: 10, LossesKWh: 2, Estimated: true}
 	if s.Totals.Charges.Charger != want || s.Buckets[0].Charges.Charger != want || s.Buckets[1].Charges.Charger != (ChargerTotals{}) {
 		t.Fatalf("charger totals: %+v", s.Totals.Charges.Charger)
 	}
@@ -1695,5 +1695,24 @@ func TestChargerTotalsByType(t *testing.T) {
 	}
 	if a := s.Totals.Charges.AC; a.ChargerHundredths != 2958 || a.Measured != 2 || a.Estimated != 1 {
 		t.Fatalf("charger totals: %+v", a)
+	}
+}
+
+func TestMeasuredDeliveryRoundingAndUnavailableReadings(t *testing.T) {
+	from := pt("2026-06-01 00:00")
+	c := plug(from.Add(time.Hour), from.Add(2*time.Hour), AC, 8, 7, 30, 40)
+	c.EnergyGridKWh = known(10.456)
+	c.ChargerWindowMatches, c.ChargerSoCMatches = true, true
+	unavailable := c
+	unavailable.Measurement.Reason = "unavailable"
+	s, err := Summarize(nil, []Charge{c, c, unavailable}, Costs{}, nil, nil, nil, from, from.Add(24*time.Hour), paris, BucketDay, ChargesAt{}, DefaultParams())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []ChargeStats{s.Totals.Charges, s.Buckets[0].Charges} {
+		m := v.Charger
+		if v.Count != 3 || v.AC.Measured != 2 || m.Sessions != 2 || m.DeliveredHundredths != 2092 || m.DeliveredHundredths != v.AC.ChargerHundredths || m.Comparable != 2 || m.ComparableKWh != 20.912 || math.Abs(m.LossesKWh-4.912) > 1e-9 {
+			t.Fatalf("measured totals: %+v", v)
+		}
 	}
 }

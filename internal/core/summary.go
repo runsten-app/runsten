@@ -94,9 +94,10 @@ type ChargeTypeStats struct {
 // ChargerTotals separates measured deliveries from the subset with comparable
 // battery readings. Never subtract the period's battery total from its charger total.
 type ChargerTotals struct {
-	Sessions, Comparable                   int
-	DeliveredKWh, ComparableKWh, LossesKWh float64
-	Estimated                              bool
+	Sessions, Comparable     int
+	DeliveredHundredths      int64
+	ComparableKWh, LossesKWh float64
+	Estimated                bool
 }
 
 // ChargeStats sums charges. The two energy estimates stay apart, as on each charge.
@@ -1047,9 +1048,14 @@ func (a *acc) trip(t Trip, cost Value[TripCost]) {
 
 func (a *acc) charge(c Charge, cost Value[Cost], energy ChargeEnergy, delivered Value[float64], estimated bool) {
 	s := &a.s.Charges
-	if energy.ChargerKWh.OK {
+	available := c.Measurement.Reason != "unavailable"
+	var hundredths int64
+	if available && delivered.OK {
+		hundredths = int64(math.Round(delivered.V * 100))
+	}
+	if available && energy.ChargerKWh.OK {
 		s.Charger.Sessions++
-		s.Charger.DeliveredKWh += energy.ChargerKWh.V
+		s.Charger.DeliveredHundredths += hundredths
 		if energy.LossesKWh.OK {
 			s.Charger.Comparable++
 			s.Charger.ComparableKWh += energy.ChargerKWh.V
@@ -1085,8 +1091,8 @@ func (a *acc) charge(c Charge, cost Value[Cost], energy ChargeEnergy, delivered 
 		}
 	}
 	byType.Count++
-	if delivered.OK && c.Measurement.Reason != "unavailable" {
-		byType.ChargerHundredths += int64(math.Round(delivered.V * 100))
+	if available && delivered.OK {
+		byType.ChargerHundredths += hundredths
 		if estimated {
 			byType.Estimated++
 		} else {
