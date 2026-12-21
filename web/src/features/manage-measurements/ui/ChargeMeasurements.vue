@@ -76,7 +76,10 @@ function send(body: MeasurementEdit) {
         if (focused && document.activeElement === document.body) {
           const section = root.value
           const group = id ? section?.querySelector(`[aria-labelledby="reading-${id}"]`) : null
-          const control = group?.querySelector('button') ?? section?.querySelector('input')
+          const control =
+            group instanceof HTMLElement && group.style.display === 'none'
+              ? section?.querySelector<HTMLButtonElement>('button[aria-expanded]')
+              : (group?.querySelector('button') ?? section?.querySelector('input'))
           control?.focus()
         }
       },
