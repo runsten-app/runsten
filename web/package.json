@@ -60,5 +60,10 @@
   "allowScripts": {
     "fsevents": false,
     "vue-demi": false
+  },
+  "overrides": {
+    "@intlify/eslint-plugin-vue-i18n": {
+      "parse5": "8.1.1"
+    }
   }
 }
