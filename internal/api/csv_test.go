@@ -152,3 +152,22 @@ func TestCSVCells(t *testing.T) {
 		}
 	}
 }
+
+func TestCSVUnavailablePricing(t *testing.T) {
+	e, c := readerEnv(t)
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	evening, night := &e.reader.charges[car][0], &e.reader.charges[car][1]
+	evening.Measurement.Reason = "unavailable"
+	if r, _ := get(t, noFollow(), base+"/charges.csv", c); r.status != http.StatusInternalServerError {
+		t.Errorf("charge with fallback price: %d", r.status)
+	}
+	if r, _ := get(t, noFollow(), base+"/trips.csv", c); r.status != http.StatusOK {
+		t.Errorf("charge after trips: %d", r.status)
+	}
+	night.Position = evening.Position
+	night.Type = evening.Type
+	night.Measurement.Reason = "unavailable"
+	if r, _ := get(t, noFollow(), base+"/trips.csv", c); r.status != http.StatusInternalServerError {
+		t.Errorf("trip with fallback price: %d", r.status)
+	}
+}

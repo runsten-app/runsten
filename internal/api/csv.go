@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"errors"
 	"maps"
 	"net/http"
 	"slices"
@@ -141,6 +142,9 @@ func (s *Server) tripsCSV(ctx context.Context, in *tripsCSVInput) (*csvOutput, e
 	book := s.addresses(ctx, places, tripPositions(trips...)...)
 	rows := make([][]string, len(trips))
 	for i, t := range trips {
+		if costs[i].OK && costs[i].V.Price.Incomplete {
+			return nil, s.internal("trip export incomplete", errors.New("charger readings unavailable"))
+		}
 		j := tripOf(t, places, book, costs[i], ps[i])
 		rows[i] = slices.Concat(eventCells(j.EventFields), []string{
 			num(j.DistanceKm), num(j.StartOdometerKm), num(j.EndOdometerKm), num(j.StartSoCPct), num(j.EndSoCPct),
@@ -180,6 +184,9 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 	}
 	rows := make([][]string, len(charges))
 	for i, j := range s.chargesOf(ctx, priced, charger, l) {
+		if j.Cost.ok && j.Cost.v.Source == costSourceJSON(core.CostTariff) && charges[i].Measurement.Reason == "unavailable" {
+			return nil, s.internal("charge export incomplete", errors.New("charger readings unavailable"))
+		}
 		typ := ""
 		if j.Type.ok {
 			typ = string(j.Type.v)
