@@ -31,7 +31,7 @@ An employer may refund the charging of a company car at home by the kWh, at a pr
 
 A charge is in the period it started in, never in two. The place of each charge is the one the list and the statistics give it.
 
-The statement says what its energy is, as each charge does: it is **not read on a certified meter**. Runsten uses the selected charger reading first, then the maker’s total when available (BMW or Mini). Otherwise it uses an estimate based on the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
+The statement identifies each source. **Runsten does not verify meter certification.** Runsten uses the selected charger reading first, then the maker’s total when available (BMW or Mini). Otherwise it uses an estimate based on the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
 
 ### A certified meter's readings
 

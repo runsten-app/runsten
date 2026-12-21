@@ -81,6 +81,11 @@ func TestChargeStatementCharges(t *testing.T) {
 	place := homePlace(t)
 	place.WithoutPosition = true
 	e.settings.places[account] = []core.Place{place}
+	e.reader.charges[car][0].Measurement.Reason = "unavailable"
+	if r, _ := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/charge-statement?place="+placeID(1)+statementDay, c); r.status != 500 {
+		t.Fatal(r.status)
+	}
+	e.reader.charges[car][0].Measurement.Reason = ""
 	e.reader.charges[car][0].EnergyGridKWh = some(29.456)
 
 	s := readStatement(t, e, c, statementDay)

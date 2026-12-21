@@ -452,7 +452,7 @@
   },
   "readings": {
     "title": "Lecturas del cargador",
-    "help": "Introduce el total con pérdidas. La lectura elegida actualiza la estimación según tarifa. Los importes introducidos e importados se conservan.",
+    "help": "Introduzca el total con pérdidas. La lectura elegida actualiza la estimación según tarifa. Los importes introducidos e importados se conservan.",
     "field": "Total del cargador (kWh)",
     "save": "Guardar lectura",
     "update": "Actualizar lectura",
@@ -3168,7 +3168,7 @@
     "amount": "Importe",
     "noPrice": "Sin introducir",
     "noCurrency": "Elija la moneda de la cuenta en los ajustes",
-    "note": "Los totales incluyen pérdidas y no proceden de un contador certificado. Cada fila muestra la lectura elegida, el dato del fabricante o una estimación.",
+    "note": "Los totales incluyen pérdidas. Runsten no verifica la certificación del contador. Cada fila muestra la lectura elegida, el dato del fabricante o una estimación.",
     "estimateNote": "Una estimación es la energía que entró en la batería, medida por el vehículo o deducida de su nivel de carga, dividida por el rendimiento: la parte de la energía de la red que llega a la batería. Puede diferir unos pocos por ciento de la lectura de un contador.",
     "unknown": "{n} carga no tiene energía conocida: queda fuera del total. | {n} cargas no tienen energía conocida: quedan fuera del total.",
     "issued": "Elaborado con Runsten el {date}.",

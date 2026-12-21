@@ -3168,7 +3168,7 @@
     "amount": "Importo",
     "noPrice": "Non inserito",
     "noCurrency": "Scegli la valuta dell'account nelle impostazioni",
-    "note": "I totali includono le perdite e non provengono da un contatore certificato. Ogni riga mostra la lettura scelta, il dato del produttore o una stima.",
+    "note": "I totali includono le perdite. Runsten non verifica la certificazione del contatore. Ogni riga mostra la lettura scelta, il dato del produttore o una stima.",
     "estimateNote": "Una stima è l'energia entrata nella batteria, misurata dal veicolo o ricavata dal suo livello di carica, divisa per il rendimento: la quota dell'energia della rete che arriva alla batteria. Può discostarsi di qualche punto percentuale dalla lettura di un contatore.",
     "unknown": "{n} ricarica non ha un'energia nota: è esclusa dal totale. | {n} ricariche non hanno un'energia nota: sono escluse dal totale.",
     "issued": "Redatto con Runsten il {date}.",

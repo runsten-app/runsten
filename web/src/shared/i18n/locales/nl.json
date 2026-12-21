@@ -3168,7 +3168,7 @@
     "amount": "Bedrag",
     "noPrice": "Niet ingevuld",
     "noCurrency": "Kies de valuta van het account in de instellingen",
-    "note": "De totalen omvatten verliezen en komen niet van een gecertificeerde meter. Elke rij toont de gekozen laadmeting, de fabriekswaarde of een schatting.",
+    "note": "De totalen omvatten verliezen. Runsten controleert de certificering van de meter niet. Elke rij toont de gekozen laadmeting, de fabriekswaarde of een schatting.",
     "estimateNote": "Een schatting is de energie die de batterij in ging, gemeten door het voertuig of afgeleid uit het laadniveau, gedeeld door het rendement: het deel van de energie van het net dat de batterij bereikt. Ze kan enkele procenten afwijken van een meterstand.",
     "unknown": "{n} laadsessie heeft geen bekende energie: die telt niet mee in het totaal. | {n} laadsessies hebben geen bekende energie: die tellen niet mee in het totaal.",
     "issued": "Opgesteld met Runsten op {date}.",

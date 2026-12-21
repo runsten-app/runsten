@@ -72,6 +72,11 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 		"2026-09-28T10:00:00Z,,bad,EUR,10.0,Broken,,Bad amount",
 	}, "\n")
 
+	e.reader.charges[car2][0].Measurement.Reason = "unavailable"
+	if r, _ := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c); r.status != 500 {
+		t.Fatal(r.status)
+	}
+	e.reader.charges[car2][0].Measurement.Reason = ""
 	resp, body := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c)
 	if resp.status != http.StatusOK {
 		t.Fatalf("preview status = %d: %s", resp.status, body)

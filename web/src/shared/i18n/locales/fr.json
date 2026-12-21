@@ -3168,7 +3168,7 @@
     "amount": "Montant",
     "noPrice": "Non saisi",
     "noCurrency": "Choisissez la devise du compte dans les réglages",
-    "note": "Les totaux par recharge incluent les pertes. Ils ne proviennent pas d’un compteur certifié. Chaque ligne indique la mesure retenue, le relevé constructeur ou une estimation.",
+    "note": "Les totaux par recharge incluent les pertes. Runsten ne vérifie pas la certification du compteur. Chaque ligne indique la mesure retenue, le relevé constructeur ou une estimation.",
     "estimateNote": "Une estimation est l'énergie entrée dans la batterie, mesurée par le véhicule ou déduite de son niveau de charge, divisée par le rendement : la part de l'énergie du réseau qui arrive dans la batterie. Elle peut s'écarter de quelques pour cent du relevé d'un compteur.",
     "unknown": "{n} charge n'a pas d'énergie connue : elle est exclue du total. | {n} charges n'ont pas d'énergie connue : elles sont exclues du total.",
     "issued": "Établi avec Runsten le {date}.",

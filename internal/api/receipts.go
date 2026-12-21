@@ -201,6 +201,9 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 		if l.hides(c.Charge.Start, c.Charge.End) {
 			continue
 		}
+		if c.Charge.Measurement.Reason == "unavailable" {
+			return nil, s.internal("receipt preview incomplete", errors.New("charger readings unavailable"))
+		}
 		visible = append(visible, c)
 		positions = append(positions, c.Charge.Position)
 	}

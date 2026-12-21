@@ -3168,7 +3168,7 @@
     "amount": "Beløp",
     "noPrice": "Ikke oppgitt",
     "noCurrency": "Velg kontoens valuta i innstillingene",
-    "note": "Summene inkluderer tap og kommer ikke fra en sertifisert måler. Hver rad viser valgt lademåling, produsentens tall eller et anslag.",
+    "note": "Summene inkluderer tap. Runsten kontrollerer ikke målerens sertifisering. Hver rad viser valgt lademåling, produsentens tall eller et anslag.",
     "estimateNote": "Et anslag er energien som gikk inn i batteriet, målt av bilen eller regnet ut fra ladenivået, delt på virkningsgraden: andelen av nettets energi som når batteriet. Det kan avvike noen prosent fra en måleravlesning.",
     "unknown": "{n} lading har ingen kjent energi: den er holdt utenfor summen. | {n} ladinger har ingen kjent energi: de er holdt utenfor summen.",
     "issued": "Laget med Runsten {date}.",

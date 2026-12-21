@@ -90,7 +90,7 @@ describe('ChargeStatement', () => {
     expect(plain(w.find('.total').text())).toBe('49.46 kWh')
     expect(plain(w.find('.price').text())).toBe('€0.2534/kWh')
     expect(plain(w.find('.amount').text())).toBe('€12.53')
-    expect(w.find('.note').text()).toContain('not read on a certified meter')
+    expect(w.find('.note').text()).toContain('does not verify meter certification')
     expect(w.find('.estimate').exists()).toBe(true)
     expect(w.find('.unknown').text()).toBe(
       '1 charge has no known energy: it is left out of the total.',

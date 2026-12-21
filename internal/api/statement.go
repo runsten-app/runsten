@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/http"
 	"slices"
@@ -45,7 +46,7 @@ type statementMeterJSON struct {
 type statementChargeJSON struct {
 	EventFields
 	Type      null[chargeTypeJSON]   `json:"type"`
-	EnergyKWh *float64               `json:"energy_kwh" minimum:"0" doc:"Energy at the charger, losses included, to the hundredth of a kWh. Never a certified meter's reading: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."`
+	EnergyKWh *float64               `json:"energy_kwh" minimum:"0" doc:"Energy at the charger, losses included, to the hundredth of a kWh. Meter certification is unverified: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."`
 	Source    null[energySourceJSON] `json:"energy_source" doc:"charger: selected charger total. maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."`
 	// Efficiency as the one of a tariff's cost.
 	Efficiency *float64 `json:"efficiency" exclusiveMinimum:"0" maximum:"1" doc:"The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for measurements and missing energy."`
@@ -117,6 +118,9 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 		if d := c.Dated(); d.Before(from) || !d.Before(to) {
 			continue // in the period it is dated in, where it started
 		}
+		if c.Measurement.Reason == "unavailable" {
+			return nil, s.internal("statement incomplete", errors.New("charger readings unavailable"))
+		}
 		row := statementChargeJSON{
 			EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 			Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
@@ -176,7 +180,7 @@ func (s *Server) registerChargeStatement(api huma.API) {
 		Tags: []string{"events"}, Summary: "The statement of the charges at a place over a period",
 		Description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the " +
 			"charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's " +
-			"energy is never a certified meter's reading: the selected charger total, then the maker's record, else an estimate " +
+			"energy has no verified meter certification: the selected charger total, then the maker's record, else an estimate " +
 			"from the battery and the charging efficiency. The place's meter, when its readings were entered near the " +
 			"period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh " +
 			"is the refund's, not the place's tariff: the client applies it.",

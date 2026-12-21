@@ -3168,7 +3168,7 @@
     "amount": "Amount",
     "noPrice": "Not entered",
     "noCurrency": "Choose the account's currency in the settings",
-    "note": "Session totals include losses. They are not read on a certified meter. Each row shows the selected charger reading, the maker’s record or an estimate.",
+    "note": "Session totals include losses. Runsten does not verify meter certification. Each row shows the selected charger reading, the maker’s record or an estimate.",
     "estimateNote": "An estimate is the energy that went into the battery, measured by the vehicle or worked out from its state of charge, divided by the efficiency: the share of the grid's energy that reaches the battery. It may differ from a meter's reading by a few percent.",
     "unknown": "{n} charge has no known energy: it is left out of the total. | {n} charges have no known energy: they are left out of the total.",
     "issued": "Made with Runsten on {date}.",

@@ -3168,7 +3168,7 @@
     "amount": "Belopp",
     "noPrice": "Inte angivet",
     "noCurrency": "Välj kontots valuta i inställningarna",
-    "note": "Summorna inkluderar förluster och kommer inte från en certifierad mätare. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
+    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
     "estimateNote": "En uppskattning är energin som gick in i batteriet, mätt av bilen eller beräknad från laddnivån, delad med verkningsgraden: den andel av nätets energi som når batteriet. Den kan avvika några procent från en mätaravläsning.",
     "unknown": "{n} laddning har ingen känd energi: den ingår inte i summan. | {n} laddningar har ingen känd energi: de ingår inte i summan.",
     "issued": "Upprättad med Runsten {date}.",

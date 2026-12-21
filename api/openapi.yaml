@@ -6980,7 +6980,7 @@ components:
           $ref: "#/components/schemas/Bounds"
           description: When the event ended.
         energy_kwh:
-          description: "Energy at the charger, losses included, to the hundredth of a kWh. Never a certified meter's reading: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."
+          description: "Energy at the charger, losses included, to the hundredth of a kWh. Meter certification is unverified: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."
           format: double
           minimum: 0
           type:
@@ -12463,7 +12463,7 @@ paths:
         - battery
   /vehicles/{vehicle}/charge-statement:
     get:
-      description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy is never a certified meter's reading: the selected charger total, then the maker's record, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."
+      description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy has no verified meter certification: the selected charger total, then the maker's record, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."
       operationId: getChargeStatement
       parameters:
         - description: The vehicle ID.

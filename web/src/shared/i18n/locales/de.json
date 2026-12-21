@@ -3168,7 +3168,7 @@
     "amount": "Betrag",
     "noPrice": "Nicht eingegeben",
     "noCurrency": "Wählen Sie die Währung des Kontos in den Einstellungen",
-    "note": "Die Werte enthalten Verluste und stammen nicht von einem geeichten Zähler. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
+    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
     "estimateNote": "Eine Schätzung ist die in die Batterie geladene Energie, vom Fahrzeug gemessen oder aus seinem Ladestand berechnet, geteilt durch den Wirkungsgrad: den Anteil der Netzenergie, der die Batterie erreicht. Sie kann um einige Prozent von einem Zählerstand abweichen.",
     "unknown": "{n} Ladevorgang hat keine bekannte Energie: Er fehlt in der Summe. | {n} Ladevorgänge haben keine bekannte Energie: Sie fehlen in der Summe.",
     "issued": "Erstellt mit Runsten am {date}.",
