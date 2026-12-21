@@ -78,6 +78,9 @@ func (s *Store) ReceiptMatchData(ctx context.Context, accountID string, from, to
 			if err != nil {
 				return err
 			}
+			if err := enrichCharges(ctx, tx, v, api.PricedCharges{Charges: charges, Places: out.Places}); err != nil {
+				return err
+			}
 			attached, _ := core.AttachCosts(all, costsOf(rows))
 			for i, c := range charges {
 				out.Candidates = append(out.Candidates, api.ReceiptChargeCandidate{

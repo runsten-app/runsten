@@ -182,8 +182,6 @@ type CollectionFailure struct {
 // EventQuery selects a page of events, newest first (by core.Dated, then DetectedAt,
 // then the import).
 type EventQuery struct {
-	// SkipMeasurements omits external sessions for readers of billing inputs only.
-	SkipMeasurements bool
 	// From and To keep the events that may have happened, at least partly, within
 	// [From, To): Start.After < To and End.Before > From. Zero: unbounded.
 	From, To time.Time

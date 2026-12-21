@@ -41,6 +41,8 @@ type KWhPrice struct {
 	// Charges are the charges it rests on; LeftOut those of the window it could not take,
 	// their cost or their energy unknown.
 	Charges, LeftOut int
+	// Incomplete marks a tariff used despite a failed charger lookup.
+	Incomplete bool
 	// Shares split EnergyKWh by where it was charged: the places in the order of the
 	// Pricing's, then AC and DC elsewhere; none empty.
 	Shares []PriceShare
@@ -83,6 +85,9 @@ func (pr Pricing) KWhPrice(charges []Charge, costs []Value[Cost], from, to time.
 		if !cost.OK || !energy.OK || energy.V <= 0 {
 			p.LeftOut++
 			continue
+		}
+		if cost.V.Source == CostTariff && c.Measurement.Reason == "unavailable" {
+			p.Incomplete = true
 		}
 		p.Charges++
 		share := &shares[len(pr.Places)]

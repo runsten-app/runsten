@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"math"
 	"net/http"
 	"slices"
@@ -39,28 +40,29 @@ type statementMeterJSON struct {
 	Start     meterReadingJSON `json:"start" doc:"The reading closest to the period's start."`
 	End       meterReadingJSON `json:"end" doc:"The reading closest to the period's end."`
 	EnergyKWh *float64         `json:"energy_kwh" minimum:"0" doc:"end's index less start's: the energy the meter counted between the two readings, every vehicle charged there included. What the refund is on, when the meter is the one the employer asks for. null when end's index is below start's: a meter replaced, or a reading mistyped."`
-	GapKWh    *float64         `json:"gap_kwh" doc:"energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh."`
+	GapKWh    *float64         `json:"gap_kwh" doc:"energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh or when charger readings could not be checked."`
 }
 
 type statementChargeJSON struct {
 	EventFields
 	Type      null[chargeTypeJSON]   `json:"type"`
-	EnergyKWh *float64               `json:"energy_kwh" minimum:"0" doc:"The energy drawn from the grid, losses included, to the hundredth of a kWh. Never a certified meter's reading: the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."`
-	Source    null[energySourceJSON] `json:"energy_source" doc:"maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."`
+	EnergyKWh *float64               `json:"energy_kwh" minimum:"0" doc:"Energy at the charger, losses included, to the hundredth of a kWh. Meter certification is unverified: the selected session total, else the energy the vehicle's maker recorded (energy_grid_kwh of the charge), else an estimate, the energy into the battery (energy_measured_kwh, else energy_soc_kwh, itself an estimate) over efficiency, as a tariff's cost estimates it. null when the charge has none."`
+	Source    null[energySourceJSON] `json:"energy_source" doc:"charger: selected charger total. maker: energy_kwh is what the vehicle's maker recorded. estimate: it is estimated from the battery and the charging efficiency. null when energy_kwh is."`
 	// Efficiency as the one of a tariff's cost.
-	Efficiency *float64 `json:"efficiency" exclusiveMinimum:"0" maximum:"1" doc:"The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for the maker's record, which none stands between, and without an energy."`
+	Efficiency *float64 `json:"efficiency" exclusiveMinimum:"0" maximum:"1" doc:"The assumed share of the energy drawn from the grid that reaches the battery, behind an estimate: the place's, or else the default of the settings for the charge's type. null for measurements and missing energy."`
 }
 
 type energySourceJSON string
 
 const (
+	energyCharger  energySourceJSON = "charger"
 	energyMaker    energySourceJSON = "maker"
 	energyEstimate energySourceJSON = "estimate"
 )
 
 // Schema lists the sources of a statement's energy.
 func (energySourceJSON) Schema(huma.Registry) *huma.Schema {
-	return enumSchema(energyMaker, energyEstimate)
+	return enumSchema(energyMaker, energyEstimate, energyCharger)
 }
 
 // getChargeStatement is the statement of a vehicle's charges at a place over a month or a
@@ -103,7 +105,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	if !from.Before(to) {
 		return respond(out), nil // nor a meter's energy: the period is hidden
 	}
-	q := EventQuery{SkipMeasurements: true, From: from, To: to, Place: core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: id}}
+	q := EventQuery{From: from, To: to, Place: core.ChargesAt{Group: core.PlaceGroupPlace, PlaceID: id}}
 	priced, err := s.Reader.ListCharges(ctx, acc, v.ID, q)
 	if err != nil {
 		return nil, s.internal("charges not read", err)
@@ -112,6 +114,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	charges := priced.Charges
 	slices.Reverse(charges) // oldest first
 	var total float64
+	incomplete := false
 	for _, c := range charges {
 		if d := c.Dated(); d.Before(from) || !d.Before(to) {
 			continue // in the period it is dated in, where it started
@@ -121,15 +124,21 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		}
 		energy, eta := pr.GridEnergy(c)
-		if energy.OK {
+		switch {
+		case c.Measurement.Reason == "unavailable":
+			incomplete = true
+			out.EnergyUnknown++
+		case energy.OK:
 			kwh := hundredths(energy.V)
 			src := energyMaker
-			if eta.OK {
+			if c.Measurement.Selected != nil {
+				src = energyCharger
+			} else if eta.OK {
 				src = energyEstimate
 			}
 			row.EnergyKWh, row.Source, row.Efficiency = &kwh, null[energySourceJSON]{v: src, ok: true}, opt(eta, same)
 			total += kwh
-		} else {
+		default:
 			out.EnergyUnknown++
 		}
 		out.Charges = append(out.Charges, row)
@@ -141,6 +150,12 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			return nil, s.internal("meter readings not read", err)
 		}
 		out.Meter = statementMeter(readings, from, to, out.EnergyKWh)
+	}
+	if incomplete {
+		if !out.Meter.ok || out.Meter.v.EnergyKWh == nil {
+			return nil, s.internal("statement incomplete", errors.New("charger readings unavailable"))
+		}
+		out.Meter.v.GapKWh = nil
 	}
 	return respond(out), nil
 }
@@ -171,9 +186,9 @@ func (s *Server) registerChargeStatement(api huma.API) {
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "getChargeStatement", Method: http.MethodGet, Path: "/vehicles/{vehicle}/charge-statement",
 		Tags: []string{"events"}, Summary: "The statement of the charges at a place over a period",
-		Description: "The charges of a vehicle at one place over a month or a quarter, each with the energy drawn from the " +
-			"grid, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's " +
-			"energy is never a certified meter's reading: the vehicle's maker's record when it gives one, else an estimate " +
+		Description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the " +
+			"charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's " +
+			"energy has no verified meter certification: the selected charger total, then the maker's record, else an estimate " +
 			"from the battery and the charging efficiency. The place's meter, when its readings were entered near the " +
 			"period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh " +
 			"is the refund's, not the place's tariff: the client applies it.",

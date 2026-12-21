@@ -87,6 +87,8 @@ const estimated = computed(() => charges.value.some((c) => c.energy_source === '
 const kwh = (v: number | null) => f.quantity(v, 'kWh', 2)
 const basis = (c: StatementCharge) => {
   switch (c.energy_source) {
+    case 'charger':
+      return t('statement.source.charger')
     case 'maker':
       return t('statement.source.maker')
     case 'estimate':

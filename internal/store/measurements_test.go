@@ -79,6 +79,26 @@ func TestChargingMeasurements(t *testing.T) {
 	}
 	first := func() core.Charge { return read(v, api.EventQuery{Limit: 1})[0] }
 	assert(first(), "matched", 20)
+	checkPricing := func(want float64) {
+		t.Helper()
+		ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+		detail, found, err := s.FindCharge(ctx, a, v, ref)
+		check(err)
+		period, err := s.PeriodEvents(ctx, a, v, t0, t0.Add(2*time.Hour))
+		check(err)
+		receipts, err := s.ReceiptMatchData(ctx, a, t0, t0.Add(2*time.Hour))
+		check(err)
+		if !found || len(period.Charges) != 1 || len(receipts.Candidates) != 1 {
+			t.Fatal("missing pricing input")
+		}
+		for _, ch := range []core.Charge{first(), detail.Charges[0], period.Charges[0], receipts.Candidates[0].Charge} {
+			energy, eta := (core.Pricing{}).GridEnergy(ch)
+			if energy != some(want) || eta.OK {
+				t.Fatalf("billed %v, efficiency %v, want %v", energy, eta, want)
+			}
+		}
+	}
+	checkPricing(20)
 	m.KWh = 22
 	put()
 	put()
@@ -94,6 +114,7 @@ func TestChargingMeasurements(t *testing.T) {
 	if c.EnergyGridKWh != some(21) || (core.Pricing{}).ChargeEnergy(c).ChargerKWh.V != 22 {
 		t.Fatalf("BMW and charger: %+v", c)
 	}
+	checkPricing(22)
 	duplicate := m
 	duplicate.Source = "evcc"
 	check(s.PutMeasurement(ctx, a, duplicate))
@@ -101,6 +122,7 @@ func TestChargingMeasurements(t *testing.T) {
 	duplicate.KWh = 24
 	check(s.PutMeasurement(ctx, a, duplicate))
 	assert(first(), "conflict", 0)
+	checkPricing(21)
 	if (core.Pricing{}).ChargeEnergy(first()).ChargerKWh.V != 21 {
 		t.Fatal("lost manufacturer fallback")
 	}
@@ -165,7 +187,7 @@ func TestChargingMeasurements(t *testing.T) {
 }
 
 // A missing privilege aborts a PostgreSQL statement. The savepoint must
-// preserve the charge and the user's edit, and billing reads skip the lookup.
+// preserve the charge and the user's edit, with the prior pricing fallback.
 func TestMeasurementFailure(t *testing.T) {
 	s, url := testStore(t)
 	ctx := t.Context()
@@ -202,14 +224,12 @@ func TestMeasurementFailure(t *testing.T) {
 	if len(p.Entered) != 1 || p.Entered[0].AmountMinor != cost.AmountMinor {
 		t.Fatalf("missing saved cost: %+v", p.Entered)
 	}
-	for _, skip := range []bool{false, true} {
-		p, err := s.ListCharges(ctx, a, v, api.EventQuery{SkipMeasurements: skip})
-		if err != nil || len(p.Charges) != 1 || (p.Charges[0].Measurement.Reason == "unavailable") == skip {
-			t.Fatalf("list skip=%t: %+v %v", skip, p, err)
-		}
+	p, err = s.ListCharges(ctx, a, v, api.EventQuery{})
+	if err != nil || len(p.Charges) != 1 || p.Charges[0].Measurement.Reason != "unavailable" {
+		t.Fatalf("list: %+v %v", p, err)
 	}
 	period, err := s.PeriodEvents(ctx, a, v, t0, t0.Add(2*time.Hour))
-	if err != nil || len(period.Charges) != 1 || period.Charges[0].Measurement.Reason != "" {
+	if err != nil || len(period.Charges) != 1 || period.Charges[0].Measurement.Reason != "unavailable" {
 		t.Fatalf("period: %+v %v", period, err)
 	}
 }
@@ -257,6 +277,15 @@ func TestDriverMeasurements(t *testing.T) {
 	apply()
 	id := read("matched").Selected.ID
 	edit.KWh = new(24.5)
+	apply()
+	for _, action := range []string{"choose", "remove"} {
+		stale := edit
+		stale.Action, stale.ID = action, id
+		if err := s.EditMeasurement(ctx, a, v, ref, stale); !errors.Is(err, api.ErrNotFound) {
+			t.Fatalf("stale %s: %v", action, err)
+		}
+	}
+	id = read("matched").Selected.ID
 	apply()
 	if got := read("matched").Selected; got.KWh != 24.5 || got.ID != id {
 		t.Fatal(got)

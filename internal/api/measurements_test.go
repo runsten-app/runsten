@@ -21,6 +21,9 @@ func (m *memReader) PutMeasurement(_ context.Context, _ string, obs core.Chargin
 }
 
 func (m *memReader) DeleteMeasurement(_ context.Context, _ string, k core.MeasurementKey) error {
+	if k.Source == "other" {
+		return ErrNotFound
+	}
 	if m.measurement.MeasurementKey == k {
 		m.measurement = core.ChargingMeasurement{}
 	}
@@ -61,6 +64,9 @@ func TestMeasurementWrites(t *testing.T) {
 		{http.MethodPut, url, body, 204},
 	} {
 		r, b := withBearer(t, tc.method, tc.url, bearer, jsonType, tc.body)
+		if tc.status == http.StatusNotFound {
+			wantError(t, b, codeChargerRejected)
+		}
 		if r.status != tc.status {
 			t.Errorf("%s %s: %d %s, want %d", tc.method, tc.body, r.status, b, tc.status)
 		}
@@ -97,7 +103,36 @@ func TestMeasurementBalance(t *testing.T) {
 		Charger:        "wallbox", Start: ch.Start.Before, End: ch.End.Before, KWh: 28, ResolutionKWh: 0.01, Coverage: "complete", Method: "session",
 	}}
 	after := read()
-	for _, key := range []string{"cost", "energy_grid_kwh", "energy_measured_kwh"} {
+	var cost struct {
+		Min        int64   `json:"min_minor"`
+		Max        int64   `json:"max_minor"`
+		Energy     float64 `json:"energy_kwh"`
+		Efficiency *float64
+	}
+	if err := json.Unmarshal(after["cost"], &cost); err != nil || cost.Energy != 28 || cost.Efficiency != nil || cost.Min == 0 || cost.Min >= cost.Max {
+		t.Fatalf("tariff: %s", after["cost"])
+	}
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	_, list := get(t, noFollow(), base+"/charges", c)
+	if !strings.Contains(list, string(after["cost"])) {
+		t.Fatalf("list cost differs: %s", list)
+	}
+	_, csv := get(t, noFollow(), base+"/charges.csv", c)
+	if !strings.Contains(csv, ",tariff,28,,") {
+		t.Fatalf("csv: %s", csv)
+	}
+	st := readStatement(t, e, c, statementDay)
+	if st.EnergyKWh != 28 || len(st.Charges) != 1 || st.Charges[0].Source == nil || *st.Charges[0].Source != "charger" || st.Charges[0].Efficiency != nil {
+		t.Fatalf("statement: %+v", st)
+	}
+	e.clk.Advance(18 * time.Hour)
+	_, totals := get(t, noFollow(), base+"/stats", c)
+	var report stats
+	if err := json.Unmarshal([]byte(totals), &report); err != nil || report.Totals.Charges.Cost.MinMinor != cost.Min || report.Totals.Charges.Cost.MaxMinor != cost.Max {
+		t.Fatalf("stats cost: %+v", report.Totals.Charges.Cost)
+	}
+
+	for _, key := range []string{"energy_grid_kwh", "energy_measured_kwh"} {
 		if string(before[key]) != string(after[key]) || len(after[key]) == 0 {
 			t.Errorf("%s: %s vs %s", key, before[key], after[key])
 		}
@@ -161,5 +196,67 @@ func TestDriverMeasurements(t *testing.T) {
 	}
 	if r, _ := get(t, noFollow(), list+"?cursor=bad", c); r.status != 400 {
 		t.Errorf("bad cursor: %d", r.status)
+	}
+}
+
+func (*memReader) Installations(context.Context, string) ([]ChargerInstallation, error) {
+	return []ChargerInstallation{}, nil
+}
+
+func (*memReader) ChangeInstallation(_ context.Context, _ string, b InstallationChange) (string, error) {
+	if b.Place != placeID(1) {
+		return "", ErrNotFound
+	}
+	return "setup", nil
+}
+
+func (*memReader) PairInstallation(_ context.Context, _, writer, source, _, _, _ string) error {
+	if writer == "" || source != "ha" {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func TestInstallations(t *testing.T) {
+	e, c := readerEnv(t)
+	url := e.api.URL + "/api/v1/charger-installations"
+	bearer := tokenWith(t, e, c, "measurements:write")
+	post := `{"action":"create","name":"Garage","source":"ha","place":"` + placeID(1) + `"}`
+	pair := `{"place":"` + placeID(1) + `","secret":"` + strings.Repeat("a", 64) + `"}`
+	path := url + "/ha/" + placeID(2)
+	for _, tc := range []struct {
+		method, url, mime, data string
+		want                    int
+	}{
+		{"GET", url, "", "", 200},
+		{"POST", url, jsonType, post, 200},
+		{"POST", url, jsonType, "{}", 400},
+		{"POST", url, jsonType, strings.Replace(post, placeID(1), placeID(2), 1), 404},
+		{"POST", url, "text/plain", post, 415},
+		{"PUT", path, jsonType, pair, 403},
+	} {
+		if r, b := do(t, noFollow(), tc.method, tc.url, tc.mime, tc.data, c); r.status != tc.want {
+			t.Error(tc, r.status, b)
+		}
+	}
+	for _, tc := range []struct {
+		method, url, mime, data string
+		want                    int
+	}{
+		{"GET", url, "", "", 403},
+		{"POST", url, jsonType, post, 403},
+		{"PUT", path, jsonType, pair, 204},
+		{"PUT", path, jsonType, "{}", 400},
+		{"PUT", strings.Replace(path, "/ha/", "/other/", 1), jsonType, pair, 404},
+		{"PUT", path, "text/plain", pair, 415},
+		{"DELETE", e.api.URL + "/api/v1/charging-measurements/other/x/y", "", "", 404},
+	} {
+		r, b := withBearer(t, tc.method, tc.url, bearer, tc.mime, tc.data)
+		if tc.method == http.MethodPut && tc.want == http.StatusNotFound {
+			wantError(t, b, codeChargerRejected)
+		}
+		if r.status != tc.want {
+			t.Error(tc, r.status, b)
+		}
 	}
 }

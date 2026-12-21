@@ -287,9 +287,9 @@ const minorEpsilon = 1e-6
 
 // ChargeCost is the cost of a charge. An entered cost replaces the tariff's, and so does
 // the cost an imported charge's source gives, in the account's currency. Otherwise
-// the billed energy is the one the vehicle's maker recorded as drawn from the grid
-// (EnergyGridKWh), else the charge's (chargeEnergy) over the efficiency, somewhere in
-// [Start.After, End.Before]: the minimum fills the cheapest price segments first, the
+// the tariff uses the selected charger total, then the maker's measurement,
+// then the battery gain divided by efficiency. Within [Start.After, End.Before]
+// the minimum fills the cheapest price segments first, the
 // maximum the dearest, each segment holding at most the maximum power times its
 // duration. Without a
 // maximum power, or if the segments cannot hold the energy at that power (the power was
@@ -338,10 +338,23 @@ func (pr Pricing) ChargeCost(c Charge, entered Value[EnteredCost]) Value[Cost] {
 	return known(cost)
 }
 
-// billedEnergy is the energy a tariff bills for a charge at place: the one drawn from
-// the grid when the vehicle's maker recorded it, a measurement no efficiency stands
-// between; else the charge's energy (chargeEnergy) over the efficiency, which it gives.
+// HasTariff reports whether a charger total could give this charge a tariff
+// price even when no energy is available from the vehicle.
+func (pr Pricing) HasTariff(c Charge) bool {
+	place, ok := PlaceOf(c, pr.Places)
+	if !pr.Currency.OK || !ok {
+		return false
+	}
+	from, to := span(c)
+	return covers(place.Prices().Segments(from, to), from, to)
+}
+
+// billedEnergy uses the same selected total as the energy balance. Charger and
+// maker totals already include losses. Only a battery estimate needs efficiency.
 func (pr Pricing) billedEnergy(c Charge, place Place) (energy, eta Value[float64]) {
+	if m := c.Measurement.Selected; m != nil {
+		return known(m.KWh), Value[float64]{}
+	}
 	if c.EnergyGridKWh.OK {
 		return c.EnergyGridKWh, Value[float64]{}
 	}
@@ -414,10 +427,8 @@ func (pr Pricing) Efficiency(c Charge) float64 {
 	return pr.efficiency(c, place)
 }
 
-// GridEnergy is the energy a charge drew from the grid, as a tariff would bill it at its
-// place, whether or not that place has a tariff: the one the vehicle's maker recorded,
-// eta unknown, else the charge's energy over the efficiency eta. Unknown without the
-// charge's energy.
+// GridEnergy returns the charger-side energy for a statement, even without
+// a tariff. Only estimated energy carries an efficiency.
 func (pr Pricing) GridEnergy(c Charge) (energy, eta Value[float64]) {
 	place, _ := PlaceOf(c, pr.Places)
 	return pr.billedEnergy(c, place)

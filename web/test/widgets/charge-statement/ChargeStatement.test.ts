@@ -90,7 +90,7 @@ describe('ChargeStatement', () => {
     expect(plain(w.find('.total').text())).toBe('49.46 kWh')
     expect(plain(w.find('.price').text())).toBe('€0.2534/kWh')
     expect(plain(w.find('.amount').text())).toBe('€12.53')
-    expect(w.find('.note').text()).toContain('not read on a certified meter')
+    expect(w.find('.note').text()).toContain('does not verify meter certification')
     expect(w.find('.estimate').exists()).toBe(true)
     expect(w.find('.unknown').text()).toBe(
       '1 charge has no known energy: it is left out of the total.',
@@ -120,6 +120,16 @@ describe('ChargeStatement', () => {
     )
     fetchChargeStatement.mockResolvedValue({ ...full, from: '2026-09-01T00:00:00Z' })
     expect((await mounted()).find('.since').exists()).toBe(false)
+  })
+
+  it('identifies the charger separately from the maker and the period meter', async () => {
+    fetchChargeStatement.mockResolvedValue({
+      ...full,
+      charges: [{ ...charge, energy_source: 'charger', efficiency: null }],
+    })
+    const w = await mounted()
+    expect(w.find('tbody').text()).toContain('Charger reading')
+    expect(w.find('.estimate').exists()).toBe(false)
   })
 
   it('asks for the price, and the currency before the amount', async () => {

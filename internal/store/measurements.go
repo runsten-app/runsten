@@ -19,6 +19,9 @@ import (
 // chosen vehicle to request confirmation. Exact retries leave both intact.
 func (s *Store) PutMeasurement(ctx context.Context, account string, m core.ChargingMeasurement) error {
 	err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
 			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13)
@@ -42,6 +45,9 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 // DeleteMeasurement also succeeds when the observation has already been withdrawn.
 func (s *Store) DeleteMeasurement(ctx context.Context, account string, k core.MeasurementKey) error {
 	return s.inAccount(ctx, account, func(tx pgx.Tx) error {
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), k, ""); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `DELETE FROM charging_measurements WHERE account_id=$1 AND source=$2 AND instance=$3 AND external_key=$4`, account, k.Source, k.Instance, k.ExternalKey)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
@@ -224,7 +230,9 @@ func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, re
 				(account_id,source,instance,external_key,charger,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,manual_place)
 				VALUES ($1,'@manual',$2::uuid::text,gen_random_uuid()::text,'manual',$2,$3,$4,$5,$6,'complete','manual',NULLIF($7,'')::uuid)
 				ON CONFLICT (account_id,vehicle_id,started_at,ended_at) WHERE method='manual'
-				DO UPDATE SET kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
+				DO UPDATE SET id=CASE WHEN (charging_measurements.kwh,charging_measurements.resolution_kwh)
+                IS DISTINCT FROM (excluded.kwh,excluded.resolution_kwh) THEN excluded.id ELSE charging_measurements.id END,
+                kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
 				WHERE charging_measurements.manual_place IS NOT DISTINCT FROM excluded.manual_place`, account, vehicle, start, end, *edit.KWh, *edit.Resolution, p.ID)
 			if err == nil && tag.RowsAffected() == 0 {
 				return api.ErrNotFound

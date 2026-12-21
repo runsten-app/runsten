@@ -6,6 +6,9 @@ import {
   fetchUnassigned,
   type MeasurementEdit,
 } from '@/entities/charge'
+import { placeKeys } from '@/entities/place'
+import { statsKeys } from '@/entities/stats'
+import { tripKeys } from '@/entities/trip'
 
 export function useEditMeasurement() {
   const client = useQueryClient()
@@ -15,9 +18,15 @@ export function useEditMeasurement() {
     // A session without a vehicle can disappear from another car's candidates.
     onSuccess: () =>
       Promise.all(
-        [chargeKeys.all(), chargeKeys.details()].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
-        ),
+        [
+          chargeKeys.all(),
+          chargeKeys.details(),
+          chargeKeys.allCandidates(),
+          placeKeys.unpricedAll(),
+          statsKeys.every(),
+          tripKeys.all(),
+          tripKeys.details(),
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       ),
   })
 }

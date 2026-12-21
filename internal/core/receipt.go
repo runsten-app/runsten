@@ -150,6 +150,7 @@ type ReceiptMatchStatus string
 const (
 	ReceiptMatched          ReceiptMatchStatus = "matched"
 	ReceiptAmbiguous        ReceiptMatchStatus = "ambiguous"
+	ReceiptUnavailable      ReceiptMatchStatus = "unavailable"
 	ReceiptUnmatched        ReceiptMatchStatus = "unmatched"
 	ReceiptAlreadyImported  ReceiptMatchStatus = "already_imported"
 	ReceiptConflict         ReceiptMatchStatus = "conflict"
@@ -165,7 +166,7 @@ type ReceiptMatchParams struct {
 	// crossing midnight.
 	DateBuffer time.Duration
 	// EnergyMargin is the relative tolerance around the charge's grid-side energy
-	// (Pricing.billedEnergy: maker's EnergyGridKWh when recorded, else battery energy
+	// (Pricing.billedEnergy: selected charger total, then the maker's EnergyGridKWh, else battery energy
 	// over the charge's efficiency).
 	EnergyMargin float64
 	// EnergyFloorKWh is the minimum absolute energy tolerance, so short top-ups are not
@@ -254,7 +255,7 @@ type ReceiptCandidate struct {
 type ReceiptMatchedCandidate struct {
 	Candidate ReceiptCandidate
 	Place     Value[Place]
-	// ExpectedGridKWh is Pricing.billedEnergy: the maker's EnergyGridKWh when recorded,
+	// ExpectedGridKWh is Pricing.billedEnergy: the selected charger total, then the maker's EnergyGridKWh,
 	// else the battery energy over the charge's efficiency (Place.Efficiency or CostParams).
 	ExpectedGridKWh       Value[float64]
 	ExpectedGridEstimated bool
@@ -383,6 +384,10 @@ func MatchReceipts(
 				energyDelta = math.Abs(l.BilledKWh.V - pc.gridKWh.V)
 				tol := max(pc.gridKWh.V*p.EnergyMargin, p.EnergyFloorKWh)
 				if energyDelta > tol {
+					// A rejected fallback could pass with the actual reading and tie on location.
+					if pc.cand.Charge.Measurement.Reason == "unavailable" {
+						m.Status = ReceiptUnavailable
+					}
 					continue
 				}
 			}
@@ -429,6 +434,15 @@ func MatchReceipts(
 			}
 		}
 
+		// Even flat fees display expected energy. A candidate discarded by the
+		// location tie-breaker, however, cannot change the winning charge.
+		if m.Status == ReceiptUnavailable || slices.ContainsFunc(passing, func(sc scored) bool {
+			return cands[sc.idx].cand.Charge.Measurement.Reason == "unavailable"
+		}) {
+			m.Status = ReceiptUnavailable
+			out[i] = m
+			continue
+		}
 		if len(passing) == 0 {
 			if currencyMismatch {
 				m.Status = ReceiptCurrencyMismatch

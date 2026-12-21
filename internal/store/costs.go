@@ -484,7 +484,7 @@ func priced(ctx context.Context, tx pgx.Tx, vehicleID string, charges []core.Cha
 		return out, err
 	}
 	out.Deciding, out.Entered = all[len(charges):], costsOf(rows)
-	return out, nil
+	return out, enrichCharges(ctx, tx, vehicleID, out)
 }
 
 // ChargeHistory implements api.Reader: every charge of the account, by vehicle, with all
@@ -517,7 +517,11 @@ func (s *Store) ChargeHistory(ctx context.Context, accountID string) ([]api.Pric
 			if err != nil {
 				return err
 			}
-			out = append(out, api.PricedCharges{Charges: charges, Entered: costsOf(entered), Currency: cur, Places: places})
+			p := api.PricedCharges{Charges: charges, Entered: costsOf(entered), Currency: cur, Places: places}
+			if err := enrichCharges(ctx, tx, v, p); err != nil {
+				return err
+			}
+			out = append(out, p)
 		}
 		return nil
 	})

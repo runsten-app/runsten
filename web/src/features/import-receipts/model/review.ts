@@ -77,7 +77,7 @@ export function chosenCandidate(row: ReviewRow): ReceiptCandidate | null {
 export function isSelectable(row: ReviewRow, accountCurrency: string | null): boolean {
   if (!accountCurrency) return false
   const st = row.item.status
-  if (st === 'unmatched' || st === 'already_imported') return false
+  if (st === 'unavailable' || st === 'unmatched' || st === 'already_imported') return false
   return row.item.candidates.length > 0
 }
 
@@ -233,6 +233,7 @@ export function previewCounts(items: ReceiptPreviewItem[]): Record<ReceiptMatchS
     conflict: 0,
     currency_mismatch: 0,
     already_imported: 0,
+    unavailable: 0,
     unmatched: 0,
   }
   for (const item of items) counts[item.status]++

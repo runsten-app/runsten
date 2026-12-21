@@ -212,7 +212,7 @@ describe('ChargeDetails', () => {
     ])
   })
 
-  it('distinguishes an external total from the maker figure used for pricing', async () => {
+  it('bills the selected charger total without crediting it to the maker', async () => {
     const w = await mounted({
       ...charge,
       energy_grid_kwh: 30,
@@ -221,11 +221,11 @@ describe('ChargeDetails', () => {
         measurement_reason: 'matched',
         charger: { kwh: 28, source: 'external', estimated: false },
       },
-      cost: { ...charge.cost, energy_kwh: 30, efficiency: null },
+      cost: { ...charge.cost, energy_kwh: 28, efficiency: null },
     })
     expect(facts(w, 'energies')['Energy at the charger (external measurement)']).toBe('28 kWh')
-    expect(w.find('.energies .note').text()).toContain('does not use it for tariff estimates')
-    expect(costNotes(w)).toContain('30 kWh billed, as recorded by the maker')
+    expect(w.find('.energies .note').text()).toContain('used for tariff estimates')
+    expect(costNotes(w)).toContain('28 kWh billed')
   })
 
   it('uses the server balance even when raw estimates differ', async () => {
