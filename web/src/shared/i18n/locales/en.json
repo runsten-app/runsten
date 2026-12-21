@@ -465,6 +465,32 @@
     "unpriced": "A complete split and matching price intervals are needed.",
     "sessions": "{n} of {total} charges"
   },
+  "installations": {
+    "title": "Charger installations",
+    "help": "Choose a saved place and a separate token for each installation. Use ha for Home Assistant.",
+    "name": "Installation name",
+    "place": "Place",
+    "source": "Source",
+    "create": "Create code",
+    "paired": "Paired",
+    "pending": "Awaiting pairing",
+    "inactive": "Inactive",
+    "rotate": "New code",
+    "revoke": "Disconnect",
+    "warning": "The current connection and code will stop working immediately. Saved sessions will remain.",
+    "code": "Pairing code",
+    "once": "Paste this code in the integration within 15 minutes. It works once.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "invalid": {
+      "name": "Enter an installation name.",
+      "place": "Choose a saved place.",
+      "source": "Use 1–64 characters (A–Z, a–z, 0–9, _ or -)."
+    },
+    "disconnected": "Installation disconnected.",
+    "ready": "Pairing code ready.",
+    "failed": "Could not update the installation. Refresh and try again."
+  },
   "readings": {
     "sources": "Charging data sources",
     "observed": "Paths appear after a session is received. Check unassigned sessions below to resolve conflicting readings.",
@@ -2034,7 +2060,7 @@
     "notifies": "receives notifications",
     "writesMeasurements": "writes charger sessions",
     "measurements": "May write charger sessions",
-    "measurementsHelp": "Add, correct and withdraw charger measurements for this account.",
+    "measurementsHelp": "Add, correct and withdraw readings at the paired installation. Selected readings affect cost estimates.",
     "placesCharges": "sets the charges' place",
     "new": "New access token",
     "name": "Name",
@@ -3198,7 +3224,7 @@
     "amount": "Amount",
     "noPrice": "Not entered",
     "noCurrency": "Choose the account's currency in the settings",
-    "note": "Session totals include losses. They are not read on a certified meter. Each row shows the selected charger reading, the maker’s record or an estimate.",
+    "note": "Session totals include losses. Runsten does not verify meter certification. Each row shows the selected charger reading, the maker’s record or an estimate.",
     "estimateNote": "An estimate is the energy that went into the battery, measured by the vehicle or worked out from its state of charge, divided by the efficiency: the share of the grid's energy that reaches the battery. It may differ from a meter's reading by a few percent.",
     "unknown": "{n} charge has no known energy: it is left out of the total. | {n} charges have no known energy: they are left out of the total.",
     "issued": "Made with Runsten on {date}.",
@@ -3267,6 +3293,7 @@
       "conflict": "Conflict",
       "currencyMismatch": "Different currency",
       "alreadyImported": "Already imported",
+      "unavailable": "Charger readings unavailable",
       "unmatched": "No match"
     },
     "summary": {
@@ -3302,6 +3329,7 @@
       "tooLarge": "The upload is too large or not a valid upload form.",
       "network": "The server could not be reached. Try again.",
       "internal": "Something went wrong on the server. Try again.",
+      "matchesChanged": "The receipt matches changed. No costs were saved. Review the refreshed lines and select them again.",
       "chargeHasCost": "A selected charge already has an entered cost. Preview again to review conflicts.",
       "duplicateReceipt": "One of the selected lines was already imported.",
       "importedCharge": "A selected charge was imported and cannot take an entered cost.",

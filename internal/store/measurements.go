@@ -19,6 +19,9 @@ import (
 // chosen vehicle to request confirmation. Exact retries leave both intact.
 func (s *Store) PutMeasurement(ctx context.Context, account string, m core.ChargingMeasurement) error {
 	err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,supply)
 			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13,$14)
@@ -42,6 +45,9 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 // DeleteMeasurement also succeeds when the observation has already been withdrawn.
 func (s *Store) DeleteMeasurement(ctx context.Context, account string, k core.MeasurementKey) error {
 	return s.inAccount(ctx, account, func(tx pgx.Tx) error {
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), k, ""); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `DELETE FROM charging_measurements WHERE account_id=$1 AND source=$2 AND instance=$3 AND external_key=$4`, account, k.Source, k.Instance, k.ExternalKey)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
@@ -227,7 +233,9 @@ func (s *Store) EditMeasurement(ctx context.Context, account, vehicle string, re
 				(account_id,source,instance,external_key,charger,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,manual_place)
 				VALUES ($1,'@manual',$2::uuid::text,gen_random_uuid()::text,'manual',$2,$3,$4,$5,$6,'complete','manual',NULLIF($7,'')::uuid)
 				ON CONFLICT (account_id,vehicle_id,started_at,ended_at) WHERE method='manual'
-				DO UPDATE SET kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
+				DO UPDATE SET id=CASE WHEN (charging_measurements.kwh,charging_measurements.resolution_kwh)
+                IS DISTINCT FROM (excluded.kwh,excluded.resolution_kwh) THEN excluded.id ELSE charging_measurements.id END,
+                kwh=excluded.kwh,resolution_kwh=excluded.resolution_kwh
 				WHERE charging_measurements.manual_place IS NOT DISTINCT FROM excluded.manual_place`, account, vehicle, start, end, *edit.KWh, *edit.Resolution, p.ID)
 			if err == nil && tag.RowsAffected() == 0 {
 				return api.ErrNotFound
@@ -304,14 +312,28 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 		for i, c := range cs {
 			byVehicle[vs[i]] = append(byVehicle[vs[i]], c)
 		}
+		limits := api.AccountLimits{HistoryFrom: from}
 		targets := map[string][]api.MeasurementTarget{}
 		used := map[string]bool{}
 		for v, page := range byVehicle {
 			if err := matchMeasurements(ctx, tx, v, page, places); err != nil {
 				return err
 			}
-			for _, c := range page {
-				if !c.DetectedAt.Before(from) {
+			// All peers with the same window overlap the same batch, including
+			// hidden imports. Count per vehicle as the persisted choice does.
+			type anchor struct {
+				place      string
+				start, end time.Time
+			}
+			anchors := make([]anchor, len(page))
+			count := make(map[anchor]int, len(page))
+			for i, c := range page {
+				place, _ := core.PlaceOf(c, places)
+				anchors[i] = anchor{place.ID, c.Start.After.UTC(), c.End.Before.UTC()}
+				count[anchors[i]]++
+			}
+			for i, c := range page {
+				if !limits.HidesCharge(c) && count[anchors[i]] == 1 {
 					for _, o := range c.Measurement.Options {
 						if o.Selectable {
 							id := o.Reading.ID

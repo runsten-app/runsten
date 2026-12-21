@@ -1,4 +1,10 @@
-export { editMeasurement, fetchUnassigned, fetchMeasurementSources } from './api/measurementApi'
+export {
+  changeInstallation,
+  fetchInstallations,
+  fetchMeasurementSources,
+  editMeasurement,
+  fetchUnassigned,
+} from './api/measurementApi'
 export {
   chargesCsvPath,
   fetchCharge,

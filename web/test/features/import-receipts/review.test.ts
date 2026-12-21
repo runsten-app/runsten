@@ -179,6 +179,7 @@ describe('receipt review model', () => {
       conflict: 0,
       currency_mismatch: 1,
       already_imported: 0,
+      unavailable: 0,
       unmatched: 1,
     })
   })

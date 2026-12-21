@@ -123,3 +123,8 @@ func (s *Server) requireFeature(ctx huma.Context, next func(huma.Context), lacks
 func (l AccountLimits) hides(start, end core.Bounds) bool {
 	return !l.HistoryFrom.IsZero() && !end.Before.After(l.HistoryFrom) && core.Dated(start).Before(l.HistoryFrom)
 }
+
+// HidesCharge applies the same history boundary to charge details and links.
+func (l AccountLimits) HidesCharge(c core.Charge) bool {
+	return l.hides(c.Start, c.End)
+}

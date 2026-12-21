@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
@@ -283,4 +284,39 @@ it('loads observed paths on demand and distinguishes stale sessions from missing
     'No session in the last 30 days',
   ])
     expect(w.text()).toContain(label)
+})
+
+it.each([false, true])('restores visible focus after undo with expanded=%s', async (expanded) => {
+  const other = { ...option, id: 'two', origin: { ...origin, source: 'ha' } }
+  const chosen = reactive({
+    ...charge,
+    energy: {
+      ...charge.energy,
+      measurement: origin,
+      measurement_reason: 'chosen',
+      measurements: [{ ...option, chosen: true }, other],
+    },
+  })
+  const { wrapper: w } = mountWith(ChargeMeasurements, {
+    attachTo: document.body,
+    props: { vehicle: 'car', charge: chosen },
+  })
+  const toggle = w.get('button[aria-expanded]')
+  if (expanded) await toggle.trigger('click')
+  const undo = w.get('[aria-labelledby="reading-one"] button')
+  expect(undo.text()).toBe('Undo choice')
+  ;(undo.element as HTMLButtonElement).focus()
+  editMeasurement.mockImplementationOnce(async () => {
+    Object.assign(chosen.energy, {
+      measurement: null,
+      measurement_reason: 'conflict',
+      measurements: [option, other],
+    })
+  })
+  await undo.trigger('click')
+  await flushPromises()
+  expect(document.activeElement).toBe(
+    expanded ? w.get('[aria-labelledby="reading-one"] button').element : toggle.element,
+  )
+  w.unmount()
 })

@@ -465,6 +465,32 @@
     "unpriced": "Fullständig fördelning och matchande prisintervall krävs.",
     "sessions": "{n} av {total} laddningar"
   },
+  "installations": {
+    "title": "Laddinstallationer",
+    "help": "Välj en sparad plats och en egen token per installation. Använd ha för Home Assistant.",
+    "name": "Installationens namn",
+    "place": "Plats",
+    "source": "Källa",
+    "create": "Skapa kod",
+    "paired": "Parkopplad",
+    "pending": "Väntar på parkoppling",
+    "inactive": "Inaktiv",
+    "rotate": "Ny kod",
+    "revoke": "Koppla från",
+    "warning": "Den aktuella anslutningen och koden inaktiveras direkt. Sparade sessioner behålls.",
+    "code": "Parkopplingskod",
+    "once": "Klistra in engångskoden i integrationen inom 15 minuter.",
+    "copy": "Kopiera",
+    "copied": "Kopierat",
+    "invalid": {
+      "name": "Ange ett namn på installationen.",
+      "place": "Välj en sparad plats.",
+      "source": "Använd 1–64 tecken (A–Z, a–z, 0–9, _ eller -)."
+    },
+    "disconnected": "Installationen har kopplats från.",
+    "ready": "Parkopplingskoden är klar.",
+    "failed": "Det gick inte att uppdatera installationen. Ladda om sidan och försök igen."
+  },
   "readings": {
     "sources": "Källor till laddningsdata",
     "observed": "Källorna visas när en session har tagits emot. Kontrollera otilldelade sessioner nedan vid motstridiga värden.",
@@ -2034,7 +2060,7 @@
     "notifies": "tar emot aviseringar",
     "writesMeasurements": "skickar laddsessioner",
     "measurements": "Får skicka laddsessioner",
-    "measurementsHelp": "Lägg till, korrigera och ta bort mätningar från laddstationen för det här kontot.",
+    "measurementsHelp": "Lägg till, korrigera och ta bort mätningar från den parkopplade installationen. Valda mätningar påverkar uppskattade kostnader.",
     "placesCharges": "väljer laddningarnas plats",
     "new": "Ny åtkomsttoken",
     "name": "Namn",
@@ -3198,7 +3224,7 @@
     "amount": "Belopp",
     "noPrice": "Inte angivet",
     "noCurrency": "Välj kontots valuta i inställningarna",
-    "note": "Summorna inkluderar förluster och kommer inte från en certifierad mätare. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
+    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
     "estimateNote": "En uppskattning är energin som gick in i batteriet, mätt av bilen eller beräknad från laddnivån, delad med verkningsgraden: den andel av nätets energi som når batteriet. Den kan avvika några procent från en mätaravläsning.",
     "unknown": "{n} laddning har ingen känd energi: den ingår inte i summan. | {n} laddningar har ingen känd energi: de ingår inte i summan.",
     "issued": "Upprättad med Runsten {date}.",
@@ -3267,6 +3293,7 @@
       "conflict": "Konflikt",
       "currencyMismatch": "Annan valuta",
       "alreadyImported": "Redan importerad",
+      "unavailable": "Laddarens mätvärden saknas",
       "unmatched": "Ingen träff"
     },
     "summary": {
@@ -3302,6 +3329,7 @@
       "tooLarge": "Uppladdningen är för stor eller inte ett giltigt uppladdningsformulär.",
       "network": "Servern kunde inte nås. Försök igen.",
       "internal": "Något gick fel på servern. Försök igen.",
+      "matchesChanged": "Kopplingarna har ändrats. Inga kostnader sparades. Kontrollera de uppdaterade raderna och välj dem igen.",
       "chargeHasCost": "En vald laddning har redan en inmatad kostnad. Förhandsgranska igen.",
       "duplicateReceipt": "En av de valda raderna har redan importerats.",
       "importedCharge": "En vald laddning är importerad och kan inte ta en inmatad kostnad.",

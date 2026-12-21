@@ -664,6 +664,11 @@ func completionOf(c core.Completion) completionJSON {
 
 // tripOf converts a trip, its positions at the account's places or at their addresses.
 func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[core.TripCost], purpose core.Value[core.TripPurpose]) tripJSON {
+	// Printable reports sum the list's priced trips. Count an outage-dependent
+	// price among the unpriced trips instead of printing a fallback.
+	if cost.OK && cost.V.Price.Incomplete {
+		cost.OK = false
+	}
 	start, end := placeAt(t.From, places), placeAt(t.To, places)
 	startAddress := addressOr(book.of(t.From), start, t.Import.V.StartAddress)
 	endAddress := addressOr(book.of(t.To), end, t.Import.V.EndAddress)

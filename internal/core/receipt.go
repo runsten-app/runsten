@@ -150,6 +150,7 @@ type ReceiptMatchStatus string
 const (
 	ReceiptMatched          ReceiptMatchStatus = "matched"
 	ReceiptAmbiguous        ReceiptMatchStatus = "ambiguous"
+	ReceiptUnavailable      ReceiptMatchStatus = "unavailable"
 	ReceiptUnmatched        ReceiptMatchStatus = "unmatched"
 	ReceiptAlreadyImported  ReceiptMatchStatus = "already_imported"
 	ReceiptConflict         ReceiptMatchStatus = "conflict"
@@ -383,6 +384,10 @@ func MatchReceipts(
 				energyDelta = math.Abs(l.BilledKWh.V - pc.gridKWh.V)
 				tol := max(pc.gridKWh.V*p.EnergyMargin, p.EnergyFloorKWh)
 				if energyDelta > tol {
+					// A rejected fallback could pass with the actual reading and tie on location.
+					if pc.cand.Charge.Measurement.Reason == "unavailable" {
+						m.Status = ReceiptUnavailable
+					}
 					continue
 				}
 			}
@@ -429,6 +434,15 @@ func MatchReceipts(
 			}
 		}
 
+		// Even flat fees display expected energy. A candidate discarded by the
+		// location tie-breaker, however, cannot change the winning charge.
+		if m.Status == ReceiptUnavailable || slices.ContainsFunc(passing, func(sc scored) bool {
+			return cands[sc.idx].cand.Charge.Measurement.Reason == "unavailable"
+		}) {
+			m.Status = ReceiptUnavailable
+			out[i] = m
+			continue
+		}
 		if len(passing) == 0 {
 			if currencyMismatch {
 				m.Status = ReceiptCurrencyMismatch

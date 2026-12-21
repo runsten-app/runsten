@@ -441,10 +441,11 @@ func otherType(v any) any {
 // alone leaves the choice).
 var optionalKeys = map[string][]string{
 	"MeasurementInputBody": {"supply"}, "TariffVersion": {"feed_in_per_kwh"},
-	"KindPreference": {"threshold"},
-	"VehicleKind":    {"threshold"},
-	"KindChoice":     {"enabled", "threshold"},
-	"VehicleChoice":  {"choice", "threshold"},
+	"InstallationChange": {"id", "name", "place", "source"},
+	"KindPreference":     {"threshold"},
+	"VehicleKind":        {"threshold"},
+	"KindChoice":         {"enabled", "threshold"},
+	"VehicleChoice":      {"choice", "threshold"},
 }
 
 // TestSpecIsStrict checks the conventions every object of the spec follows: no field

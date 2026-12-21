@@ -333,6 +333,18 @@ func TestMatchReceipts(t *testing.T) {
 			// Same day, location names Bruchsal -> uniquely narrowed to dcCharge
 			{Row: 3, Start: dayOnly, GrossMinor: 1850, Currency: "EUR", BilledKWh: known(31.5), DeliveryLocation: "76646 Bruchsal"},
 		}
+		missing := karlsruheCharge
+		missing.Charge.Measurement.Reason = "unavailable"
+		narrowed := MatchReceipts(pricing, lines, []ReceiptCandidate{dcCharge, missing}, nil, params)
+		if narrowed[0].Status != ReceiptUnavailable || narrowed[1].Status != ReceiptMatched {
+			t.Fatal(narrowed)
+		}
+		missing.Address = "Bruchsal"
+		missing.Charge.EnergySoCKWh = known(1.0)
+		rejected := MatchReceipts(pricing, lines[1:], []ReceiptCandidate{dcCharge, karlsruheCharge, missing}, nil, params)
+		if rejected[0].Status != ReceiptUnavailable || len(rejected[0].Candidates) != 0 {
+			t.Fatal(rejected)
+		}
 		got := MatchReceipts(pricing, lines, []ReceiptCandidate{dcCharge, karlsruheCharge}, nil, params)
 		if got[0].Status != ReceiptAmbiguous || len(got[0].Candidates) != 2 {
 			t.Errorf("row 2 = %s (%d cands), want ambiguous (2)", got[0].Status, len(got[0].Candidates))

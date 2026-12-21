@@ -465,6 +465,32 @@
     "unpriced": "Vollständige Aufteilung und passende Tarifintervalle erforderlich.",
     "sessions": "{n} von {total} Ladevorgängen"
   },
+  "installations": {
+    "title": "Ladeinstallationen",
+    "help": "Wähle pro Installation einen gespeicherten Ort und einen eigenen Token. Für Home Assistant gilt ha.",
+    "name": "Name der Installation",
+    "place": "Ort",
+    "source": "Quelle",
+    "create": "Code erstellen",
+    "paired": "Gekoppelt",
+    "pending": "Kopplung ausstehend",
+    "inactive": "Inaktiv",
+    "rotate": "Neuer Code",
+    "revoke": "Trennen",
+    "warning": "Verbindung und Code werden sofort ungültig. Gespeicherte Ladevorgänge bleiben erhalten.",
+    "code": "Kopplungscode",
+    "once": "Füge diesen einmaligen Code innerhalb von 15 Minuten in die Integration ein.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "invalid": {
+      "name": "Geben Sie einen Namen für die Installation ein.",
+      "place": "Wählen Sie einen gespeicherten Ort.",
+      "source": "Verwenden Sie 1–64 Zeichen (A–Z, a–z, 0–9, _ oder -)."
+    },
+    "disconnected": "Installation getrennt.",
+    "ready": "Kopplungscode bereit.",
+    "failed": "Die Installation konnte nicht aktualisiert werden. Laden Sie die Seite neu und versuchen Sie es erneut."
+  },
   "readings": {
     "sources": "Datenquellen für Ladevorgänge",
     "observed": "Quellen erscheinen nach Eingang einer Sitzung. Prüfen Sie bei Konflikten unten die nicht zugeordneten Sitzungen.",
@@ -2034,7 +2060,7 @@
     "notifies": "empfängt Benachrichtigungen",
     "writesMeasurements": "übermittelt Ladevorgänge",
     "measurements": "Darf Ladevorgänge übermitteln",
-    "measurementsHelp": "Messungen der Ladestation für dieses Konto hinzufügen, korrigieren und entfernen.",
+    "measurementsHelp": "Messwerte der gekoppelten Installation hinzufügen, korrigieren und entfernen. Ausgewählte Werte beeinflussen die Kostenschätzung.",
     "placesCharges": "legt den Ort der Ladevorgänge fest",
     "new": "Neues Zugriffstoken",
     "name": "Name",
@@ -3198,7 +3224,7 @@
     "amount": "Betrag",
     "noPrice": "Nicht eingegeben",
     "noCurrency": "Wählen Sie die Währung des Kontos in den Einstellungen",
-    "note": "Die Werte enthalten Verluste und stammen nicht von einem geeichten Zähler. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
+    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
     "estimateNote": "Eine Schätzung ist die in die Batterie geladene Energie, vom Fahrzeug gemessen oder aus seinem Ladestand berechnet, geteilt durch den Wirkungsgrad: den Anteil der Netzenergie, der die Batterie erreicht. Sie kann um einige Prozent von einem Zählerstand abweichen.",
     "unknown": "{n} Ladevorgang hat keine bekannte Energie: Er fehlt in der Summe. | {n} Ladevorgänge haben keine bekannte Energie: Sie fehlen in der Summe.",
     "issued": "Erstellt mit Runsten am {date}.",
@@ -3268,6 +3294,7 @@
       "conflict": "Konflikt",
       "currencyMismatch": "Andere Währung",
       "alreadyImported": "Bereits importiert",
+      "unavailable": "Messwerte der Ladestation nicht verfügbar",
       "unmatched": "Kein Treffer"
     },
     "summary": {
@@ -3303,6 +3330,7 @@
       "tooLarge": "Der Upload ist zu groß oder kein gültiges Upload-Formular.",
       "network": "Der Server ist nicht erreichbar. Versuchen Sie es erneut.",
       "internal": "Auf dem Server ist ein Fehler aufgetreten. Versuchen Sie es erneut.",
+      "matchesChanged": "Die Zuordnungen haben sich geändert. Keine Kosten gespeichert. Aktualisierte Zeilen prüfen und erneut auswählen.",
       "chargeHasCost": "Ein ausgewählter Ladevorgang hat bereits eingetragene Kosten. Laden Sie die Vorschau neu.",
       "duplicateReceipt": "Eine der ausgewählten Zeilen wurde bereits importiert.",
       "importedCharge": "Ein ausgewählter Ladevorgang wurde importiert und kann keine manuellen Kosten erhalten.",
