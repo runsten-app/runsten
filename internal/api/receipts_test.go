@@ -76,6 +76,12 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 	if r, _ := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c); r.status != 500 {
 		t.Fatal(r.status)
 	}
+	// The failed lookup sits inside the batch envelope but outside both lines.
+	lines := strings.Split(csvBody, "\n")
+	gap := strings.Join([]string{lines[0], lines[2], lines[3]}, "\n")
+	if r, body := postMultipart(t, previewURL, "files", map[string]string{"gap.csv": gap}, nil, c); r.status != http.StatusOK || !strings.Contains(body, `"status":"matched"`) {
+		t.Fatalf("unrelated reading blocked preview: %d %s", r.status, body)
+	}
 	e.reader.charges[car2][0].Measurement.Reason = ""
 	resp, body := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c)
 	if resp.status != http.StatusOK {
@@ -150,6 +156,13 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 		t.Fatalf("apply status = %d: %s", resp.status, body)
 	}
 	golden(t, "receipt-apply.json", body)
+
+	// A stored fingerprint does not need fresh charger evidence.
+	e.reader.charges[car2][0].Measurement.Reason = "unavailable"
+	if r, body := postMultipart(t, previewURL, "files", map[string]string{"enbw.csv": strings.Join(lines[:2], "\n")}, nil, c); r.status != http.StatusOK || !strings.Contains(body, `"already_imported"`) {
+		t.Fatalf("already imported: %d %s", r.status, body)
+	}
+	e.reader.charges[car2][0].Measurement.Reason = ""
 
 	// Re-uploading the exact same CSV now flags both applied lines as already_imported.
 	resp, body = postMultipart(t, previewURL, "files", map[string]string{"enbw.csv": csvBody}, nil, c)

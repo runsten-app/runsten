@@ -262,6 +262,8 @@ type ReceiptMatchedCandidate struct {
 
 // ReceiptMatch is the preview outcome for one ReceiptLine.
 type ReceiptMatch struct {
+	// Incomplete means missing readings may change the match or its displayed energy.
+	Incomplete  bool
 	Line        ReceiptLine
 	Fingerprint string
 	Status      ReceiptMatchStatus
@@ -377,6 +379,11 @@ func MatchReceipts(
 			if pc.start.After(to) || pc.end.Before(from) {
 				continue
 			}
+			// A fallback can pass or fail the energy filter incorrectly. Check after
+			// deduplication and time overlap but before that filter.
+			if l.BilledKWh.OK && pc.cand.Charge.Measurement.Reason == "unavailable" {
+				m.Incomplete = true
+			}
 			var energyDelta float64
 			hasEnergy := l.BilledKWh.OK && pc.gridKWh.OK
 			if hasEnergy {
@@ -470,6 +477,10 @@ func MatchReceipts(
 		m.Candidates = make([]ReceiptMatchedCandidate, len(passing))
 		for k, sc := range passing {
 			pc := cands[sc.idx]
+			// Flat fees still show the expected energy of the retained candidates.
+			if pc.cand.Charge.Measurement.Reason == "unavailable" {
+				m.Incomplete = true
+			}
 			m.Candidates[k] = ReceiptMatchedCandidate{
 				Candidate:             pc.cand,
 				Place:                 pc.place,
