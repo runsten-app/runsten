@@ -134,6 +134,11 @@ func TestChargingMeasurements(t *testing.T) {
 	save(second, cs)
 	assert(first(), "ambiguous", 0)
 	assert(read(second, api.EventQuery{})[0], "ambiguous", 0)
+	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(unused) != 1 || len(unused[0].Targets) != 2 || unused[0].Targets[0].Vehicle == unused[0].Targets[1].Vehicle {
+		t.Fatalf("cross-vehicle targets: %+v", unused)
+	}
 	m.VehicleID = v
 	put()
 	assert(first(), "matched", 22)
@@ -384,7 +389,7 @@ func TestChooseCompetingMeasurements(t *testing.T) {
 	if got.Selected != nil || got.Reason != "conflict" || len(got.Options) != 2 {
 		t.Fatal(got)
 	}
-	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	unused, _, err := s.UnassignedMeasurements(ctx, a, t0.Add(30*time.Minute), "")
 	check(err)
 	if len(unused) != 2 || len(unused[0].Targets) != 1 || unused[0].Targets[0].Vehicle != v {
 		t.Fatal(unused)
@@ -500,6 +505,15 @@ func TestIdenticalImportedMeasurementWindows(t *testing.T) {
 	check(err)
 	edit.ID = p.Charges[0].Measurement.Selected.ID
 	insert("two")
+	check(s.PutMeasurement(ctx, a, core.ChargingMeasurement{
+		MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"},
+		PlaceID:        place, Start: t0, End: end, Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22,
+	}))
+	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(unused) != 2 || len(unused[0].Targets) != 0 || len(unused[1].Targets) != 0 {
+		t.Fatalf("identical imports: %+v", unused)
+	}
 	for _, action := range []string{"save", "choose", "confirm"} {
 		edit.Action = action
 		if err := s.EditMeasurement(ctx, a, v, ref, edit); !errors.Is(err, api.ErrNotFound) {

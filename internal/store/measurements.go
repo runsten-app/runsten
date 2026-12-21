@@ -301,14 +301,28 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 		for i, c := range cs {
 			byVehicle[vs[i]] = append(byVehicle[vs[i]], c)
 		}
+		limits := api.AccountLimits{HistoryFrom: from}
 		targets := map[string][]api.MeasurementTarget{}
 		used := map[string]bool{}
 		for v, page := range byVehicle {
 			if err := matchMeasurements(ctx, tx, v, page, places); err != nil {
 				return err
 			}
-			for _, c := range page {
-				if !c.DetectedAt.Before(from) {
+			// All peers with the same window overlap the same batch, including
+			// hidden imports. Count per vehicle as the persisted choice does.
+			type anchor struct {
+				place      string
+				start, end time.Time
+			}
+			anchors := make([]anchor, len(page))
+			count := make(map[anchor]int, len(page))
+			for i, c := range page {
+				place, _ := core.PlaceOf(c, places)
+				anchors[i] = anchor{place.ID, c.Start.After.UTC(), c.End.Before.UTC()}
+				count[anchors[i]]++
+			}
+			for i, c := range page {
+				if !limits.HidesCharge(c) && count[anchors[i]] == 1 {
 					for _, o := range c.Measurement.Options {
 						if o.Selectable {
 							id := o.Reading.ID
