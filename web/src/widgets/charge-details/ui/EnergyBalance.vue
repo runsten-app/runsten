@@ -179,7 +179,7 @@ const uses = computed(() =>
 .gauge {
   display: flex;
   height: 1rem;
-  border-radius: 0.3rem;
+  border-radius: var(--v-control-radius);
   overflow: hidden;
   background: rgb(var(--v-theme-track));
   margin: 0.6rem 0 0.4rem;
@@ -221,7 +221,7 @@ const uses = computed(() =>
 .track {
   display: flex;
   height: 1.15rem;
-  border-radius: 0.3rem;
+  border-radius: var(--v-control-radius);
   overflow: hidden;
   margin: 0.45rem 0;
 }

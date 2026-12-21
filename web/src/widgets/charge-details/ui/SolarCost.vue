@@ -154,7 +154,7 @@ const delivered = computed(() => props.totals.grid_kwh + props.totals.solar_kwh)
   display: flex;
   height: 0.85rem;
   margin: 0.35rem 0 0.85rem;
-  border-radius: 0.25rem;
+  border-radius: var(--v-control-radius);
   overflow: hidden;
 }
 i {

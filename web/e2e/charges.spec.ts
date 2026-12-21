@@ -17,6 +17,7 @@ test('Urd: the DC charge and its two energies', async ({ page }, testInfo) => {
 
     await charge.click()
     await expect(page).toHaveURL(/\/charges\/[^/?]+$/)
+    await page.locator('.energies details:first-of-type summary').click()
     const energies = page.locator('.energies .facts dd')
     await expect(energies).toHaveCount(2)
     for (const energy of await energies.all())
@@ -37,6 +38,8 @@ test('Charger readings can be saved and removed with the keyboard', async ({ pag
       .locator('.charge-summary')
       .filter({ hasNot: page.locator('.imported') })
       .click()
+    await tabTo(page, page.locator('.edit-readings'))
+    await page.keyboard.press('Enter')
     const editor = page.locator('.measurements')
     const input = editor.getByLabel('Charger total (kWh)')
     await expect(input).toBeVisible()

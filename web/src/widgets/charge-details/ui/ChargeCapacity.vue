@@ -99,6 +99,7 @@ const rows = computed(() => outcomes.value.filter((row) => row.reason !== 'span_
           <v-tooltip
             v-if="row.source === 'power' && row.reason"
             :text="row.text"
+            :aria-label="row.text"
             open-on-click
             max-width="280"
           >

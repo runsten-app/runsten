@@ -256,7 +256,7 @@ const battery = computed(() => props.charge.energy.battery)
 .candidate {
   padding: 1rem;
   background: rgb(var(--v-theme-surface-variant));
-  border-radius: 0.75rem;
+  border-radius: var(--v-control-radius);
 }
 .candidate :deep(.reading strong) {
   display: block;

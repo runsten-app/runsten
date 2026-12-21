@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chargeKeys } from '@/entities/charge'
 import { ApiError } from '@/shared/api'
 import { ChargeDetails } from '@/widgets/charge-details'
 import battery from '@fixtures/battery.json'
@@ -480,6 +481,7 @@ it('separates reported energy and grid spend from the source valuation', async (
   expect(
     w.findAll('.comparison .bar i').map((i) => (i.element as HTMLElement).style.width),
   ).toEqual(['100%', '30%', '14%'])
+  expect(w.get('.cost .cost-note').text()).toContain('Estimated from the tariff')
   const details = w.get('.solar-cost details')
   expect(details.attributes('open')).toBeUndefined()
   expect(plain(w.get('.solar-cost .line').text())).toContain('€1.50')
@@ -637,4 +639,26 @@ it('shows the vehicle gain without assuming grid energy and compacts a confirmed
     cost: { ...charge.cost, min_minor: 600, max_minor: 600 },
   })
   expect(plain(flat.get('.unit-price').text())).toContain('€0.20/kWh')
+})
+
+it('leaves the correction open after a conflict is resolved and resets on navigation', async () => {
+  const queryClient = testQueryClient()
+  const key = chargeKeys.detail('v1', 'x')
+  fetchCharge.mockResolvedValue({
+    ...charge,
+    energy: { ...charge.energy, measurement_reason: 'conflict' },
+  })
+  const { wrapper } = mountWith(ChargeDetails, { queryClient, props: { vehicle: 'v1', id: 'x' } })
+  await flushPromises()
+  const editor = () => wrapper.get('.energies details:last-of-type').attributes('open')
+  expect(editor()).toBeDefined()
+  queryClient.setQueryData(key, {
+    ...charge,
+    energy: { ...charge.energy, measurement_reason: 'chosen' },
+  })
+  await flushPromises()
+  expect(editor()).toBeDefined()
+  queryClient.setQueryData(key, { ...charge, id: 'y' })
+  await flushPromises()
+  expect(editor()).toBeUndefined()
 })

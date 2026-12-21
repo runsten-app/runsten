@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiAlertOutline, mdiChevronDown, mdiMapMarkerPlus, mdiOpenInNew, mdiPencil } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSupply } from '@/entities/charge'
 import { useCharge } from '@/features/browse-charges'
@@ -100,6 +100,23 @@ const solar = computed(() => {
 const losses = computed(() => charge.value?.energy?.losses)
 const lossesBasis = computed(() => losses.value && charge.value?.energy?.battery?.source)
 
+// A successful save updates the reading and its reason. Leave the editor
+// open for the confirmation, and reset it only when changing charges.
+const editing = ref(false)
+const attention = computed(() => {
+  const e = charge.value?.energy
+  if (!e) return null
+  if (['confirmation', 'conflict', 'ambiguous', 'unavailable'].includes(e.measurement_reason))
+    return e.measurement_reason
+  return e.measurements?.some((r) => r.confirmation_required) ? 'confirmation' : null
+})
+watch(
+  [() => charge.value?.id, attention],
+  ([id, reason], [previous]) => {
+    if (id !== previous || reason) editing.value = !!reason
+  },
+  { immediate: true },
+)
 const conflict = computed(() => charge.value?.energy?.measurement_reason === 'conflict')
 const cost = computed(() => f.chargeCost(charge.value?.cost ?? null))
 // An average derived from the displayed tariff amount is illustrative only.
@@ -336,11 +353,8 @@ const costNotes = computed(() => {
               v-if="charge.energy?.measurements"
               :key="charge.id + '-edit'"
               class="energy-details"
-              :open="
-                ['confirmation', 'conflict', 'ambiguous', 'unavailable'].includes(
-                  charge.energy.measurement_reason,
-                ) || charge.energy.measurements.some((r) => r.confirmation_required)
-              "
+              :open="editing"
+              @toggle="editing = ($event.currentTarget as HTMLDetailsElement).open"
             >
               <summary class="edit-readings" :class="{ 'reading-conflict': conflict }">
                 <v-icon
@@ -432,6 +446,9 @@ const costNotes = computed(() => {
                 </span>
               </FactItem>
             </dl>
+            <p v-if="solar" class="cost-note text-body-medium text-medium-emphasis mt-3">
+              {{ t('charge.cost.tariff', { place: charge.place?.name ?? '' }) }}
+            </p>
             <SolarCost
               v-if="solar"
               :key="charge.id"
@@ -599,7 +616,7 @@ const costNotes = computed(() => {
   margin-top: 0.75rem;
   padding: 0.875rem;
   gap: 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--v-control-radius);
   background: rgb(var(--v-theme-warning-container));
   color: rgb(var(--v-theme-warning));
 }
