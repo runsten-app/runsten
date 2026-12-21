@@ -94,6 +94,10 @@ type orphanedCostsJSON struct {
 }
 
 type chargeTypeStatsJSON struct {
+	ChargerKWh float64 `json:"charger_kwh" doc:"Energy at the charger including losses, summing known session values rounded to hundredths of a kWh as on the statement."`
+	Measured   int     `json:"measured" minimum:"0" doc:"Sessions with a selected charger reading or maker total."`
+	Estimated  int     `json:"estimated" minimum:"0" doc:"Sessions estimated from battery energy and efficiency. The remaining sessions after measured and estimated have unknown energy."`
+
 	Count            int         `json:"count" minimum:"0"`
 	EnergySoCKWh     float64     `json:"energy_soc_kwh"`
 	EnergySoCUnknown int         `json:"energy_soc_unknown" minimum:"0"`
@@ -108,21 +112,35 @@ type chargesByTypeJSON struct {
 	Unknown chargeTypeStatsJSON `json:"unknown" doc:"The charges whose type is unknown, as reconstructed ones."`
 }
 
+type chargerTotalsJSON struct {
+	Sessions      int     `json:"sessions" minimum:"1" doc:"Charges with a selected charger reading or a manufacturer total."`
+	Delivered     float64 `json:"delivered_kwh" minimum:"0" doc:"Energy delivered across those sessions, including losses."`
+	Comparable    int     `json:"comparable" minimum:"0" doc:"Sessions with a comparable battery gain."`
+	ComparableKWh float64 `json:"comparable_kwh" minimum:"0" doc:"Energy delivered for comparable sessions only."`
+	Losses        float64 `json:"losses_kwh" minimum:"0" doc:"Sum of losses for comparable sessions only. Ignore when comparable is zero."`
+	Estimated     bool    `json:"estimated" doc:"At least one comparable gain was estimated."`
+}
+
 type chargeStatsJSON struct {
-	Supply              null[supplyTotalsJSON] `json:"supply"`
-	Count               int                    `json:"count" minimum:"0" doc:"The charges that started in the period or interval, reconstructed ones included."`
-	Reconstructed       int                    `json:"reconstructed" minimum:"0"`
-	EnergySoCKWh        float64                `json:"energy_soc_kwh" doc:"The sum of the known ΔSoC × battery capacity estimates, reconstructed charges included."`
-	EnergySoCUnknown    int                    `json:"energy_soc_unknown" minimum:"0"`
-	EnergyPowerKWh      float64                `json:"energy_power_kwh" doc:"The sum of the known integrated power estimates, kept apart from energy_soc_kwh: observed charges only."`
-	EnergyPowerUnknown  int                    `json:"energy_power_unknown" minimum:"0"`
-	ChargingTimeS       spanJSON               `json:"charging_time_s" doc:"The sum of the durations of the observed charges, as driving_time_s."`
-	ChargingTimeUnknown int                    `json:"charging_time_unknown" minimum:"0" doc:"The charges without a duration: the reconstructed ones."`
-	Cost                costSumJSON            `json:"cost" doc:"The sum of the known costs of the charges, entered ones included: every total their bounds allow lies within [min_minor, max_minor]. {0, 0} over no charge, and without the account's currency."`
-	CostUnknown         int                    `json:"cost_unknown" minimum:"0" doc:"The charges whose cost is unknown, left out of cost: all of them without the account's currency."`
-	CostEntered         int                    `json:"cost_entered" minimum:"0" doc:"The charges whose cost was entered, counted in cost."`
-	OrphanedCosts       orphanedCostsJSON      `json:"orphaned_costs" doc:"The entered costs that no charge takes (GET /charge-costs/orphans) whose window starts in the period or interval, apart: they are in no cost, which would count twice the charge they were entered for, most often detected again with its tariff's cost."`
-	ByType              chargesByTypeJSON      `json:"by_type" doc:"The same figures by type of charge, but the orphaned costs: they have no type."`
+	ChargerKWh float64 `json:"charger_kwh" doc:"Energy at the charger including losses, summing known session values rounded to hundredths of a kWh as on the statement."`
+	Measured   int     `json:"measured" minimum:"0" doc:"Sessions with a selected charger reading or maker total."`
+	Estimated  int     `json:"estimated" minimum:"0" doc:"Sessions estimated from battery energy and efficiency. The remaining sessions after measured and estimated have unknown energy."`
+
+	Charger             null[chargerTotalsJSON] `json:"charger" doc:"Measured charger energy, null when no session reports a total."`
+	Supply              null[supplyTotalsJSON]  `json:"supply"`
+	Count               int                     `json:"count" minimum:"0" doc:"The charges that started in the period or interval, reconstructed ones included."`
+	Reconstructed       int                     `json:"reconstructed" minimum:"0"`
+	EnergySoCKWh        float64                 `json:"energy_soc_kwh" doc:"The sum of the known ΔSoC × battery capacity estimates, reconstructed charges included."`
+	EnergySoCUnknown    int                     `json:"energy_soc_unknown" minimum:"0"`
+	EnergyPowerKWh      float64                 `json:"energy_power_kwh" doc:"The sum of the known integrated power estimates, kept apart from energy_soc_kwh: observed charges only."`
+	EnergyPowerUnknown  int                     `json:"energy_power_unknown" minimum:"0"`
+	ChargingTimeS       spanJSON                `json:"charging_time_s" doc:"The sum of the durations of the observed charges, as driving_time_s."`
+	ChargingTimeUnknown int                     `json:"charging_time_unknown" minimum:"0" doc:"The charges without a duration: the reconstructed ones."`
+	Cost                costSumJSON             `json:"cost" doc:"The sum of the known costs of the charges, entered ones included: every total their bounds allow lies within [min_minor, max_minor]. {0, 0} over no charge, and without the account's currency."`
+	CostUnknown         int                     `json:"cost_unknown" minimum:"0" doc:"The charges whose cost is unknown, left out of cost: all of them without the account's currency."`
+	CostEntered         int                     `json:"cost_entered" minimum:"0" doc:"The charges whose cost was entered, counted in cost."`
+	OrphanedCosts       orphanedCostsJSON       `json:"orphaned_costs" doc:"The entered costs that no charge takes (GET /charge-costs/orphans) whose window starts in the period or interval, apart: they are in no cost, which would count twice the charge they were entered for, most often detected again with its tariff's cost."`
+	ByType              chargesByTypeJSON       `json:"by_type" doc:"The same figures by type of charge, but the orphaned costs: they have no type."`
 }
 
 // ParkedStatsFields sum parked intervals. Exported, as PlaceStatsFields, for
@@ -386,6 +404,7 @@ func costSumOf(s core.CostSum) costSumJSON { return costSumJSON{MinMinor: s.Min,
 
 func chargeTypeStatsOf(s core.ChargeTypeStats) chargeTypeStatsJSON {
 	return chargeTypeStatsJSON{
+		ChargerKWh: float64(s.ChargerHundredths) / 100, Measured: s.Measured, Estimated: s.Estimated,
 		Count: s.Count, EnergySoCKWh: s.EnergySoCKWh, EnergySoCUnknown: s.EnergySoCUnknown,
 		Cost: costSumOf(s.Cost), CostUnknown: s.Cost.Unknown, CostEntered: s.Cost.Entered,
 	}
@@ -397,9 +416,17 @@ func chargeStatsOf(s core.ChargeStats) chargeStatsJSON {
 		v := supplyTotalsOf(s.Supply)
 		supply = known(v)
 	}
+	var charger null[chargerTotalsJSON]
+	if c := s.Charger; c.Sessions > 0 {
+		charger = known(chargerTotalsJSON{Sessions: c.Sessions, Delivered: c.DeliveredKWh, Comparable: c.Comparable, ComparableKWh: c.ComparableKWh, Losses: c.LossesKWh, Estimated: c.Estimated})
+	}
 	return chargeStatsJSON{
-		Supply: supply,
-		Count:  s.Count, Reconstructed: s.Reconstructed,
+		ChargerKWh: float64(s.AC.ChargerHundredths+s.DC.ChargerHundredths+s.UnknownType.ChargerHundredths) / 100,
+		Measured:   s.AC.Measured + s.DC.Measured + s.UnknownType.Measured,
+		Estimated:  s.AC.Estimated + s.DC.Estimated + s.UnknownType.Estimated,
+		Charger:    charger,
+		Supply:     supply,
+		Count:      s.Count, Reconstructed: s.Reconstructed,
 		EnergySoCKWh: s.EnergySoCKWh, EnergySoCUnknown: s.EnergySoCUnknown,
 		EnergyPowerKWh: s.EnergyPowerKWh, EnergyPowerUnknown: s.EnergyPowerUnknown,
 		ChargingTimeS: spanOf(s.ChargingTime), ChargingTimeUnknown: s.ChargingTimeUnknown,
@@ -517,7 +544,7 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if err != nil {
 		return nil, s.internal("vehicle model not read", err)
 	}
-	costs := core.Costs{Charges: make([]core.Value[core.Cost], len(p.Charges)), Orphans: p.Orphans}
+	costs := core.Costs{Params: s.CostParams, Charges: make([]core.Value[core.Cost], len(p.Charges)), Orphans: p.Orphans}
 	if !l.NoCosts {
 		costs.Charges = s.costs(p.PricedCharges, model.ChargerKW)
 	}

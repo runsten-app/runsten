@@ -705,8 +705,8 @@ func TestSummarizeCharges(t *testing.T) {
 				Count: 3, EnergySoCKWh: 64, EnergyPowerKWh: 60.5,
 				ChargingTime: Span{(2*115 + 55) * time.Minute, (2*125 + 65) * time.Minute},
 				Cost:         CostSum{Unknown: 3}, // no cost given
-				AC:           ChargeTypeStats{Count: 2, EnergySoCKWh: 24, Cost: CostSum{Unknown: 2}},
-				DC:           ChargeTypeStats{Count: 1, EnergySoCKWh: 40, Cost: CostSum{Unknown: 1}},
+				AC:           ChargeTypeStats{Count: 2, EnergySoCKWh: 24, ChargerHundredths: 2727, Estimated: 2, Cost: CostSum{Unknown: 2}},
+				DC:           ChargeTypeStats{Count: 1, EnergySoCKWh: 40, ChargerHundredths: 4211, Estimated: 1, Cost: CostSum{Unknown: 1}},
 			},
 		},
 		{
@@ -722,8 +722,8 @@ func TestSummarizeCharges(t *testing.T) {
 			want: ChargeStats{
 				Count: 2, Reconstructed: 1, EnergySoCKWh: 36, EnergyPowerKWh: 15, EnergyPowerUnknown: 1,
 				ChargingTime: Span{115 * time.Minute, 125 * time.Minute}, ChargingTimeUnknown: 1, Cost: CostSum{Unknown: 2},
-				AC:          ChargeTypeStats{Count: 1, EnergySoCKWh: 16, Cost: CostSum{Unknown: 1}},
-				UnknownType: ChargeTypeStats{Count: 1, EnergySoCKWh: 20, Cost: CostSum{Unknown: 1}},
+				AC:          ChargeTypeStats{Count: 1, EnergySoCKWh: 16, ChargerHundredths: 1818, Estimated: 1, Cost: CostSum{Unknown: 1}},
+				UnknownType: ChargeTypeStats{Count: 1, EnergySoCKWh: 20, ChargerHundredths: 2273, Estimated: 1, Cost: CostSum{Unknown: 1}},
 			},
 		},
 		{
@@ -744,7 +744,7 @@ func TestSummarizeCharges(t *testing.T) {
 				Count: 2, EnergySoCKWh: 5, EnergySoCUnknown: 1, EnergyPowerKWh: 5, EnergyPowerUnknown: 1,
 				ChargingTime: Span{(115 + 55) * time.Minute, (125 + 65) * time.Minute}, Cost: CostSum{Unknown: 2},
 				DC:          ChargeTypeStats{Count: 1, EnergySoCUnknown: 1, Cost: CostSum{Unknown: 1}},
-				UnknownType: ChargeTypeStats{Count: 1, EnergySoCKWh: 5, Cost: CostSum{Unknown: 1}},
+				UnknownType: ChargeTypeStats{Count: 1, EnergySoCKWh: 5, ChargerHundredths: 568, Estimated: 1, Cost: CostSum{Unknown: 1}},
 			},
 		},
 	} {
@@ -1657,5 +1657,43 @@ func TestParkedImportedOdometers(t *testing.T) {
 		if got := ParkedStops([]Trip{a, b}, nil, nil, nil, from, to, DefaultParams()); len(got) != tt.want {
 			t.Errorf("odometers %+v to %+v: stops %+v", tt.end, tt.start, got)
 		}
+	}
+}
+
+func TestChargerTotalsCompareOnlyAlignedSessions(t *testing.T) {
+	from := pt("2026-06-01 00:00")
+	c := plug(from.Add(time.Hour), from.Add(2*time.Hour), AC, 8, 7, 30, 40)
+	c.EnergyGridKWh = known(10.)
+	c.ChargerWindowMatches, c.ChargerSoCMatches = true, true
+	partial := c
+	partial.ChargerWindowMatches = false
+	partial.EnergyGridKWh = known(15.)
+	missing := c
+	missing.EnergyGridKWh = Value[float64]{}
+	s, err := Summarize(nil, []Charge{c, partial, missing}, Costs{}, nil, nil, nil, from, from.Add(48*time.Hour), paris, BucketDay, ChargesAt{}, DefaultParams())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := ChargerTotals{Sessions: 2, DeliveredKWh: 25, Comparable: 1, ComparableKWh: 10, LossesKWh: 2, Estimated: true}
+	if s.Totals.Charges.Charger != want || s.Buckets[0].Charges.Charger != want || s.Buckets[1].Charges.Charger != (ChargerTotals{}) {
+		t.Fatalf("charger totals: %+v", s.Totals.Charges.Charger)
+	}
+}
+
+func TestChargerTotalsByType(t *testing.T) {
+	start := pt("2026-03-01 10:00")
+	c := plug(start, start.Add(time.Hour), AC, 8, 7, 10, 20)
+	maker := c
+	maker.EnergyGridKWh = val(9.123)
+	selected := maker
+	selected.Measurement.Selected = &ChargingMeasurement{KWh: 10.456}
+	params := DefaultCostParams()
+	params.EfficiencyAC = .8
+	s, err := Summarize(nil, []Charge{c, maker, selected}, Costs{Params: params}, nil, nil, nil, start.Add(-time.Hour), start.Add(2*time.Hour), paris, BucketDay, ChargesAt{}, DefaultParams())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := s.Totals.Charges.AC; a.ChargerHundredths != 2958 || a.Measured != 2 || a.Estimated != 1 {
+		t.Fatalf("charger totals: %+v", a)
 	}
 }

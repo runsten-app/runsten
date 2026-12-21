@@ -82,14 +82,26 @@ type OrphanedCosts struct {
 
 // ChargeTypeStats sums the charges of one type.
 type ChargeTypeStats struct {
-	Count            int
-	EnergySoCKWh     float64
-	EnergySoCUnknown int
-	Cost             CostSum
+	// Round each session before summing, as on a reimbursement statement.
+	ChargerHundredths   int64
+	Measured, Estimated int
+	Count               int
+	EnergySoCKWh        float64
+	EnergySoCUnknown    int
+	Cost                CostSum
+}
+
+// ChargerTotals separates measured deliveries from the subset with comparable
+// battery readings. Never subtract the period's battery total from its charger total.
+type ChargerTotals struct {
+	Sessions, Comparable                   int
+	DeliveredKWh, ComparableKWh, LossesKWh float64
+	Estimated                              bool
 }
 
 // ChargeStats sums charges. The two energy estimates stay apart, as on each charge.
 type ChargeStats struct {
+	Charger              ChargerTotals
 	Supply               SupplyTotals
 	Count, Reconstructed int
 
@@ -444,6 +456,11 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 			temp.add(t)
 		}
 	}
+	pricing := Pricing{Places: places, Params: costs.Params}
+	if pricing.Params == (CostParams{}) {
+		pricing.Params = DefaultCostParams()
+		pricing.Params.MinSoCRise = p.MinChargeSoC
+	}
 	for i, c := range charges {
 		var cost Value[Cost]
 		if i < len(costs.Charges) {
@@ -453,7 +470,9 @@ func Summarize(trips []Trip, charges []Charge, costs Costs, places []Place, slee
 		if !at.Keeps(c, places) {
 			continue
 		}
-		add(c.Dated(), func(a *acc) { a.charge(c, cost) })
+		energy := pricing.ChargeEnergy(c)
+		delivered, eta := pricing.GridEnergy(c)
+		add(c.Dated(), func(a *acc) { a.charge(c, cost, energy, delivered, eta.OK) })
 		if in(c.Dated(), from, to) {
 			bySoC.add(c)
 			byPlace.add(c, cost)
@@ -1026,8 +1045,18 @@ func (a *acc) trip(t Trip, cost Value[TripCost]) {
 	}
 }
 
-func (a *acc) charge(c Charge, cost Value[Cost]) {
+func (a *acc) charge(c Charge, cost Value[Cost], energy ChargeEnergy, delivered Value[float64], estimated bool) {
 	s := &a.s.Charges
+	if energy.ChargerKWh.OK {
+		s.Charger.Sessions++
+		s.Charger.DeliveredKWh += energy.ChargerKWh.V
+		if energy.LossesKWh.OK {
+			s.Charger.Comparable++
+			s.Charger.ComparableKWh += energy.ChargerKWh.V
+			s.Charger.LossesKWh += energy.LossesKWh.V
+			s.Charger.Estimated = s.Charger.Estimated || energy.BatterySource != "counter"
+		}
+	}
 	if m := c.Measurement.Selected; m != nil && m.Supply != nil {
 		b := m.SupplyBalance()
 		if cost.OK && cost.V.Supply.Sessions > 0 {
@@ -1056,6 +1085,14 @@ func (a *acc) charge(c Charge, cost Value[Cost]) {
 		}
 	}
 	byType.Count++
+	if delivered.OK && c.Measurement.Reason != "unavailable" {
+		byType.ChargerHundredths += int64(math.Round(delivered.V * 100))
+		if estimated {
+			byType.Estimated++
+		} else {
+			byType.Measured++
+		}
+	}
 	sum(&byType.EnergySoCKWh, &byType.EnergySoCUnknown, c.EnergySoCKWh)
 	s.Cost.add(cost)
 	byType.Cost.add(cost)

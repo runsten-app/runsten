@@ -195,6 +195,10 @@ Set `feed_in_per_kwh` on each applicable place tariff version, in major currency
 
 ## Charge filters
 
+In stats totals, buckets and their charge type groups, `charger_kwh` sums known charger energy, rounded per session to two decimal places. `measured` and `estimated` count sessions. Subtract both from `count` to get the number with unknown energy. The charge CSV appends `charger_kwh` and `energy_source` (`charger`, `maker` or `estimate`), both empty when unknown. The original `energy_grid_kwh` column still holds only the manufacturer's reading.
+
+In stats totals and buckets, `charges.charger` is null without a charger reading or manufacturer total. Its `delivered_kwh` covers `sessions` charges. Only `comparable` of them contribute to `comparable_kwh` and `losses_kwh`. Divide losses by comparable energy only when it is positive. The `estimated` flag marks an estimated battery gain in this subset.
+
 `charges`, `charges.csv` and the charges in `stats` take the same filters. Combine `type=AC` or `type=DC` with a place ID, `outside`, `no_position` or `elsewhere` in `place`. Either filter can be used alone. `elsewhere` combines `outside` and `no_position`. AC includes unknown types, as in [the cost of a trip](../guide/costs.md#the-cost-of-a-trip).
 
 Older servers silently ignore `type`. Before relying on it, check the OpenAPI document for the **deployed release**. If the version is unknown, try `GET /api/v1/vehicles/{id}/charges?type=invalid&limit=1` on a vehicle you can read. A supporting server returns HTTP 400 with `invalid_parameter` for `type`. A successful response means the server ignored the filter. Repeat the check after a rollback.

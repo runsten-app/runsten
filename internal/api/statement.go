@@ -123,22 +123,11 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 			Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		}
-		energy, eta := pr.GridEnergy(c)
-		switch {
-		case c.Measurement.Reason == "unavailable":
-			incomplete = true
-			out.EnergyUnknown++
-		case energy.OK:
-			kwh := hundredths(energy.V)
-			src := energyMaker
-			if c.Measurement.Selected != nil || c.Measurement.AgreedKWh.OK {
-				src = energyCharger
-			} else if eta.OK {
-				src = energyEstimate
-			}
-			row.EnergyKWh, row.Source, row.Efficiency = &kwh, null[energySourceJSON]{v: src, ok: true}, opt(eta, same)
-			total += kwh
-		default:
+		incomplete = incomplete || c.Measurement.Reason == "unavailable"
+		row.EnergyKWh, row.Source, row.Efficiency = statementEnergy(pr, c)
+		if row.EnergyKWh != nil {
+			total += *row.EnergyKWh
+		} else {
 			out.EnergyUnknown++
 		}
 		out.Charges = append(out.Charges, row)
@@ -175,6 +164,24 @@ func statementMeter(readings []core.MeterReading, from, to time.Time, charges fl
 		m.EnergyKWh, m.GapKWh = &energy, &gap
 	}
 	return null[statementMeterJSON]{v: m, ok: true}
+}
+
+func statementEnergy(pr core.Pricing, c core.Charge) (*float64, null[energySourceJSON], *float64) {
+	if c.Measurement.Reason == "unavailable" {
+		return nil, null[energySourceJSON]{}, nil
+	}
+	energy, eta := pr.GridEnergy(c)
+	if !energy.OK {
+		return nil, null[energySourceJSON]{}, nil
+	}
+	kwh := hundredths(energy.V)
+	src := energyMaker
+	if c.Measurement.Selected != nil || c.Measurement.AgreedKWh.OK {
+		src = energyCharger
+	} else if eta.OK {
+		src = energyEstimate
+	}
+	return &kwh, known(src), opt(eta, same)
 }
 
 // hundredths rounds to the hundredth, as the statement prints its energies: its total is

@@ -266,6 +266,7 @@ type Pricing struct {
 // unknown when absent. Orphans are the entered costs that no charge takes. Trips[i] is
 // the cost of the i-th trip of a list, as TripCosts gives it.
 type Costs struct {
+	Params  CostParams // Used for charger estimates even without a tariff.
 	Charges []Value[Cost]
 	Orphans []EnteredCost
 	Trips   []Value[TripCost]
@@ -274,7 +275,7 @@ type Costs struct {
 // Costs attaches the entered costs to the charges, and gives the cost of each charge.
 func (pr Pricing) Costs(charges []Charge, entered []EnteredCost) Costs {
 	attached, orphans := AttachCosts(charges, entered)
-	out := Costs{Charges: make([]Value[Cost], len(charges)), Orphans: orphans}
+	out := Costs{Params: pr.Params, Charges: make([]Value[Cost], len(charges)), Orphans: orphans}
 	for i, c := range charges {
 		out.Charges[i] = pr.ChargeCost(c, attached[i])
 	}
