@@ -48,8 +48,9 @@ func TestChargeStatementJSON(t *testing.T) {
 }
 
 type statement struct {
-	From, To time.Time
-	Charges  []struct {
+	ReadingsUnavailable bool `json:"readings_unavailable"`
+	From, To            time.Time
+	Charges             []struct {
 		ID         string
 		EnergyKWh  *float64 `json:"energy_kwh"`
 		Source     *string  `json:"energy_source"`
@@ -89,7 +90,7 @@ func TestChargeStatementCharges(t *testing.T) {
 	e.reader.charges[car][0].EnergyGridKWh = some(29.456)
 
 	s := readStatement(t, e, c, statementDay)
-	if len(s.Charges) != 2 || s.EnergyKWh != 49.46 || s.EnergyUnknown != 0 {
+	if len(s.Charges) != 2 || s.EnergyKWh != 49.46 || s.EnergyUnknown != 0 || s.ReadingsUnavailable {
 		t.Fatalf("day: %+v", s)
 	}
 	night, evening := s.Charges[0], s.Charges[1]

@@ -3244,7 +3244,8 @@
     "measuredOnly": "Alleen gemeten laadsessies",
     "estimatedNotice": "Sommige verbruikswaarden zijn geschat.",
     "measuredNote": "Alleen metingen van de laadpaal en de fabrikant tellen mee. De meterstanden voor de periode worden niet gebruikt.",
-    "noMeasured": "Geen gemeten laadsessies in deze periode."
+    "noMeasured": "Geen gemeten laadsessies in deze periode.",
+    "unavailable": "De laadpaalmetingen konden niet worden geladen. Probeer het opnieuw voordat u het overzicht met alleen gemeten laadbeurten afdrukt."
   },
   "meter": {
     "open": "Meterstanden (optioneel)",

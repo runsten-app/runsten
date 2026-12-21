@@ -3244,7 +3244,8 @@
     "measuredOnly": "Recharges mesurées uniquement",
     "estimatedNotice": "Certaines consommations sont estimées.",
     "measuredNote": "Seuls les relevés de borne et du constructeur sont inclus. Le compteur de la période n’est pas utilisé.",
-    "noMeasured": "Aucune recharge mesurée sur cette période."
+    "noMeasured": "Aucune recharge mesurée sur cette période.",
+    "unavailable": "Les relevés de borne sont indisponibles. Réessayez avant d’imprimer un relevé limité aux recharges mesurées."
   },
   "meter": {
     "open": "Relevés du compteur (facultatif)",

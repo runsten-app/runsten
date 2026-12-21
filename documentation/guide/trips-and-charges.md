@@ -33,6 +33,8 @@ A charge is in the period it started in, never in two. The place of each charge 
 
 The compact statement lists the date, times and energy. A note flags estimates. **Show energy source** adds a column per session. **Show calculation details and efficiency** explains estimates and shows the efficiency used, even without the source column. The browser remembers these options and leaves the controls off the printed page.
 
+If the charger readings cannot be retrieved, only a valid period meter can support a statement. Retry before printing a measured-only statement.
+
 **Measured charges only** keeps charger and manufacturer readings and calculates the refund on their sum. It excludes estimates, charges with unknown energy and the whole-period meter, which may include excluded sessions. Turn this option off to use the period meter again.
 
 **Runsten does not verify meter certification.** Runsten uses the selected charger reading first, then the maker’s total when available (BMW or Mini). Otherwise it uses an estimate based on the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
@@ -88,7 +90,7 @@ Runsten checks the link again after rebuilding the history. A change to the dete
 
 Open **Settings → Costs → Charging data sources** to see which chargers and services reported sessions at each place. The latest session and the last update can differ when a service corrects an older reading. After 30 days without a session Runsten flags the gap. A car that charges elsewhere can have a quiet charger at home. Paths appear after their first reading and disappear when no readings remain in your history. The reporting service cannot tell you how much power came from solar panels.
 
-Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Other readings** on the charge. A session on its own never creates a charge.
+Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Use this reading** beside the correct value. The conflicting readings appear automatically in the editing section. A session on its own never creates a charge.
 
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 

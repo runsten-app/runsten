@@ -3244,7 +3244,8 @@
     "measuredOnly": "Solo recargas medidas",
     "estimatedNotice": "Algunos consumos son estimados.",
     "measuredNote": "Solo se incluyen lecturas del cargador y del fabricante. No se usa el contador del período.",
-    "noMeasured": "No hay recargas medidas en este período."
+    "noMeasured": "No hay recargas medidas en este período.",
+    "unavailable": "No se han podido cargar las lecturas del cargador. Vuelva a intentarlo antes de imprimir el informe de cargas medidas."
   },
   "meter": {
     "open": "Lecturas del contador (opcional)",

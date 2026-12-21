@@ -3244,7 +3244,8 @@
     "measuredOnly": "Kun målte ladinger",
     "estimatedNotice": "Noen forbruksverdier er anslag.",
     "measuredNote": "Kun målinger fra laderen og bilprodusenten er inkludert. Målerstanden for perioden brukes ikke.",
-    "noMeasured": "Ingen målte ladinger i perioden."
+    "noMeasured": "Ingen målte ladinger i perioden.",
+    "unavailable": "Kunne ikke hente laderavlesninger. Prøv igjen før du skriver ut en oversikt over målte ladinger."
   },
   "meter": {
     "open": "Måleravlesninger (valgfritt)",

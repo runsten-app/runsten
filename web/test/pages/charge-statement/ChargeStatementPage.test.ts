@@ -152,3 +152,34 @@ it('remembers the three statement options off the printed page', async () => {
     await box.setValue(false)
   }
 })
+
+it('allows a meter refund but blocks measured-only printing when the readings lookup failed', async () => {
+  fetchChargeStatement.mockResolvedValue({
+    ...statement,
+    readings_unavailable: true,
+    energy_unknown: 1,
+    energy_kwh: 0,
+    charges: statement.charges.map((c) => ({
+      ...c,
+      energy_kwh: null,
+      energy_source: null,
+      efficiency: null,
+    })),
+    meter: {
+      start: { id: 'm1', read_at: '2026-09-01T07:00:00Z', index_kwh: 1000 },
+      end: { id: 'm2', read_at: '2026-10-01T07:00:00Z', index_kwh: 1052.5 },
+      energy_kwh: 52.5,
+      gap_kwh: null,
+    },
+  })
+  const { wrapper } = await at('/vehicles/v1/charges/statement?place=' + place + '&price=0.2')
+  expect(wrapper.get('.amount').text()).toBe('€10.50')
+  const filter = wrapper.get('.statement-options .v-checkbox:last-child input')
+  await filter.setValue(true)
+  expect(wrapper.get('.print').attributes('disabled')).toBeDefined()
+  expect(wrapper.find('.charge-statement').exists()).toBe(false)
+  expect(wrapper.get('.v-alert').text()).toContain('could not be loaded')
+  await filter.setValue(false)
+  expect(wrapper.get('.print').attributes('disabled')).toBeUndefined()
+  expect(wrapper.get('.amount').text()).toBe('€10.50')
+})

@@ -3244,7 +3244,8 @@
     "measuredOnly": "Endast uppmätta laddningar",
     "estimatedNotice": "Vissa förbrukningsvärden är uppskattade.",
     "measuredNote": "Endast mätningar från laddaren och biltillverkaren ingår. Mätarställningen för perioden används inte.",
-    "noMeasured": "Inga uppmätta laddningar under perioden."
+    "noMeasured": "Inga uppmätta laddningar under perioden.",
+    "unavailable": "Det gick inte att läsa in laddarens mätvärden. Försök igen innan du skriver ut en rapport med enbart uppmätta laddningar."
   },
   "meter": {
     "open": "Mätaravläsningar (valfritt)",

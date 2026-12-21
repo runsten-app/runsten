@@ -3244,7 +3244,8 @@
     "measuredOnly": "Solo ricariche misurate",
     "estimatedNotice": "Alcuni consumi sono stimati.",
     "measuredNote": "Sono incluse solo le letture della colonnina e del costruttore. Non si usa il contatore del periodo.",
-    "noMeasured": "Nessuna ricarica misurata nel periodo."
+    "noMeasured": "Nessuna ricarica misurata nel periodo.",
+    "unavailable": "Impossibile caricare le letture della colonnina. Riprova prima di stampare il riepilogo delle sole ricariche misurate."
   },
   "meter": {
     "open": "Letture del contatore (facoltativo)",

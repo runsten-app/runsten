@@ -39,10 +39,12 @@ const { statement, isPending, error } = useChargeStatement(
   () => props.place,
   () => props.period,
 )
-// ready: the statement is there to print, neither loading nor failed.
+// A period meter can support a standard statement during a lookup outage.
+// It cannot certify which individual sessions belong in a measured-only refund.
+const blocked = computed(() => props.measuredOnly && statement.value?.readings_unavailable)
 const ready = defineModel<boolean>('ready', { default: false })
 watchEffect(() => {
-  ready.value = !!statement.value && !isPending.value && !error.value
+  ready.value = !!statement.value && !isPending.value && !error.value && !blocked.value
 })
 const { settings } = useSettings()
 const { vehicle } = useVehicle(() => props.vehicle)
@@ -125,6 +127,9 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
 <template>
   <v-progress-linear v-if="isPending" indeterminate :aria-label="t('charges.loading')" />
   <v-alert v-else-if="error" type="error" variant="tonal">{{ t('statement.error') }}</v-alert>
+  <v-alert v-else-if="blocked" type="error" variant="tonal">{{
+    t('statement.unavailable')
+  }}</v-alert>
   <article v-else-if="statement" class="charge-statement">
     <header class="mb-4">
       <h1 class="text-headline-small">{{ t('statement.title') }}</h1>
@@ -227,7 +232,7 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
     <p v-if="measuredOnly && charges.length" class="note measured text-body-small mt-3">
       {{ t('statement.measuredNote') }}
     </p>
-    <p v-if="showDetails && charges.length" class="note text-body-small text-medium-emphasis mt-3">
+    <p v-if="charges.length || meter" class="note text-body-small text-medium-emphasis mt-3">
       {{ t('statement.note') }}
     </p>
     <p v-if="estimated" class="note estimate text-body-small text-medium-emphasis mt-2">

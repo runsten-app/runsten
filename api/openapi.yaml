@@ -1262,11 +1262,15 @@ components:
             - type: "null"
         place:
           $ref: "#/components/schemas/PlaceRef"
+        readings_unavailable:
+          description: The charger lookup failed. Only the independent period meter can support a refund. Do not issue a session-only statement.
+          type: boolean
         to:
           format: date-time
           pattern: Z$
           type: string
       required:
+        - readings_unavailable
         - place
         - from
         - to
@@ -1510,7 +1514,7 @@ components:
           minimum: 0
           type: number
         delivered_kwh:
-          description: Energy delivered across those sessions, including losses.
+          description: Energy delivered across those sessions, including losses, rounded to hundredths of a kWh per session.
           format: double
           minimum: 0
           type: number

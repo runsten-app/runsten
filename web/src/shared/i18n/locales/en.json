@@ -3244,7 +3244,8 @@
     "measuredOnly": "Measured charges only",
     "estimatedNotice": "Some energy values are estimates.",
     "measuredNote": "Only charger and manufacturer readings are included. The period meter is not used.",
-    "noMeasured": "No measured charges in this period."
+    "noMeasured": "No measured charges in this period.",
+    "unavailable": "Charger readings could not be loaded. Try again before printing a measured-only statement."
   },
   "meter": {
     "open": "Meter readings (optional)",

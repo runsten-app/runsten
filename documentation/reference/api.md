@@ -193,6 +193,8 @@ Send up to 288 non-overlapping intervals in chronological order inside the sessi
 
 Set `feed_in_per_kwh` on each applicable place tariff version, in major currency units with up to five decimal places. Zero means no export compensation. On replacement, omission preserves the rate for the same `valid_from` date. Send `null` to clear it. A new date without a rate has unknown compensation. Removing a version removes its rate. If two readings agree on delivery but disagree on supply, the delivered total stays available. Choose a reading to price the charge. Receipt matching uses grid purchases for a complete split. An uncertain split cannot confirm a receipt with billed kWh. Read the selected split at `energy.supply` and period sums at `charges.supply` in statistics totals and buckets. A null split means no supply data. See [Solar charging](../guide/costs.md#solar-charging) for the calculation.
 
+The charge statement flags a failed charger lookup with `readings_unavailable`. In that case the period meter is the only valid reimbursement basis. A successful response with no measured sessions and `readings_unavailable: false` is an ordinary empty selection.
+
 ## Charge filters
 
 In stats totals, buckets and their charge type groups, `charger_kwh` sums known charger energy, rounded per session to two decimal places. `measured` and `estimated` count sessions. Subtract both from `count` to get the number with unknown energy. The charge CSV appends `charger_kwh` and `energy_source` (`charger`, `maker` or `estimate`), both empty when unknown. The original `energy_grid_kwh` column still holds only the manufacturer's reading.

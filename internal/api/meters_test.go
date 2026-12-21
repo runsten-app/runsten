@@ -218,7 +218,7 @@ func TestChargeStatementMeter(t *testing.T) {
 	if m := read(); m == nil || m.EnergyKWh == nil || *m.EnergyKWh != 32.5 || m.GapKWh != nil {
 		t.Fatalf("independent meter: %+v", m)
 	}
-	if s := readStatement(t, e, c, statementDay); s.EnergyUnknown != 1 || s.EnergyKWh != 0 {
+	if s := readStatement(t, e, c, statementDay); !s.ReadingsUnavailable || s.EnergyUnknown != 1 || s.EnergyKWh != 0 {
 		t.Fatalf("fallback counted: %+v", s)
 	}
 	e.reader.charges[car][0].Measurement.Reason = ""
