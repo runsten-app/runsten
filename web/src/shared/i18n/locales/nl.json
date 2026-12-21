@@ -466,7 +466,15 @@
     "code": "Koppelcode",
     "once": "Plak deze eenmalige code binnen 15 minuten in de integratie.",
     "copy": "Kopiëren",
-    "copied": "Gekopieerd"
+    "copied": "Gekopieerd",
+    "invalid": {
+      "name": "Vul een naam voor de installatie in.",
+      "place": "Kies een opgeslagen plaats.",
+      "source": "Gebruik 1–64 tekens (A–Z, a–z, 0–9, _ of -)."
+    },
+    "disconnected": "Installatie losgekoppeld.",
+    "ready": "Koppelcode klaar.",
+    "failed": "De installatie kon niet worden bijgewerkt. Vernieuw de pagina en probeer het opnieuw."
   },
   "readings": {
     "title": "Metingen van de laadpaal",

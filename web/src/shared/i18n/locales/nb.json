@@ -466,7 +466,15 @@
     "code": "Paringskode",
     "once": "Lim inn engangskoden i integrasjonen innen 15 minutter.",
     "copy": "Kopier",
-    "copied": "Kopiert"
+    "copied": "Kopiert",
+    "invalid": {
+      "name": "Skriv inn et navn på installasjonen.",
+      "place": "Velg et lagret sted.",
+      "source": "Bruk 1–64 tegn (A–Z, a–z, 0–9, _ eller -)."
+    },
+    "disconnected": "Installasjonen er koblet fra.",
+    "ready": "Paringskoden er klar.",
+    "failed": "Kunne ikke oppdatere installasjonen. Last inn siden på nytt og prøv igjen."
   },
   "readings": {
     "title": "Målinger fra laderen",

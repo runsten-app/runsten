@@ -466,7 +466,15 @@
     "code": "Codice di associazione",
     "once": "Incolla questo codice monouso nell’integrazione entro 15 minuti.",
     "copy": "Copia",
-    "copied": "Copiato"
+    "copied": "Copiato",
+    "invalid": {
+      "name": "Inserisci un nome per l’installazione.",
+      "place": "Scegli un luogo salvato.",
+      "source": "Usa da 1 a 64 caratteri (A–Z, a–z, 0–9, _ o -)."
+    },
+    "disconnected": "Installazione disconnessa.",
+    "ready": "Codice di abbinamento pronto.",
+    "failed": "Impossibile aggiornare l’installazione. Ricarica la pagina e riprova."
   },
   "readings": {
     "title": "Letture della colonnina",

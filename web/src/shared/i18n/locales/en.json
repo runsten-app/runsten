@@ -466,7 +466,15 @@
     "code": "Pairing code",
     "once": "Paste this code in the integration within 15 minutes. It works once.",
     "copy": "Copy",
-    "copied": "Copied"
+    "copied": "Copied",
+    "invalid": {
+      "name": "Enter an installation name.",
+      "place": "Choose a saved place.",
+      "source": "Use 1–64 characters (A–Z, a–z, 0–9, _ or -)."
+    },
+    "disconnected": "Installation disconnected.",
+    "ready": "Pairing code ready.",
+    "failed": "Could not update the installation. Refresh and try again."
   },
   "readings": {
     "title": "Charger readings",

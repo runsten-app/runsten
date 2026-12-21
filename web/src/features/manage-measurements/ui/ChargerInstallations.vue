@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { chargeKeys, fetchInstallations, changeInstallation } from '@/entities/charge'
 import { fetchPlaces, placeKeys } from '@/entities/place'
+import { ErrorSummary } from '@/shared/ui'
+import { validate } from '../model/installation'
 
 const { t } = useI18n()
 const open = ref(false)
@@ -25,10 +27,51 @@ const code = ref('')
 const busy = ref(false)
 const failed = ref(false)
 const copied = ref(false)
-const confirm = ref<{ action: 'rotate' | 'revoke'; id: string }>()
+const sent = ref(false)
+const disconnected = ref(false)
+const summary = ref<InstanceType<typeof ErrorSummary>>()
+const checked = computed(() => validate(name.value, place.value, source.value))
+const fields = ['name', 'place', 'source'] as const
+const messages = computed(() => ({
+  name: t('installations.invalid.name'),
+  place: t('installations.invalid.place'),
+  source: t('installations.invalid.source'),
+}))
+function message(field: (typeof fields)[number]) {
+  return sent.value && checked.value.issues[field] ? messages.value[field] : undefined
+}
+const errors = computed(() => {
+  if (failed.value) return [{ text: t('installations.failed') }]
+  return fields.flatMap((field) => {
+    const text = message(field)
+    return text ? [{ field: 'charger-' + field, text }] : []
+  })
+})
+watch([name, place, source], () => {
+  failed.value = false
+  disconnected.value = false
+})
+async function focusErrors() {
+  await nextTick()
+  summary.value?.focus()
+}
+async function create() {
+  if (busy.value) return
+  failed.value = false
+  sent.value = true
+  if (!checked.value.body) return focusErrors()
+  await change(checked.value.body)
+}
+const actions = ['rotate', 'revoke'] as const
+function actionLabel(action: (typeof actions)[number]) {
+  return action === 'rotate' ? t('installations.rotate') : t('installations.revoke')
+}
+
 watch(open, () => {
   code.value = ''
-  confirm.value = undefined
+  failed.value = false
+  sent.value = false
+  disconnected.value = false
   if (open.value) void refetch()
 })
 watch(code, (value, _, cleanup) => {
@@ -39,19 +82,24 @@ watch(code, (value, _, cleanup) => {
   }, 900000)
   cleanup(() => clearTimeout(timer))
 })
-async function change(input: Parameters<typeof changeInstallation>[0]) {
+async function change(input: Parameters<typeof changeInstallation>[0], close?: () => void) {
   if (busy.value) return
   busy.value = true
+  disconnected.value = false
+  sent.value = false
   failed.value = false
   code.value = ''
   try {
     const result = await changeInstallation(input)
     if (open.value) code.value = result.code
-    confirm.value = undefined
+    disconnected.value = open.value && input.action === 'revoke'
+    close?.()
     if (input.action === 'create') name.value = ''
     await refetch()
   } catch {
+    close?.()
     failed.value = true
+    await focusErrors()
   } finally {
     busy.value = false
   }
@@ -73,9 +121,18 @@ async function copy() {
   <details @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary class="text-title-medium">{{ t('installations.title') }}</summary>
     <p class="text-body-small text-medium-emphasis my-2">{{ t('installations.help') }}</p>
-    <v-alert v-if="failed || error || placeError" type="error" variant="tonal">{{
+    <v-alert v-if="error || placeError" type="error" variant="tonal">{{
       t('readings.error')
     }}</v-alert>
+    <ErrorSummary
+      v-if="errors.length"
+      ref="summary"
+      :title="t('installations.title')"
+      :items="errors"
+    />
+    <p role="status" aria-atomic="true">
+      {{ disconnected ? t('installations.disconnected') : code ? t('installations.ready') : '' }}
+    </p>
     <v-progress-linear v-if="isFetching" indeterminate :aria-label="t('installations.title')" />
     <section v-for="item in data" :key="item.id" class="my-4">
       <strong>{{ item.name }}</strong> · {{ places?.find((p) => p.id === item.place)?.name }} ·
@@ -87,30 +144,43 @@ async function copy() {
             ? t('installations.pending')
             : t('installations.inactive')
       }}
-      <div v-if="confirm?.id === item.id">
-        <p>{{ t('installations.warning') }}</p>
-        <v-btn variant="tonal" :disabled="busy" @click="change(confirm)">{{
-          confirm.action === 'rotate' ? t('installations.rotate') : t('installations.revoke')
-        }}</v-btn>
-        <v-btn variant="text" @click="confirm = undefined">{{ t('chargeCost.cancel') }}</v-btn>
-      </div>
-      <div v-else>
-        <v-btn
-          variant="text"
-          :disabled="busy"
-          @click="confirm = { id: item.id, action: 'rotate' }"
-          >{{ t('installations.rotate') }}</v-btn
-        >
-        <v-btn
-          v-if="item.status !== 'inactive'"
-          variant="text"
-          :disabled="busy"
-          @click="confirm = { id: item.id, action: 'revoke' }"
-          >{{ t('installations.revoke') }}</v-btn
-        >
+      <div>
+        <template v-for="action in actions" :key="action">
+          <v-dialog
+            v-if="action === 'rotate' || item.status !== 'inactive'"
+            :persistent="busy"
+            max-width="28rem"
+            :aria-labelledby="`charger-${action}-${item.id}`"
+          >
+            <template #activator="{ props }">
+              <v-btn v-bind="props" variant="text" :disabled="busy">{{
+                actionLabel(action)
+              }}</v-btn>
+            </template>
+            <template #default="{ isActive }">
+              <v-card>
+                <v-card-title :id="`charger-${action}-${item.id}`" tag="h2" class="text-wrap"
+                  >{{ actionLabel(action) }} · {{ item.name }}</v-card-title
+                >
+                <v-card-text>{{ t('installations.warning') }}</v-card-text>
+                <v-card-actions>
+                  <v-btn :disabled="busy" @click="isActive.value = false">{{
+                    t('chargeCost.cancel')
+                  }}</v-btn>
+                  <v-btn
+                    variant="tonal"
+                    :loading="busy"
+                    @click="change({ action, id: item.id }, () => (isActive.value = false))"
+                    >{{ actionLabel(action) }}</v-btn
+                  >
+                </v-card-actions>
+              </v-card>
+            </template>
+          </v-dialog>
+        </template>
       </div>
     </section>
-    <div v-if="code" role="status" class="my-3">
+    <div v-if="code" class="my-3">
       <p>{{ t('installations.once') }}</p>
       <textarea
         id="charger-code"
@@ -128,37 +198,45 @@ async function copy() {
     </div>
     <form
       v-else-if="places?.length"
-      class="d-flex flex-wrap ga-2 align-center mt-4"
-      @submit.prevent="change({ action: 'create', name: name.trim(), place, source })"
+      class="d-flex flex-wrap ga-2 align-start mt-4"
+      novalidate
+      @submit.prevent="create"
     >
       <v-text-field
+        id="charger-name"
         v-model="name"
+        :readonly="busy"
+        :error-messages="message('name')"
+        :aria-invalid="!!message('name')"
         :label="t('installations.name')"
         maxlength="80"
         required
-        hide-details
+        hide-details="auto"
       />
       <v-select
+        id="charger-place"
         v-model="place"
+        :readonly="busy"
+        :error-messages="message('place')"
+        :aria-invalid="!!message('place')"
         :items="places"
         item-title="name"
         item-value="id"
         :label="t('installations.place')"
-        hide-details
+        hide-details="auto"
       />
       <v-text-field
+        id="charger-source"
         v-model="source"
+        :readonly="busy"
+        :error-messages="message('source')"
+        :aria-invalid="!!message('source')"
         :label="t('installations.source')"
         maxlength="64"
         required
-        hide-details
+        hide-details="auto"
       />
-      <v-btn
-        type="submit"
-        variant="tonal"
-        :disabled="busy || !name.trim() || !place || !/^[A-Za-z0-9_-]{1,64}$/.test(source)"
-        >{{ t('installations.create') }}</v-btn
-      >
+      <v-btn type="submit" variant="tonal" :loading="busy">{{ t('installations.create') }}</v-btn>
     </form>
   </details>
 </template>

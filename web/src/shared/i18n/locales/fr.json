@@ -466,7 +466,15 @@
     "code": "Code d’association",
     "once": "Colle ce code dans l’intégration sous 15 minutes. Il ne fonctionne qu’une fois.",
     "copy": "Copier",
-    "copied": "Copié"
+    "copied": "Copié",
+    "invalid": {
+      "name": "Saisissez un nom d’installation.",
+      "place": "Choisissez un lieu enregistré.",
+      "source": "Utilisez de 1 à 64 caractères (A–Z, a–z, 0–9, _ ou -)."
+    },
+    "disconnected": "Installation déconnectée.",
+    "ready": "Code d’appairage prêt.",
+    "failed": "Impossible de modifier l’installation. Actualisez la page et réessayez."
   },
   "readings": {
     "title": "Relevés de la borne",

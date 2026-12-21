@@ -466,7 +466,15 @@
     "code": "Parkopplingskod",
     "once": "Klistra in engångskoden i integrationen inom 15 minuter.",
     "copy": "Kopiera",
-    "copied": "Kopierat"
+    "copied": "Kopierat",
+    "invalid": {
+      "name": "Ange ett namn på installationen.",
+      "place": "Välj en sparad plats.",
+      "source": "Använd 1–64 tecken (A–Z, a–z, 0–9, _ eller -)."
+    },
+    "disconnected": "Installationen har kopplats från.",
+    "ready": "Parkopplingskoden är klar.",
+    "failed": "Det gick inte att uppdatera installationen. Ladda om sidan och försök igen."
   },
   "readings": {
     "title": "Mätvärden från laddaren",
