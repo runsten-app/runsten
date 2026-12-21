@@ -450,6 +450,32 @@
     "end": "Inga fler laddningar.",
     "csv": "Ladda ner CSV"
   },
+  "installations": {
+    "title": "Laddinstallationer",
+    "help": "Välj en sparad plats och en egen token per installation. Använd ha för Home Assistant.",
+    "name": "Installationens namn",
+    "place": "Plats",
+    "source": "Källa",
+    "create": "Skapa kod",
+    "paired": "Parkopplad",
+    "pending": "Väntar på parkoppling",
+    "inactive": "Inaktiv",
+    "rotate": "Ny kod",
+    "revoke": "Koppla från",
+    "warning": "Den aktuella anslutningen och koden inaktiveras direkt. Sparade sessioner behålls.",
+    "code": "Parkopplingskod",
+    "once": "Klistra in engångskoden i integrationen inom 15 minuter.",
+    "copy": "Kopiera",
+    "copied": "Kopierat",
+    "invalid": {
+      "name": "Ange ett namn på installationen.",
+      "place": "Välj en sparad plats.",
+      "source": "Använd 1–64 tecken (A–Z, a–z, 0–9, _ eller -)."
+    },
+    "disconnected": "Installationen har kopplats från.",
+    "ready": "Parkopplingskoden är klar.",
+    "failed": "Det gick inte att uppdatera installationen. Ladda om sidan och försök igen."
+  },
   "readings": {
     "title": "Mätvärden från laddaren",
     "help": "Ange totalen med förluster. Vald mätning uppdaterar prisberäkningen. Inmatade och importerade belopp ändras inte.",
@@ -2004,7 +2030,7 @@
     "notifies": "tar emot aviseringar",
     "writesMeasurements": "skickar laddsessioner",
     "measurements": "Får skicka laddsessioner",
-    "measurementsHelp": "Lägg till, rätta eller ta bort sessioner från alla installationer på kontot. Mätvärden kan ändra kostnadsuppskattningar, kvittokopplingar och ersättningsunderlag.",
+    "measurementsHelp": "Lägg till, korrigera och ta bort mätningar från den parkopplade installationen. Valda mätningar påverkar uppskattade kostnader.",
     "placesCharges": "väljer laddningarnas plats",
     "new": "Ny åtkomsttoken",
     "name": "Namn",

@@ -450,6 +450,32 @@
     "end": "No hay más cargas.",
     "csv": "Descargar CSV"
   },
+  "installations": {
+    "title": "Instalaciones de carga",
+    "help": "Elija un lugar guardado y un token distinto por instalación. Para Home Assistant use ha.",
+    "name": "Nombre de la instalación",
+    "place": "Lugar",
+    "source": "Fuente",
+    "create": "Crear código",
+    "paired": "Vinculada",
+    "pending": "Pendiente",
+    "inactive": "Inactiva",
+    "rotate": "Nuevo código",
+    "revoke": "Desconectar",
+    "warning": "La conexión y el código actuales se desactivarán de inmediato. Se conservarán las sesiones.",
+    "code": "Código de vinculación",
+    "once": "Pegue este código de un solo uso en la integración en 15 minutos.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "invalid": {
+      "name": "Introduzca el nombre de la instalación.",
+      "place": "Elija un lugar guardado.",
+      "source": "Use de 1 a 64 caracteres (A–Z, a–z, 0–9, _ o -)."
+    },
+    "disconnected": "Instalación desconectada.",
+    "ready": "Código de vinculación listo.",
+    "failed": "No se pudo actualizar la instalación. Recargue la página e inténtelo de nuevo."
+  },
   "readings": {
     "title": "Lecturas del cargador",
     "help": "Introduzca el total con pérdidas. La lectura elegida actualiza la estimación según tarifa. Los importes introducidos e importados se conservan.",
@@ -2004,7 +2030,7 @@
     "notifies": "recibe las notificaciones",
     "writesMeasurements": "envía sesiones de carga",
     "measurements": "Puede enviar sesiones de carga",
-    "measurementsHelp": "Añadir, corregir o retirar sesiones de cualquier instalación de esta cuenta. Las lecturas pueden cambiar los costes estimados, la asignación de recibos y los informes de reembolso.",
+    "measurementsHelp": "Añadir, corregir y retirar lecturas de la instalación vinculada. Las seleccionadas afectan al coste estimado.",
     "placesCharges": "elige el lugar de las cargas",
     "new": "Nuevo token de acceso",
     "name": "Nombre",

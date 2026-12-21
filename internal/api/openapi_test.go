@@ -440,10 +440,11 @@ func otherType(v any) any {
 // a kind that has none, and, in a request, what a PUT leaves as it is (a threshold set
 // alone leaves the choice).
 var optionalKeys = map[string][]string{
-	"KindPreference": {"threshold"},
-	"VehicleKind":    {"threshold"},
-	"KindChoice":     {"enabled", "threshold"},
-	"VehicleChoice":  {"choice", "threshold"},
+	"InstallationChange": {"id", "name", "place", "source"},
+	"KindPreference":     {"threshold"},
+	"VehicleKind":        {"threshold"},
+	"KindChoice":         {"enabled", "threshold"},
+	"VehicleChoice":      {"choice", "threshold"},
 }
 
 // TestSpecIsStrict checks the conventions every object of the spec follows: no field

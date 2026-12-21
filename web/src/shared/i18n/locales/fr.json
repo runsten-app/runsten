@@ -450,6 +450,32 @@
     "end": "Il n'y a pas d'autre charge.",
     "csv": "Télécharger en CSV"
   },
+  "installations": {
+    "title": "Installations de recharge",
+    "help": "Choisis un lieu enregistré et un jeton distinct par installation. Pour Home Assistant, garde la source ha.",
+    "name": "Nom de l’installation",
+    "place": "Lieu",
+    "source": "Source",
+    "create": "Créer un code",
+    "paired": "Associée",
+    "pending": "En attente",
+    "inactive": "Inactive",
+    "rotate": "Nouveau code",
+    "revoke": "Déconnecter",
+    "warning": "La connexion et le code actuels seront désactivés immédiatement. Les sessions enregistrées seront conservées.",
+    "code": "Code d’association",
+    "once": "Colle ce code dans l’intégration sous 15 minutes. Il ne fonctionne qu’une fois.",
+    "copy": "Copier",
+    "copied": "Copié",
+    "invalid": {
+      "name": "Saisissez un nom d’installation.",
+      "place": "Choisissez un lieu enregistré.",
+      "source": "Utilisez de 1 à 64 caractères (A–Z, a–z, 0–9, _ ou -)."
+    },
+    "disconnected": "Installation déconnectée.",
+    "ready": "Code d’appairage prêt.",
+    "failed": "Impossible de modifier l’installation. Actualisez la page et réessayez."
+  },
   "readings": {
     "title": "Relevés de la borne",
     "help": "Saisissez le total, pertes comprises. La mesure retenue actualise le coût estimé au tarif. Les montants saisis et importés restent inchangés.",
@@ -2004,7 +2030,7 @@
     "notifies": "reçoit les notifications",
     "writesMeasurements": "transmet les sessions de borne",
     "measurements": "Peut transmettre les sessions de borne",
-    "measurementsHelp": "Ajouter, corriger ou retirer les sessions de toute installation du compte. Les relevés peuvent modifier les coûts estimés, le rapprochement des reçus et les relevés de remboursement.",
+    "measurementsHelp": "Ajouter, corriger et retirer les mesures de l’installation associée. Les mesures retenues influencent les coûts estimés.",
     "placesCharges": "choisit le lieu des charges",
     "new": "Nouveau jeton d'accès",
     "name": "Nom",

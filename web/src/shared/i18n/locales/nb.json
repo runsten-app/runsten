@@ -450,6 +450,32 @@
     "end": "Ingen flere ladinger.",
     "csv": "Last ned CSV"
   },
+  "installations": {
+    "title": "Ladeinstallasjoner",
+    "help": "Velg et lagret sted og et eget token per installasjon. Bruk ha for Home Assistant.",
+    "name": "Navn på installasjonen",
+    "place": "Sted",
+    "source": "Kilde",
+    "create": "Opprett kode",
+    "paired": "Tilkoblet",
+    "pending": "Venter på tilkobling",
+    "inactive": "Inaktiv",
+    "rotate": "Ny kode",
+    "revoke": "Koble fra",
+    "warning": "Gjeldende tilkobling og kode deaktiveres straks. Lagrede økter beholdes.",
+    "code": "Paringskode",
+    "once": "Lim inn engangskoden i integrasjonen innen 15 minutter.",
+    "copy": "Kopier",
+    "copied": "Kopiert",
+    "invalid": {
+      "name": "Skriv inn et navn på installasjonen.",
+      "place": "Velg et lagret sted.",
+      "source": "Bruk 1–64 tegn (A–Z, a–z, 0–9, _ eller -)."
+    },
+    "disconnected": "Installasjonen er koblet fra.",
+    "ready": "Paringskoden er klar.",
+    "failed": "Kunne ikke oppdatere installasjonen. Last inn siden på nytt og prøv igjen."
+  },
   "readings": {
     "title": "Målinger fra laderen",
     "help": "Oppgi totalen med tap. Valgt måling oppdaterer prisanslaget. Registrerte og importerte beløp endres ikke.",
@@ -2004,7 +2030,7 @@
     "notifies": "mottar varsler",
     "writesMeasurements": "sender ladeøkter",
     "measurements": "Kan sende ladeøkter",
-    "measurementsHelp": "Legg til, rett eller trekk tilbake økter fra alle installasjoner på kontoen. Målinger kan endre kostnadsanslag, kvitteringskoblinger og refusjonsoppgaver.",
+    "measurementsHelp": "Legg til, korriger og fjern målinger fra den tilkoblede installasjonen. Valgte målinger påvirker kostnadsanslaget.",
     "placesCharges": "velger stedet for ladingene",
     "new": "Nytt tilgangstoken",
     "name": "Navn",

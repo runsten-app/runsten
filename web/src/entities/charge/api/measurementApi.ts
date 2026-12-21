@@ -1,4 +1,5 @@
 import { api, unwrap } from '@/shared/api'
+import type { components } from '@/shared/api'
 import type { MeasurementEdit } from '../model/Charge'
 
 export async function editMeasurement(
@@ -16,4 +17,11 @@ export async function editMeasurement(
 
 export function fetchUnassigned(cursor?: string) {
   return unwrap(api.GET('/charging-measurements/unassigned', { params: { query: { cursor } } }))
+}
+
+export function fetchInstallations() {
+  return unwrap(api.GET('/charger-installations'))
+}
+export function changeInstallation(body: components['schemas']['InstallationChange']) {
+  return unwrap(api.POST('/charger-installations', { body }))
 }

@@ -450,6 +450,32 @@
     "end": "Non ci sono altre ricariche.",
     "csv": "Scarica il CSV"
   },
+  "installations": {
+    "title": "Impianti di ricarica",
+    "help": "Scegli un luogo salvato e un token diverso per ogni impianto. Per Home Assistant usa ha.",
+    "name": "Nome impianto",
+    "place": "Luogo",
+    "source": "Origine",
+    "create": "Crea codice",
+    "paired": "Associato",
+    "pending": "In attesa",
+    "inactive": "Inattivo",
+    "rotate": "Nuovo codice",
+    "revoke": "Disconnetti",
+    "warning": "La connessione e il codice attuali saranno disattivati subito. Le sessioni salvate rimarranno.",
+    "code": "Codice di associazione",
+    "once": "Incolla questo codice monouso nell’integrazione entro 15 minuti.",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "invalid": {
+      "name": "Inserisci un nome per l’installazione.",
+      "place": "Scegli un luogo salvato.",
+      "source": "Usa da 1 a 64 caratteri (A–Z, a–z, 0–9, _ o -)."
+    },
+    "disconnected": "Installazione disconnessa.",
+    "ready": "Codice di abbinamento pronto.",
+    "failed": "Impossibile aggiornare l’installazione. Ricarica la pagina e riprova."
+  },
   "readings": {
     "title": "Letture della colonnina",
     "help": "Inserisci il totale con le perdite. La lettura scelta aggiorna la stima in base alla tariffa. Gli importi inseriti e importati restano invariati.",
@@ -2004,7 +2030,7 @@
     "notifies": "riceve le notifiche",
     "writesMeasurements": "invia sessioni di ricarica",
     "measurements": "Può inviare sessioni di ricarica",
-    "measurementsHelp": "Aggiungere, correggere o rimuovere sessioni di qualsiasi impianto di questo account. Le letture possono modificare i costi stimati, gli abbinamenti delle ricevute e i prospetti di rimborso.",
+    "measurementsHelp": "Aggiungi, correggi e rimuovi le letture dell’impianto associato. Quelle selezionate influiscono sui costi stimati.",
     "placesCharges": "sceglie il luogo delle ricariche",
     "new": "Nuovo token di accesso",
     "name": "Nome",

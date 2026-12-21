@@ -51,7 +51,7 @@ reads: it serves the ` + "`GET`" + ` routes but those of the session and of the 
 scopes allow, nothing else (403 ` + "`insufficient_scope`" + ` otherwise). Its scope ` + "`trips:mark`" + `
 allows ` + "`PUT /vehicles/{vehicle}/trip-marks`" + `; ` + "`notifications`" + ` allows ` + "`PUT`" + ` and ` + "`DELETE /devices/{device}`" + `
 and ` + "`PUT /notification-preferences`" + `; ` + "`charges:place`" + ` allows ` + "`PUT`" + ` and
-` + "`DELETE /vehicles/{vehicle}/charges/{id}/place`" + `. The scope **measurements:write** allows recording and withdrawing charger sessions. A token makes at most 120 requests at once then 2 per second (429
+` + "`DELETE /vehicles/{vehicle}/charges/{id}/place`" + `. The scope **measurements:write** allows pairing one installation and reporting or withdrawing its sessions. A token makes at most 120 requests at once then 2 per second (429
 ` + "`rate_limited`" + `, with ` + "`Retry-After`" + `). Requests that
 change state (` + "`POST`, `PUT`, `DELETE`" + `) from another origin are refused (403
 ` + "`cross_origin`" + `), after the ` + "`Sec-Fetch-Site`" + ` or ` + "`Origin`" + ` header. A request body must be
@@ -105,7 +105,7 @@ func humaConfig() huma.Config {
 			Description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, " +
 				"and makes the writes of its scopes. An operation that a scope allows lists it in its requirement " +
 				"(`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, " +
-				"`PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: record and withdraw charger sessions).",
+				"`PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: pair one installation and report or withdraw its sessions).",
 		},
 	}
 	return cfg
@@ -131,6 +131,7 @@ const (
 	codeInvalidCredentials   errorCode = "invalid_credentials" //nolint:gosec // an error code, not a credential
 	codeCrossOrigin          errorCode = "cross_origin"
 	codeNotFound             errorCode = "not_found"
+	codeChargerRejected      errorCode = "charger_rejected"
 	codeMethodNotAllowed     errorCode = "method_not_allowed"
 	codeUnsupportedMediaType errorCode = "unsupported_media_type"
 	codeTooManyAttempts      errorCode = "too_many_attempts"
@@ -180,7 +181,7 @@ const (
 // Schema lists the codes.
 func (errorCode) Schema(huma.Registry) *huma.Schema {
 	return enumSchema(codeInvalidParameter, codeInvalidBody, codeUnauthorized, codeInvalidCredentials,
-		codeCrossOrigin, codeNotFound, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
+		codeCrossOrigin, codeNotFound, codeChargerRejected, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
 		codeCurrencyInUse, codeCurrencyChanged, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
 		codeBrokerRefused, codeTokenRefused, codeSourceUnavailable, codeAuthorizationExpired, codeImportActive, codeExportActive, codeInvalidFile, codeInsufficientScope, codeRateLimited,
 		codeNotTesla, codeNoMatchingCar, codeNoHistory, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,

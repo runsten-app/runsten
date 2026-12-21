@@ -1421,6 +1421,30 @@ components:
         - source
         - estimated
       type: object
+    ChargerInstallation:
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        place:
+          type: string
+        source:
+          type: string
+        status:
+          enum:
+            - paired
+            - pending
+            - inactive
+          type: string
+      required:
+        - id
+        - place
+        - name
+        - source
+        - status
+      type: object
     ChargesByPlace:
       additionalProperties: false
       properties:
@@ -2602,6 +2626,7 @@ components:
             - invalid_credentials
             - cross_origin
             - not_found
+            - charger_rejected
             - method_not_allowed
             - unsupported_media_type
             - too_many_attempts
@@ -3384,6 +3409,39 @@ components:
         - source
         - token
         - vehicle
+      type: object
+    InstallationChange:
+      additionalProperties: false
+      properties:
+        action:
+          enum:
+            - create
+            - rotate
+            - revoke
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          maxLength: 80
+          type: string
+        place:
+          format: uuid
+          type: string
+        source:
+          pattern: ^[A-Za-z0-9_-]{1,64}$
+          type: string
+      required:
+        - action
+      type: object
+    InstallationCode:
+      additionalProperties: false
+      properties:
+        code:
+          description: Place, installation and single-use secret separated by dots. Empty after revocation.
+          type: string
+      required:
+        - code
       type: object
     Installed:
       additionalProperties: false
@@ -4408,6 +4466,19 @@ components:
       required:
         - items
         - next_cursor
+      type: object
+    PairInputBody:
+      additionalProperties: false
+      properties:
+        place:
+          format: uuid
+          type: string
+        secret:
+          pattern: ^[a-f0-9]{64}$
+          type: string
+      required:
+        - place
+        - secret
       type: object
     Parked:
       additionalProperties: false
@@ -8548,7 +8619,7 @@ components:
       type: object
   securitySchemes:
     accessToken:
-      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: record and withdraw charger sessions)."
+      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: pair one installation and report or withdraw its sessions)."
       scheme: bearer
       type: http
     session:
@@ -8592,7 +8663,7 @@ info:
     scopes allow, nothing else (403 `insufficient_scope` otherwise). Its scope `trips:mark`
     allows `PUT /vehicles/{vehicle}/trip-marks`; `notifications` allows `PUT` and `DELETE /devices/{device}`
     and `PUT /notification-preferences`; `charges:place` allows `PUT` and
-    `DELETE /vehicles/{vehicle}/charges/{id}/place`. The scope **measurements:write** allows recording and withdrawing charger sessions. A token makes at most 120 requests at once then 2 per second (429
+    `DELETE /vehicles/{vehicle}/charges/{id}/place`. The scope **measurements:write** allows pairing one installation and reporting or withdrawing its sessions. A token makes at most 120 requests at once then 2 per second (429
     `rate_limited`, with `Retry-After`). Requests that
     change state (`POST`, `PUT`, `DELETE`) from another origin are refused (403
     `cross_origin`), after the `Sec-Fetch-Site` or `Origin` header. A request body must be
@@ -9130,6 +9201,183 @@ paths:
       summary: Preview matching of charging receipts or statements
       tags:
         - costs
+  /charger-installations:
+    get:
+      operationId: chargerInstallations
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: "#/components/schemas/ChargerInstallation"
+                type:
+                  - array
+                  - "null"
+          description: Installations.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`insufficient_scope`: this operation requires a session, never an access token."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: List approved and pending charger installations
+      tags:
+        - charges
+    post:
+      operationId: changeChargerInstallation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstallationChange"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InstallationCode"
+          description: Pairing code valid for 15 minutes, or empty on revocation.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`insufficient_scope`: this operation requires a session, never an access token. `cross_origin`: a request that changes state, from another origin."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Unknown place or installation.
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Create, replace or disconnect a charger credential
+      tags:
+        - charges
+  /charger-installations/{source}/{instance}:
+    put:
+      operationId: pairChargerInstallation
+      parameters:
+        - in: path
+          name: source
+          required: true
+          schema:
+            pattern: ^[A-Za-z0-9_-]{1,64}$
+            type: string
+        - in: path
+          name: instance
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairInputBody"
+        required: true
+      responses:
+        "204":
+          description: Paired.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `measurements:write`; this operation requires a session or that scope."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`charger_rejected`: pairing unavailable."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken:
+            - measurements:write
+      summary: Bind one measurement credential to an installation
+      tags:
+        - charges
   /charging-measurements/unassigned:
     get:
       operationId: unassignedMeasurements
@@ -9234,6 +9482,12 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
           description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `measurements:write`; this operation requires a session or that scope."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Unknown installation.
         "429":
           content:
             application/json:
@@ -9321,7 +9575,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: No such place or vehicle in this account.
+          description: "`charger_rejected`: unknown installation, place or vehicle."
         "415":
           content:
             application/json:
