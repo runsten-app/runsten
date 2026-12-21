@@ -7051,7 +7051,7 @@ components:
             - number
             - "null"
         gap_kwh:
-          description: "energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh."
+          description: "energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh or when charger readings could not be checked."
           format: double
           type:
             - number

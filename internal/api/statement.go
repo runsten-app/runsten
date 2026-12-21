@@ -40,7 +40,7 @@ type statementMeterJSON struct {
 	Start     meterReadingJSON `json:"start" doc:"The reading closest to the period's start."`
 	End       meterReadingJSON `json:"end" doc:"The reading closest to the period's end."`
 	EnergyKWh *float64         `json:"energy_kwh" minimum:"0" doc:"end's index less start's: the energy the meter counted between the two readings, every vehicle charged there included. What the refund is on, when the meter is the one the employer asks for. null when end's index is below start's: a meter replaced, or a reading mistyped."`
-	GapKWh    *float64         `json:"gap_kwh" doc:"energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh."`
+	GapKWh    *float64         `json:"gap_kwh" doc:"energy_kwh less the statement's energy_kwh, the charges': positive when the meter counted more (another vehicle charged at the place, a charge missed or of unknown energy, readings a few days off the period's bounds), negative when it counted less (an estimate's efficiency too low). null with energy_kwh or when charger readings could not be checked."`
 }
 
 type statementChargeJSON struct {
@@ -114,19 +114,21 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	charges := priced.Charges
 	slices.Reverse(charges) // oldest first
 	var total float64
+	incomplete := false
 	for _, c := range charges {
 		if d := c.Dated(); d.Before(from) || !d.Before(to) {
 			continue // in the period it is dated in, where it started
-		}
-		if c.Measurement.Reason == "unavailable" {
-			return nil, s.internal("statement incomplete", errors.New("charger readings unavailable"))
 		}
 		row := statementChargeJSON{
 			EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 			Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		}
 		energy, eta := pr.GridEnergy(c)
-		if energy.OK {
+		switch {
+		case c.Measurement.Reason == "unavailable":
+			incomplete = true
+			out.EnergyUnknown++
+		case energy.OK:
 			kwh := hundredths(energy.V)
 			src := energyMaker
 			if c.Measurement.Selected != nil {
@@ -136,7 +138,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			}
 			row.EnergyKWh, row.Source, row.Efficiency = &kwh, null[energySourceJSON]{v: src, ok: true}, opt(eta, same)
 			total += kwh
-		} else {
+		default:
 			out.EnergyUnknown++
 		}
 		out.Charges = append(out.Charges, row)
@@ -148,6 +150,12 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			return nil, s.internal("meter readings not read", err)
 		}
 		out.Meter = statementMeter(readings, from, to, out.EnergyKWh)
+	}
+	if incomplete {
+		if !out.Meter.ok || out.Meter.v.EnergyKWh == nil {
+			return nil, s.internal("statement incomplete", errors.New("charger readings unavailable"))
+		}
+		out.Meter.v.GapKWh = nil
 	}
 	return respond(out), nil
 }
