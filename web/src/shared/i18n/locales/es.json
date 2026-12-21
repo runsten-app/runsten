@@ -522,6 +522,7 @@
     "undo": "Deshacer selección",
     "confirm": "Confirmar para esta carga",
     "selected": "En uso",
+    "splitConflict": "Las lecturas coinciden en {total}, pero difieren en el origen de la energía. Elija una lectura para estimar el coste.",
     "conflict": "Los totales difieren. Elija una lectura.",
     "ambiguous": "Esta sesión podría corresponder a varias cargas.",
     "warning": "La asignación ha cambiado. Compruebe las horas antes de confirmar.",

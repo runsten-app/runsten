@@ -1034,6 +1034,8 @@ func (a *acc) charge(c Charge, cost Value[Cost]) {
 			b = cost.V.Supply
 		}
 		s.Supply.add(b)
+	} else if c.Measurement.AgreedKWh.OK {
+		s.Supply.add(SupplyTotals{Sessions: 1, Unknown: c.Measurement.AgreedKWh.V})
 	}
 	s.Count++
 	if c.Reconstructed {

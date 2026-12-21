@@ -522,6 +522,7 @@
     "undo": "Annulla scelta",
     "confirm": "Conferma per questa ricarica",
     "selected": "In uso",
+    "splitConflict": "Le letture concordano su {total} ma differiscono sulla provenienza dell’energia. Scegli una lettura per stimare il costo.",
     "conflict": "I totali non coincidono. Scegli una lettura.",
     "ambiguous": "Questa sessione può corrispondere a più ricariche.",
     "warning": "L’associazione è cambiata. Verifica gli orari prima di confermare.",

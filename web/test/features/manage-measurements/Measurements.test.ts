@@ -70,6 +70,20 @@ it('enters just the charger total and its precision, with no price, place or bat
   })
   expect(w.text()).toContain('Readings updated')
 })
+it('keeps the delivered total visible when only the supply differs', () => {
+  const energy = {
+    ...charge.energy,
+    measurement: null,
+    measurement_reason: 'conflict',
+    measurements: [option, manual],
+    charger: { source: 'external', kwh: 28.12 },
+  }
+  const w = mountWith(ChargeMeasurements, {
+    props: { vehicle: 'car', charge: { ...charge, cost: null, energy } },
+  }).wrapper
+  expect(w.text()).toContain('The readings agree on 28.12')
+  expect(w.text()).not.toContain('The totals disagree')
+})
 it('shows competing totals, corrects and removes only the manual reading', async () => {
   const w = mountEditor([option, manual], 'conflict')
   expect(w.text()).toContain('The totals disagree')

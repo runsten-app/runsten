@@ -2,6 +2,7 @@ package core
 
 import (
 	"math"
+	"slices"
 	"time"
 )
 
@@ -44,6 +45,22 @@ func (s Supply) ValidFor(m ChargingMeasurement) bool {
 	return sum <= m.KWh+1e-8
 }
 
+// Equal kWh can conceal different time-of-use prices or a different source valuation.
+func sameSupply(a, b *Supply) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Method != b.Method || a.StorageOrOtherGeneration != b.StorageOrOtherGeneration {
+		return false
+	}
+	if (a.Valuation == nil) != (b.Valuation == nil) || a.Valuation != nil && *a.Valuation != *b.Valuation {
+		return false
+	}
+	return slices.EqualFunc(a.Intervals, b.Intervals, func(x, y SupplyInterval) bool {
+		return x.Start.Equal(y.Start) && x.End.Equal(y.End) && x.Grid == y.Grid && x.Solar == y.Solar
+	})
+}
+
 // SupplyTotals counts only sessions with attribution data. Financial totals are
 // available only when all included sessions could be valued on the same basis.
 type SupplyTotals struct {
@@ -59,7 +76,7 @@ func (m ChargingMeasurement) SupplyBalance() SupplyTotals {
 		return SupplyTotals{}
 	}
 	b := SupplyTotals{Sessions: 1, Unknown: m.KWh}
-	if m.Overlap || m.Supply.StorageOrOtherGeneration {
+	if m.Overlap || m.Supply.StorageOrOtherGeneration || !m.Supply.ValidFor(m) {
 		return b
 	}
 	for _, i := range m.Supply.Intervals {
@@ -77,7 +94,7 @@ func (m ChargingMeasurement) SupplyBalance() SupplyTotals {
 // change, its total alone cannot say how much was bought at either price.
 func (m ChargingMeasurement) ValueSupply(p Place, c Currency) SupplyTotals {
 	b := m.SupplyBalance()
-	if b.Sessions == 0 || b.Unknown > 0 || m.Overlap || m.Supply.StorageOrOtherGeneration {
+	if b.Sessions == 0 || b.Unknown > 0 || m.Overlap || m.Supply.StorageOrOtherGeneration || m.KWh <= 0 {
 		return b
 	}
 	var grid, export, baseline float64

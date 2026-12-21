@@ -522,6 +522,7 @@
     "undo": "Annuler le choix",
     "confirm": "Confirmer pour cette recharge",
     "selected": "Relevé retenu",
+    "splitConflict": "Les relevés indiquent tous {total}, mais la répartition de l’énergie diffère. Choisissez un relevé pour estimer le coût.",
     "conflict": "Les totaux diffèrent. Choisissez un relevé.",
     "ambiguous": "Cette session peut correspondre à plusieurs recharges.",
     "warning": "Le rattachement a changé. Vérifiez les heures avant de confirmer.",

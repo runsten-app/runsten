@@ -522,6 +522,7 @@
     "undo": "Undo choice",
     "confirm": "Confirm for this charge",
     "selected": "In use",
+    "splitConflict": "The readings agree on {total} but differ on where the energy came from. Choose a reading to estimate the cost.",
     "conflict": "The totals disagree. Choose one reading.",
     "ambiguous": "This session could belong to several charges.",
     "warning": "The link has changed. Check the times before confirming.",

@@ -22,6 +22,9 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
 			return err
 		}
+		if err := allowSupplyWrite(ctx, tx); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,supply)
 			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13,$14)
@@ -125,11 +128,8 @@ func measurementCharges(ctx context.Context, tx pgx.Tx, observations []core.Char
 func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]core.ChargingMeasurement, error) {
 	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,coalesce(place_id::text,manual_place::text,''),coalesce(vehicle_id::text,''),
 			started_at,ended_at,kwh,resolution_kwh,coverage,method,
-			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply,
- CASE WHEN supply IS NOT NULL THEN EXISTS(SELECT 1 FROM charging_measurements other
- WHERE other.account_id=m.account_id AND other.place_id=m.place_id AND other.charger<>m.charger
- AND other.started_at<m.ended_at AND m.started_at<other.ended_at) ELSE false END
- FROM charging_measurements m WHERE `+where, args...)
+			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply
+		FROM charging_measurements WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("reading measurements: %w", err)
 	}
@@ -139,7 +139,7 @@ func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any)
 	_, err = pgx.ForEachRow(rows, []any{
 		&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID,
 		&m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method,
-		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply, &m.Overlap,
+		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply,
 	}, func() error {
 		m.ChosenStart, m.ChosenEnd = time.Time{}, time.Time{}
 		if start != nil && end != nil {

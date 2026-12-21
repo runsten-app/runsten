@@ -522,6 +522,7 @@
     "undo": "Angre valget",
     "confirm": "Bekreft for denne ladingen",
     "selected": "I bruk",
+    "splitConflict": "Målingene viser {total}, men energikildene er ulike. Velg en måling for å anslå kostnaden.",
     "conflict": "Totalene er ulike. Velg én måling.",
     "ambiguous": "Denne økten kan høre til flere ladinger.",
     "warning": "Tilknytningen er endret. Sjekk tidene før du bekrefter.",

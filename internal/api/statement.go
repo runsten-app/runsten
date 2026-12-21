@@ -131,7 +131,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 		case energy.OK:
 			kwh := hundredths(energy.V)
 			src := energyMaker
-			if c.Measurement.Selected != nil {
+			if c.Measurement.Selected != nil || c.Measurement.AgreedKWh.OK {
 				src = energyCharger
 			} else if eta.OK {
 				src = energyEstimate

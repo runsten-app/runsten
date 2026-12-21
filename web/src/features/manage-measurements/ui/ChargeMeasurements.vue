@@ -119,7 +119,10 @@ const battery = computed(() => props.charge.energy.battery)
       }}
       · {{ f.quantity(battery.kwh, 'kWh', 3) }}
     </p>
-    <p v-if="!charge.energy.measurement" class="mt-2">
+    <p
+      v-if="!charge.energy.measurement && charge.energy.charger?.source !== 'external'"
+      class="mt-2"
+    >
       {{
         reason === 'incomplete'
           ? t('readings.incomplete')
@@ -149,7 +152,18 @@ const battery = computed(() => props.charge.energy.battery)
         :title="t('readings.title')"
         :items="issues"
       />
-      <p v-if="reason === 'conflict' || reason === 'ambiguous'" class="mt-3 font-weight-medium">
+      <p
+        v-if="reason === 'conflict' && charge.energy.charger?.source === 'external'"
+        class="mt-3 font-weight-medium"
+      >
+        {{
+          t('readings.splitConflict', { total: f.quantity(charge.energy.charger.kwh, 'kWh', 3) })
+        }}
+      </p>
+      <p
+        v-else-if="reason === 'conflict' || reason === 'ambiguous'"
+        class="mt-3 font-weight-medium"
+      >
         {{ reason === 'conflict' ? t('readings.conflict') : t('readings.ambiguous') }}
       </p>
       <v-btn

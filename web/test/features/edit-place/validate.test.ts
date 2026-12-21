@@ -274,7 +274,7 @@ it('keeps zero feed-in compensation distinct from an unknown price', () => {
   first.feed = '0,075'
   expect(check(draft).fields?.tariff[0]?.feed_in_per_kwh).toBe(0.075)
   first.feed = ''
-  expect(check(draft).fields?.tariff[0]).not.toHaveProperty('feed_in_per_kwh')
+  expect(check(draft).fields?.tariff[0]?.feed_in_per_kwh).toBeNull()
   first.feed = '-1'
   expect(check(draft).issues[0]?.field).toBe(field.feed(0))
 })

@@ -307,6 +307,15 @@ func (s *Store) CreatePlace(ctx context.Context, accountID string, p core.Place)
 	return id, nil
 }
 
+// Only writers that replace supply and tariff data together with their parent
+// records opt in. The transaction-local flag cannot leak to the next request.
+func allowSupplyWrite(ctx context.Context, tx pgx.Tx) error {
+	if _, err := tx.Exec(ctx, "SET LOCAL runsten.supply_write = 'on'"); err != nil {
+		return fmt.Errorf("enable supply write: %w", err)
+	}
+	return nil
+}
+
 // ReplacePlace replaces the place p.ID and all the versions of its tariff, atomically;
 // api.ErrNotFound if the account has no such place. It keeps its rank among the places.
 func (s *Store) ReplacePlace(ctx context.Context, accountID string, p core.Place, expectedCurrency string) error {
@@ -326,7 +335,25 @@ func (s *Store) ReplacePlace(ctx context.Context, accountID string, p core.Place
 		case tag.RowsAffected() == 0:
 			return api.ErrNotFound
 		}
-		tag, err = tx.Exec(ctx, "DELETE FROM place_tariffs WHERE place_id = $1", p.ID)
+		if err := allowSupplyWrite(ctx, tx); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, "DELETE FROM place_tariffs WHERE place_id = $1 RETURNING valid_from, feed_in_per_kwh", p.ID)
+		if err != nil {
+			return fmt.Errorf("read previous rates: %w", err)
+		}
+		var from time.Time
+		var rate *float64
+		tag, err = pgx.ForEachRow(rows, []any{&from, &rate}, func() error {
+			// Fill the response and write the very same rates under the price lock.
+			date := core.Date{Year: from.Year(), Month: from.Month(), Day: from.Day()}
+			for i, v := range p.Tariff {
+				if v.ValidFrom == date && !v.FeedIn.OK && !v.ClearFeedIn {
+					p.Tariff[i].FeedIn = val(rate)
+				}
+			}
+			return nil
+		})
 		if err != nil {
 			return fmt.Errorf("delete tariff: %w", err)
 		}

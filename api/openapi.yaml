@@ -1029,7 +1029,7 @@ components:
             - $ref: "#/components/schemas/Measurement"
             - type: "null"
         measurement_reason:
-          description: External session decision. Only matched, chosen and duplicate select a complete external total. Otherwise the manufacturer's value remains in use when available.
+          description: External session decision. Conflicting splits can retain an agreed external total without selecting a source.
           enum:
             - none
             - matched
@@ -2126,7 +2126,7 @@ components:
             - number
             - "null"
         energy_kwh:
-          description: "The billed energy. For a tariff, the selected charger total, then the maker's energy_grid_kwh; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
+          description: "For a tariff, energy delivered including solar. Only the grid share is priced when attributed. Uses the selected charger total, then the maker's energy_grid_kwh; else an estimate: energy_measured_kwh or energy_soc_kwh (itself an estimate) over efficiency. For an entered cost, the energy entered with it, as read on the receipt; null if none was, and for an imported cost."
           format: double
           type:
             - number
@@ -6142,10 +6142,10 @@ components:
         end:
           $ref: "#/components/schemas/Bounds"
         energy_grid_estimated:
-          description: True when energy_grid_kwh was estimated via efficiency; false when recorded by the maker or unknown.
+          description: True for a locally estimated split or an efficiency estimate.
           type: boolean
         energy_grid_kwh:
-          description: "The charge's grid-side energy used for matching: the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
+          description: "The charge's grid-side energy used for matching: the grid share of a complete split or, without attribution, the selected charger total, then the maker's energy_grid_kwh, else the battery energy over the charge's efficiency (the place's or default_efficiency); null when unknown."
           format: double
           type:
             - number
@@ -7434,11 +7434,12 @@ components:
       additionalProperties: false
       properties:
         feed_in_per_kwh:
-          description: Optional feed-in price per kWh, effective on the same local day. Zero explicitly means no compensation.
-          format: double
+          description: Optional feed-in price per kWh, effective on the same local day. Zero means no compensation. On replacement, omission keeps the rate for that date and null clears it.
           maximum: 10000
           minimum: 0
-          type: number
+          type:
+            - number
+            - "null"
         price_per_kwh:
           description: The price outside every window, in major units of the account's currency per kWh, taxes included, with at most 5 decimals.
           examples:
@@ -9384,7 +9385,7 @@ paths:
         - costs
   /charge-costs/receipts/preview:
     post:
-      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
+      description: Parses one or more charging receipt or monthly statement files (Runsten EN 16931 CSV, standalone Factur-X / ZUGFeRD EN 16931 CII XML, or Factur-X / ZUGFeRD PDF/A-3 with embedded CII XML) and matches each line against the derived charges of every vehicle in the account, without writing anything. Energy is checked against each charge's grid-side energy (the grid share of a complete split or, without attribution, the selected charger total, then the maker's `energy_grid_kwh`, else battery energy over the charge's efficiency). Returns each line's classification (`matched`, `ambiguous`, `unmatched`, `already_imported`, `conflict`, `currency_mismatch`) with its candidate charges and deduplication fingerprint. At most 50 files, 32 MiB together, and 2,000 rows.
       operationId: previewReceiptImport
       parameters:
         - description: IANA time zone used to interpret date-only (YYYY-MM-DD) receipt lines; defaults to UTC.

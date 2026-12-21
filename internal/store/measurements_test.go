@@ -81,6 +81,16 @@ func TestChargingMeasurements(t *testing.T) {
 	assert(first(), "matched", 20)
 	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 14}}}
 	put()
+	for _, query := range []string{"UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", "DELETE FROM place_tariffs WHERE place_id=$1"} {
+		err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, query, place)
+			return err
+		})
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "P0001" {
+			t.Fatalf("legacy write %s: %v", query, err)
+		}
+	}
 	if b := first().Measurement.Selected.SupplyBalance(); b.Solar != 14 || b.Grid != 6 {
 		t.Fatal(b)
 	}
@@ -89,7 +99,7 @@ func TestChargingMeasurements(t *testing.T) {
 	extraReading.Charger = "other"
 	extraReading.Coverage = "partial"
 	check(s.PutMeasurement(ctx, a, extraReading))
-	if b := first().Measurement.Selected.SupplyBalance(); b.Unknown != 20 {
+	if b := first().Measurement.Selected.SupplyBalance(); b.Grid != 6 || b.Solar != 14 {
 		t.Fatal(b)
 	}
 	check(s.DeleteMeasurement(ctx, a, extraReading.MeasurementKey))
@@ -156,6 +166,12 @@ func TestChargingMeasurements(t *testing.T) {
 		t.Fatalf("cross-vehicle targets: %+v", unused)
 	}
 	m.VehicleID = v
+	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 16}}}
+	put()
+	if b := first().Measurement.Selected.SupplyBalance(); b.Unknown != 22 {
+		t.Fatal(b)
+	}
+	m.Supply = nil
 	put()
 	assert(first(), "matched", 22)
 	assert(read(second, api.EventQuery{})[0], "", 0)

@@ -127,7 +127,7 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
     return {
       valid_from: v.validFrom,
       price_per_kwh: base ?? 0,
-      ...(feed === null ? {} : { feed_in_per_kwh: feed }),
+      ...(v.feed === undefined ? {} : { feed_in_per_kwh: feed }),
       windows: v.windows.map((w, j) => checkWindow(w, i, j)),
     }
   })

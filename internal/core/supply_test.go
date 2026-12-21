@@ -74,7 +74,59 @@ func TestSupplySummary(t *testing.T) {
 		t.Fatal(c)
 	}
 	pr.Places[0].Tariff[0].PricePerKWh = .5
-	if c := pr.ChargeCost(charges[0], Value[EnteredCost]{}); c.V.Min != 300 || c.V.Supply.Savings.V != 630 {
+	if c := pr.ChargeCost(charges[0], Value[EnteredCost]{}); c.V.Min != 300 || c.V.EnergyKWh != known(20.) || c.V.Supply.Savings.V != 630 {
 		t.Fatal(c)
+	}
+}
+
+func TestConflictingSupply(t *testing.T) {
+	c := fixture()
+	pr := Pricing{Currency: eur, Places: []Place{flatPlace()}, Params: DefaultCostParams()}
+	a := ChargingMeasurement{PlaceID: "home", Start: c.Start.Before, End: c.End.After, KWh: 20, Coverage: "complete"}
+	a.Supply = &Supply{Method: "reported", Intervals: []SupplyInterval{{a.Start, a.End, 6, 14}}}
+	b := a
+	b.Supply = &Supply{Method: "reported", Intervals: []SupplyInterval{{a.Start, a.End, 20, 0}}}
+	match := func(x, y ChargingMeasurement) MeasurementMatch {
+		return selectMeasurement(c, "car", "home", []ChargingMeasurement{x, y}, []ownership{{possible: 1, exact: 1}, {possible: 1, exact: 1}})
+	}
+	for _, pair := range [][2]ChargingMeasurement{{a, b}, {b, a}} {
+		c.Measurement = match(pair[0], pair[1])
+		if c.Measurement.Reason != "conflict" || c.Measurement.Selected != nil || pr.ChargeEnergy(c).ChargerKWh != known(20.) || pr.ChargeCost(c, Value[EnteredCost]{}).OK {
+			t.Errorf("used a disputed split: %+v", c.Measurement)
+		}
+	}
+	b.Supply = &Supply{Method: "reported", Intervals: []SupplyInterval{{a.Start, a.End, 6, 14}}}
+	if match(a, b).Reason != "duplicate" {
+		t.Fatal("identical splits")
+	}
+	b.Supply = nil
+	if match(a, b).Reason != "conflict" || match(b, a).Reason != "conflict" {
+		t.Fatal("missing split")
+	}
+	a.ChosenVehicle, a.ChosenPlace, a.ChosenStart, a.ChosenEnd = "car", "home", c.Start.After, c.End.Before
+	if got := match(b, a); got.Reason != "chosen" || got.Selected.Supply == nil {
+		t.Fatal(got)
+	}
+}
+
+func TestReceiptSupply(t *testing.T) {
+	start := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	end := start.Add(time.Hour)
+	m := &ChargingMeasurement{Start: start, End: end, KWh: 20, Supply: &Supply{Method: "reported", Intervals: []SupplyInterval{{start, end, 6, 14}}}}
+	c := Charge{Start: Bounds{After: start, Before: start}, End: Bounds{After: end, Before: end}, DetectedAt: start, Measurement: MeasurementMatch{Selected: m}}
+	match := func(kwh float64) ReceiptMatchStatus {
+		lines := []ReceiptLine{{Row: 1, Start: ReceiptTime{Time: start}, Currency: "EUR", GrossMinor: 150, BilledKWh: known(kwh)}}
+		return MatchReceipts(Pricing{Currency: eur}, lines, []ReceiptCandidate{{VehicleID: "car", Charge: c}}, nil, DefaultReceiptMatchParams())[0].Status
+	}
+	if match(6) != ReceiptMatched || match(20) != ReceiptUnmatched {
+		t.Fatal("must compare grid purchases")
+	}
+	m.KWh = 19
+	if m.SupplyBalance().Unknown != 19 || match(6) != ReceiptUnavailable {
+		t.Fatal("stale split")
+	}
+	m.KWh = 21
+	if match(6) != ReceiptUnavailable {
+		t.Fatal("partial split")
 	}
 }

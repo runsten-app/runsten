@@ -648,3 +648,20 @@ func TestDefaultEfficiencyIsTheConfig(t *testing.T) {
 		t.Errorf("default_efficiency = %+v", got)
 	}
 }
+
+func TestFeedPriceIntent(t *testing.T) {
+	for _, field := range []string{"", `"feed_in_per_kwh":null,`, `"feed_in_per_kwh":0,`} {
+		var f PlaceFields
+		if err := json.Unmarshal([]byte(strings.Replace(workBody, `"windows"`, field+`"windows"`, 1)), &f); err != nil {
+			t.Fatal(err)
+		}
+		p, err := corePlace(placeID(1), f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := p.Tariff[0]
+		if v.ClearFeedIn != strings.Contains(field, "null") || v.FeedIn.OK != strings.Contains(field, "0") {
+			t.Fatalf("%s: %+v", field, v)
+		}
+	}
+}

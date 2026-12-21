@@ -522,6 +522,7 @@
     "undo": "Keuze ongedaan maken",
     "confirm": "Voor deze laadbeurt bevestigen",
     "selected": "In gebruik",
+    "splitConflict": "De metingen geven allemaal {total} aan, maar de herkomst van de energie verschilt. Kies een meting om de kosten te schatten.",
     "conflict": "De totalen verschillen. Kies een meting.",
     "ambiguous": "Deze sessie past bij meerdere laadbeurten.",
     "warning": "De koppeling is gewijzigd. Controleer de tijden voordat je bevestigt.",

@@ -26,9 +26,10 @@ type ChargingMeasurement struct {
 // MeasurementMatch is computed on read. Only a selected observation can change
 // the energy balance and the energy used to calculate a tariff.
 type MeasurementMatch struct {
-	Reason   string
-	Options  []MeasurementOption
-	Selected *ChargingMeasurement
+	AgreedKWh Value[float64] // equal delivered totals, but no agreement on supply
+	Reason    string
+	Options   []MeasurementOption
+	Selected  *ChargingMeasurement
 }
 
 func (m ChargingMeasurement) overlaps(c Charge, vehicle, place string) bool {
@@ -50,7 +51,10 @@ type MeasurementOption struct {
 
 // Count exact windows separately: an explicit choice can disambiguate cars,
 // but cannot distinguish two charges of the same car with identical bounds.
-type ownership struct{ possible, exact int }
+type ownership struct {
+	possible, exact int
+	concurrent      bool
+}
 
 func (m ChargingMeasurement) anchored(c Charge, vehicle, place string) bool {
 	if m.ChosenVehicle != "" {
@@ -66,6 +70,11 @@ func MatchMeasurements(page []Charge, vehicle string, places []Place, observatio
 	for id, c := range candidates {
 		p, _ := PlaceOf(c, places)
 		for j, m := range observations {
+			// Only another vehicle charging at this place establishes concurrency.
+			// A submitted charger label alone cannot invalidate another writer's split.
+			if m.Supply != nil && id != vehicle && p.ID != "" && m.PlaceID == p.ID && c.Start.Before.Before(c.End.After) && m.Start.Before(c.End.After) && c.Start.Before.Before(m.End) {
+				counts[j].concurrent = true
+			}
 			if m.overlaps(c, id, p.ID) {
 				counts[j].possible++
 				if m.anchored(c, id, p.ID) {
@@ -83,7 +92,7 @@ func MatchMeasurements(page []Charge, vehicle string, places []Place, observatio
 func selectMeasurement(c Charge, vehicle, place string, observations []ChargingMeasurement, counts []ownership) MeasurementMatch {
 	var match MeasurementMatch
 	var chosen *ChargingMeasurement
-	conflict := false
+	conflict, splitConflict := false, false
 	for j := range observations {
 		m := &observations[j]
 		if !m.overlaps(c, vehicle, place) {
@@ -115,19 +124,34 @@ func selectMeasurement(c Charge, vehicle, place string, observations []ChargingM
 				match.Reason = "incomplete"
 			}
 		case o.Chosen:
-			chosen = m
+			chosen = withOverlap(m, count.concurrent)
 		case match.Selected == nil:
-			match.Reason, match.Selected = "matched", m
+			match.Reason, match.Selected = "matched", withOverlap(m, count.concurrent)
 		case match.Selected.KWh != m.KWh:
 			conflict = true
+		case !sameSupply(match.Selected.Supply, m.Supply):
+			splitConflict = true
 		default:
 			match.Reason = "duplicate"
 		}
 	}
-	if chosen != nil {
+	switch {
+	case chosen != nil:
 		match.Reason, match.Selected = "chosen", chosen
-	} else if conflict {
+	case conflict:
+		match.Reason, match.Selected = "conflict", nil
+	case splitConflict:
+		match.AgreedKWh = known(match.Selected.KWh)
 		match.Reason, match.Selected = "conflict", nil
 	}
 	return match
+}
+
+func withOverlap(m *ChargingMeasurement, concurrent bool) *ChargingMeasurement {
+	if !concurrent {
+		return m
+	}
+	copy := *m
+	copy.Overlap = true
+	return &copy
 }

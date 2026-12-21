@@ -522,6 +522,7 @@
     "undo": "Auswahl aufheben",
     "confirm": "Für diese Ladung bestätigen",
     "selected": "Verwendet",
+    "splitConflict": "Die Messwerte stimmen bei {total} überein, aber die Energiequellen unterscheiden sich. Wähle einen Messwert für die Kostenschätzung.",
     "conflict": "Die Werte weichen ab. Wähle einen Messwert.",
     "ambiguous": "Diese Sitzung passt zu mehreren Ladungen.",
     "warning": "Die Zuordnung hat sich geändert. Prüfe vor dem Bestätigen die Zeiten.",

@@ -44,6 +44,7 @@ func (d Date) compare(o Date) int {
 // next version.
 type TariffVersion struct {
 	FeedIn      Value[float64]
+	ClearFeedIn bool // explicit removal on replacement, never stored
 	ValidFrom   Date
 	PricePerKWh float64 // outside any window
 	// Windows are tried in order: the last one that holds an instant gives its price.

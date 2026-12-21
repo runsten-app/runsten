@@ -522,6 +522,7 @@
     "undo": "Ångra val",
     "confirm": "Bekräfta för laddningen",
     "selected": "Används",
+    "splitConflict": "Mätvärdena visar {total} men energikällorna skiljer sig åt. Välj ett mätvärde för att uppskatta kostnaden.",
     "conflict": "Totalerna skiljer sig. Välj ett mätvärde.",
     "ambiguous": "Sessionen kan höra till flera laddningar.",
     "warning": "Kopplingen har ändrats. Kontrollera tiderna innan du bekräftar.",
