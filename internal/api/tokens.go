@@ -23,7 +23,10 @@ import (
 
 // AccessTokens issues, authenticates and revokes the personal access tokens
 // (auth.Service). The scopes of the token AuthenticateToken returns are the writes it
-// may make: a verifier of other tokens grants them the same way.
+// may request. Charger writes additionally require pairing. The store expects
+// a live, scoped api_tokens ID or a stable grant:<id> assigned by a trusted
+// verifier. That verifier must enforce grant scope, expiry and revocation on
+// every request and never reuse an ID across grants or accept it from a client.
 type AccessTokens interface {
 	IssueToken(ctx context.Context, accountID, userID, name string, ttl time.Duration, scopes ...auth.Scope) (string, auth.Token, error)
 	AuthenticateToken(ctx context.Context, secret string) (auth.Token, error)

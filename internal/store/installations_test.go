@@ -66,6 +66,9 @@ func TestInstallationBindings(t *testing.T) {
 	if err := pair("grant:test", renewed); err != nil {
 		t.Fatal(err)
 	}
+	// A lost response can lead to a replay. The code is consumed, but
+	// the original writer can still submit its session below.
+	denied(pair("grant:test", renewed))
 	denied(pair("grant:test", two))
 	if err := pair("grant:second", two); err != nil {
 		t.Fatal(err)
@@ -155,6 +158,34 @@ func TestInstallationBindings(t *testing.T) {
 	if err := pair(live, fresh); err != nil {
 		t.Fatal(err)
 	}
+	// An older API can remove a token without clearing the installation.
+	status := func(want string) {
+		t.Helper()
+		rows, err := s.Installations(ctx, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			if row.ID == one[1] && row.Status == want {
+				return
+			}
+		}
+		t.Fatalf("want %s for first installation, got %+v", want, rows)
+	}
+	status("paired")
+	if err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "DELETE FROM api_tokens WHERE id::text=$1", live)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	status("inactive")
+	live = token(3)
+	if err := pair(live, issue("rotate", one[1])); err != nil {
+		t.Fatal(err)
+	}
+	status("paired")
 	remove(live)
+	status("inactive")
 	denied(check(live, "ha", one[1], place))
 }

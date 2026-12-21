@@ -20,7 +20,12 @@ import (
 func (s *Store) Installations(ctx context.Context, account string) ([]api.ChargerInstallation, error) {
 	out := []api.ChargerInstallation{}
 	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id,place_id,name,source,CASE WHEN writer IS NOT NULL THEN 'paired' WHEN expires_at>now() THEN 'pending' ELSE 'inactive' END FROM charger_installations ORDER BY name,id`)
+		rows, err := tx.Query(ctx, `SELECT i.id,i.place_id,i.name,i.source,
+ CASE WHEN i.writer LIKE 'grant:%' OR EXISTS (
+   SELECT 1 FROM api_tokens t WHERE t.account_id=i.account_id AND t.id::text=i.writer
+   AND (t.expires_at IS NULL OR t.expires_at>now()) AND 'measurements:write'=ANY(t.scopes)
+ ) THEN 'paired' WHEN i.expires_at>now() THEN 'pending' ELSE 'inactive' END
+ FROM charger_installations i ORDER BY i.name,i.id`)
 		if err != nil {
 			return fmt.Errorf("listing installations: %w", err)
 		}
