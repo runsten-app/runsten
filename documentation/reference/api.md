@@ -85,6 +85,8 @@ Clients that also support older servers should check for `energy` before reading
 
 Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. This permission allows only the two writes below. Revoke the token to stop future requests. Revocation keeps the observations already sent.
 
+Grant this permission only to a writer you trust across the account. Source and installation identifiers distinguish sessions. They do not authenticate the device. Any writer with this permission can replace or withdraw another installation’s external session. This also applies to existing tokens. Selected readings can change estimated costs, receipt suggestions and reimbursement statements. The permission does not allow entering a cost or confirming a receipt.
+
 Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Choose stable identifiers for the integration, its installation and the session within that installation. Use letters, digits, underscores or hyphens, with at most 64, 128 and 200 characters respectively. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
 
 ```sh

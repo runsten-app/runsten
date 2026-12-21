@@ -2004,7 +2004,7 @@
     "notifies": "riceve le notifiche",
     "writesMeasurements": "invia sessioni di ricarica",
     "measurements": "Può inviare sessioni di ricarica",
-    "measurementsHelp": "Aggiungere, correggere e rimuovere le misure della stazione di ricarica per questo account.",
+    "measurementsHelp": "Aggiungere, correggere o rimuovere sessioni di qualsiasi impianto di questo account. Le letture possono modificare i costi stimati, gli abbinamenti delle ricevute e i prospetti di rimborso.",
     "placesCharges": "sceglie il luogo delle ricariche",
     "new": "Nuovo token di accesso",
     "name": "Nome",

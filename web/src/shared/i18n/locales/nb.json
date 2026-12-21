@@ -2004,7 +2004,7 @@
     "notifies": "mottar varsler",
     "writesMeasurements": "sender ladeøkter",
     "measurements": "Kan sende ladeøkter",
-    "measurementsHelp": "Legg til, korriger og fjern målinger fra ladestasjonen for denne kontoen.",
+    "measurementsHelp": "Legg til, rett eller trekk tilbake økter fra alle installasjoner på kontoen. Målinger kan endre kostnadsanslag, kvitteringskoblinger og refusjonsoppgaver.",
     "placesCharges": "velger stedet for ladingene",
     "new": "Nytt tilgangstoken",
     "name": "Navn",

@@ -2004,7 +2004,7 @@
     "notifies": "ontvangt meldingen",
     "writesMeasurements": "verstuurt laadsessies",
     "measurements": "Mag laadsessies versturen",
-    "measurementsHelp": "Metingen van de laadpaal voor dit account toevoegen, corrigeren en verwijderen.",
+    "measurementsHelp": "Sessies van elke installatie op dit account toevoegen, corrigeren of verwijderen. Metingen kunnen kostenramingen, de koppeling van bonnen en vergoedingsoverzichten wijzigen.",
     "placesCharges": "kiest de locatie van de laadsessies",
     "new": "Nieuw toegangstoken",
     "name": "Naam",

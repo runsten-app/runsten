@@ -2004,7 +2004,7 @@
     "notifies": "empfängt Benachrichtigungen",
     "writesMeasurements": "übermittelt Ladevorgänge",
     "measurements": "Darf Ladevorgänge übermitteln",
-    "measurementsHelp": "Messungen der Ladestation für dieses Konto hinzufügen, korrigieren und entfernen.",
+    "measurementsHelp": "Ladevorgänge aller Installationen dieses Kontos hinzufügen, korrigieren oder entfernen. Messwerte können Kostenschätzungen, Belegzuordnungen und Erstattungsnachweise ändern.",
     "placesCharges": "legt den Ort der Ladevorgänge fest",
     "new": "Neues Zugriffstoken",
     "name": "Name",

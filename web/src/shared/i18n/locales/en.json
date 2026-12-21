@@ -2004,7 +2004,7 @@
     "notifies": "receives notifications",
     "writesMeasurements": "writes charger sessions",
     "measurements": "May write charger sessions",
-    "measurementsHelp": "Add, correct and withdraw charger measurements for this account.",
+    "measurementsHelp": "Add, correct or withdraw sessions from any installation on this account. Readings can change tariff estimates, receipt matches and reimbursement statements.",
     "placesCharges": "sets the charges' place",
     "new": "New access token",
     "name": "Name",

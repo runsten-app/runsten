@@ -2004,7 +2004,7 @@
     "notifies": "reçoit les notifications",
     "writesMeasurements": "transmet les sessions de borne",
     "measurements": "Peut transmettre les sessions de borne",
-    "measurementsHelp": "Ajouter, corriger et retirer les mesures de borne de ce compte.",
+    "measurementsHelp": "Ajouter, corriger ou retirer les sessions de toute installation du compte. Les relevés peuvent modifier les coûts estimés, le rapprochement des reçus et les relevés de remboursement.",
     "placesCharges": "choisit le lieu des charges",
     "new": "Nouveau jeton d'accès",
     "name": "Nom",
