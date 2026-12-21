@@ -463,7 +463,12 @@
     "reported": "Rapportert fordeling",
     "estimated": "Anslått fordeling",
     "unpriced": "Krever fullstendig fordeling og samsvarende prisintervaller.",
-    "sessions": "{n} av {total} ladinger"
+    "sessions": "{n} av {total}",
+    "totalCharges": "Ladinger totalt",
+    "shown": "Vist i diagrammet",
+    "withoutSplit": "Uten fordeling",
+    "withSplit": "Med fordeling per kilde",
+    "period": "Hele perioden"
   },
   "installations": {
     "title": "Ladeinstallasjoner",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} lading startet i perioden | {n} ladinger startet i perioden",
       "all": "{n} lading totalt | {n} ladinger totalt",
       "reconstructed": "hvorav {n} rekonstruert | hvorav {n} rekonstruerte",
-      "energy": "{value} (ut fra ladenivået)",
+      "energy": "{value} ved laderen",
       "energyUnknown": "ukjent energi for {n} lading | ukjent energi for {n} ladinger",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} av ukjent type | {n} av ukjent type",
       "costUnknown": "ukjent kostnad for {n} lading | ukjent kostnad for {n} ladinger",
-      "costEntered": "{n} kostnad registrert | {n} kostnader registrert"
+      "costEntered": "{n} kostnad registrert | {n} kostnader registrert",
+      "measured": "{n} målt",
+      "estimated": "{n} estimert"
     },
     "title": "Statistikk",
-    "scope": "Hver tur og lading telles én gang, i dagen, uken eller måneden den startet. Energi, forbruk og tap mens parkert er anslag ut fra ladenivået, med begrenset presisjon.",
+    "scope": "Hver tur og lading telles én gang, i dagen, uken eller måneden den startet. Forbruk og tap mens parkert er anslag ut fra ladenivået, med begrenset presisjon.",
     "loading": "Laster inn statistikken",
     "tooMany": "Denne perioden har for mange intervaller for denne inndelingen: velg uker eller måneder.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} rekonstruert tur, uten varighet | {n} rekonstruerte turer, uten varighet",
       "consumption": "Forbruk",
       "consumptionNote": "Anslått, ut fra turene med kjent energi og distanse",
-      "energy": "Energi ladet",
-      "energySoc": "Ut fra ladenivået",
-      "energyPower": "Ut fra ladeeffekten: {value}",
-      "energyPowerUnknown": "ingen effektavlesning for {n} lading | ingen effektavlesning for {n} ladinger",
       "charges": "Ladinger",
       "parked": "Tap mens parkert",
       "perDay": "{value} per dag",
@@ -746,11 +749,10 @@
         "hint": "Velg en stolpe for å se turene i intervallet."
       },
       "energy": {
-        "title": "Energi ladet (ut fra ladenivået)",
+        "title": "Energi ved laderen",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Ukjent type",
-        "summary": "Energi ladet: {ac} med AC, {dc} med DC.",
         "none": "Ingen lading i denne perioden.",
         "hint": "Velg en stolpe for å se ladingene i intervallet."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minst {limit}",
       "maximum": "høyst {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Ikke brukt"
     },
     "why": {
       "title": "Hvorfor noen ladinger ikke gir noe anslag",
@@ -3348,5 +3351,30 @@
       "needsConversion": "Oppgi en valutakurs ovenfor eller et omregnet beløp for denne linjen."
     },
     "rowGroup": "Kvitteringsrad {row} ({amount})"
+  },
+  "solarCost": {
+    "purchased": "Betalt til strømleverandøren",
+    "forgone": "Tapt inntekt fra strømsalg",
+    "saved": "Besparelse med solstrøm",
+    "extra": "Merkostnad mot nettstrøm",
+    "show": "Vis beregning",
+    "net": "Økonomisk kostnad",
+    "baseline": "Uten solstrøm",
+    "stored": "Per lagret kWh",
+    "help": "Solstrømmen som ble brukt her, kunne vært solgt. Tapt inntekt faktureres ikke.",
+    "missing": "Oppgi salgspris for å beregne besparelsen. Oppgi null hvis du ikke får betalt.",
+    "average": "Avrundede gjennomsnittspriser"
+  },
+  "energyBalance": {
+    "averagePrice": "Gjennomsnittspris ≈ {price}",
+    "comparable": "Ladinger med sammenlignbare målinger",
+    "delivered": "Levert energi",
+    "battery": "Tilført batteriet",
+    "use": "Bruk",
+    "losses": "Tap",
+    "provenance": "Hvor kommer tallene fra?",
+    "edit": "Vis eller endre målinger",
+    "unavailable": "Ukjent tap",
+    "estimated": "Anslag"
   }
 }

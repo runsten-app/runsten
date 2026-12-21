@@ -463,7 +463,12 @@
     "reported": "Reported split",
     "estimated": "Estimated split",
     "unpriced": "A complete split and matching price intervals are needed.",
-    "sessions": "{n} of {total} charges"
+    "sessions": "{n} of {total}",
+    "totalCharges": "Total charges",
+    "shown": "Shown in this chart",
+    "withoutSplit": "No breakdown",
+    "withSplit": "With source breakdown",
+    "period": "Whole period"
   },
   "installations": {
     "title": "Charger installations",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} charge started in the period | {n} charges started in the period",
       "all": "{n} charge in all | {n} charges in all",
       "reconstructed": "including {n} reconstructed | including {n} reconstructed",
-      "energy": "{value} (from the state of charge)",
+      "energy": "{value} at the charger",
       "energyUnknown": "energy unknown for {n} charge | energy unknown for {n} charges",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} of unknown type | {n} of unknown type",
       "costUnknown": "cost unknown for {n} charge | cost unknown for {n} charges",
-      "costEntered": "{n} cost entered | {n} costs entered"
+      "costEntered": "{n} cost entered | {n} costs entered",
+      "measured": "{n} measured",
+      "estimated": "{n} estimated"
     },
     "title": "Statistics",
-    "scope": "Each trip and charge counts once, in the day, week or month it started. Energies, consumption and the loss while parked are estimates from the state of charge, to a point.",
+    "scope": "Each trip and charge counts once, in the day, week or month it started. Consumption and the loss while parked are estimates from the state of charge, to a point.",
     "loading": "Loading the statistics",
     "tooMany": "This period has too many intervals for this split: choose weeks or months.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} reconstructed trip, without a duration | {n} reconstructed trips, without a duration",
       "consumption": "Consumption",
       "consumptionNote": "Estimated, over the trips with a known energy and distance",
-      "energy": "Energy charged",
-      "energySoc": "From the state of charge",
-      "energyPower": "From the charging power: {value}",
-      "energyPowerUnknown": "no power reading for {n} charge | no power reading for {n} charges",
       "charges": "Charges",
       "parked": "Loss while parked",
       "perDay": "{value} per day",
@@ -746,11 +749,10 @@
         "hint": "Select a bar to see the trips of its interval."
       },
       "energy": {
-        "title": "Energy charged (from the state of charge)",
+        "title": "Energy at the charger",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Unknown type",
-        "summary": "Energy charged: {ac} in AC, {dc} in DC.",
         "none": "No charge in this period.",
         "hint": "Select a bar to see the charges of its interval."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minimum {limit}",
       "maximum": "maximum {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Not used"
     },
     "why": {
       "title": "Why some charges give no estimate",
@@ -3348,5 +3351,30 @@
       "needsConversion": "Enter an exchange rate above or a converted amount for this line."
     },
     "rowGroup": "Receipt row {row} ({amount})"
+  },
+  "solarCost": {
+    "purchased": "Amount paid to supplier",
+    "forgone": "Lost feed-in income",
+    "saved": "Savings from solar",
+    "extra": "Extra cost vs. grid",
+    "show": "View calculation",
+    "net": "Economic cost",
+    "baseline": "Without solar",
+    "stored": "Per kWh stored",
+    "help": "The solar energy used here could have earned feed-in income. This amount is not billed.",
+    "missing": "Set a feed-in price to calculate savings. Enter zero if exports earn nothing.",
+    "average": "Average prices, rounded"
+  },
+  "energyBalance": {
+    "averagePrice": "Average price ≈ {price}",
+    "comparable": "Charges with comparable readings",
+    "delivered": "Energy delivered",
+    "battery": "Battery gain",
+    "use": "Use",
+    "losses": "Losses",
+    "provenance": "Where do these figures come from?",
+    "edit": "Review or edit readings",
+    "unavailable": "Losses unavailable",
+    "estimated": "Estimated"
   }
 }

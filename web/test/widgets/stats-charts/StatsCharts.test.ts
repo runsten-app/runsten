@@ -69,8 +69,9 @@ describe('StatsCharts', () => {
       'Time driving and charging',
     ])
     expect(await titles('charging')).toEqual([
-      'Energy charged (from the state of charge)',
+      'Energy at the charger',
       'Loss while parked',
+      'Cost of charges',
     ])
     expect(await titles('costs')).toEqual(['Cost of charges', 'Cost per 100 km'])
   })
@@ -82,8 +83,9 @@ describe('StatsCharts', () => {
       'Odometer',
       'Consumption (estimated)',
       'Time driving and charging',
-      'Energy charged (from the state of charge)',
+      'Energy at the charger',
       'Loss while parked',
+      'Cost of charges',
       'Cost of charges',
       'Cost per 100 km',
     ])
@@ -96,9 +98,9 @@ describe('StatsCharts', () => {
     expect(chartOf(w, 'odometer')?.props('beginAtZero')).toBe(false)
     // The fixture's reconstructed charge has no type: a third series, so the bars add up.
     expect(datasets(w, 'energy').map((d) => [d.label, d.data])).toEqual([
-      ['AC', [26.4, 0, 0]],
+      ['AC', [30, 0, 0]],
       ['DC', [0, 0, 0]],
-      ['Unknown type', [17.6, 0, 0]],
+      ['Unknown type', [20, 0, 0]],
     ])
     // AC and DC told apart by their color too.
     const [ac, dc] = datasets(w, 'energy')
@@ -112,7 +114,7 @@ describe('StatsCharts', () => {
     const label = (c: string) => plain(w.find(`.${c} canvas`).attributes('aria-label'))
     expect(label('distance')).toBe('Distance: 73 km in all, the most for 27 Sept (73 km).')
     expect(label('odometer')).toBe('Odometer: from 12,400 km to 12,473 km, 73 km over the period.')
-    expect(label('energy')).toBe('Energy charged: 26 kWh in AC, 0 kWh in DC.')
+    expect(label('energy')).toBe('Energy at the charger · AC 30 kWh · Unknown type 20 kWh')
     expect(label('consumption')).toBe(
       'Consumption: 18.8 kWh/100 km on average, from 18.8 kWh/100 km to 18.8 kWh/100 km.',
     )
@@ -370,4 +372,66 @@ describe('StatsCharts', () => {
       'No loss while parked known in this period.',
     )
   })
+})
+
+it('separates missing intervals, unattributed energy and solar savings', async () => {
+  const supply = {
+    sessions: 1,
+    grid_kwh: 6,
+    solar_kwh: 12,
+    unknown_kwh: 2,
+    savings_minor: null,
+    grid_spend_minor: null,
+    forgone_minor: null,
+  }
+  const w = await charts({
+    ...stats,
+    totals: { ...stats.totals, charges: { ...stats.totals.charges, supply } },
+    buckets: stats.buckets.map((b, i) => ({
+      ...b,
+      charges: { ...b.charges, supply: i === 0 ? supply : null },
+    })),
+  })
+  const chart = chartOf(w, 'supply')
+  if (!chart) throw new Error('Missing supply chart')
+  expect(datasets(w, 'supply').map((d) => d.data.slice(0, 2))).toEqual([
+    [6, null],
+    [12, null],
+    [2, null],
+  ])
+  expect(chart.text()).toContain('60%')
+  expect(chart.findAll('.coverage dd').map((el) => el.text())).toEqual(['2', '1', '1'])
+  expect(chart.findAll('.supply-figures .v-icon')).toHaveLength(3)
+  chart.vm.$emit('select', 1)
+  await flushPromises()
+  expect(chart.get('[role="status"]').text()).toContain('Unknown')
+  expect(chart.get('.coverage').text()).toContain('Shown in this chart')
+  expect(chart.get('.supply-selection').text()).toContain('With source breakdown')
+  await w.get('.charge-period select').setValue('')
+  expect(chart.text()).toContain('60%')
+})
+
+it('limits loss percentages to comparable deliveries and leaves other intervals blank', async () => {
+  const charger = {
+    sessions: 2,
+    delivered_kwh: 25,
+    comparable: 1,
+    comparable_kwh: 10,
+    losses_kwh: 2,
+    estimated: true,
+  }
+  const w = await charts({
+    ...stats,
+    totals: { ...stats.totals, charges: { ...stats.totals.charges, charger } },
+    buckets: stats.buckets.map((b, i) => ({
+      ...b,
+      charges: { ...b.charges, charger: i === 0 ? charger : null },
+    })),
+  })
+  expect(datasets(w, 'deliveries')[0]?.data).toEqual([25, null, null])
+  expect(plain(w.get('.charge-period').text())).toContain('20%')
+  expect(w.find('.supply').exists()).toBe(false)
+  chartOf(w, 'deliveries')?.vm.$emit('select', 1)
+  await flushPromises()
+  expect(w.find('.charge-period .track').exists()).toBe(false)
 })

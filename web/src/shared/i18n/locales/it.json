@@ -463,7 +463,12 @@
     "reported": "Ripartizione dichiarata",
     "estimated": "Ripartizione stimata",
     "unpriced": "Servono una ripartizione completa e intervalli tariffari corrispondenti.",
-    "sessions": "{n} ricariche su {total}"
+    "sessions": "{n} su {total}",
+    "totalCharges": "Ricariche totali",
+    "shown": "Nel grafico",
+    "withoutSplit": "Senza ripartizione",
+    "withSplit": "Con ripartizione per fonte",
+    "period": "Intero periodo"
   },
   "installations": {
     "title": "Impianti di ricarica",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} ricarica iniziata nel periodo | {n} ricariche iniziate nel periodo",
       "all": "{n} ricarica in totale | {n} ricariche in totale",
       "reconstructed": "di cui {n} ricostruita | di cui {n} ricostruite",
-      "energy": "{value} (dallo stato di carica)",
+      "energy": "{value} alla colonnina",
       "energyUnknown": "energia sconosciuta per {n} ricarica | energia sconosciuta per {n} ricariche",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} di tipo sconosciuto | {n} di tipo sconosciuto",
       "costUnknown": "costo sconosciuto per {n} ricarica | costo sconosciuto per {n} ricariche",
-      "costEntered": "{n} costo inserito | {n} costi inseriti"
+      "costEntered": "{n} costo inserito | {n} costi inseriti",
+      "measured": "{n} misurata | {n} misurate",
+      "estimated": "{n} stimata | {n} stimate"
     },
     "title": "Statistiche",
-    "scope": "Ogni viaggio e ogni ricarica conta una sola volta, nel giorno, nella settimana o nel mese in cui è iniziato. Energie, consumo e perdita in sosta sono stime dallo stato di carica, entro certi limiti.",
+    "scope": "Ogni viaggio e ogni ricarica conta una sola volta, nel giorno, nella settimana o nel mese in cui è iniziato. Il consumo e la perdita in sosta sono stime dallo stato di carica, entro certi limiti.",
     "loading": "Caricamento delle statistiche",
     "tooMany": "Questo periodo ha troppi intervalli per questa suddivisione: scelga settimane o mesi.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} viaggio ricostruito, senza durata | {n} viaggi ricostruiti, senza durata",
       "consumption": "Consumo",
       "consumptionNote": "Stimato sui viaggi di cui sono note energia e distanza",
-      "energy": "Energia caricata",
-      "energySoc": "Dallo stato di carica",
-      "energyPower": "Dalla potenza di ricarica: {value}",
-      "energyPowerUnknown": "nessuna lettura di potenza per {n} ricarica | nessuna lettura di potenza per {n} ricariche",
       "charges": "Ricariche",
       "parked": "Perdita in sosta",
       "perDay": "{value} al giorno",
@@ -746,11 +749,10 @@
         "hint": "Selezioni una barra per vedere i viaggi del suo intervallo."
       },
       "energy": {
-        "title": "Energia caricata (dallo stato di carica)",
+        "title": "Energia alla colonnina",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Tipo sconosciuto",
-        "summary": "Energia caricata: {ac} in AC, {dc} in DC.",
         "none": "Nessuna ricarica in questo periodo.",
         "hint": "Selezioni una barra per vedere le ricariche del suo intervallo."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minimo {limit}",
       "maximum": "massimo {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Non utilizzata"
     },
     "why": {
       "title": "Perché alcune ricariche non danno una stima",
@@ -3348,5 +3351,30 @@
       "needsReplace": "Confermi la sostituzione del costo esistente per includere questa riga.",
       "needsConversion": "Inserire un tasso di cambio sopra o un importo convertito per questa riga."
     }
+  },
+  "solarCost": {
+    "purchased": "Importo pagato al fornitore",
+    "forgone": "Ricavo perso per la mancata immissione",
+    "saved": "Risparmio grazie al solare",
+    "extra": "Costo extra rispetto alla rete",
+    "show": "Vedi calcolo",
+    "net": "Costo economico",
+    "baseline": "Senza solare",
+    "stored": "Per kWh accumulato",
+    "help": "L’energia solare usata qui poteva essere venduta. Il mancato ricavo non viene addebitato.",
+    "missing": "Inserisci il prezzo di immissione per calcolare il risparmio. Se non è remunerata, inserisci zero.",
+    "average": "Prezzi medi arrotondati"
+  },
+  "energyBalance": {
+    "averagePrice": "Prezzo medio ≈ {price}",
+    "comparable": "Ricariche con misure confrontabili",
+    "delivered": "Energia erogata",
+    "battery": "Aumento della batteria",
+    "use": "Utilizzo",
+    "losses": "Perdite",
+    "provenance": "Da dove vengono questi dati?",
+    "edit": "Vedi o modifica le letture",
+    "unavailable": "Perdite non disponibili",
+    "estimated": "Stima"
   }
 }

@@ -1,3 +1,4 @@
+export { useChargerEnergy } from './composables/useChargerEnergy'
 export { useBandLabel } from './composables/useBandLabel'
 export { useBucket } from './composables/useBucket'
 export { useConsumptionFactors } from './composables/useConsumptionFactors'

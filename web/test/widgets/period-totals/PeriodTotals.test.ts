@@ -50,19 +50,32 @@ describe('PeriodTotals', () => {
     })
   })
 
-  it('sums the charges: energy from the state of charge, by type', async () => {
+  it('sums the charges: charger energy and coverage', async () => {
     fetchStats.mockResolvedValue(totals)
     const p = await line({ kind: 'charges' })
     expect(seen(p.element)).toBe(
-      '2 charges in all · including 1 reconstructed · 44 kWh (from the state of charge) · 1 AC, 0 DC · 1 of unknown type · €5.24 – €5.79 · cost unknown for 1 charge',
+      '2 charges in all · 50 kWh at the charger · €5.24 – €5.79 2 estimated · cost unknown for 1 charge · including 1 reconstructed · 1 of unknown type',
     )
+  })
+
+  it('distinguishes measured and estimated charges and retains hundredths', async () => {
+    fetchStats.mockResolvedValue(
+      withTotals((t) => {
+        t.charges = { ...t.charges, measured: 1, estimated: 1, charger_kwh: 44.57 }
+      }),
+    )
+    const p = await line({ kind: 'charges' })
+    expect(seen(p.element)).toContain('44.57 kWh at the charger')
+    expect(seen(p.element)).toContain('1 measured · 1 estimated')
   })
 
   // A range is read as words, not "5.24 dash 5.79".
   it('sums the known costs, read as a range by a screen reader', async () => {
     fetchStats.mockResolvedValue(totals)
     const p = await line({ kind: 'charges' })
-    expect(heard(p.element)).toMatch(/ · from €5\.24 to €5\.79 · cost unknown for 1 charge$/)
+    expect(heard(p.element)).toMatch(
+      / · from €5\.24 to €5\.79 2 estimated · cost unknown for 1 charge/,
+    )
   })
 
   it('tells the entered costs, and a single amount as it is', async () => {
@@ -74,8 +87,8 @@ describe('PeriodTotals', () => {
       }),
     )
     const p = await line({ kind: 'charges' })
-    expect(seen(p.element)).toMatch(/ · €8\.50 · 2 costs entered$/)
-    expect(heard(p.element)).toMatch(/ · €8\.50 · 2 costs entered$/)
+    expect(seen(p.element)).toMatch(/ · €8\.50 2 estimated · 2 costs entered/)
+    expect(heard(p.element)).toMatch(/ · €8\.50 2 estimated · 2 costs entered/)
   })
 
   it('shows no cost without a currency, nor on the trips', async () => {
@@ -105,7 +118,7 @@ describe('PeriodTotals', () => {
           distance_unknown: 2,
           consumption_kwh_per_100km: null,
         }
-        t.charges = { ...t.charges, count: 1, reconstructed: 0, energy_soc_unknown: 1 }
+        t.charges = { ...t.charges, count: 1, reconstructed: 0, estimated: 0, charger_kwh: 0 }
         t.charges.by_type = {
           ...t.charges.by_type,
           ac: { ...t.charges.by_type.ac, count: 0 },
@@ -118,7 +131,7 @@ describe('PeriodTotals', () => {
     )
     // No sum of nothing: every cost is unknown.
     expect(seen((await line({ kind: 'charges' })).element)).toBe(
-      '1 charge in all · 44 kWh (from the state of charge) · energy unknown for 1 charge · cost unknown for 1 charge',
+      '1 charge in all energy unknown for 1 charge · cost unknown for 1 charge',
     )
   })
 
@@ -139,11 +152,11 @@ describe('PeriodTotals', () => {
     fetchStats.mockResolvedValue(totals)
     i18n.global.locale.value = 'fr'
     const fr = await line({ kind: 'charges', to: 'x' })
-    expect(seen(fr.element)).toMatch(
-      /^2 charges commencées dans la période · dont 1 reconstituée · 44 kWh \(d'après l'état de charge\)/,
+    expect(seen(fr.element)).toMatch(/^2 charges commencées dans la période · 50 kWh à la borne/)
+    expect(seen(fr.element)).toMatch(/ · 5,24–5,79 € 2 estimées · coût inconnu pour 1 charge/)
+    expect(heard(fr.element)).toMatch(
+      / · de 5,24 € à 5,79 € 2 estimées · coût inconnu pour 1 charge/,
     )
-    expect(seen(fr.element)).toMatch(/ · 5,24–5,79 € · coût inconnu pour 1 charge$/)
-    expect(heard(fr.element)).toMatch(/ · de 5,24 € à 5,79 € · coût inconnu pour 1 charge$/)
     i18n.global.locale.value = 'sv'
     expect(plain((await line({ kind: 'trips' })).text())).toMatch(
       /^3 resor totalt · varav 1 rekonstruerad · 73 km/,

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePurposeLabel } from '@/entities/trip'
-import { useStats } from '@/features/view-stats'
+import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { useFormat, type Spoken } from '@/shared/lib'
 import { SpokenText } from '@/shared/ui'
 
@@ -21,6 +21,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const f = useFormat()
+const chargerEnergy = useChargerEnergy()
 const { stats, error } = useStats(
   () => props.vehicle,
   () => props.from,
@@ -55,25 +56,32 @@ function chargeParts(s: Totals['charges']): string[] {
   const parts = [
     filtered.value ? t('stats.charges.inPeriod', s.count) : t('stats.charges.all', s.count),
   ]
-  if (s.reconstructed) parts.push(t('stats.charges.reconstructed', s.reconstructed))
-  parts.push(t('stats.charges.energy', { value: f.quantity(s.energy_soc_kwh, 'kWh', 0) }))
-  if (s.energy_soc_unknown) parts.push(t('stats.charges.energyUnknown', s.energy_soc_unknown))
-  const { ac, dc, unknown } = s.by_type
-  if (ac.count || dc.count) parts.push(t('stats.charges.types', { ac: ac.count, dc: dc.count }))
-  if (unknown.count) parts.push(t('stats.charges.typeUnknown', unknown.count))
+  if (s.measured || s.estimated)
+    parts.push(t('stats.charges.energy', { value: chargerEnergy.value(s) }))
   return parts
 }
 
-// costParts sum the known costs ("€42.10 – €45.60"), then tell those unknown and entered.
+// costParts sum the known costs ("€42.10 – €45.60").
 function costParts(s: Totals['charges']): Spoken[] {
   const currency = stats.value?.currency
   if (!currency) return []
-  const parts: Spoken[] = []
-  if (s.cost_unknown < s.count) parts.push(f.amounts(s.cost, currency))
-  if (s.cost_unknown) parts.push(said(t('stats.charges.costUnknown', s.cost_unknown)))
-  if (s.cost_entered) parts.push(said(t('stats.charges.costEntered', s.cost_entered)))
-  return parts
+  return s.cost_unknown < s.count ? [f.amounts(s.cost, currency)] : []
 }
+
+const details = computed(() => {
+  const s = stats.value?.totals.charges
+  if (props.kind !== 'charges' || !s?.count) return []
+  const notes = chargerEnergy.coverage(s)
+  if (stats.value?.currency) {
+    if (s.cost_unknown) notes.push(t('stats.charges.costUnknown', s.cost_unknown))
+    if (s.cost_entered) notes.push(t('stats.charges.costEntered', s.cost_entered))
+  }
+  if (s.reconstructed) notes.push(t('stats.charges.reconstructed', s.reconstructed))
+  const { ac, dc, unknown } = s.by_type
+  if (ac.count && dc.count) notes.push(t('stats.charges.types', { ac: ac.count, dc: dc.count }))
+  if (unknown.count) notes.push(t('stats.charges.typeUnknown', unknown.count))
+  return notes
+})
 
 // The trips by purpose, once one has a purpose: how far, and what they cost.
 const purposeLabel = usePurposeLabel()
@@ -114,6 +122,9 @@ const parts = computed<Spoken[]>(() => {
     <template v-for="(p, i) in parts" :key="i"
       ><template v-if="i"> · </template><SpokenText :text="p.text" :spoken="p.spoken"
     /></template>
+    <span v-if="details.length" class="d-block text-body-small text-medium-emphasis mt-1">{{
+      ' ' + details.join(' · ')
+    }}</span>
   </p>
   <p v-else-if="error" class="period-totals text-body-medium text-medium-emphasis mb-3">
     {{ t('stats.error') }}

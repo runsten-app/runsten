@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { useSupply } from '@/entities/charge'
-import { useStats } from '@/features/view-stats'
+import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { isApiError } from '@/shared/api'
 import { useFormat, type Bucket } from '@/shared/lib'
 import { TileFigure } from '@/shared/ui'
@@ -15,6 +15,7 @@ import { TileFigure } from '@/shared/ui'
 const props = defineProps<{ vehicle: string; from?: string; to?: string; bucket: Bucket }>()
 const { t } = useI18n()
 const f = useFormat()
+const chargerEnergy = useChargerEnergy()
 const formatSupply = useSupply()
 const route = useRoute()
 const { stats, isPending, error } = useStats(
@@ -83,17 +84,9 @@ const tiles = computed<Tile[]>(() => {
     },
     {
       key: 'energy',
-      label: t('stats.tile.energy'),
-      value: f.quantity(ch.energy_soc_kwh, 'kWh', 0),
-      notes: [
-        t('stats.tile.energySoc'),
-        ...note(ch.energy_soc_unknown, t('stats.charges.energyUnknown', ch.energy_soc_unknown)),
-        t('stats.tile.energyPower', { value: f.quantity(ch.energy_power_kwh, 'kWh', 0) }),
-        ...note(
-          ch.energy_power_unknown,
-          t('stats.tile.energyPowerUnknown', ch.energy_power_unknown),
-        ),
-      ],
+      label: t('stats.chart.energy.title'),
+      value: chargerEnergy.value(ch),
+      notes: chargerEnergy.coverage(ch),
     },
     {
       key: 'charges',
@@ -108,7 +101,7 @@ const tiles = computed<Tile[]>(() => {
       ? [
           {
             key: 'supply',
-            label: t('supply.title'),
+            label: t('supply.withSplit'),
             value: t('supply.sessions', { n: ch.supply.sessions, total: ch.count }),
             notes: formatSupply(ch.supply, stats.value?.currency),
           },
@@ -262,7 +255,13 @@ const errorMessage = computed(() => {
           :unknown="tile.value === f.unknown()"
           size="kpi"
         />
-        <span v-for="n in tile.notes" :key="n" class="note d-block">{{ n }}</span>
+        <details v-if="tile.key === 'supply'" class="mt-2">
+          <summary class="text-primary">{{ t('energyBalance.provenance') }}</summary>
+          <span v-for="n in tile.notes" :key="n" class="note d-block">{{ n }}</span>
+        </details>
+        <template v-else>
+          <span v-for="n in tile.notes" :key="n" class="note d-block">{{ n }}</span>
+        </template>
         <router-link
           v-if="tile.link"
           :to="tile.link.to"
@@ -281,6 +280,10 @@ const errorMessage = computed(() => {
 </template>
 
 <style scoped>
+summary {
+  cursor: pointer;
+  padding-block: 0.5rem;
+}
 .stats-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

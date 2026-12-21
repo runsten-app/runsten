@@ -99,15 +99,16 @@ function selected(r: MeasurementOption) {
     m && m.source === r.origin.source && m.instance === r.origin.instance && m.key === r.origin.key
   )
 }
+const conflict = computed(() => reason.value === 'conflict')
 const expanded = ref(false)
 const alternatives = computed(() => options.value.filter((r) => !selected(r)))
 const battery = computed(() => props.charge.energy.battery)
 </script>
 <template>
   <section ref="root" class="measurements mt-4">
-    <v-divider class="mb-4" />
+    <v-divider v-if="!conflict" class="mb-4" />
     <h3 class="text-title-small">{{ t('readings.title') }}</h3>
-    <p v-if="battery" class="mt-2">
+    <p v-if="battery && !conflict" class="mt-2">
       {{
         battery.source === 'counter'
           ? t('charge.energyMeasured')
@@ -120,7 +121,7 @@ const battery = computed(() => props.charge.energy.battery)
       · {{ f.quantity(battery.kwh, 'kWh', 3) }}
     </p>
     <p
-      v-if="!charge.energy.measurement && charge.energy.charger?.source !== 'external'"
+      v-if="!conflict && !charge.energy.measurement && charge.energy.charger?.source !== 'external'"
       class="mt-2"
     >
       {{
@@ -152,22 +153,14 @@ const battery = computed(() => props.charge.energy.battery)
         :title="t('readings.title')"
         :items="issues"
       />
-      <p
-        v-if="reason === 'conflict' && charge.energy.charger?.source === 'external'"
-        class="mt-3 font-weight-medium"
-      >
-        {{
-          t('readings.splitConflict', { total: f.quantity(charge.energy.charger.kwh, 'kWh', 3) })
-        }}
-      </p>
-      <p
-        v-else-if="reason === 'conflict' || reason === 'ambiguous'"
-        class="mt-3 font-weight-medium"
-      >
-        {{ reason === 'conflict' ? t('readings.conflict') : t('readings.ambiguous') }}
+      <p v-if="reason === 'ambiguous'" class="mt-3 font-weight-medium">
+        {{ t('readings.ambiguous') }}
       </p>
       <v-btn
-        v-if="alternatives.length || (charge.energy.measurement && charge.energy_grid_kwh !== null)"
+        v-if="
+          !conflict &&
+          (alternatives.length || (charge.energy.measurement && charge.energy_grid_kwh !== null))
+        "
         variant="text"
         class="mt-2"
         :append-icon="expanded ? mdiChevronUp : mdiChevronDown"
@@ -181,8 +174,9 @@ const battery = computed(() => props.charge.energy.battery)
       </p>
       <div
         v-for="r in options"
-        v-show="selected(r) || expanded"
+        v-show="conflict || selected(r) || expanded"
         :key="r.id"
+        :class="{ candidate: conflict }"
         class="mt-4"
         role="group"
         :aria-labelledby="'reading-' + r.id"
@@ -259,6 +253,20 @@ const battery = computed(() => props.charge.energy.battery)
   </section>
 </template>
 <style scoped>
+.candidate {
+  padding: 1rem;
+  background: rgb(var(--v-theme-surface-variant));
+  border-radius: 0.75rem;
+}
+.candidate :deep(.reading strong) {
+  display: block;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.candidate :deep(.reading span) {
+  margin-inline-start: 0 !important;
+}
+
 .v-text-field {
   flex: 1 1 11rem;
 }

@@ -68,7 +68,9 @@ They count in the lists and the statistics like the others. The vehicle's settin
 
 ## Energies
 
-The energy of a trip or a charge is an estimate: the change of the state of charge times the battery's capacity. Runsten uses the net (usable) capacity of the vehicle's model when it knows it, else the capacity the car reports, if it reports one ([Vehicle models](./vehicle-models.md)). Each trip and charge tells which.
+The **Charges** total, its chart and the charge CSV use [energy at the charger](./statistics.md#charging-totals), including losses. For the same sessions, the total matches the sum of the lines on the reimbursement statement. A separate period meter can still determine the refund.
+
+The battery estimate for a trip or charge uses the change in state of charge times the battery's capacity. Runsten uses the net (usable) capacity of the vehicle's model when it knows it, else the capacity the car reports, if it reports one ([Vehicle models](./vehicle-models.md)). Each trip and charge tells which.
 
 A Tesla also measures the energy that goes into its battery during a charge: the charge shows it first, measured by the vehicle, beside the two estimates.
 
@@ -96,7 +98,9 @@ For example, if the charger delivered 20 kWh and the estimated battery gain is 1
 
 <Screen view="charge" alt="A charge at home: its energy, its place and its cost." />
 
-A charge shows its curve first, the power and the state of charge over its time, then its figures: its type (AC or DC), its energy, its place (or "Outside any place") and, once a currency is chosen, its cost. For a car that tells its current (a Tesla on AC, a Polestar), it shows the highest current read during the charge and, for a Tesla, the phases it drew on: a charge on three phases from one on a single phase. A Volvo tells neither. See [Places, tariffs and costs](./costs.md).
+A completed charge starts with its energy and cost. The bar highlights the gain between the first and last known battery levels. When a tariff gives a single amount for an unsplit charge, the average price uses the rounded cost divided by the billed energy. It can differ slightly from the tariff. A complete grid-only breakdown needs just one line. Without a breakdown, Runsten leaves the source unknown.
+
+Below these figures, the curve shows power and state of charge over time when readings are available. The details include the charging times and type (AC or DC). For a car that tells its current (a Tesla on AC, a Polestar), it shows the highest current read during the charge and, for a Tesla, the phases it drew on: a charge on three phases from one on a single phase. A Volvo tells neither. See [Places, tariffs and costs](./costs.md).
 
 ## A charge in progress
 

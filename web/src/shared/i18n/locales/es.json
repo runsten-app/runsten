@@ -463,7 +463,12 @@
     "reported": "Reparto comunicado",
     "estimated": "Reparto estimado",
     "unpriced": "Se necesitan un reparto completo e intervalos de precios coincidentes.",
-    "sessions": "{n} de {total} cargas"
+    "sessions": "{n} de {total}",
+    "totalCharges": "Recargas totales",
+    "shown": "En este gráfico",
+    "withoutSplit": "Sin desglose",
+    "withSplit": "Con desglose por origen",
+    "period": "Todo el período"
   },
   "installations": {
     "title": "Instalaciones de carga",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} carga iniciada en el período | {n} cargas iniciadas en el período",
       "all": "{n} carga en total | {n} cargas en total",
       "reconstructed": "de ellas, {n} reconstruida | de ellas, {n} reconstruidas",
-      "energy": "{value} (según el nivel de carga)",
+      "energy": "{value} en el cargador",
       "energyUnknown": "energía desconocida en {n} carga | energía desconocida en {n} cargas",
       "types": "{ac} CA, {dc} CC",
       "typeUnknown": "{n} de tipo desconocido | {n} de tipo desconocido",
       "costUnknown": "costo desconocido en {n} carga | costo desconocido en {n} cargas",
-      "costEntered": "{n} costo indicado | {n} costos indicados"
+      "costEntered": "{n} costo indicado | {n} costos indicados",
+      "measured": "{n} medida | {n} medidas",
+      "estimated": "{n} estimada | {n} estimadas"
     },
     "title": "Estadísticas",
-    "scope": "Cada viaje y cada carga cuenta una sola vez, en el día, la semana o el mes en que comenzó. Las energías, el consumo y la pérdida en estacionamiento son estimaciones a partir del nivel de carga, hasta cierto punto.",
+    "scope": "Cada viaje y cada carga cuenta una sola vez, en el día, la semana o el mes en que comenzó. El consumo y la pérdida en estacionamiento son estimaciones a partir del nivel de carga, hasta cierto punto.",
     "loading": "Cargando las estadísticas",
     "tooMany": "Este período tiene demasiados intervalos para esta agrupación: elija semanas o meses.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} viaje reconstruido, sin duración | {n} viajes reconstruidos, sin duración",
       "consumption": "Consumo",
       "consumptionNote": "Estimado, sobre los viajes con energía y distancia conocidas",
-      "energy": "Energía cargada",
-      "energySoc": "Según el nivel de carga",
-      "energyPower": "Según la potencia de carga: {value}",
-      "energyPowerUnknown": "sin lectura de potencia en {n} carga | sin lectura de potencia en {n} cargas",
       "charges": "Cargas",
       "parked": "Pérdida en estacionamiento",
       "perDay": "{value} por día",
@@ -746,11 +749,10 @@
         "hint": "Seleccione una barra para ver los viajes de su intervalo."
       },
       "energy": {
-        "title": "Energía cargada (según el nivel de carga)",
+        "title": "Energía en el cargador",
         "ac": "CA",
         "dc": "CC",
         "unknown": "Tipo desconocido",
-        "summary": "Energía cargada: {ac} en CA, {dc} en CC.",
         "none": "Ninguna carga en este período.",
         "hint": "Seleccione una barra para ver las cargas de su intervalo."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "mínimo {limit}",
       "maximum": "máximo {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "No utilizada"
     },
     "why": {
       "title": "Por qué algunas cargas no dan estimación",
@@ -3348,5 +3351,30 @@
       "needsReplace": "Confirme el reemplazo del costo existente para incluir esta línea.",
       "needsConversion": "Introduzca un tipo de cambio arriba o un importe convertido para esta línea."
     }
+  },
+  "solarCost": {
+    "purchased": "Importe pagado a la comercializadora",
+    "forgone": "Ingresos por vertido perdidos",
+    "saved": "Ahorro gracias a la energía solar",
+    "extra": "Sobrecoste frente a la red",
+    "show": "Ver cálculo",
+    "net": "Coste económico",
+    "baseline": "Sin energía solar",
+    "stored": "Por kWh almacenado",
+    "help": "La energía solar utilizada podría haberse vendido. Este ingreso perdido no se factura.",
+    "missing": "Indica el precio de vertido para calcular el ahorro. Si no se remunera, introduce cero.",
+    "average": "Precios medios redondeados"
+  },
+  "energyBalance": {
+    "averagePrice": "Precio medio ≈ {price}",
+    "comparable": "Recargas con lecturas comparables",
+    "delivered": "Energía suministrada",
+    "battery": "Ganancia de la batería",
+    "use": "Uso",
+    "losses": "Pérdidas",
+    "provenance": "¿De dónde salen estas cifras?",
+    "edit": "Ver o editar lecturas",
+    "unavailable": "Pérdidas no disponibles",
+    "estimated": "Estimación"
   }
 }

@@ -60,13 +60,9 @@ describe('StatsTiles', () => {
     expect(tile(w, 'driving-time').notes).toEqual(['1 reconstructed trip, without a duration'])
     expect(tile(w, 'consumption').value).toBe('18.8 kWh/100 km')
     expect(tile(w, 'energy')).toEqual({
-      label: 'Energy charged',
-      value: '44 kWh',
-      notes: [
-        'From the state of charge',
-        'From the charging power: 25 kWh',
-        'no power reading for 1 charge',
-      ],
+      label: 'Energy at the charger',
+      value: '50 kWh',
+      notes: ['2 estimated'],
     })
     expect(tile(w, 'charges').notes).toEqual(['1 AC, 0 DC', '1 of unknown type'])
     expect(tile(w, 'parked').value).toBe('0% per day')
@@ -109,7 +105,7 @@ describe('StatsTiles', () => {
     s.totals.trips.consumption_kwh_per_100km = null
     s.totals.trips.distance_unknown = 2
     s.totals.parked.soc_loss_pct_per_day = null
-    s.totals.charges.energy_soc_unknown = 1
+    s.totals.charges.estimated = 1
     fetchStats.mockResolvedValue(s)
     const w = await tiles()
     expect(tile(w, 'consumption').value).toBe('Unknown')

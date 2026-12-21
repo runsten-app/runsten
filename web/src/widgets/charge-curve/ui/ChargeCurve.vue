@@ -157,5 +157,12 @@ const formatPoint = (v: number) => f.time(iso(v), day.value)
     :x-ticks="ticks"
     :selectable="false"
     :empty="drawn ? undefined : summary"
-  />
+  >
+    <p v-if="drawn && !live" class="text-body-medium mb-3">
+      {{ summary }}
+      <span v-if="derived?.average_power_kw != null"
+        >{{ t('charge.averagePower') }} · {{ kw(derived.average_power_kw) }}</span
+      >
+    </p>
+  </ChartFrame>
 </template>

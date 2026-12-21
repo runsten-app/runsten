@@ -463,7 +463,12 @@
     "reported": "Répartition déclarée",
     "estimated": "Répartition estimée",
     "unpriced": "Le calcul nécessite une répartition complète et des intervalles tarifaires concordants.",
-    "sessions": "{n} recharges sur {total}"
+    "sessions": "{n} sur {total}",
+    "totalCharges": "Recharges au total",
+    "shown": "Dans ce graphique",
+    "withoutSplit": "Sans répartition",
+    "withSplit": "Avec répartition par source",
+    "period": "Toute la période"
   },
   "installations": {
     "title": "Installations de recharge",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} charge commencée dans la période | {n} charges commencées dans la période",
       "all": "{n} charge en tout | {n} charges en tout",
       "reconstructed": "dont {n} reconstituée | dont {n} reconstituées",
-      "energy": "{value} (d'après l'état de charge)",
+      "energy": "{value} à la borne",
       "energyUnknown": "énergie inconnue pour {n} charge | énergie inconnue pour {n} charges",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} de type inconnu | {n} de type inconnu",
       "costUnknown": "coût inconnu pour {n} charge | coût inconnu pour {n} charges",
-      "costEntered": "{n} coût saisi | {n} coûts saisis"
+      "costEntered": "{n} coût saisi | {n} coûts saisis",
+      "measured": "{n} mesurée | {n} mesurées",
+      "estimated": "{n} estimée | {n} estimées"
     },
     "title": "Statistiques",
-    "scope": "Chaque trajet et chaque charge comptent une fois, dans le jour, la semaine ou le mois où ils ont commencé. Énergies, consommation et perte garée sont estimées d'après l'état de charge, à un point près.",
+    "scope": "Chaque trajet et chaque charge comptent une fois, dans le jour, la semaine ou le mois où ils ont commencé. La consommation et la perte en stationnement sont estimées d'après l'état de charge, à un point près.",
     "loading": "Chargement des statistiques",
     "tooMany": "Cette période a trop d'intervalles pour ce découpage : choisissez les semaines ou les mois.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} trajet reconstitué, sans durée | {n} trajets reconstitués, sans durée",
       "consumption": "Consommation",
       "consumptionNote": "Estimée, sur les trajets dont l'énergie et la distance sont connues",
-      "energy": "Énergie chargée",
-      "energySoc": "D'après l'état de charge",
-      "energyPower": "D'après la puissance de charge : {value}",
-      "energyPowerUnknown": "sans relevé de puissance pour {n} charge | sans relevé de puissance pour {n} charges",
       "charges": "Charges",
       "parked": "Perte à l’arrêt",
       "perDay": "{value} par jour",
@@ -746,11 +749,10 @@
         "hint": "Sélectionnez une barre pour voir les trajets de l'intervalle."
       },
       "energy": {
-        "title": "Énergie chargée (d'après l'état de charge)",
+        "title": "Énergie à la borne",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Type inconnu",
-        "summary": "Énergie chargée : {ac} en AC, {dc} en DC.",
         "none": "Aucune charge dans cette période.",
         "hint": "Sélectionnez une barre pour voir les charges de l'intervalle."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minimum {limit}",
       "maximum": "maximum {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Non retenue"
     },
     "why": {
       "title": "Pourquoi certaines charges ne donnent pas d'estimation",
@@ -3348,5 +3351,30 @@
       "needsConversion": "Saisissez un taux de change ci-dessus ou un montant converti pour cette ligne."
     },
     "rowGroup": "Ligne de reçu {row} ({amount})"
+  },
+  "solarCost": {
+    "purchased": "Montant payé au fournisseur",
+    "forgone": "Revenu d’injection perdu",
+    "saved": "Économie grâce au solaire",
+    "extra": "Surcoût par rapport au réseau",
+    "show": "Voir le calcul",
+    "net": "Coût économique",
+    "baseline": "Sans solaire",
+    "stored": "Par kWh stocké",
+    "help": "Le solaire utilisé ici aurait pu être revendu. Ce revenu perdu ne figure pas sur la facture.",
+    "missing": "Indiquez le tarif d’injection pour calculer l’économie. Saisissez zéro si l’injection ne rapporte rien.",
+    "average": "Prix moyens arrondis"
+  },
+  "energyBalance": {
+    "averagePrice": "Prix moyen ≈ {price}",
+    "comparable": "Recharges avec mesures comparables",
+    "delivered": "Énergie délivrée",
+    "battery": "Gain de la batterie",
+    "use": "Utilisation",
+    "losses": "Pertes",
+    "provenance": "D’où viennent ces chiffres ?",
+    "edit": "Voir ou modifier les relevés",
+    "unavailable": "Pertes indisponibles",
+    "estimated": "Estimation"
   }
 }

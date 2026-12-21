@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { mdiMapMarkerPlus, mdiOpenInNew } from '@mdi/js'
+import { mdiAlertOutline, mdiChevronDown, mdiMapMarkerPlus, mdiOpenInNew, mdiPencil } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSupply } from '@/entities/charge'
@@ -7,7 +7,7 @@ import { useCharge } from '@/features/browse-charges'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { ChargeCostEditor } from '@/features/enter-charge-cost'
-import { ChargeMeasurements } from '@/features/manage-measurements'
+import { ChargeMeasurements, ReadingSummary } from '@/features/manage-measurements'
 import { ChargePlaceEditor } from '@/features/set-charge-place'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
@@ -22,6 +22,8 @@ import {
 } from '@/shared/lib'
 import { EventWhen, FactItem, ImportedBadge, MapView, ReconstructedBadge } from '@/shared/ui'
 
+import SolarCost from './SolarCost.vue'
+import EnergyBalance from './EnergyBalance.vue'
 import ChargeCapacity from './ChargeCapacity.vue'
 
 // ChargeDetails is everything Runsten knows of a charge, and says what it does not. Its
@@ -68,12 +70,60 @@ const external = computed(() => charge.value?.energy?.charger?.source === 'exter
 const chargerKWh = computed(
   () => charge.value?.energy?.charger?.kwh ?? charge.value?.energy_grid_kwh ?? null,
 )
-const formatSupply = useSupply()
+const selectedReading = computed(() => {
+  const energy = charge.value?.energy
+  const m = energy?.measurement
+  return (
+    m &&
+    energy?.measurements?.find(
+      ({ origin }) =>
+        origin.source === m.source && origin.instance === m.instance && origin.key === m.key,
+    )
+  )
+})
+const formatSupplyCosts = useSupply('costs')
 const supply = computed(() => charge.value?.energy?.supply)
+const solar = computed(() => {
+  const totals = supply.value?.totals
+  if (
+    noCosts.value ||
+    charge.value?.cost?.source !== 'tariff' ||
+    !currency.value ||
+    !totals ||
+    totals.solar_kwh <= 0 ||
+    totals.unknown_kwh > 0 ||
+    totals.grid_spend_minor == null
+  )
+    return null
+  return { totals, spend: totals.grid_spend_minor, currency: currency.value }
+})
 const losses = computed(() => charge.value?.energy?.losses)
 const lossesBasis = computed(() => losses.value && charge.value?.energy?.battery?.source)
 
+const conflict = computed(() => charge.value?.energy?.measurement_reason === 'conflict')
 const cost = computed(() => f.chargeCost(charge.value?.cost ?? null))
+// An average derived from the displayed tariff amount is illustrative only.
+// Do not turn a range, an override or a grid/solar split into a unit price.
+const averagePrice = computed(() => {
+  const c = charge.value?.cost
+  const unit = currency.value
+  if (
+    noCosts.value ||
+    !unit ||
+    !c ||
+    c.currency !== unit.code ||
+    c.source !== 'tariff' ||
+    c.min_minor !== c.max_minor ||
+    !c.energy_kwh ||
+    c.energy_kwh <= 0 ||
+    supply.value
+  )
+    return null
+  return f.price(
+    Math.round((c.min_minor * 10) / c.energy_kwh) / (10 ** unit.minor_digits * 10),
+    unit,
+  )
+})
 // costNotes say where the cost comes from, and why it is a range: an estimate from a
 // tariff (billed energy, assumed efficiency) or what was entered.
 const costNotes = computed(() => {
@@ -135,7 +185,12 @@ const costNotes = computed(() => {
   <article v-else-if="charge" class="charge-details">
     <header class="mb-4" :class="{ 'vt-event': openedEvent === id }">
       <h1 class="text-headline-small">{{ t('charge.title') }}</h1>
-      <p class="text-body-large text-medium-emphasis">{{ f.day(datedAt(charge)) }}</p>
+      <p class="text-body-large text-medium-emphasis">
+        {{ f.day(datedAt(charge))
+        }}<template v-if="!charge.reconstructed">
+          · {{ f.duration(charge.start, charge.end) }}</template
+        ><template v-if="charge.type"> · {{ charge.type }}</template>
+      </p>
     </header>
 
     <v-alert
@@ -161,9 +216,267 @@ const costNotes = computed(() => {
       <p class="text-body-medium">{{ t('event.importedHelp') }}</p>
     </v-alert>
 
-    <!-- What goes first, above the figures: the page's curve. -->
-    <slot />
+    <v-row>
+      <v-col cols="12" md="6">
+        <v-card class="h-100 energies">
+          <v-card-title tag="h2" class="text-title-medium">{{ t('charge.energy') }}</v-card-title>
+          <v-card-text>
+            <EnergyBalance :charge :delivered="chargerKWh" />
+            <details :key="charge.id + '-sources'" class="energy-details">
+              <summary>{{ t('energyBalance.provenance') }}</summary>
+              <ReadingSummary v-if="selectedReading" :reading="selectedReading" class="mb-4" />
+              <dl class="facts">
+                <FactItem
+                  v-if="chargerKWh !== null"
+                  :label="
+                    manual
+                      ? t('readings.manual')
+                      : external
+                        ? t('charge.energyExternal')
+                        : t('charge.energyGrid')
+                  "
+                  :value="f.quantity(chargerKWh, 'kWh')"
+                />
+                <FactItem
+                  v-if="losses"
+                  :label="losses.estimated ? t('charge.estimatedLosses') : t('charge.losses')"
+                  :value="f.quantity(losses.kwh, 'kWh')"
+                >
+                  <span class="losses-share d-block text-body-medium text-medium-emphasis mt-1">
+                    {{ t('charge.lossesShare', { share: f.quantity(losses.pct, 'percent') }) }}
+                  </span>
+                </FactItem>
+                <FactItem
+                  v-if="charge.energy_measured_kwh !== null"
+                  :label="t('charge.energyMeasured')"
+                  :value="f.quantity(charge.energy_measured_kwh, 'kWh')"
+                >
+                  <span
+                    v-if="lossesBasis === 'counter'"
+                    class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                  >
+                    {{ t('charge.lossesBasis') }}
+                  </span>
+                </FactItem>
+                <FactItem
+                  :label="t('charge.energySoc')"
+                  :value="f.quantity(charge.energy_soc_kwh, 'kWh')"
+                >
+                  <span
+                    v-if="lossesBasis === 'soc'"
+                    class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                  >
+                    {{ t('charge.lossesBasis') }}
+                  </span>
+                </FactItem>
+                <FactItem
+                  :label="t('charge.energyPower')"
+                  :value="f.quantity(charge.energy_power_kwh, 'kWh')"
+                >
+                  <span
+                    v-if="lossesBasis === 'power' || lossesBasis === 'import'"
+                    class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
+                  >
+                    {{ t('charge.lossesBasis') }}
+                  </span>
+                </FactItem>
+                <FactItem
+                  v-if="charge.average_power_kw !== null"
+                  :label="t('charge.averagePower')"
+                  :value="f.quantity(charge.average_power_kw, 'kW')"
+                />
+              </dl>
+              <p v-if="!manual && !supply" class="note text-body-small text-medium-emphasis mt-3">
+                {{
+                  external
+                    ? t('charge.energyExternalNote')
+                    : chargerKWh !== null
+                      ? t('charge.energyGridNote')
+                      : charge.imported
+                        ? t('charge.energyImportedNote')
+                        : charge.energy_measured_kwh !== null
+                          ? t('charge.energyMeasuredNote')
+                          : t('charge.energyNote')
+                }}
+              </p>
+              <section v-if="supply" class="mt-4">
+                <v-divider class="mb-4" />
+                <h3 class="text-title-small">{{ t('supply.title') }}</h3>
+                <p class="text-body-small text-medium-emphasis">
+                  {{ supply.method === 'reported' ? t('supply.reported') : t('supply.estimated') }}
+                  ·
+                  {{
+                    supply.coverage === 'complete'
+                      ? t('readings.complete')
+                      : supply.coverage === 'partial'
+                        ? t('readings.partial')
+                        : t('readings.unknown')
+                  }}
+                </p>
+                <p
+                  v-for="line in formatSupplyCosts(
+                    supply.totals,
+                    solar || noCosts ? null : currency,
+                  )"
+                  :key="line"
+                  class="mt-1"
+                >
+                  {{ line }}
+                </p>
+                <p v-if="supply.valuation && !noCosts" class="text-body-small mt-2">
+                  {{ t('supply.source') }} ·
+                  {{
+                    f.amount(supply.valuation.amount_minor, currencyUnit(supply.valuation.currency))
+                  }}
+                </p>
+              </section>
+              <ChargeCapacity :id="charge.id" :vehicle />
+            </details>
+            <details
+              v-if="charge.energy?.measurements"
+              :key="charge.id + '-edit'"
+              class="energy-details"
+              :open="
+                ['confirmation', 'conflict', 'ambiguous', 'unavailable'].includes(
+                  charge.energy.measurement_reason,
+                ) || charge.energy.measurements.some((r) => r.confirmation_required)
+              "
+            >
+              <summary class="edit-readings" :class="{ 'reading-conflict': conflict }">
+                <v-icon
+                  :icon="conflict ? mdiAlertOutline : mdiPencil"
+                  :size="conflict ? 'default' : 'small'"
+                  aria-hidden="true"
+                />
+                <span v-if="conflict">
+                  {{
+                    charge.energy.charger?.source === 'external'
+                      ? t('readings.splitConflict', {
+                          total: f.quantity(charge.energy.charger.kwh, 'kWh', 3),
+                        })
+                      : t('readings.conflict')
+                  }}
+                  <span
+                    v-if="charge.energy.charger?.source !== 'external'"
+                    class="d-block text-body-medium mt-1"
+                  >
+                    {{
+                      charge.energy.charger?.source === 'manufacturer'
+                        ? t('readings.maker')
+                        : !noCosts && charge.cost?.efficiency != null
+                          ? t('readings.estimate')
+                          : t('readings.noTotal')
+                    }}
+                    <strong
+                      v-if="!noCosts && charge.cost?.source === 'tariff'"
+                      :aria-label="cost.spoken"
+                      >{{ cost.text }}</strong
+                    >
+                  </span>
+                </span>
+                <span v-else>{{ t('energyBalance.edit') }}</span>
+                <v-icon
+                  class="edit-chevron"
+                  :icon="mdiChevronDown"
+                  size="small"
+                  aria-hidden="true"
+                />
+              </summary>
+              <ChargeMeasurements :key="charge.id" :charge :vehicle />
+            </details>
+          </v-card-text>
+        </v-card>
+      </v-col>
 
+      <v-col cols="12" md="6">
+        <v-card class="h-100 cost">
+          <v-card-title tag="h2" class="text-title-medium">{{
+            t('charge.cost.title')
+          }}</v-card-title>
+          <v-card-text>
+            <dl class="facts">
+              <FactItem
+                :label="t('charge.cost.place')"
+                :value="charge.place?.name ?? t('charge.cost.noPlace')"
+              >
+                <span
+                  v-if="charge.place_origin === 'hand'"
+                  class="place-by-hand d-block text-body-medium text-medium-emphasis mt-1"
+                >
+                  {{ t('charge.cost.placeByHand') }}
+                </span>
+                <router-link
+                  v-if="charge.place && placeRoute"
+                  :to="placeRoute"
+                  class="place-link d-block text-body-medium text-primary mt-1"
+                >
+                  {{ noCosts ? t('trip.openPlace') : t('charge.cost.openPlace') }}
+                </router-link>
+              </FactItem>
+              <FactItem
+                v-if="!noCosts && !solar"
+                class="charge-price"
+                :label="t('charge.cost.label')"
+                :value="cost.text"
+                :spoken="cost.spoken"
+              >
+                <span v-if="averagePrice" class="unit-price d-block text-body-medium mt-2">
+                  {{ t('energyBalance.averagePrice', { price: averagePrice }) }}
+                </span>
+                <span
+                  v-for="n in costNotes"
+                  :key="n"
+                  class="cost-note d-block text-body-medium text-medium-emphasis mt-1"
+                >
+                  {{ n }}
+                </span>
+              </FactItem>
+            </dl>
+            <SolarCost
+              v-if="solar"
+              :key="charge.id"
+              v-bind="solar"
+              :stored="losses ? charge.energy.battery?.kwh : undefined"
+            />
+            <FeatureUnavailable v-if="noCosts" feature="costs" class="mt-4" />
+            <div
+              v-if="(settings && !currency && !noCosts) || (!charge.place && placeRoute)"
+              class="d-flex flex-wrap ga-2 mt-4"
+            >
+              <v-btn
+                v-if="settings && !currency && !noCosts"
+                :to="{ name: 'settings' }"
+                variant="tonal"
+                color="primary"
+                class="choose-currency"
+              >
+                {{ t('charge.cost.chooseCurrency') }}
+              </v-btn>
+              <v-btn
+                v-if="!charge.place && placeRoute"
+                :to="placeRoute"
+                :prepend-icon="mdiMapMarkerPlus"
+                variant="tonal"
+                color="primary"
+                class="create-place"
+              >
+                {{ t('charge.cost.createPlace') }}
+              </v-btn>
+            </div>
+            <ChargePlaceEditor :key="charge.id" :vehicle :charge class="mt-4" />
+            <ChargeCostEditor
+              v-if="settings && currency && !noCosts && !charge.imported"
+              :vehicle
+              :charge
+              :currency
+              :limits="settings.limits.entered_cost"
+              class="mt-4"
+            />
+          </v-card-text>
+        </v-card>
+      </v-col>
+    </v-row>
+    <div v-if="$slots.default" class="my-4"><slot /></div>
     <v-row>
       <v-col v-if="!charge.reconstructed" cols="12" md="6">
         <v-card class="h-100 when">
@@ -215,196 +528,6 @@ const costNotes = computed(() => {
       </v-col>
 
       <v-col cols="12" md="6">
-        <v-card class="h-100 energies">
-          <v-card-title tag="h2" class="text-title-medium">{{ t('charge.energy') }}</v-card-title>
-          <v-card-text>
-            <dl class="facts">
-              <FactItem
-                v-if="chargerKWh !== null"
-                :label="
-                  manual
-                    ? t('readings.manual')
-                    : external
-                      ? t('charge.energyExternal')
-                      : t('charge.energyGrid')
-                "
-                :value="f.quantity(chargerKWh, 'kWh')"
-              />
-              <FactItem
-                v-if="losses"
-                :label="losses.estimated ? t('charge.estimatedLosses') : t('charge.losses')"
-                :value="f.quantity(losses.kwh, 'kWh')"
-              >
-                <span class="losses-share d-block text-body-medium text-medium-emphasis mt-1">
-                  {{ t('charge.lossesShare', { share: f.quantity(losses.pct, 'percent') }) }}
-                </span>
-              </FactItem>
-              <FactItem
-                v-if="charge.energy_measured_kwh !== null"
-                :label="t('charge.energyMeasured')"
-                :value="f.quantity(charge.energy_measured_kwh, 'kWh')"
-              >
-                <span
-                  v-if="lossesBasis === 'counter'"
-                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
-                >
-                  {{ t('charge.lossesBasis') }}
-                </span>
-              </FactItem>
-              <FactItem
-                :label="t('charge.energySoc')"
-                :value="f.quantity(charge.energy_soc_kwh, 'kWh')"
-              >
-                <span
-                  v-if="lossesBasis === 'soc'"
-                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
-                >
-                  {{ t('charge.lossesBasis') }}
-                </span>
-              </FactItem>
-              <FactItem
-                :label="t('charge.energyPower')"
-                :value="f.quantity(charge.energy_power_kwh, 'kWh')"
-              >
-                <span
-                  v-if="lossesBasis === 'power' || lossesBasis === 'import'"
-                  class="losses-basis d-block text-body-small text-medium-emphasis mt-1"
-                >
-                  {{ t('charge.lossesBasis') }}
-                </span>
-              </FactItem>
-              <FactItem
-                v-if="charge.average_power_kw !== null"
-                :label="t('charge.averagePower')"
-                :value="f.quantity(charge.average_power_kw, 'kW')"
-              />
-            </dl>
-            <p v-if="!manual && !supply" class="note text-body-small text-medium-emphasis mt-3">
-              {{
-                external
-                  ? t('charge.energyExternalNote')
-                  : chargerKWh !== null
-                    ? t('charge.energyGridNote')
-                    : charge.imported
-                      ? t('charge.energyImportedNote')
-                      : charge.energy_measured_kwh !== null
-                        ? t('charge.energyMeasuredNote')
-                        : t('charge.energyNote')
-              }}
-            </p>
-            <section v-if="supply" class="mt-4">
-              <v-divider class="mb-4" />
-              <h3 class="text-title-small">{{ t('supply.title') }}</h3>
-              <p class="text-body-small text-medium-emphasis">
-                {{ supply.method === 'reported' ? t('supply.reported') : t('supply.estimated') }} ·
-                {{
-                  supply.coverage === 'complete'
-                    ? t('readings.complete')
-                    : supply.coverage === 'partial'
-                      ? t('readings.partial')
-                      : t('readings.unknown')
-                }}
-              </p>
-              <p v-for="line in formatSupply(supply.totals, currency)" :key="line" class="mt-1">
-                {{ line }}
-              </p>
-              <p v-if="supply.valuation" class="text-body-small mt-2">
-                {{ t('supply.source') }} ·
-                {{
-                  f.amount(supply.valuation.amount_minor, currencyUnit(supply.valuation.currency))
-                }}
-              </p>
-            </section>
-            <ChargeCapacity :id="charge.id" :vehicle />
-            <ChargeMeasurements
-              v-if="charge.energy?.measurements"
-              :key="charge.id"
-              :charge
-              :vehicle
-            />
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" md="6">
-        <v-card class="h-100 cost">
-          <v-card-title tag="h2" class="text-title-medium">{{
-            t('charge.cost.title')
-          }}</v-card-title>
-          <v-card-text>
-            <dl class="facts">
-              <FactItem
-                :label="t('charge.cost.place')"
-                :value="charge.place?.name ?? t('charge.cost.noPlace')"
-              >
-                <span
-                  v-if="charge.place_origin === 'hand'"
-                  class="place-by-hand d-block text-body-medium text-medium-emphasis mt-1"
-                >
-                  {{ t('charge.cost.placeByHand') }}
-                </span>
-                <router-link
-                  v-if="charge.place && placeRoute"
-                  :to="placeRoute"
-                  class="place-link d-block text-body-medium text-primary mt-1"
-                >
-                  {{ t('charge.cost.openPlace') }}
-                </router-link>
-              </FactItem>
-              <FactItem
-                v-if="!noCosts"
-                :label="t('charge.cost.label')"
-                :value="cost.text"
-                :spoken="cost.spoken"
-              >
-                <span
-                  v-for="n in costNotes"
-                  :key="n"
-                  class="cost-note d-block text-body-medium text-medium-emphasis mt-1"
-                >
-                  {{ n }}
-                </span>
-              </FactItem>
-            </dl>
-            <FeatureUnavailable v-if="noCosts" feature="costs" class="mt-4" />
-            <div
-              v-if="(settings && !currency && !noCosts) || (!charge.place && placeRoute)"
-              class="d-flex flex-wrap ga-2 mt-4"
-            >
-              <v-btn
-                v-if="settings && !currency && !noCosts"
-                :to="{ name: 'settings' }"
-                variant="tonal"
-                color="primary"
-                class="choose-currency"
-              >
-                {{ t('charge.cost.chooseCurrency') }}
-              </v-btn>
-              <v-btn
-                v-if="!charge.place && placeRoute"
-                :to="placeRoute"
-                :prepend-icon="mdiMapMarkerPlus"
-                variant="tonal"
-                color="primary"
-                class="create-place"
-              >
-                {{ t('charge.cost.createPlace') }}
-              </v-btn>
-            </div>
-            <ChargePlaceEditor :key="charge.id" :vehicle :charge class="mt-4" />
-            <ChargeCostEditor
-              v-if="settings && currency && !noCosts && !charge.imported"
-              :vehicle
-              :charge
-              :currency
-              :limits="settings.limits.entered_cost"
-              class="mt-4"
-            />
-          </v-card-text>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" md="6">
         <v-card class="h-100 position">
           <v-card-title tag="h2" class="text-title-medium">{{ t('charge.position') }}</v-card-title>
           <v-card-text>
@@ -448,8 +571,60 @@ const costNotes = computed(() => {
 </template>
 
 <style scoped>
+.cost .charge-price :deep(.value) {
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  white-space: normal;
+}
+
 .facts {
   display: grid;
   gap: 1rem;
+}
+.energy-details {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+}
+.energy-details summary {
+  cursor: pointer;
+  padding: 0.85rem 0;
+  color: rgb(var(--v-theme-primary));
+}
+.edit-readings {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  list-style: none;
+}
+.energy-details .reading-conflict {
+  margin-top: 0.75rem;
+  padding: 0.875rem;
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(var(--v-theme-warning-container));
+  color: rgb(var(--v-theme-warning));
+}
+.edit-readings::-webkit-details-marker {
+  display: none;
+}
+.edit-chevron {
+  margin-inline-start: auto;
+}
+.energy-details[open] > .edit-readings .edit-chevron {
+  transform: rotate(180deg);
+}
+.energy-details[open] {
+  padding-bottom: 1rem;
+}
+.energy-details .facts {
+  gap: 0.5rem;
+}
+.energy-details :deep(.fact) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.energy-details :deep(dd) {
+  text-align: end;
 }
 </style>

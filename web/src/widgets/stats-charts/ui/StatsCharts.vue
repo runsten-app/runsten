@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { mdiTransmissionTower, mdiWhiteBalanceSunny, mdiHelpCircleOutline } from '@mdi/js'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
-import { useStats, type StatsView } from '@/features/view-stats'
+import { useChargerEnergy, useStats, type StatsView } from '@/features/view-stats'
 import { majorUnits, useFormat, type Bucket } from '@/shared/lib'
 import { ChartFrame, type Series } from '@/shared/ui/chart'
+import ChargePeriod from './ChargePeriod.vue'
 
 // StatsCharts draws the intervals of the period: distance, the odometer, energy charged
 // by type, consumption, the time spent driving and charging, the loss while parked, and, with the
@@ -19,9 +21,11 @@ const props = defineProps<{
   to?: string
   bucket: Bucket
   view: StatsView
+  noCosts?: boolean
 }>()
 const { t } = useI18n()
 const f = useFormat()
+const chargerEnergy = useChargerEnergy()
 const theme = useTheme()
 const router = useRouter()
 const { stats } = useStats(
@@ -105,9 +109,73 @@ const odometer = computed(() => {
   return { series, summary }
 })
 
+const selectedStart = ref('')
+watch(intervals, () => {
+  selectedStart.value = ''
+})
+const deliveries = computed(() => {
+  const total = stats.value?.totals.charges
+  if (!total?.charger || total.supply) return null
+  return {
+    summary:
+      t('energyBalance.delivered') +
+      ' · ' +
+      f.quantity(total.charger.delivered_kwh, 'kWh') +
+      ' · ' +
+      t('supply.sessions', { n: total.charger.sessions, total: total.count }),
+    series: [
+      {
+        label: t('energyBalance.delivered'),
+        color: color('chart-5'),
+        data: intervals.value.map((b) => b.charges.charger?.delivered_kwh ?? null),
+      },
+    ],
+  }
+})
+const supply = computed(() => {
+  const charges = stats.value?.totals.charges
+  const total = charges?.supply
+  if (!total || !charges) return null
+  const values = (key: 'solar_kwh' | 'grid_kwh' | 'unknown_kwh') =>
+    intervals.value.map((b) => b.charges.supply?.[key] ?? null)
+  const series: Series[] = [
+    { label: t('supply.grid'), data: values('grid_kwh'), color: color('chart-2') },
+    { label: t('supply.solar'), data: values('solar_kwh'), color: color('chart-1') },
+  ]
+  if (total.unknown_kwh > 0)
+    series.push({
+      label: t('supply.unknown'),
+      data: values('unknown_kwh'),
+      color: color('chart-3'),
+    })
+  const coverage = [
+    { label: t('supply.totalCharges'), value: charges.count },
+    { label: t('supply.shown'), value: total.sessions },
+    { label: t('supply.withoutSplit'), value: charges.count - total.sessions },
+  ]
+  const summary = coverage.map((item) => item.label + ' · ' + f.number(item.value)).join('. ')
+  const chosen = intervals.value.find((b) => b.start === selectedStart.value)?.charges ?? charges
+  const split = chosen.supply
+  const currency = props.noCosts ? null : stats.value?.currency
+  const kwh = split ? split.grid_kwh + split.solar_kwh + split.unknown_kwh : 0
+  return {
+    series,
+    summary,
+    coverage,
+    split,
+    count: chosen.count,
+    share: split && kwh > 0 ? f.quantity((100 * split.solar_kwh) / kwh, 'percent', 1) : null,
+    savings:
+      currency && split?.savings_minor != null ? f.amount(split.savings_minor, currency) : null,
+  }
+})
+function selectInterval(index: number) {
+  selectedStart.value = intervals.value[index]?.start ?? ''
+}
+
 const energy = computed(() => {
   const by = (k: 'ac' | 'dc' | 'unknown') =>
-    intervals.value.map((b) => b.charges.by_type[k].energy_soc_kwh)
+    intervals.value.map((b) => chargerEnergy.amount(b.charges.by_type[k]))
   const series: Series[] = [
     { label: t('stats.chart.energy.ac'), data: by('ac'), color: color('chart-1') },
     { label: t('stats.chart.energy.dc'), data: by('dc'), color: color('chart-2') },
@@ -120,13 +188,7 @@ const energy = computed(() => {
       data: by('unknown'),
       color: color('chart-3'),
     })
-  const summary =
-    types && types.ac.count + types.dc.count + types.unknown.count > 0
-      ? t('stats.chart.energy.summary', {
-          ac: f.quantity(types.ac.energy_soc_kwh, 'kWh', 0),
-          dc: f.quantity(types.dc.energy_soc_kwh, 'kWh', 0),
-        })
-      : t('stats.chart.energy.none')
+  const summary = chargerEnergy.summary(stats.value?.totals.charges)
   return { series, summary }
 })
 
@@ -170,7 +232,7 @@ function perDay(v: number | null): string {
 // the bounds of the charges' times allow every amount between. An interval whose costs
 // are all unknown has no bar, never a zero.
 const cost = computed(() => {
-  const currency = stats.value?.currency
+  const currency = props.noCosts ? null : stats.value?.currency
   if (!currency) return null
   const d = currency.minor_digits
   const known = intervals.value.map(
@@ -224,7 +286,7 @@ const cost = computed(() => {
 // cost, banded up to the highest. A rate, not a sum: an interval without a trip of known
 // cost and distance has none, nor has a plug-in hybrid.
 const costPerDistance = computed(() => {
-  const currency = stats.value?.currency
+  const currency = props.noCosts ? null : stats.value?.currency
   if (!currency) return null
   const d = currency.minor_digits
   const ratios = intervals.value.map((b) => b.trips.cost_per_100km)
@@ -374,6 +436,101 @@ const time = computed(() => {
       :format="(v) => f.quantity(v, 'km')"
       @select="(i: number) => open('trips', i)"
     />
+    <v-card v-if="view === 'charging' && stats && stats.totals.charges.count" class="period-card">
+      <v-card-text>
+        <ChargePeriod
+          v-model="selectedStart"
+          :stats
+          :labels
+          :interval-header="intervalHeader"
+          :no-costs="!!noCosts"
+        />
+      </v-card-text>
+    </v-card>
+    <ChartFrame
+      v-if="view === 'charging' && supply"
+      class="supply"
+      kind="bar"
+      stacked
+      :title="t('supply.title')"
+      :summary="supply.summary"
+      :labels
+      :series="supply.series"
+      unit="kWh"
+      :interval-header="intervalHeader"
+      :format="(v) => f.quantity(v, 'kWh', 3)"
+      @select="selectInterval"
+    >
+      <dl class="coverage">
+        <div v-for="item in supply.coverage" :key="item.label">
+          <dt class="text-body-medium">{{ item.label }}</dt>
+          <dd class="text-headline-small">{{ f.number(item.value) }}</dd>
+        </div>
+      </dl>
+      <p v-if="selectedStart" class="supply-selection text-body-medium mb-2">
+        {{ labels[intervals.findIndex((b) => b.start === selectedStart)] }} ·
+        {{ t('supply.withSplit') }} ·
+        {{ t('supply.sessions', { n: supply.split?.sessions ?? 0, total: supply.count }) }}
+      </p>
+      <div role="status" class="supply-figures">
+        <template v-if="supply.split">
+          <span
+            ><v-icon
+              :icon="mdiWhiteBalanceSunny"
+              color="chart-1"
+              size="small"
+              aria-hidden="true"
+              class="me-1"
+            />{{ t('supply.solar') }}
+            <strong>{{ f.quantity(supply.split.solar_kwh, 'kWh', 3) }}</strong><template
+              v-if="supply.share"
+            >
+              · {{ supply.share }}</template
+            ></span
+          >
+          <span
+            ><v-icon
+              :icon="mdiTransmissionTower"
+              color="chart-2"
+              size="small"
+              aria-hidden="true"
+              class="me-1"
+            />{{ t('supply.grid') }}
+            <strong>{{ f.quantity(supply.split.grid_kwh, 'kWh', 3) }}</strong></span
+          >
+          <span v-if="supply.split.unknown_kwh > 0"
+            ><v-icon
+              :icon="mdiHelpCircleOutline"
+              color="chart-3"
+              size="small"
+              aria-hidden="true"
+              class="me-1"
+            />{{ t('supply.unknown') }}
+            <strong>{{ f.quantity(supply.split.unknown_kwh, 'kWh', 3) }}</strong></span
+          >
+          <span v-if="supply.savings"
+            >{{ t('supply.savings') }}
+            <strong :class="{ 'text-success': (supply.split.savings_minor ?? 0) > 0 }">{{
+              supply.savings
+            }}</strong></span
+          >
+        </template>
+        <span v-else>{{ f.unknown() }}</span>
+      </div>
+    </ChartFrame>
+    <ChartFrame
+      v-if="view === 'charging' && deliveries"
+      class="deliveries"
+      kind="bar"
+      :title="t('energyBalance.delivered')"
+      :summary="deliveries.summary"
+      :labels
+      :series="deliveries.series"
+      unit="kWh"
+      :interval-header="intervalHeader"
+      :format="(v) => f.quantity(v, 'kWh', 3)"
+      @select="selectInterval"
+    />
     <ChartFrame
       v-if="view === 'charging'"
       class="energy"
@@ -386,7 +543,7 @@ const time = computed(() => {
       :series="energy.series"
       unit="kWh"
       :interval-header="intervalHeader"
-      :format="(v) => f.quantity(v, 'kWh', 0)"
+      :format="(v) => f.quantity(v, 'kWh', 2)"
       @select="(i: number) => open('charges', i)"
     />
     <ChartFrame
@@ -434,8 +591,8 @@ const time = computed(() => {
       :selectable="false"
     />
     <ChartFrame
-      v-if="cost && view === 'costs'"
-      class="cost"
+      v-if="cost && (view === 'costs' || view === 'charging')"
+      :class="view === 'costs' ? 'cost' : 'charge-spending'"
       :hint="t('stats.chart.cost.hint')"
       kind="bar"
       stacked
@@ -468,6 +625,46 @@ const time = computed(() => {
 </template>
 
 <style scoped>
+.coverage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.875rem 0;
+  background: rgb(var(--v-theme-surface-variant));
+  border-radius: 0.75rem;
+  margin-bottom: 1rem;
+}
+.coverage > div {
+  padding-inline: clamp(0.375rem, 1.6vw, 1.25rem);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.coverage > div + div {
+  border-inline-start: 1px solid rgb(var(--v-theme-line));
+}
+.coverage dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.coverage dt {
+  color: rgb(var(--v-theme-text-secondary));
+}
+.period-card,
+.deliveries,
+.supply {
+  grid-column: 1/-1;
+}
+.supply-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .stats-charts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
