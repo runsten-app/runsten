@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -13,6 +14,9 @@ import (
 
 // Measurements stores completed charger sessions independently of derivation.
 type Measurements interface {
+	Installations(context.Context, string) ([]ChargerInstallation, error)
+	ChangeInstallation(context.Context, string, InstallationChange) (string, error)
+	PairInstallation(context.Context, string, string, string, string, string, string) error
 	EditMeasurement(context.Context, string, string, EventRef, MeasurementEdit) error
 	MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error)
 	UnassignedMeasurements(context.Context, string, time.Time, string) ([]UnassignedMeasurement, string, error)
@@ -58,25 +62,37 @@ func (s *Server) putMeasurement(ctx context.Context, in *measurementInput) (*str
 	}
 	if b.Vehicle != nil {
 		v, err := s.accountVehicle(ctx, *b.Vehicle)
+		var problem *errorJSON
+		if errors.As(err, &problem) && problem.Detail.Code == codeNotFound {
+			return nil, rejectedMeasurement()
+		}
 		if err != nil {
 			return nil, err
 		}
 		m.VehicleID = v.ID
 	}
 	if err := s.Measurements.PutMeasurement(ctx, sessionFrom(ctx).AccountID, m); err != nil {
-		return nil, s.costError("measurement not saved", "no such place or vehicle", err)
+		if errors.Is(err, ErrNotFound) {
+			return nil, rejectedMeasurement()
+		}
+		return nil, s.internal("measurement not saved", err)
 	}
 	return &struct{}{}, nil
 }
 
+func rejectedMeasurement() *errorJSON {
+	return apiError(http.StatusNotFound, codeChargerRejected, "unknown installation, place or vehicle")
+}
+
 func (s *Server) deleteMeasurement(ctx context.Context, in *MeasurementPath) (*struct{}, error) {
 	if err := s.Measurements.DeleteMeasurement(ctx, sessionFrom(ctx).AccountID, in.key()); err != nil {
-		return nil, s.internal("measurement not withdrawn", err)
+		return nil, s.costError("measurement not withdrawn", "unknown installation", err)
 	}
 	return &struct{}{}, nil
 }
 
 func (s *Server) registerMeasurements(api huma.API) {
+	s.registerInstallations(api)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "editChargeMeasurement", Method: http.MethodPost, Path: "/vehicles/{vehicle}/charges/{id}/measurements", Tags: []string{"charges"},
 		Summary: "Edit a manual charger total or choose a measurement", DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
@@ -94,12 +110,12 @@ func (s *Server) registerMeasurements(api huma.API) {
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
 		Summary: "Record or correct a completed charger session", Description: "Replaces the entire observation at this key. It may precede the charge. Never creates a charge. A selected session updates tariff estimates.",
 		DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
-	}, auth.ScopeMeasurements, "Recorded.", writeErrors(map[int]string{http.StatusNotFound: "No such place or vehicle in this account."})), s.putMeasurement)
+	}, auth.ScopeMeasurements, "Recorded.", writeErrors(map[int]string{http.StatusNotFound: "`charger_rejected`: unknown installation, place or vehicle."})), s.putMeasurement)
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "deleteChargingMeasurement", Method: http.MethodDelete, Path: path, Tags: []string{"charges"},
 		Summary: "Withdraw a charger session", DefaultStatus: http.StatusNoContent,
 	}, auth.ScopeMeasurements, "Withdrawn or already absent.", map[int]string{
-		http.StatusBadRequest: errBody, http.StatusUnauthorized: errUnauthorized, http.StatusForbidden: errCrossOrigin, http.StatusInternalServerError: errInternal,
+		http.StatusNotFound: "Unknown installation.", http.StatusBadRequest: errBody, http.StatusUnauthorized: errUnauthorized, http.StatusForbidden: errCrossOrigin, http.StatusInternalServerError: errInternal,
 	}), s.deleteMeasurement)
 }
 

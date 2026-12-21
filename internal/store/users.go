@@ -189,6 +189,9 @@ func (s *Store) DeleteToken(ctx context.Context, accountID, userID, tokenID stri
 		}
 		deleted = tag.RowsAffected() == 1
 		if deleted {
+			if _, err = tx.Exec(ctx, "UPDATE charger_installations SET writer=NULL WHERE writer=$1", tokenID); err != nil {
+				return fmt.Errorf("disconnecting token: %w", err)
+			}
 			_, err = tx.Exec(ctx, "DELETE FROM devices WHERE access_id = $1", tokenID)
 		}
 		return err //nolint:wrapcheck // wrapped by inAccount

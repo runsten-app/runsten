@@ -77,6 +77,62 @@ async function upload(w: VueWrapper, ...files: File[]) {
 }
 
 describe('ReceiptImport', () => {
+  it('keeps focus while checking and applies only available lines', async () => {
+    const { w } = await mounted()
+    const partial: ReceiptPreview = {
+      ...preview,
+      items: [item0, { ...item1, status: 'unavailable', candidates: [] }],
+    }
+    api.previewReceiptImport.mockResolvedValueOnce(partial)
+    await upload(w, csvFile)
+    expect(w.text()).toContain('Charger readings unavailable')
+    const button = w.get('.apply-btn')
+    expect(button.text()).toBe('Apply 1 cost')
+    let finish: (v: ReceiptPreview) => void = () => {}
+    api.previewReceiptImport.mockImplementationOnce(
+      () =>
+        new Promise<ReceiptPreview>((resolve) => {
+          finish = resolve
+        }),
+    )
+    ;(button.element as HTMLElement).focus()
+    await button.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(button.element)
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(button.attributes('aria-busy')).toBe('true')
+    await button.trigger('click')
+    expect(api.previewReceiptImport).toHaveBeenCalledTimes(2)
+    finish({ ...partial, items: [item0, item1] })
+    await flushPromises()
+    expect(api.applyReceiptImport).toHaveBeenCalledTimes(1)
+    expect(api.applyReceiptImport.mock.calls[0]?.[0]).toHaveLength(1)
+  })
+
+  it('requires a new choice when the match changes before applying', async () => {
+    const { w } = await mounted()
+    await upload(w, csvFile)
+    api.previewReceiptImport.mockResolvedValueOnce({
+      ...preview,
+      items: [{ ...item0, candidates: item1.candidates }, ...preview.items.slice(1)],
+    })
+    await w.get('.apply-btn').trigger('click')
+    await flushPromises()
+    expect(api.applyReceiptImport).not.toHaveBeenCalled()
+    expect(w.get('.apply-error').text()).toContain('matches changed')
+    expect(w.get('.apply-btn').attributes('disabled')).toBeDefined()
+  })
+
+  it('does not apply when the new preview fails', async () => {
+    const { w } = await mounted()
+    await upload(w, csvFile)
+    api.previewReceiptImport.mockRejectedValueOnce(new ApiError(500, 'internal', ''))
+    await w.get('.apply-btn').trigger('click')
+    await flushPromises()
+    expect(api.applyReceiptImport).not.toHaveBeenCalled()
+    expect(w.find('.preview-error').exists()).toBe(true)
+  })
+
   it('disables upload and explains when no account currency is set', async () => {
     const { w } = await mounted(null)
     expect(w.find('.no-currency').text()).toContain('Choose an account currency')

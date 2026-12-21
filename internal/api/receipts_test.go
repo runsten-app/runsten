@@ -72,6 +72,24 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 		"2026-09-28T10:00:00Z,,bad,EUR,10.0,Broken,,Bad amount",
 	}, "\n")
 
+	e.reader.charges[car2][0].Measurement.Reason = "unavailable"
+	r, partial := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c)
+	var mixed struct {
+		Items []struct {
+			Status     string
+			Candidates []json.RawMessage
+		}
+	}
+	if r.status != 200 || json.Unmarshal([]byte(partial), &mixed) != nil || len(mixed.Items) != 4 || mixed.Items[0].Status != "unavailable" || len(mixed.Items[0].Candidates) != 0 || mixed.Items[1].Status != "matched" || mixed.Items[3].Status != "unavailable" {
+		t.Fatal(r.status, partial)
+	}
+	// The failed lookup sits inside the batch envelope but outside both lines.
+	lines := strings.Split(csvBody, "\n")
+	gap := strings.Join([]string{lines[0], lines[2], lines[3]}, "\n")
+	if r, body := postMultipart(t, previewURL, "files", map[string]string{"gap.csv": gap}, nil, c); r.status != http.StatusOK || !strings.Contains(body, `"status":"matched"`) {
+		t.Fatalf("unrelated reading blocked preview: %d %s", r.status, body)
+	}
+	e.reader.charges[car2][0].Measurement.Reason = ""
 	resp, body := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c)
 	if resp.status != http.StatusOK {
 		t.Fatalf("preview status = %d: %s", resp.status, body)
@@ -145,6 +163,13 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 		t.Fatalf("apply status = %d: %s", resp.status, body)
 	}
 	golden(t, "receipt-apply.json", body)
+
+	// A stored fingerprint does not need fresh charger evidence.
+	e.reader.charges[car2][0].Measurement.Reason = "unavailable"
+	if r, body := postMultipart(t, previewURL, "files", map[string]string{"enbw.csv": strings.Join(lines[:2], "\n")}, nil, c); r.status != http.StatusOK || !strings.Contains(body, `"already_imported"`) {
+		t.Fatalf("already imported: %d %s", r.status, body)
+	}
+	e.reader.charges[car2][0].Measurement.Reason = ""
 
 	// Re-uploading the exact same CSV now flags both applied lines as already_imported.
 	resp, body = postMultipart(t, previewURL, "files", map[string]string{"enbw.csv": csvBody}, nil, c)

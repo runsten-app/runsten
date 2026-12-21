@@ -214,6 +214,14 @@ func TestChargeStatementMeter(t *testing.T) {
 	if m == nil || m.Start.IndexKWh != 1000 || m.End.IndexKWh != 1032.5 || *m.EnergyKWh != 32.5 || *m.GapKWh != 2.5 {
 		t.Fatalf("meter: %+v", m)
 	}
+	e.reader.charges[car][0].Measurement.Reason = "unavailable"
+	if m := read(); m == nil || m.EnergyKWh == nil || *m.EnergyKWh != 32.5 || m.GapKWh != nil {
+		t.Fatalf("independent meter: %+v", m)
+	}
+	if s := readStatement(t, e, c, statementDay); s.EnergyUnknown != 1 || s.EnergyKWh != 0 {
+		t.Fatalf("fallback counted: %+v", s)
+	}
+	e.reader.charges[car][0].Measurement.Reason = ""
 	// A meter replaced: its index went back.
 	e.meters.readings[placeID(1)][1].IndexKWh = 10
 	if m := read(); m == nil || m.EnergyKWh != nil || m.GapKWh != nil {

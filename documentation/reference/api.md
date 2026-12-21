@@ -83,13 +83,27 @@ Clients that also support older servers should check for `energy` before reading
 
 ## External charger sessions
 
-Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. This permission allows only the two writes below. Revoke the token to stop future requests. Revocation keeps the observations already sent.
+Create a token under **Settings → API access** with **May write charger sessions** (`measurements:write`). As with other personal tokens, it can read the account. Use a separate token per installation. Selected readings affect cost estimates, receipts and statements. Only grant this permission to a trusted integration. Revoke the token to stop future requests. Revocation keeps the observations already sent.
 
-Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Choose stable identifiers for the integration, its installation and the session within that installation. Use letters, digits, underscores or hyphens, with at most 64, 128 and 200 characters respectively. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
+**Before upgrading.** Pause collection and finish queued writes, corrections and withdrawals at their original URLs. Keep a record of unresolved keys. A new installation UUID changes the target. Replaying a correction there can create a second observation, and a successful DELETE there leaves the original intact. If work remains after cutover, have the owner reconcile the old reading in a signed-in session using its original source, instance and key. Withdraw the old reading before submitting a replacement, then check the selected total.
+
+**Upgrading multiple API instances.** Before enabling pairing, block charger writes and withdrawals at every entry point, including integration proxies. Drain in-flight requests and remove all older API instances from service. Reopen writes and expose installation controls only when every serving instance checks the binding. Older versions accept a token with write scope even after disconnection. Before a rollback, block these mutations again and keep them blocked until all serving versions enforce pairing. Upgrading again cannot undo changes made during a mixed rollout.
+
+After restoring the new version, check installations before resuming uploads. An older version can revoke a personal token without clearing its binding. The installation then appears inactive. Generate a new code for the same installation and pair a replacement token.
+
+Under **Settings → Costs → Charger installations**, choose the saved place, a name and a source (`ha` for Home Assistant). The setup code contains the place UUID, installation UUID and single-use secret separated by dots. Keep the code private. Send the secret only in the JSON body, within 15 minutes. With the new bearer token, call `PUT /api/v1/charger-installations/{source}/{instance}` with `{"place":"<place UUID>","secret":"<secret>"}`. A successful pairing returns 204. An invalid, expired or reused code returns 404.
+
+Only a signed-in session can list installations with `GET /api/v1/charger-installations` or manage them with `POST /api/v1/charger-installations`. Send `{"action":"create","name":"Garage","source":"ha","place":"<place UUID>"}` or `{"action":"rotate","id":"<installation UUID>"}` for a new code. Rotation and `{"action":"revoke","id":"<installation UUID>"}` immediately invalidate both the old association and outstanding code. They preserve the installation ID and history. Revoke the token separately to stop its read access.
+
+Unpaired tokens, including existing tokens, cannot write or withdraw sessions. Pair existing integrations again. A new installation cannot modify legacy observations. The owner can still withdraw them from a signed-in session. For completed sessions, the source, installation and place must match the pairing. Out-of-scope writes return 404.
+
+For pairing and session PUTs, check `error.code` on a 404. On a session PUT, `charger_rejected` means the session was refused. On a pairing PUT, it means only that this attempt was refused. If the first response was lost, pairing may already have succeeded and consumed the code. Keep queued readings. Ask the owner to check the installation in Settings or with a signed-in GET before rotating. Paired shows that a binding exists without identifying its credential. If paired, retry the intended session with the original credential and key. A new code immediately disconnects the current writer. Keep pending data on an ambiguous 404 such as `not_found` from an older server or a missing route. Retry with backoff while the request is still valid. The message can change.
+
+Use `PUT /api/v1/charging-measurements/{source}/{instance}/{key}` once a session ends. Keep the assigned installation UUID and choose a stable key per session. Use letters, digits, underscores or hyphens, at most 64 for the source and 200 for the key. Use opaque identifiers, never credentials. If the charger reuses session numbers, include the charger ID in the key.
 
 ```sh
 curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  "$RUNSTEN/api/v1/charging-measurements/home_assistant/garage/wallbox-42" \
+  "$RUNSTEN/api/v1/charging-measurements/ha/$INSTANCE/wallbox-42" \
   -d '{
     "charger": "wallbox",
     "place": "5e1f0000-0000-4000-8000-000000000001",
@@ -124,6 +138,8 @@ Read `energy.measurement_reason` on a completed charge.
 | `conflict` | Complete candidates disagree. No external total is selected. |
 | `confirmation` | A previous link is uncertain. Check the observation before confirming. |
 | `chosen` | The driver selected a complete reading for this charge. |
+
+If charger readings cannot be checked, a receipt preview returns `unavailable` with no candidates for each affected line. Retry those lines later. Other lines can still be confirmed. A trip whose price depends on a fallback tariff has a null cost and is counted as unpriced in the printable report. CSV exports fail if the missing readings could change a tariff amount, including when the charger was the only source of energy. A statement can still use valid period meter indexes for reimbursement. It counts affected charges as unknown and omits the gap to the meter. Without usable indexes, retry the statement after the readings recover.
 
 Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. A selected reading supplies the delivered energy for tariff calculations, receipt matching and statements. It includes losses. The manufacturer field `energy_grid_kwh` stays unchanged. Corrections and withdrawals affect calculations on the next read. Entered and imported amounts retain priority.
 

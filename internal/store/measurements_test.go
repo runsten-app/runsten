@@ -283,6 +283,15 @@ func TestDriverMeasurements(t *testing.T) {
 	id := read("matched").Selected.ID
 	edit.KWh = new(24.5)
 	apply()
+	for _, action := range []string{"choose", "remove"} {
+		stale := edit
+		stale.Action, stale.ID = action, id
+		if err := s.EditMeasurement(ctx, a, v, ref, stale); !errors.Is(err, api.ErrNotFound) {
+			t.Fatalf("stale %s: %v", action, err)
+		}
+	}
+	id = read("matched").Selected.ID
+	apply()
 	if got := read("matched").Selected; got.KWh != 24.5 || got.ID != id {
 		t.Fatal(got)
 	}

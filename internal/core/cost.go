@@ -338,6 +338,17 @@ func (pr Pricing) ChargeCost(c Charge, entered Value[EnteredCost]) Value[Cost] {
 	return known(cost)
 }
 
+// HasTariff reports whether a charger total could give this charge a tariff
+// price even when no energy is available from the vehicle.
+func (pr Pricing) HasTariff(c Charge) bool {
+	place, ok := PlaceOf(c, pr.Places)
+	if !pr.Currency.OK || !ok {
+		return false
+	}
+	from, to := span(c)
+	return covers(place.Prices().Segments(from, to), from, to)
+}
+
 // billedEnergy uses the same selected total as the energy balance. Charger and
 // maker totals already include losses. Only a battery estimate needs efficiency.
 func (pr Pricing) billedEnergy(c Charge, place Place) (energy, eta Value[float64]) {
