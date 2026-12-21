@@ -17,3 +17,7 @@ export async function editMeasurement(
 export function fetchUnassigned(cursor?: string) {
   return unwrap(api.GET('/charging-measurements/unassigned', { params: { query: { cursor } } }))
 }
+
+export function fetchMeasurementSources() {
+  return unwrap(api.GET('/charging-measurements/sources'))
+}

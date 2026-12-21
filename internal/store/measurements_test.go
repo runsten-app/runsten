@@ -355,6 +355,22 @@ func TestChooseCompetingMeasurements(t *testing.T) {
 		}
 	}
 	list(2)
+	paths, err := s.MeasurementSources(ctx, a, time.Time{})
+	check(err)
+	if len(paths) != 2 || paths[0].Received == nil || paths[0].Via != "evcc" || paths[1].Via != "Home Assistant" || paths[0].Number != paths[1].Number {
+		t.Fatalf("paths: %+v", paths)
+	}
+	check(s.PutMeasurement(ctx, a, m))
+	again, err := s.MeasurementSources(ctx, a, time.Time{})
+	check(err)
+	if !again[0].Received.Equal(*paths[0].Received) {
+		t.Fatal("retry changed receipt time")
+	}
+	hidden, err := s.MeasurementSources(ctx, a, m.End)
+	check(err)
+	if len(hidden) != 0 {
+		t.Fatal(hidden)
+	}
 	cs := chargesAt(0)
 	check(s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Charges: cs}))
 	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
@@ -367,6 +383,11 @@ func TestChooseCompetingMeasurements(t *testing.T) {
 	got := read()
 	if got.Selected != nil || got.Reason != "conflict" || len(got.Options) != 2 {
 		t.Fatal(got)
+	}
+	unused, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(unused) != 2 || len(unused[0].Targets) != 1 || unused[0].Targets[0].Vehicle != v {
+		t.Fatal(unused)
 	}
 	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: m.End}
 	for _, o := range got.Options {

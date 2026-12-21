@@ -14,7 +14,8 @@ import (
 // Measurements stores completed charger sessions independently of derivation.
 type Measurements interface {
 	EditMeasurement(context.Context, string, string, EventRef, MeasurementEdit) error
-	UnassignedMeasurements(context.Context, string, time.Time, string) ([]core.ChargingMeasurement, string, error)
+	MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error)
+	UnassignedMeasurements(context.Context, string, time.Time, string) ([]UnassignedMeasurement, string, error)
 	PutMeasurement(context.Context, string, core.ChargingMeasurement) error
 	DeleteMeasurement(context.Context, string, core.MeasurementKey) error
 }
@@ -84,6 +85,10 @@ func (s *Server) registerMeasurements(api huma.API) {
 		OperationID: "unassignedMeasurements", Method: http.MethodGet, Path: "/charging-measurements/unassigned", Tags: []string{"charges"},
 		Summary: "List charger sessions without a selected charge",
 	}, "Unassigned sessions.", map[int]string{http.StatusBadRequest: errParameter, http.StatusUnauthorized: errUnauthorized, http.StatusInternalServerError: errInternal}), s.unassigned)
+	huma.Register(api, s.operation(huma.Operation{
+		OperationID: "measurementSources", Method: http.MethodGet, Path: "/charging-measurements/sources", Tags: []string{"charges"},
+		Summary: "List charger paths observed in the available history",
+	}, "Reporting paths.", map[int]string{http.StatusUnauthorized: errUnauthorized, http.StatusInternalServerError: errInternal}), s.measurementSources)
 	const path = "/charging-measurements/{source}/{instance}/{key}"
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
@@ -152,12 +157,60 @@ func optionOf(o core.MeasurementOption) measurementOptionJSON {
 	return measurementOptionJSON{Origin: originOf(m), ID: m.ID, KWh: m.KWh, Selectable: o.Selectable, Confirm: o.Confirm, Chosen: o.Chosen}
 }
 
+// MeasurementSource describes one observed reporting path without installation identifiers.
+type MeasurementSource struct {
+	Place    string     `json:"place"`
+	PlaceID  string     `json:"place_id"`
+	Number   int        `json:"number" doc:"Charger number within this place and response only."`
+	Charger  string     `json:"charger" enum:"Zappi,Wallbox,other"`
+	Via      string     `json:"via" enum:"Home Assistant,evcc,other"`
+	Vehicle  string     `json:"vehicle" doc:"Vehicle on the last session if specified."`
+	End      time.Time  `json:"ended_at"`
+	Received *time.Time `json:"received_at" nullable:"true" doc:"Last changed session received, unknown for older readings."`
+	Coverage string     `json:"coverage" enum:"complete,partial,unknown"`
+}
+type measurementSourcesJSON struct {
+	Items []MeasurementSource `json:"items" nullable:"false"`
+}
+
+func (s *Server) measurementSources(ctx context.Context, _ *struct{}) (*body[measurementSourcesJSON], error) {
+	account := sessionFrom(ctx).AccountID
+	limits, err := s.limitsOf(ctx, account)
+	if err != nil {
+		return nil, err
+	}
+	items, err := s.Measurements.MeasurementSources(ctx, account, limits.HistoryFrom)
+	if err != nil {
+		return nil, s.internal("reading measurement sources", err)
+	}
+	return respond(measurementSourcesJSON{Items: append([]MeasurementSource{}, items...)}), nil
+}
+
+// MeasurementTarget links a candidate to a charge where it can be chosen.
+type MeasurementTarget struct {
+	Vehicle string `json:"vehicle"`
+	Charge  string `json:"charge"`
+}
+
+// UnassignedMeasurement includes all eligible charges for an unused session.
+type UnassignedMeasurement struct {
+	Reading core.ChargingMeasurement
+	Targets []MeasurementTarget
+}
 type unassignedInput struct {
 	Cursor string `query:"cursor" format:"uuid"`
 }
+
+// MeasurementOptionJSON exposes the embedded fields to the schema generator.
+type MeasurementOptionJSON = measurementOptionJSON
+
+type unassignedItemJSON struct {
+	MeasurementOptionJSON
+	Targets []MeasurementTarget `json:"targets" nullable:"false" doc:"Charges where an unassigned reading may be selected."`
+}
 type unassignedJSON struct {
-	Items []measurementOptionJSON `json:"items" nullable:"false"`
-	Next  string                  `json:"next" doc:"Pass as cursor, even for an empty batch. Empty at the end."`
+	Items []unassignedItemJSON `json:"items" nullable:"false"`
+	Next  string               `json:"next" doc:"Pass as cursor, even for an empty batch. Empty at the end."`
 }
 
 func (s *Server) unassigned(ctx context.Context, in *unassignedInput) (*body[unassignedJSON], error) {
@@ -170,9 +223,10 @@ func (s *Server) unassigned(ctx context.Context, in *unassignedInput) (*body[una
 	if err != nil {
 		return nil, s.internal("reading unassigned measurements", err)
 	}
-	out := unassignedJSON{Items: make([]measurementOptionJSON, 0, len(ms)), Next: next}
+	out := unassignedJSON{Items: make([]unassignedItemJSON, 0, len(ms)), Next: next}
 	for i := range ms {
-		out.Items = append(out.Items, optionOf(core.MeasurementOption{Reading: &ms[i]}))
+		item := optionOf(core.MeasurementOption{Reading: &ms[i].Reading})
+		out.Items = append(out.Items, unassignedItemJSON{item, append([]MeasurementTarget{}, ms[i].Targets...)})
 	}
 	return respond(out), nil
 }

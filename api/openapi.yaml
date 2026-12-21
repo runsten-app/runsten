@@ -3877,6 +3877,79 @@ components:
         - confirmation_required
         - chosen
       type: object
+    MeasurementSource:
+      additionalProperties: false
+      properties:
+        charger:
+          enum:
+            - Zappi
+            - Wallbox
+            - other
+          type: string
+        coverage:
+          enum:
+            - complete
+            - partial
+            - unknown
+          type: string
+        ended_at:
+          format: date-time
+          type: string
+        number:
+          description: Charger number within this place and response only.
+          format: int64
+          type: integer
+        place:
+          type: string
+        place_id:
+          type: string
+        received_at:
+          description: Last changed session received, unknown for older readings.
+          format: date-time
+          type:
+            - string
+            - "null"
+        vehicle:
+          description: Vehicle on the last session if specified.
+          type: string
+        via:
+          enum:
+            - Home Assistant
+            - evcc
+            - other
+          type: string
+      required:
+        - place
+        - place_id
+        - number
+        - charger
+        - via
+        - vehicle
+        - ended_at
+        - received_at
+        - coverage
+      type: object
+    MeasurementSources:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/MeasurementSource"
+          type: array
+      required:
+        - items
+      type: object
+    MeasurementTarget:
+      additionalProperties: false
+      properties:
+        charge:
+          type: string
+        vehicle:
+          type: string
+      required:
+        - vehicle
+        - charge
+      type: object
     MeterReading:
       additionalProperties: false
       properties:
@@ -7873,7 +7946,7 @@ components:
       properties:
         items:
           items:
-            $ref: "#/components/schemas/MeasurementOption"
+            $ref: "#/components/schemas/UnassignedItem"
           type: array
         next:
           description: Pass as cursor, even for an empty batch. Empty at the end.
@@ -7881,6 +7954,37 @@ components:
       required:
         - items
         - next
+      type: object
+    UnassignedItem:
+      additionalProperties: false
+      properties:
+        chosen:
+          type: boolean
+        confirmation_required:
+          type: boolean
+        id:
+          format: uuid
+          type: string
+        kwh:
+          format: double
+          type: number
+        origin:
+          $ref: "#/components/schemas/Measurement"
+        selectable:
+          type: boolean
+        targets:
+          description: Charges where an unassigned reading may be selected.
+          items:
+            $ref: "#/components/schemas/MeasurementTarget"
+          type: array
+      required:
+        - targets
+        - origin
+        - id
+        - kwh
+        - selectable
+        - confirmation_required
+        - chosen
       type: object
     UnpricedCharges:
       additionalProperties: false
@@ -9129,6 +9233,48 @@ paths:
       summary: Preview matching of charging receipts or statements
       tags:
         - costs
+  /charging-measurements/sources:
+    get:
+      operationId: measurementSources
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeasurementSources"
+          description: Reporting paths.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: List charger paths observed in the available history
+      tags:
+        - charges
   /charging-measurements/unassigned:
     get:
       operationId: unassignedMeasurements

@@ -153,8 +153,12 @@ func (m *memReader) EditMeasurement(_ context.Context, _, _ string, _ EventRef, 
 	return ErrNotFound
 }
 
-func (m *memReader) UnassignedMeasurements(_ context.Context, _ string, _ time.Time, _ string) ([]core.ChargingMeasurement, string, error) {
-	return []core.ChargingMeasurement{m.measurement}, "", nil
+func (m *memReader) MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error) {
+	return nil, nil
+}
+
+func (m *memReader) UnassignedMeasurements(_ context.Context, _ string, _ time.Time, _ string) ([]UnassignedMeasurement, string, error) {
+	return []UnassignedMeasurement{{Reading: m.measurement}}, "", nil
 }
 
 func TestDriverMeasurements(t *testing.T) {
@@ -184,6 +188,10 @@ func TestDriverMeasurements(t *testing.T) {
 		t.Fatalf("writer: %d", r.status)
 	}
 	e.reader.measurement = core.ChargingMeasurement{ID: car, Method: "manual", Coverage: "complete", KWh: 12.3, ResolutionKWh: 0.1, Start: e.reader.charges[car][0].Start.After, End: e.reader.charges[car][0].End.Before}
+	sources := e.api.URL + "/api/v1/charging-measurements/sources"
+	if r, b := get(t, noFollow(), sources, c); r.status != 200 || !strings.Contains(b, `"items":[]`) {
+		t.Errorf("sources %d %s", r.status, b)
+	}
 	list := e.api.URL + "/api/v1/charging-measurements/unassigned"
 	if r, b := get(t, noFollow(), list, c); r.status != 200 || !strings.Contains(b, "12.3") {
 		t.Errorf("list %d %s", r.status, b)

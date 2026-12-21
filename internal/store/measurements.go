@@ -22,7 +22,7 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
 			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13)
-			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id,chosen_start=NULL,chosen_end=NULL,
+			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id,received_at=excluded.received_at,chosen_start=NULL,chosen_end=NULL,
 			(charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)=
 			(excluded.charger,excluded.place_id,excluded.vehicle_id,excluded.started_at,excluded.ended_at,excluded.kwh,
 			excluded.resolution_kwh,excluded.coverage,excluded.method)
@@ -276,8 +276,8 @@ const clearChoice = `UPDATE charging_measurements SET chosen_vehicle=NULL,chosen
 // UnassignedMeasurements includes observations that have no charge at all.
 // Expand from the batch to the affected vehicles, then resolve their charges
 // with all competitors, including sessions outside this batch.
-func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from time.Time, cursor string) ([]core.ChargingMeasurement, string, error) {
-	var out []core.ChargingMeasurement
+func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from time.Time, cursor string) ([]api.UnassignedMeasurement, string, error) {
+	var out []api.UnassignedMeasurement
 	var next string
 	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
 		const batch = 100
@@ -301,12 +301,21 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 		for i, c := range cs {
 			byVehicle[vs[i]] = append(byVehicle[vs[i]], c)
 		}
+		targets := map[string][]api.MeasurementTarget{}
 		used := map[string]bool{}
 		for v, page := range byVehicle {
 			if err := matchMeasurements(ctx, tx, v, page, places); err != nil {
 				return err
 			}
 			for _, c := range page {
+				if !c.DetectedAt.Before(from) {
+					for _, o := range c.Measurement.Options {
+						if o.Selectable {
+							id := o.Reading.ID
+							targets[id] = append(targets[id], api.MeasurementTarget{Vehicle: v, Charge: api.ChargeEventID(c.DetectedAt, c.Import)})
+						}
+					}
+				}
 				if m := c.Measurement.Selected; m != nil {
 					used[m.ID] = true
 				}
@@ -314,10 +323,36 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 		}
 		for _, m := range ms {
 			if !used[m.ID] {
-				out = append(out, m)
+				out = append(out, api.UnassignedMeasurement{Reading: m, Targets: targets[m.ID]})
 			}
 		}
 		return nil
 	})
 	return out, next, err
+}
+
+// MeasurementSources keeps latest session coverage independent of late corrections.
+func (s *Store) MeasurementSources(ctx context.Context, account string, from time.Time) ([]api.MeasurementSource, error) {
+	var out []api.MeasurementSource
+	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT DISTINCT ON (p.id,m.charger,m.source,m.instance)
+ p.name,p.id::text,dense_rank() OVER (PARTITION BY p.id ORDER BY m.charger),
+ CASE lower(m.charger) WHEN 'zappi' THEN 'Zappi' WHEN 'wallbox' THEN 'Wallbox' ELSE 'other' END,
+ CASE WHEN lower(m.source) IN ('ha','homeassistant','home-assistant','home_assistant') THEN 'Home Assistant'
+ WHEN lower(m.source)='evcc' THEN 'evcc' ELSE 'other' END,
+ coalesce(m.vehicle_id::text,''),m.ended_at,max(m.received_at) OVER (PARTITION BY p.id,m.charger,m.source,m.instance),m.coverage
+ FROM charging_measurements m JOIN places p ON (p.account_id,p.id)=(m.account_id,m.place_id)
+ WHERE m.ended_at>$1 AND m.method<>'manual'
+ ORDER BY p.id,m.charger,m.source,m.instance,m.ended_at DESC,m.received_at DESC NULLS LAST,m.id`, from)
+		if err != nil {
+			return fmt.Errorf("querying sources: %w", err)
+		}
+		var x api.MeasurementSource
+		_, err = pgx.ForEachRow(rows, []any{&x.Place, &x.PlaceID, &x.Number, &x.Charger, &x.Via, &x.Vehicle, &x.End, &x.Received, &x.Coverage}, func() error { out = append(out, x); return nil })
+		if err != nil {
+			return fmt.Errorf("scanning sources: %w", err)
+		}
+		return nil
+	})
+	return out, err
 }

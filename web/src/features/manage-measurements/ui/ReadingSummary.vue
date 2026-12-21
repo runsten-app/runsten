@@ -5,6 +5,21 @@ import { useFormat } from '@/shared/lib'
 defineProps<{ reading: MeasurementOption }>()
 const { t } = useI18n()
 const f = useFormat()
+// Integration identifiers are opaque and may contain private information.
+function device(id: string) {
+  switch (id.toLowerCase()) {
+    case 'wallbox':
+      return 'Wallbox'
+    case 'zappi':
+      return 'Zappi'
+    default:
+      return t('readings.device')
+  }
+}
+function integration(id: string) {
+  if (/^(ha|home[-_]?assistant)$/i.test(id)) return 'Home Assistant'
+  return id.toLowerCase() === 'evcc' ? 'evcc' : t('readings.integration')
+}
 </script>
 <template>
   <div class="reading">
@@ -12,12 +27,7 @@ const f = useFormat()
     <span class="ms-2">{{
       reading.origin.method === 'manual'
         ? t('readings.manual')
-        : [
-            reading.origin.charger,
-            reading.origin.source,
-            reading.origin.instance,
-            reading.origin.key,
-          ].join(' · ')
+        : device(reading.origin.charger) + ' → ' + integration(reading.origin.source) + ' → Runsten'
     }}</span>
     <p class="text-body-small text-medium-emphasis">
       {{
