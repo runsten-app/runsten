@@ -3225,7 +3225,7 @@
     "amount": "Betrag",
     "noPrice": "Nicht eingegeben",
     "noCurrency": "Wählen Sie die Währung des Kontos in den Einstellungen",
-    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
+    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht.",
     "estimateNote": "Eine Schätzung ist die in die Batterie geladene Energie, vom Fahrzeug gemessen oder aus seinem Ladestand berechnet, geteilt durch den Wirkungsgrad: den Anteil der Netzenergie, der die Batterie erreicht. Sie kann um einige Prozent von einem Zählerstand abweichen.",
     "unknown": "{n} Ladevorgang hat keine bekannte Energie: Er fehlt in der Summe. | {n} Ladevorgänge haben keine bekannte Energie: Sie fehlen in der Summe.",
     "issued": "Erstellt mit Runsten am {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Energie der Ladevorgänge",
     "gap": "Abweichung",
     "meterNote": "Der Betrag bezieht sich auf die Energie, die der Zähler des Orts zwischen den beiden obigen Ablesungen gezählt hat, wie vom Nutzer eingegeben. Sie kann von der Summe der Ladevorgänge abweichen: ein anderes Fahrzeug, das dort geladen hat, ein verpasster Ladevorgang, Ablesungen einige Tage vor oder nach den Grenzen des Zeitraums oder ein geschätzter Wirkungsgrad.",
-    "meterBackwards": "Der Zählerstand ist zwischen den beiden Ablesungen gesunken (Zähler getauscht oder Ablesung falsch eingegeben): Seine Energie wird nicht angegeben, der Betrag bezieht sich auf die Summe der Ladevorgänge."
+    "meterBackwards": "Der Zählerstand ist zwischen den beiden Ablesungen gesunken (Zähler getauscht oder Ablesung falsch eingegeben): Seine Energie wird nicht angegeben, der Betrag bezieht sich auf die Summe der Ladevorgänge.",
+    "options": "Abrechnungsoptionen",
+    "showSource": "Quelle der Messwerte anzeigen",
+    "showDetails": "Berechnungsannahmen und Wirkungsgrad anzeigen",
+    "measuredOnly": "Nur gemessene Ladevorgänge",
+    "estimatedNotice": "Einige Energiemengen sind geschätzt.",
+    "measuredNote": "Nur Messwerte der Ladestation und des Herstellers sind enthalten. Der Zählerstand für den Zeitraum wird nicht verwendet.",
+    "noMeasured": "Keine gemessenen Ladevorgänge in diesem Zeitraum."
   },
   "meter": {
     "open": "Zählerstände (optional)",

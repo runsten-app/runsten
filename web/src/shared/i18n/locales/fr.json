@@ -3225,7 +3225,7 @@
     "amount": "Montant",
     "noPrice": "Non saisi",
     "noCurrency": "Choisissez la devise du compte dans les réglages",
-    "note": "Les totaux par recharge incluent les pertes. Runsten ne vérifie pas la certification du compteur. Chaque ligne indique la mesure retenue, le relevé constructeur ou une estimation.",
+    "note": "Les totaux par recharge incluent les pertes. Runsten ne vérifie pas la certification du compteur.",
     "estimateNote": "Une estimation est l'énergie entrée dans la batterie, mesurée par le véhicule ou déduite de son niveau de charge, divisée par le rendement : la part de l'énergie du réseau qui arrive dans la batterie. Elle peut s'écarter de quelques pour cent du relevé d'un compteur.",
     "unknown": "{n} charge n'a pas d'énergie connue : elle est exclue du total. | {n} charges n'ont pas d'énergie connue : elles sont exclues du total.",
     "issued": "Établi avec Runsten le {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Énergie des charges",
     "gap": "Écart",
     "meterNote": "Le montant porte sur l'énergie comptée par le compteur du lieu entre les deux relevés ci-dessus, tels que saisis par l'utilisateur. Elle peut s'écarter du total des charges : un autre véhicule rechargé sur place, une charge manquée, des relevés pris quelques jours avant ou après les bornes de la période, ou un rendement estimé.",
-    "meterBackwards": "L'index du compteur a baissé entre les deux relevés (compteur remplacé, ou relevé mal saisi) : son énergie n'est pas indiquée, et le montant porte sur le total des charges."
+    "meterBackwards": "L'index du compteur a baissé entre les deux relevés (compteur remplacé, ou relevé mal saisi) : son énergie n'est pas indiquée, et le montant porte sur le total des charges.",
+    "options": "Options du relevé",
+    "showSource": "Afficher la source des mesures",
+    "showDetails": "Afficher les hypothèses de calcul et le rendement",
+    "measuredOnly": "Recharges mesurées uniquement",
+    "estimatedNotice": "Certaines consommations sont estimées.",
+    "measuredNote": "Seuls les relevés de borne et du constructeur sont inclus. Le compteur de la période n’est pas utilisé.",
+    "noMeasured": "Aucune recharge mesurée sur cette période."
   },
   "meter": {
     "open": "Relevés du compteur (facultatif)",

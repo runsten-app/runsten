@@ -67,7 +67,7 @@ async function mounted(props: Record<string, unknown> = {}) {
 describe('ChargeStatement', () => {
   it("lists the place's charges of the period with their energy, the total and the refund", async () => {
     fetchChargeStatement.mockResolvedValue(full)
-    const w = await mounted({ price: 0.2534 })
+    const w = await mounted({ price: 0.2534, showSource: true, showDetails: true })
     expect(fetchChargeStatement).toHaveBeenCalledWith(car?.id, {
       place,
       from: '2026-09-01T00:00:00.000Z',
@@ -127,7 +127,7 @@ describe('ChargeStatement', () => {
       ...full,
       charges: [{ ...charge, energy_source: 'charger', efficiency: null }],
     })
-    const w = await mounted()
+    const w = await mounted({ showSource: true })
     expect(w.find('tbody').text()).toContain('Charger reading')
     expect(w.find('.estimate').exists()).toBe(false)
   })
@@ -210,4 +210,40 @@ describe('ChargeStatement', () => {
       'The statement could not be loaded. Try again in a moment.',
     )
   })
+})
+
+it('keeps the short estimate notice and controls source and efficiency independently', async () => {
+  fetchChargeStatement.mockResolvedValue(full)
+  const compact = await mounted()
+  expect(compact.findAll('thead th')).toHaveLength(4)
+  expect(compact.get('.estimate').text()).toContain('Some energy values are estimates')
+  expect(compact.text()).not.toContain('88%')
+  const sources = await mounted({ showSource: true })
+  expect(sources.findAll('thead th')).toHaveLength(5)
+  expect(sources.get('tbody').text()).toContain('Estimated')
+  expect(sources.text()).not.toContain('88%')
+  const details = await mounted({ showDetails: true })
+  expect(details.findAll('thead th')).toHaveLength(4)
+  expect(plain(details.get('tbody').text())).toContain('88% efficiency')
+})
+
+it('refunds only measured rows regardless of the period meter and skips unknowns', async () => {
+  fetchChargeStatement.mockResolvedValue({
+    ...full,
+    charges: [
+      ...full.charges,
+      { ...charge, id: 'd', energy_kwh: 1.04, energy_source: 'charger', efficiency: null },
+    ],
+    meter: { energy_kwh: 60 },
+  })
+  const w = await mounted({ measuredOnly: true, price: 0.25 })
+  expect(w.findAll('tbody tr')).toHaveLength(2)
+  expect(plain(w.get('.total').text())).toBe('20.5 kWh')
+  expect(plain(w.get('.amount').text())).toBe('€5.13')
+  expect(w.find('.meter-span,.estimate,.unknown').exists()).toBe(false)
+  expect(w.get('.measured').text()).toContain('period meter is not used')
+  fetchChargeStatement.mockResolvedValue(statement)
+  const empty = await mounted({ measuredOnly: true, price: 0.25 })
+  expect(empty.get('.empty').text()).toContain('No measured charges')
+  expect(empty.find('.refund').exists()).toBe(false)
 })

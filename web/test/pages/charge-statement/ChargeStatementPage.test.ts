@@ -138,3 +138,17 @@ describe('ChargeStatementPage', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.query.price).toBeUndefined())
   })
 })
+
+it('remembers the three statement options off the printed page', async () => {
+  const url = '/vehicles/v1/charges/statement?place=' + place
+  const { wrapper } = await at(url)
+  const boxes = wrapper.findAll('.no-print .statement-options input')
+  expect(boxes).toHaveLength(3)
+  for (const box of boxes) await box.setValue(true)
+  wrapper.unmount()
+  const next = await at(url)
+  for (const box of next.wrapper.findAll<HTMLInputElement>('.statement-options input')) {
+    expect(box.element.checked).toBe(true)
+    await box.setValue(false)
+  }
+})

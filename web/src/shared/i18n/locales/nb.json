@@ -3225,7 +3225,7 @@
     "amount": "Beløp",
     "noPrice": "Ikke oppgitt",
     "noCurrency": "Velg kontoens valuta i innstillingene",
-    "note": "Summene inkluderer tap. Runsten kontrollerer ikke målerens sertifisering. Hver rad viser valgt lademåling, produsentens tall eller et anslag.",
+    "note": "Summene inkluderer tap. Runsten kontrollerer ikke målerens sertifisering.",
     "estimateNote": "Et anslag er energien som gikk inn i batteriet, målt av bilen eller regnet ut fra ladenivået, delt på virkningsgraden: andelen av nettets energi som når batteriet. Det kan avvike noen prosent fra en måleravlesning.",
     "unknown": "{n} lading har ingen kjent energi: den er holdt utenfor summen. | {n} ladinger har ingen kjent energi: de er holdt utenfor summen.",
     "issued": "Laget med Runsten {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Energi i ladingene",
     "gap": "Avvik",
     "meterNote": "Beløpet gjelder energien måleren på stedet målte mellom de to avlesningene over, slik brukeren la dem inn. Den kan avvike fra summen av ladingene: et annet kjøretøy som ladet der, en lading som ble oversett, avlesninger tatt noen dager før eller etter periodens grenser, eller en anslått virkningsgrad.",
-    "meterBackwards": "Målerstanden gikk ned mellom de to avlesningene (måler byttet, eller avlesning skrevet feil): energien oppgis ikke, og beløpet gjelder summen av ladingene."
+    "meterBackwards": "Målerstanden gikk ned mellom de to avlesningene (måler byttet, eller avlesning skrevet feil): energien oppgis ikke, og beløpet gjelder summen av ladingene.",
+    "options": "Alternativer for oversikten",
+    "showSource": "Vis målekilde",
+    "showDetails": "Vis beregningsgrunnlag og virkningsgrad",
+    "measuredOnly": "Kun målte ladinger",
+    "estimatedNotice": "Noen forbruksverdier er anslag.",
+    "measuredNote": "Kun målinger fra laderen og bilprodusenten er inkludert. Målerstanden for perioden brukes ikke.",
+    "noMeasured": "Ingen målte ladinger i perioden."
   },
   "meter": {
     "open": "Måleravlesninger (valgfritt)",

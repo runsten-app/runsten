@@ -3225,7 +3225,7 @@
     "amount": "Amount",
     "noPrice": "Not entered",
     "noCurrency": "Choose the account's currency in the settings",
-    "note": "Session totals include losses. Runsten does not verify meter certification. Each row shows the selected charger reading, the maker’s record or an estimate.",
+    "note": "Session totals include losses. Runsten does not verify meter certification.",
     "estimateNote": "An estimate is the energy that went into the battery, measured by the vehicle or worked out from its state of charge, divided by the efficiency: the share of the grid's energy that reaches the battery. It may differ from a meter's reading by a few percent.",
     "unknown": "{n} charge has no known energy: it is left out of the total. | {n} charges have no known energy: they are left out of the total.",
     "issued": "Made with Runsten on {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Energy of the charges",
     "gap": "Gap",
     "meterNote": "The amount is on the energy the place's meter counted between the two readings above, as entered by the user. It may differ from the charges' total: another vehicle charged at the place, a charge missed, readings taken a few days off the period's bounds, or an estimated efficiency.",
-    "meterBackwards": "The meter's index went back between the two readings (a meter replaced, or a reading mistyped): its energy is not stated, and the amount is on the charges' total."
+    "meterBackwards": "The meter's index went back between the two readings (a meter replaced, or a reading mistyped): its energy is not stated, and the amount is on the charges' total.",
+    "options": "Statement options",
+    "showSource": "Show energy source",
+    "showDetails": "Show calculation details and efficiency",
+    "measuredOnly": "Measured charges only",
+    "estimatedNotice": "Some energy values are estimates.",
+    "measuredNote": "Only charger and manufacturer readings are included. The period meter is not used.",
+    "noMeasured": "No measured charges in this period."
   },
   "meter": {
     "open": "Meter readings (optional)",

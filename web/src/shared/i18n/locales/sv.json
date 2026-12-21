@@ -3225,7 +3225,7 @@
     "amount": "Belopp",
     "noPrice": "Inte angivet",
     "noCurrency": "Välj kontots valuta i inställningarna",
-    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
+    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering.",
     "estimateNote": "En uppskattning är energin som gick in i batteriet, mätt av bilen eller beräknad från laddnivån, delad med verkningsgraden: den andel av nätets energi som når batteriet. Den kan avvika några procent från en mätaravläsning.",
     "unknown": "{n} laddning har ingen känd energi: den ingår inte i summan. | {n} laddningar har ingen känd energi: de ingår inte i summan.",
     "issued": "Upprättad med Runsten {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Laddningarnas energi",
     "gap": "Skillnad",
     "meterNote": "Beloppet avser energin som platsens mätare mätte mellan de två avläsningarna ovan, så som användaren angav dem. Den kan skilja sig från laddningarnas summa: ett annat fordon som laddade där, en missad laddning, avläsningar gjorda några dagar före eller efter periodens gränser, eller en uppskattad verkningsgrad.",
-    "meterBackwards": "Mätarställningen sjönk mellan de två avläsningarna (mätaren byttes, eller en avläsning skrevs fel): dess energi anges inte, och beloppet avser laddningarnas summa."
+    "meterBackwards": "Mätarställningen sjönk mellan de två avläsningarna (mätaren byttes, eller en avläsning skrevs fel): dess energi anges inte, och beloppet avser laddningarnas summa.",
+    "options": "Alternativ för rapporten",
+    "showSource": "Visa mätkälla",
+    "showDetails": "Visa beräkningsantaganden och verkningsgrad",
+    "measuredOnly": "Endast uppmätta laddningar",
+    "estimatedNotice": "Vissa förbrukningsvärden är uppskattade.",
+    "measuredNote": "Endast mätningar från laddaren och biltillverkaren ingår. Mätarställningen för perioden används inte.",
+    "noMeasured": "Inga uppmätta laddningar under perioden."
   },
   "meter": {
     "open": "Mätaravläsningar (valfritt)",

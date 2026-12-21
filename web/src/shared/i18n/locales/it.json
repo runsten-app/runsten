@@ -3225,7 +3225,7 @@
     "amount": "Importo",
     "noPrice": "Non inserito",
     "noCurrency": "Scegli la valuta dell'account nelle impostazioni",
-    "note": "I totali includono le perdite. Runsten non verifica la certificazione del contatore. Ogni riga mostra la lettura scelta, il dato del produttore o una stima.",
+    "note": "I totali includono le perdite. Runsten non verifica la certificazione del contatore.",
     "estimateNote": "Una stima è l'energia entrata nella batteria, misurata dal veicolo o ricavata dal suo livello di carica, divisa per il rendimento: la quota dell'energia della rete che arriva alla batteria. Può discostarsi di qualche punto percentuale dalla lettura di un contatore.",
     "unknown": "{n} ricarica non ha un'energia nota: è esclusa dal totale. | {n} ricariche non hanno un'energia nota: sono escluse dal totale.",
     "issued": "Redatto con Runsten il {date}.",
@@ -3234,7 +3234,14 @@
     "chargesEnergy": "Energia delle ricariche",
     "gap": "Differenza",
     "meterNote": "L'importo si basa sull'energia misurata dal contatore del luogo tra le due letture qui sopra, come inserite dall'utente. Può differire dal totale delle ricariche: un altro veicolo ricaricato sul posto, una ricarica non rilevata, letture fatte qualche giorno prima o dopo i limiti del periodo, o un rendimento stimato.",
-    "meterBackwards": "La lettura del contatore è diminuita tra le due letture (contatore sostituito o lettura inserita male): la sua energia non è indicata e l'importo si basa sul totale delle ricariche."
+    "meterBackwards": "La lettura del contatore è diminuita tra le due letture (contatore sostituito o lettura inserita male): la sua energia non è indicata e l'importo si basa sul totale delle ricariche.",
+    "options": "Opzioni del rendiconto",
+    "showSource": "Mostra la fonte delle misure",
+    "showDetails": "Mostra le ipotesi di calcolo e il rendimento",
+    "measuredOnly": "Solo ricariche misurate",
+    "estimatedNotice": "Alcuni consumi sono stimati.",
+    "measuredNote": "Sono incluse solo le letture della colonnina e del costruttore. Non si usa il contatore del periodo.",
+    "noMeasured": "Nessuna ricarica misurata nel periodo."
   },
   "meter": {
     "open": "Letture del contatore (facoltativo)",
