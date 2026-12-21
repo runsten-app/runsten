@@ -5,10 +5,13 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"runsten/internal/api"
+	"runsten/internal/auth"
+	"runsten/internal/core"
 )
 
 func TestInstallationBindings(t *testing.T) {
@@ -38,12 +41,12 @@ func TestInstallationBindings(t *testing.T) {
 	pair := func(writer string, code []string) error {
 		return s.PairInstallation(ctx, a, writer, "ha", code[1], place, code[2])
 	}
-	denied(s.PairInstallation(ctx, b, "other", "ha", one[1], place, one[2]))
-	denied(s.PairInstallation(ctx, a, "other", "other", one[1], place, one[2]))
-	denied(s.PairInstallation(ctx, a, "other", "ha", one[1], two[1], one[2]))
-	denied(pair("other", []string{place, one[1], two[2]}))
+	denied(s.PairInstallation(ctx, b, "grant:other", "ha", one[1], place, one[2]))
+	denied(s.PairInstallation(ctx, a, "grant:other", "other", one[1], place, one[2]))
+	denied(s.PairInstallation(ctx, a, "grant:other", "ha", one[1], two[1], one[2]))
+	denied(pair("grant:other", []string{place, one[1], two[2]}))
 	results := make(chan error, 2)
-	for _, w := range []string{"writer1", "writer2"} {
+	for _, w := range []string{"grant:writer1", "grant:writer2"} {
 		go func() { results <- pair(w, one) }()
 	}
 	first, second := <-results, <-results
@@ -54,22 +57,22 @@ func TestInstallationBindings(t *testing.T) {
 		t.Fatal(first)
 	}
 	denied(second)
-	denied(pair("third", one))
+	denied(pair("grant:third", one))
 	renewed := issue("rotate", one[1])
 	if renewed[1] != one[1] {
 		t.Fatal("rotation changed installation")
 	}
-	denied(pair("third", one))
+	denied(pair("grant:third", one))
 	if err := pair("grant:test", renewed); err != nil {
 		t.Fatal(err)
 	}
 	denied(pair("grant:test", two))
-	if err := pair("second", two); err != nil {
+	if err := pair("grant:second", two); err != nil {
 		t.Fatal(err)
 	}
 	check := func(writer, source, id, location string) error {
 		return s.inAccount(ctx, a, func(tx pgx.Tx) error {
-			return requireInstallation(ctx, tx, writer, source, id, location)
+			return lockMeasurement(ctx, tx, a, writer, core.MeasurementKey{Source: source, Instance: id, ExternalKey: "session"}, location)
 		})
 	}
 	if err := check("grant:test", "ha", one[1], place); err != nil {
@@ -80,6 +83,26 @@ func TestInstallationBindings(t *testing.T) {
 	denied(check("grant:test", "ha", one[1], two[1]))
 	denied(check("grant:test", "ha", two[1], ""))
 	denied(check("grant:test", "", "", two[1]))
+	other := home(t)
+	other.Name = "Work"
+	other.Position.Lat++
+	other.WithoutPosition = false
+	elsewhere, err := s.CreatePlace(ctx, a, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: one[1], ExternalKey: "session"}, PlaceID: elsewhere, Charger: "Garage", Start: t0, End: t0.Add(time.Hour), KWh: 12, ResolutionKWh: 0.1, Coverage: "complete", Method: "session"}
+	if err := s.PutMeasurement(ctx, a, m); err != nil {
+		t.Fatal(err)
+	}
+	denied(check("grant:test", "ha", one[1], place))
+	denied(check("grant:test", "ha", one[1], ""))
+	if err := s.DeleteMeasurement(ctx, a, m.MeasurementKey); err != nil {
+		t.Fatal(err)
+	}
+	if err := check("grant:test", "ha", one[1], ""); err != nil {
+		t.Fatal(err)
+	}
 	var out bytes.Buffer
 	if err := s.ExportAccount(ctx, a, t0, nil, &out); err != nil {
 		t.Fatal(err)
@@ -105,5 +128,33 @@ func TestInstallationBindings(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	denied(pair("new", stale))
+	denied(pair("grant:new", stale))
+	user, err := s.CreateUser(ctx, a, "alice", "hash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := func(n byte) string {
+		t.Helper()
+		id, err := s.CreateToken(ctx, auth.Token{AccountID: a, UserID: user, Name: "Garage", CreatedAt: t0, Scopes: []auth.Scope{auth.ScopeMeasurements}}, bytes.Repeat([]byte{n}, 32))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	remove := func(id string) {
+		t.Helper()
+		if ok, err := s.DeleteToken(ctx, a, user, id); err != nil || !ok {
+			t.Fatal(ok, err)
+		}
+	}
+	fresh := issue("rotate", one[1])
+	retired := token(1)
+	remove(retired)
+	denied(pair(retired, fresh))
+	live := token(2)
+	if err := pair(live, fresh); err != nil {
+		t.Fatal(err)
+	}
+	remove(live)
+	denied(check(live, "ha", one[1], place))
 }

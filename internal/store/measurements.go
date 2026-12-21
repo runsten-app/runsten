@@ -19,10 +19,8 @@ import (
 // chosen vehicle to request confirmation. Exact retries leave both intact.
 func (s *Store) PutMeasurement(ctx context.Context, account string, m core.ChargingMeasurement) error {
 	err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
-		if writer := api.MeasurementWriter(ctx); writer != "" {
-			if err := requireInstallation(ctx, tx, writer, m.Source, m.Instance, m.PlaceID); err != nil {
-				return err
-			}
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
+			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
 			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
@@ -47,10 +45,8 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 // DeleteMeasurement also succeeds when the observation has already been withdrawn.
 func (s *Store) DeleteMeasurement(ctx context.Context, account string, k core.MeasurementKey) error {
 	return s.inAccount(ctx, account, func(tx pgx.Tx) error {
-		if writer := api.MeasurementWriter(ctx); writer != "" {
-			if err := requireInstallation(ctx, tx, writer, k.Source, k.Instance, ""); err != nil {
-				return err
-			}
+		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), k, ""); err != nil {
+			return err
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM charging_measurements WHERE account_id=$1 AND source=$2 AND instance=$3 AND external_key=$4`, account, k.Source, k.Instance, k.ExternalKey)
 		return err //nolint:wrapcheck // wrapped by inAccount
