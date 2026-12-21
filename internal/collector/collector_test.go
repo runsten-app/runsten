@@ -277,6 +277,22 @@ func TestDayScenario(t *testing.T) {
 		}
 	})
 
+	t.Run("openings checked once after each drive, then hourly", func(t *testing.T) {
+		for _, ep := range []volvo.Endpoint{volvo.Doors, volvo.Windows} {
+			for _, stop := range []time.Time{at(7, 40), at(17, 25)} {
+				var calls []time.Time
+				for _, ts := range api.calls[ep] {
+					if !ts.Before(stop.Add(5*time.Minute)) && ts.Before(stop.Add(70*time.Minute)) {
+						calls = append(calls, ts)
+					}
+				}
+				if len(calls) != 2 || calls[0].After(stop.Add(6*time.Minute)) || calls[1].Sub(calls[0]) != time.Hour {
+					t.Errorf("%s after %v: want a check after five minutes and another an hour later, got %v", ep, stop, calls)
+				}
+			}
+		}
+	})
+
 	t.Run("position read on arrival", func(t *testing.T) {
 		var arrivals []time.Time
 		for _, s := range st.saved {
@@ -675,6 +691,34 @@ func (s *scriptedAPI) Fetch(_ context.Context, _, _, _ string, ep volvo.Endpoint
 		return b, nil
 	}
 	return []byte(`{}`), nil
+}
+
+// An hourly read one minute after parking can still see the tailgate open.
+func TestVolvoOpeningsAfterArrival(t *testing.T) {
+	clk := clock.NewManual(time.Date(2026, 9, 28, 15, 29, 0, 0, time.UTC))
+	api := &scriptedAPI{bodies: map[volvo.Endpoint][]byte{}}
+	c := New(api, &memStore{targets: []Target{target()}}, fixedToken{}, clk, DefaultIntervals(), DefaultQuota(), quiet, nil, nil)
+	poll := func(after time.Duration, engine string, want int) {
+		t.Helper()
+		clk.Advance(after)
+		api.bodies[volvo.EngineStatus] = []byte(`{"data":{"engineStatus":{"value":"` + engine + `"}}}`)
+		if err := c.PollOnce(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		for _, ep := range []volvo.Endpoint{volvo.Doors, volvo.Windows} {
+			if api.calls[ep] != want {
+				t.Errorf("at %v: %s called %d times, want %d", clk.Now(), ep, api.calls[ep], want)
+			}
+		}
+	}
+	poll(0, "STOPPED", 1)
+	poll(58*time.Minute, "RUNNING", 1)
+	poll(time.Minute, "STOPPED", 1) // 16:28
+	poll(time.Minute, "STOPPED", 2) // hourly
+	poll(3*time.Minute, "STOPPED", 2)
+	poll(time.Minute, "STOPPED", 3) // 16:33
+	poll(59*time.Minute, "STOPPED", 3)
+	poll(time.Minute, "STOPPED", 4)
 }
 
 func TestFailures(t *testing.T) {
@@ -1133,7 +1177,7 @@ func TestPolicy(t *testing.T) {
 	if start.Minute() == 30 {
 		t.Fatalf("the first call at %v: the hourly calls are due when the policy is lifted", start)
 	}
-	for _, ep := range []volvo.Endpoint{volvo.EngineStatus, volvo.EnergyState, volvo.Odometer, volvo.Location} {
+	for _, ep := range []volvo.Endpoint{volvo.EngineStatus, volvo.EnergyState, volvo.Odometer, volvo.Location, volvo.Doors, volvo.Windows} {
 		if n, most := calls(ep, start, lifted), int(lifted.Sub(start)/time.Hour)+1; n > most {
 			t.Errorf("%s: %d calls since %v, at most %d hourly", ep, n, start, most)
 		}

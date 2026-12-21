@@ -363,6 +363,9 @@ type vehicleState struct {
 	mode     mode
 	activity Activity
 	next     map[Endpoint]time.Time
+	// Keep the post-trip check separate: an hourly read can fall while
+	// passengers are still getting out. Each endpoint can be deferred independently.
+	openings map[Endpoint]time.Time
 	// missing holds the optional endpoints the API refused, until when they are not
 	// called: apart from next, which a transition or a policy brings forward.
 	missing map[Endpoint]time.Time
@@ -762,6 +765,9 @@ func (c *Collector) pollVehicle(ctx context.Context, t Target) (saved bool) {
 				}
 			}
 		}
+		if at, ok := vs.openings[spec.Endpoint]; ok && !now.Before(at) {
+			delete(vs.openings, spec.Endpoint)
+		}
 		vs.next[spec.Endpoint] = now.Add(c.interval(t, c.volvo, vs.mode, spec))
 		raw, err := c.fetch(ctx, t, key, token, ep)
 		if isUnauthorized(err) && !renewed {
@@ -790,10 +796,18 @@ func (c *Collector) bringForward(t Target, vs *vehicleState, src *source, spec E
 	}
 }
 
+func (c *Collector) dueAt(t Target, vs *vehicleState, ep Endpoint) time.Time {
+	next := vs.next[ep]
+	if at, ok := vs.openings[ep]; ok && at.Before(next) && c.reads[t.AccountID].Every == 0 {
+		return at
+	}
+	return next
+}
+
 // due reports whether a call of spec is due now for t, and the budget allows it (a Local
 // endpoint needs none).
 func (c *Collector) due(t Target, vs *vehicleState, spec EndpointSpec, now time.Time) bool {
-	return !now.Before(vs.next[spec.Endpoint]) && !now.Before(vs.missing[spec.Endpoint]) &&
+	return !now.Before(c.dueAt(t, vs, spec.Endpoint)) && !now.Before(vs.missing[spec.Endpoint]) &&
 		(spec.Local || c.allowed(t, spec.API, now))
 }
 
@@ -1090,7 +1104,7 @@ func (c *Collector) status(t Target, vs *vehicleState) Status {
 		if spec.Asleep && !vs.activity.Asleep {
 			continue // due once the vehicle is seen asleep
 		}
-		due := vs.next[spec.Endpoint]
+		due := c.dueAt(t, vs, spec.Endpoint)
 		blocks := []time.Time{vs.missing[spec.Endpoint], c.pausedUntil(t)}
 		if !spec.Local {
 			blocks = append(blocks, c.apiBlocked[c.budget.unitOf(t, spec.API)])
@@ -1225,6 +1239,9 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 	c.log.Info("transition", "vehicle", t.VehicleID, "from", vs.mode.String(), "to", m.String())
 	old := vs.mode
 	vs.mode = m
+	if m == driving {
+		vs.openings = nil
+	}
 	for _, spec := range src.Endpoints {
 		if at, ok := vs.next[spec.Endpoint]; ok {
 			if sooner := now.Add(c.interval(t, src, m, spec)); sooner.Before(at) {
@@ -1239,6 +1256,11 @@ func (c *Collector) setActivity(t Target, vs *vehicleState, src *source, a Activ
 		vs.readSettled(src, now)
 		if old == driving {
 			vs.settleAfter, vs.settleUntil = vs.drivingAt, now.Add(settleFor)
+			if t.readsVolvo() {
+				// Give the driver time to unload and lock up before the left-open alert.
+				at := now.Add(5 * time.Minute)
+				vs.openings = map[Endpoint]time.Time{Endpoint(volvo.Doors): at, Endpoint(volvo.Windows): at}
+			}
 		}
 	}
 }
