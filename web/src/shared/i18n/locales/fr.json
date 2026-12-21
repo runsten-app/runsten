@@ -3237,6 +3237,7 @@
       "conflict": "Conflit",
       "currencyMismatch": "Autre devise",
       "alreadyImported": "Déjà importé",
+      "unavailable": "Mesures de la borne indisponibles",
       "unmatched": "Sans correspondance"
     },
     "summary": {

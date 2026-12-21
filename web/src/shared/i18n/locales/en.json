@@ -3237,6 +3237,7 @@
       "conflict": "Conflict",
       "currencyMismatch": "Different currency",
       "alreadyImported": "Already imported",
+      "unavailable": "Charger readings unavailable",
       "unmatched": "No match"
     },
     "summary": {

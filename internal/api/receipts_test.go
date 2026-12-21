@@ -73,8 +73,15 @@ func TestReceiptPreviewAndApply(t *testing.T) {
 	}, "\n")
 
 	e.reader.charges[car2][0].Measurement.Reason = "unavailable"
-	if r, _ := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c); r.status != 500 {
-		t.Fatal(r.status)
+	r, partial := postMultipart(t, previewURL+"?tz=Europe/Berlin", "files", map[string]string{"enbw.csv": csvBody}, nil, c)
+	var mixed struct {
+		Items []struct {
+			Status     string
+			Candidates []json.RawMessage
+		}
+	}
+	if r.status != 200 || json.Unmarshal([]byte(partial), &mixed) != nil || len(mixed.Items) != 4 || mixed.Items[0].Status != "unavailable" || len(mixed.Items[0].Candidates) != 0 || mixed.Items[1].Status != "matched" || mixed.Items[3].Status != "unavailable" {
+		t.Fatal(r.status, partial)
 	}
 	// The failed lookup sits inside the batch envelope but outside both lines.
 	lines := strings.Split(csvBody, "\n")

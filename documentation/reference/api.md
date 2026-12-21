@@ -127,6 +127,8 @@ Read `energy.measurement_reason` on a completed charge.
 | `confirmation` | A previous link is uncertain. Check the observation before confirming. |
 | `chosen` | The driver selected a complete reading for this charge. |
 
+If charger readings cannot be checked, a receipt preview returns `unavailable` with no candidates for each affected line. Retry those lines later. Other lines can still be confirmed. A trip whose price depends on a fallback tariff has a null cost and is counted as unpriced in the printable report. CSV exports fail if the missing readings could change a tariff amount, including when the charger was the only source of energy. A statement can still use valid period meter indexes for reimbursement. It counts affected charges as unknown and omits the gap to the meter. Without usable indexes, retry the statement after the readings recover.
+
 Only complete, unambiguous candidates compete for automatic selection. For `matched`, `chosen` and `duplicate`, `energy.measurement` gives the selected identifiers, interval, method, resolution and coverage. Otherwise it is `null` and the manufacturer's figure remains available when present. A selected reading supplies the delivered energy for tariff calculations, receipt matching and statements. It includes losses. The manufacturer field `energy_grid_kwh` stays unchanged. Corrections and withdrawals affect calculations on the next read. Entered and imported amounts retain priority.
 
 ### Driver readings and choices

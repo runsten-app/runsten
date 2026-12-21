@@ -3238,6 +3238,7 @@
       "conflict": "Konflikt",
       "currencyMismatch": "Andere Währung",
       "alreadyImported": "Bereits importiert",
+      "unavailable": "Messwerte der Ladestation nicht verfügbar",
       "unmatched": "Kein Treffer"
     },
     "summary": {

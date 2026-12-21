@@ -3237,6 +3237,7 @@
       "conflict": "Konflikt",
       "currencyMismatch": "Annan valuta",
       "alreadyImported": "Redan importerad",
+      "unavailable": "Laddarens mätvärden saknas",
       "unmatched": "Ingen träff"
     },
     "summary": {

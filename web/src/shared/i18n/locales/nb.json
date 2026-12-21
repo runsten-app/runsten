@@ -3237,6 +3237,7 @@
       "conflict": "Konflikt",
       "currencyMismatch": "Annen valuta",
       "alreadyImported": "Allerede importert",
+      "unavailable": "Ladermålinger utilgjengelige",
       "unmatched": "Ingen treff"
     },
     "summary": {

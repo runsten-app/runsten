@@ -150,6 +150,7 @@ type ReceiptMatchStatus string
 const (
 	ReceiptMatched          ReceiptMatchStatus = "matched"
 	ReceiptAmbiguous        ReceiptMatchStatus = "ambiguous"
+	ReceiptUnavailable      ReceiptMatchStatus = "unavailable"
 	ReceiptUnmatched        ReceiptMatchStatus = "unmatched"
 	ReceiptAlreadyImported  ReceiptMatchStatus = "already_imported"
 	ReceiptConflict         ReceiptMatchStatus = "conflict"
@@ -262,8 +263,6 @@ type ReceiptMatchedCandidate struct {
 
 // ReceiptMatch is the preview outcome for one ReceiptLine.
 type ReceiptMatch struct {
-	// Incomplete means missing readings may change the match or its displayed energy.
-	Incomplete  bool
 	Line        ReceiptLine
 	Fingerprint string
 	Status      ReceiptMatchStatus
@@ -379,17 +378,16 @@ func MatchReceipts(
 			if pc.start.After(to) || pc.end.Before(from) {
 				continue
 			}
-			// A fallback can pass or fail the energy filter incorrectly. Check after
-			// deduplication and time overlap but before that filter.
-			if l.BilledKWh.OK && pc.cand.Charge.Measurement.Reason == "unavailable" {
-				m.Incomplete = true
-			}
 			var energyDelta float64
 			hasEnergy := l.BilledKWh.OK && pc.gridKWh.OK
 			if hasEnergy {
 				energyDelta = math.Abs(l.BilledKWh.V - pc.gridKWh.V)
 				tol := max(pc.gridKWh.V*p.EnergyMargin, p.EnergyFloorKWh)
 				if energyDelta > tol {
+					// A rejected fallback could pass with the actual reading and tie on location.
+					if pc.cand.Charge.Measurement.Reason == "unavailable" {
+						m.Status = ReceiptUnavailable
+					}
 					continue
 				}
 			}
@@ -436,6 +434,15 @@ func MatchReceipts(
 			}
 		}
 
+		// Even flat fees display expected energy. A candidate discarded by the
+		// location tie-breaker, however, cannot change the winning charge.
+		if m.Status == ReceiptUnavailable || slices.ContainsFunc(passing, func(sc scored) bool {
+			return cands[sc.idx].cand.Charge.Measurement.Reason == "unavailable"
+		}) {
+			m.Status = ReceiptUnavailable
+			out[i] = m
+			continue
+		}
 		if len(passing) == 0 {
 			if currencyMismatch {
 				m.Status = ReceiptCurrencyMismatch
@@ -477,10 +484,6 @@ func MatchReceipts(
 		m.Candidates = make([]ReceiptMatchedCandidate, len(passing))
 		for k, sc := range passing {
 			pc := cands[sc.idx]
-			// Flat fees still show the expected energy of the retained candidates.
-			if pc.cand.Charge.Measurement.Reason == "unavailable" {
-				m.Incomplete = true
-			}
 			m.Candidates[k] = ReceiptMatchedCandidate{
 				Candidate:             pc.cand,
 				Place:                 pc.place,

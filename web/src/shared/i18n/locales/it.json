@@ -3238,6 +3238,7 @@
       "conflict": "Conflitto",
       "currencyMismatch": "Altra valuta",
       "alreadyImported": "Già importata",
+      "unavailable": "Letture della stazione non disponibili",
       "unmatched": "Nessuna corrispondenza"
     },
     "summary": {

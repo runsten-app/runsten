@@ -31,6 +31,7 @@ func (receiptMatchStatusJSON) Schema(huma.Registry) *huma.Schema {
 		core.ReceiptMatched,
 		core.ReceiptAmbiguous,
 		core.ReceiptUnmatched,
+		core.ReceiptUnavailable,
 		core.ReceiptAlreadyImported,
 		core.ReceiptConflict,
 		core.ReceiptCurrencyMismatch,
@@ -84,7 +85,7 @@ type receiptCandidateJSON struct {
 type receiptPreviewItemJSON struct {
 	File        string                 `json:"file" doc:"Name of the uploaded file the row came from."`
 	Row         int                    `json:"row" minimum:"1" doc:"1-based row or line number in the uploaded file (CSV header is row 1; XML lines start at 1)."`
-	Status      receiptMatchStatusJSON `json:"status" doc:"matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."`
+	Status      receiptMatchStatusJSON `json:"status" doc:"matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. unavailable: charger readings could not be checked. Retry this line before applying it. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."`
 	Fingerprint string                 `json:"fingerprint" minLength:"64" maxLength:"64" doc:"Deterministic deduplication fingerprint for this line, to send back on apply."`
 	Line        receiptLineJSON        `json:"line"`
 	Candidates  []receiptCandidateJSON `json:"candidates" nullable:"false" doc:"Matched charge (for matched and conflict), or candidate charges ordered best-fit first (for ambiguous and currency_mismatch); empty otherwise."`
@@ -225,9 +226,6 @@ func (s *Server) previewReceiptImport(ctx context.Context, in *receiptPreviewInp
 
 	items := make([]receiptPreviewItemJSON, len(matches))
 	for i, m := range matches {
-		if m.Incomplete {
-			return nil, s.internal("receipt preview incomplete", errors.New("charger readings unavailable"))
-		}
 		cands := make([]receiptCandidateJSON, len(m.Candidates))
 		for k, mc := range m.Candidates {
 			ch := mc.Candidate.Charge

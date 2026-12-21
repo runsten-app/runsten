@@ -60,7 +60,7 @@ const rateTouched = ref<Record<string, boolean>>({})
 const overrideTouched = ref<Record<string, boolean>>({})
 const appliedReport = ref<ReceiptApplyResult | null>(null)
 let previewGeneration = 0
-let reviewedFiles: File[] = []
+const reviewedFiles = ref<File[]>([])
 const matchesChanged = ref(false)
 
 const accountCurrency = computed(() => preview.value?.currency ?? props.currency)
@@ -116,6 +116,8 @@ function statusLabel(status: ReceiptMatchStatus): string {
       return t('receiptImport.status.currencyMismatch')
     case 'already_imported':
       return t('receiptImport.status.alreadyImported')
+    case 'unavailable':
+      return t('receiptImport.status.unavailable')
     case 'unmatched':
       return t('receiptImport.status.unmatched')
   }
@@ -125,6 +127,7 @@ function statusColor(status: ReceiptMatchStatus): string {
   switch (status) {
     case 'matched':
       return 'success'
+    case 'unavailable':
     case 'ambiguous':
       return 'warning'
     case 'conflict':
@@ -369,7 +372,7 @@ async function picked(event: Event) {
   input.value = ''
   if (!files.length) return
   matchesChanged.value = false
-  reviewedFiles = []
+  reviewedFiles.value = []
   statusText.value = ''
   appliedReport.value = null
   resetPreviewError()
@@ -379,7 +382,7 @@ async function picked(event: Event) {
   try {
     const res = await previewReceipts(files)
     if (generation !== previewGeneration) return
-    reviewedFiles = files
+    reviewedFiles.value = files
     preview.value = res
     rows.value = initReviewRows(res.items)
     clearRates()
@@ -396,7 +399,7 @@ async function picked(event: Event) {
 
 async function clearPreview(restoreFocus = true) {
   previewGeneration++
-  reviewedFiles = []
+  reviewedFiles.value = []
   matchesChanged.value = false
   previewLoading.value = false
   preview.value = null
@@ -428,7 +431,7 @@ async function submitApply() {
   try {
     // A corrected or withdrawn reading can move a suggestion to a different
     // charge while the driver reviews the file. Never silently accept a new target.
-    const fresh = await previewReceipts(reviewedFiles)
+    const fresh = await previewReceipts(reviewedFiles.value)
     if (generation !== previewGeneration || selection !== built.value.items) return
     if (
       fresh.currency !== reviewed.currency ||
@@ -449,7 +452,7 @@ async function submitApply() {
       return
     }
     const res = await applyReceipts(selection)
-    reviewedFiles = []
+    reviewedFiles.value = []
     previewGeneration++
     previewLoading.value = false
     appliedReport.value = res
@@ -624,6 +627,9 @@ async function submitApply() {
               counts.already_imported,
             )
           }}
+        </v-chip>
+        <v-chip v-if="counts.unavailable" size="small" color="warning" variant="tonal">
+          {{ t('receiptImport.status.unavailable') }} ({{ counts.unavailable }})
         </v-chip>
         <v-chip v-if="counts.unmatched" size="small" variant="tonal">
           {{ t('receiptImport.summary.unmatched', { n: counts.unmatched }, counts.unmatched) }}
@@ -808,7 +814,9 @@ async function submitApply() {
         <v-btn
           :prepend-icon="mdiCheck"
           :loading="applyPending"
-          :disabled="!built.canApply || previewLoading"
+          :disabled="!built.canApply || (previewLoading && !reviewedFiles.length)"
+          :aria-busy="previewLoading || applyPending"
+          :aria-disabled="previewLoading || applyPending"
           color="primary"
           variant="flat"
           class="apply-btn"

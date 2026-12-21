@@ -6205,11 +6205,12 @@ components:
           minimum: 1
           type: integer
         status:
-          description: "matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."
+          description: "matched: unique derived charge without an entered cost. ambiguous: multiple candidate charges fit, or two lines claim the same charge. unmatched: no derived charge fits. unavailable: charger readings could not be checked. Retry this line before applying it. already_imported: fingerprint already recorded on an entered cost (or duplicated earlier in this upload). conflict: unique derived charge already takes an entered cost. currency_mismatch: currency_code differs from the account's currency (or the account has no currency set)."
           enum:
             - matched
             - ambiguous
             - unmatched
+            - unavailable
             - already_imported
             - conflict
             - currency_mismatch

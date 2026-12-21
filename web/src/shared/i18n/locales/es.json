@@ -3238,6 +3238,7 @@
       "conflict": "Conflicto",
       "currencyMismatch": "Otra moneda",
       "alreadyImported": "Ya importado",
+      "unavailable": "Lecturas del cargador no disponibles",
       "unmatched": "Sin coincidencia"
     },
     "summary": {

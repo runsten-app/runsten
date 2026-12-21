@@ -3238,6 +3238,7 @@
       "conflict": "Conflict",
       "currencyMismatch": "Andere valuta",
       "alreadyImported": "Al geïmporteerd",
+      "unavailable": "Laadpaalmetingen niet beschikbaar",
       "unmatched": "Geen match"
     },
     "summary": {
