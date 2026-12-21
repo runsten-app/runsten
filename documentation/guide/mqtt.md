@@ -77,7 +77,7 @@ Under `<prefix>/vehicles/<vehicle id>/`, where the prefix is `runsten` by defaul
 | `window_front_left`, `window_front_right`, `window_rear_left`, `window_rear_right`, `sunroof` | `closed`, `ajar` (open a crack) or `open` |
 | `sentry` | a Tesla's only: `on` or `off`, whether Sentry Mode watches the car |
 | `alarm_triggered` | a Polestar's only: `on` while the alarm goes off, `off` otherwise, whether it is armed or not (the car does not tell) |
-| `openings_read_at` | when the car last told its doors and windows, in RFC 3339, UTC: a Volvo and a Polestar tell them once an hour |
+| `openings_read_at` | when the car last told its doors and windows, in RFC 3339, UTC |
 | `left_open` | `on` once the car has stood parked and open (unlocked, or a door, the hood, the tailgate, a window or the sunroof open or ajar) for 15 minutes, by its readings; `off` otherwise |
 | `battery_low` | `on` while the car is parked (its engine read stopped, no charge in progress) with its state of charge strictly under its threshold: 20 % unless set for the car in its notification preferences (from 5 to 50); `off` otherwise, the car driving or charging included; empty while the state of charge, the engine or the charge is not read |
 | `not_charged` | `on` from 07:00 on, when the night before the car was plugged in at one of your [places](./costs.md) in the evening and its state of charge did not rise by the morning, and while it still stands so; `off` otherwise; empty while the readings do not tell. The evening is 18:00 to 02:00, the morning 07:00, on the clock of the place's time zone. See [the night rule](#alerts-on-the-state-of-a-car) |
@@ -176,7 +176,7 @@ automation:
             ' before ' ~ (expiry | as_local).strftime('%d %B') if expiry else '' }}.
 ```
 
-The **Left open** entity turns on once the car has stood parked and open for 15 minutes: unlocked, or a door, the hood, the tailgate, a window or the sunroof open or ajar (not the tank lid, which may be an electric car's charge port). A Volvo and a Polestar tell their doors once an hour: it may turn on up to an hour late, and the message can say how old the reading is. For instance:
+The **Left open** entity turns on once the car has stood parked and open for 15 minutes: unlocked, or a door, the hood, the tailgate, a window or the sunroof open or ajar (not the tank lid, which may be an electric car's charge port). Runsten checks a Volvo’s doors, locks and windows again five minutes after it detects the end of a drive. Otherwise it checks them hourly on a Volvo or Polestar, so the entity can turn on up to an hour late. The message can say how old the reading is. For instance:
 
 ```yaml
 automation:
