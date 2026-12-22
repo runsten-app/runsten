@@ -277,11 +277,13 @@ func TestInstallations(t *testing.T) {
 }
 
 func (m *memReader) PutChargerPower(_ context.Context, _, _ string, _ time.Time, p PowerReport) error {
-	m.power = &p.ChargerPower
+	if m.power == nil || p.At.After(m.power.At) {
+		m.power = &p.ChargerPower
+	}
 	return nil
 }
 
-func (m *memReader) ChargerPower(context.Context, string, string, time.Time) (*ChargerPower, error) {
+func (m *memReader) ChargerPower(context.Context, string, string, string, time.Time) (*ChargerPower, error) {
 	return m.power, nil
 }
 
@@ -305,7 +307,7 @@ func TestLiveChargerPower(t *testing.T) {
 		{token, strings.Replace(body, "7300", "-1", 1), 400},
 		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:14:00Z","solar_w":7301}}`, 400},
 		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:13:49Z","solar_w":4200}}`, 400},
-		{token, body, 204},
+		{token, strings.Replace(body, "23:14:00", "23:13:59", 1), 204},
 		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:13:57Z","solar_w":4200}}`, 204},
 	} {
 		if r, b := withBearer(t, http.MethodPut, url, tc.bearer, jsonType, tc.payload); r.status != tc.want {

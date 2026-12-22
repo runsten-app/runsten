@@ -1374,6 +1374,17 @@ func TestChargeInProgress(t *testing.T) {
 			Position: Some(home, m(0)),
 		}, PowerW: power}, OK: true}
 	}
+	t.Run("status alone does not confirm power", func(t *testing.T) {
+		status := nrg(56, ChargingActive)
+		status.Covers &^= FieldPower
+		records := with(rec(41, 50, status))
+		for _, result := range []Result{derived(t, records, Cursor{}, DefaultParams(), nil), incremental(t, records, DefaultParams())} {
+			c := result.InProgress.V
+			if !result.InProgress.OK || !c.End.Before.Equal(m(50)) || !c.PowerW.OK || !c.PowerAt.Equal(m(40)) {
+				t.Errorf("status at %v, power %v confirmed at %v", c.End.Before, c.PowerW, c.PowerAt)
+			}
+		}
+	})
 	tests := []struct {
 		name    string
 		records []Record
@@ -1396,6 +1407,9 @@ func TestChargeInProgress(t *testing.T) {
 				}
 				if !got.OK {
 					continue
+				}
+				if got.V.PowerW.OK && !got.V.PowerAt.Equal(m(40)) {
+					t.Errorf("power confirmed at %v, want %v", got.V.PowerAt, m(40))
 				}
 				got.V.PowerW.At = time.Time{}
 				if got.V.PowerW != tt.want.V.PowerW {

@@ -1154,8 +1154,15 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Position"
             - type: "null"
+        power_at:
+          description: Last observation or confirmation of vehicle power, independent of read_at. Null without a power reading.
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
         power_w:
-          description: The charging power at read_at, in W.
+          description: Latest vehicle charging power in W.
           format: double
           type:
             - number
@@ -1212,6 +1219,7 @@ components:
         - soc_pct
         - target_soc_pct
         - power_w
+        - power_at
         - energy_soc_kwh
         - energy_power_kwh
         - energy_measured_kwh

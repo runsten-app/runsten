@@ -22,7 +22,7 @@ const readings = computed(() => {
     {
       key: 'vehicle',
       label: t('chargeInProgress.vehiclePower'),
-      at: c.read_at,
+      at: c.power_at,
       watts: c.power_w,
       ttl: 180000,
     },
@@ -36,7 +36,7 @@ const readings = computed(() => {
       ttl: 90000,
     })
   return paths.map((path) => {
-    const age = props.now - Date.parse(path.at)
+    const age = path.at ? props.now - Date.parse(path.at) : Infinity
     const fresh = age >= 0 && age < path.ttl
     const active = fresh && !props.paused && !props.stale && path.watts !== null && path.watts > 0
     return { ...path, fresh, active }
@@ -209,7 +209,7 @@ const supply = computed(() => {
                 </text>
               </svg>
             </div>
-            <div class="sample text-body-small text-medium-emphasis">
+            <div v-if="reading.at" class="sample text-body-small text-medium-emphasis">
               <time :datetime="reading.at">{{ f.dateTime(reading.at, now) }}</time>
               <span v-if="!reading.fresh"> · {{ t('chargeInProgress.lastSample') }}</span>
               <span v-else-if="reading.active" class="text-primary">

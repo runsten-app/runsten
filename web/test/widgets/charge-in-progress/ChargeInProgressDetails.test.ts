@@ -147,6 +147,23 @@ it('distinguishes live vehicle and charger power and expires the paths independe
   w.unmount()
 })
 
+it('does not refresh old vehicle power on a status-only update', async () => {
+  const active = reactive<ChargeInProgress>({
+    ...open,
+    charging_at: open.read_at,
+    power_at: '2026-09-28T23:10:00Z',
+  })
+  const w = await mounted('2026-09-28T23:13:00Z', active)
+  expect(w.get('.power-vehicle time').attributes('datetime')).toBe(active.power_at)
+  expect(w.get('.power-vehicle').text()).toContain('Last sample')
+  expect(w.find('.moving').exists()).toBe(false)
+  active.power_at = null
+  await flushPromises()
+  expect(w.find('.power-vehicle time').exists()).toBe(false)
+  expect(w.find('.moving').exists()).toBe(false)
+  w.unmount()
+})
+
 it('stops motion in the background and rechecks timestamps before resuming', async () => {
   const w = await mounted('2026-09-28T23:13:00Z', { ...open, charging_at: open.read_at })
   const hidden = vi.spyOn(document, 'hidden', 'get')

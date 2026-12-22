@@ -19,7 +19,7 @@ type Measurements interface {
 	ChangeInstallation(context.Context, string, InstallationChange) (string, error)
 	PairInstallation(context.Context, string, string, string, string, string, string) error
 	PutChargerPower(context.Context, string, string, time.Time, PowerReport) error
-	ChargerPower(context.Context, string, string, time.Time) (*ChargerPower, error)
+	ChargerPower(context.Context, string, string, string, time.Time) (*ChargerPower, error)
 	EditMeasurement(context.Context, string, string, EventRef, MeasurementEdit) error
 	MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error)
 	UnassignedMeasurements(context.Context, string, time.Time, string) ([]UnassignedMeasurement, string, error)

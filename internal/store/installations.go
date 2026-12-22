@@ -54,12 +54,6 @@ func (s *Store) ChangeInstallation(ctx context.Context, account string, b api.In
 		case "remove":
 			row = tx.QueryRow(ctx, `DELETE FROM charger_installations WHERE account_id=$1 AND id=$2 RETURNING id,place_id`, account, b.ID)
 		case "rotate", "revoke":
-			if _, err := tx.Exec(ctx, `SELECT 1 FROM charger_installations WHERE id=$1 FOR UPDATE`, b.ID); err != nil {
-				return fmt.Errorf("locking charger: %w", err)
-			}
-			if _, err := tx.Exec(ctx, `DELETE FROM charger_power WHERE installation_id=$1`, b.ID); err != nil {
-				return fmt.Errorf("clearing power: %w", err)
-			}
 			row = tx.QueryRow(ctx, `UPDATE charger_installations SET writer=NULL,pairing_hash=CASE WHEN $3 THEN $4::bytea END,
  expires_at=CASE WHEN $3 THEN now()+interval '15 minutes' END WHERE account_id=$1 AND id=$2 RETURNING id,place_id`, account, b.ID, b.Action == "rotate", digest[:])
 		default:

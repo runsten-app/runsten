@@ -41,7 +41,8 @@ type chargeInProgressJSON struct {
 	StartSoCPct       *float64               `json:"start_soc_pct"`
 	SoCPct            *float64               `json:"soc_pct" doc:"The state of charge at read_at, in %."`
 	TargetSoCPct      *float64               `json:"target_soc_pct"`
-	PowerW            *float64               `json:"power_w" doc:"The charging power at read_at, in W."`
+	PowerW            *float64               `json:"power_w" doc:"Latest vehicle charging power in W."`
+	PowerAt           *time.Time             `json:"power_at" pattern:"Z$" doc:"Last observation or confirmation of vehicle power, independent of read_at. Null without a power reading."`
 	EnergySoCKWh      *float64               `json:"energy_soc_kwh" doc:"The energy added so far, one of two estimates: ΔSoC × capacity_kwh, from start_soc_pct to soc_pct."`
 	EnergyPowerKWh    *float64               `json:"energy_power_kwh" doc:"The other estimate: the charging power integrated over the readings so far."`
 	EnergyMeasuredKWh *float64               `json:"energy_measured_kwh" doc:"The energy the vehicle measured into its battery so far, from its own counter (a Tesla's); null for a vehicle without one."`
@@ -96,8 +97,8 @@ func (s *Server) getCharging(ctx context.Context, in *vehicleInput) (*body[charg
 	book := s.addresses(ctx, places, c.Position)
 	address := addressOr(book.of(c.Position), ref, "")
 	var power null[chargerPowerJSON]
-	if s.Measurements != nil {
-		if reading, err := s.Measurements.ChargerPower(ctx, acc, v.ID, c.DetectedAt); err == nil && reading != nil {
+	if s.Measurements != nil && place.ID != "" {
+		if reading, err := s.Measurements.ChargerPower(ctx, acc, v.ID, place.ID, c.DetectedAt); err == nil && reading != nil {
 			sample := chargerPowerJSON{At: reading.At, Watts: reading.Watts}
 			if split := reading.Supply; split != nil && split.At.After(s.Clock.Now().Add(-90*time.Second)) {
 				sample.Supply = known(*split)
@@ -111,7 +112,7 @@ func (s *Server) getCharging(ctx context.Context, in *vehicleInput) (*body[charg
 		Start: boundsJSON(c.Start), ChargingAt: c.End.After, ReadAt: c.End.Before,
 		Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		StartSoCPct: opt(c.StartSoC, same), SoCPct: opt(c.EndSoC, same), TargetSoCPct: opt(c.TargetSoC, same),
-		PowerW:       opt(c.PowerW, same),
+		PowerW: opt(c.PowerW, same), PowerAt: timeOrNil(c.PowerAt),
 		EnergySoCKWh: opt(c.EnergySoCKWh, same), EnergyPowerKWh: opt(c.EnergyPowerKWh, same),
 		EnergyMeasuredKWh: opt(c.EnergyMeasuredKWh, same),
 		MaxCurrentA:       opt(c.MaxCurrentA, same), Phases: opt(c.Phases, same),

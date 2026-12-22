@@ -22,10 +22,6 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE charger_installations SET received=true
- WHERE NOT received AND source=$1 AND id::text=$2 AND place_id::text=$3`, m.Source, m.Instance, m.PlaceID); err != nil {
-			return fmt.Errorf("marking first receipt: %w", err)
-		}
 		if err := allowSupplyWrite(ctx, tx); err != nil {
 			return err
 		}
@@ -411,7 +407,7 @@ func savePower(ctx context.Context, tx pgx.Tx, account, vehicle string, detected
  VALUES ($1,$2,$3,$4,$5,$6,$7)
  ON CONFLICT (account_id,vehicle_id) DO UPDATE SET installation_id=excluded.installation_id,detected_at=excluded.detected_at,
  sampled_at=excluded.sampled_at,power_w=excluded.power_w,supply=excluded.supply
- WHERE (excluded.detected_at>old.detected_at OR (excluded.detected_at=old.detected_at AND old.installation_id IS NOT DISTINCT FROM excluded.installation_id))
+ WHERE (excluded.detected_at>old.detected_at OR (excluded.detected_at=old.detected_at AND (old.installation_id=excluded.installation_id OR excluded.sampled_at>=old.sampled_at+interval '90 seconds')))
  AND excluded.sampled_at>old.sampled_at`, account, vehicle, detected, p.At, p.Watts, p.Instance, p.Supply)
 	if err != nil {
 		return fmt.Errorf("saving charger power: %w", err)
@@ -420,13 +416,13 @@ func savePower(ctx context.Context, tx pgx.Tx, account, vehicle string, detected
 }
 
 // ChargerPower never carries a sample over to a subsequent charge.
-func (s *Store) ChargerPower(ctx context.Context, account, vehicle string, detected time.Time) (*api.ChargerPower, error) {
+func (s *Store) ChargerPower(ctx context.Context, account, vehicle, place string, detected time.Time) (*api.ChargerPower, error) {
 	var out *api.ChargerPower
 	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
 		var p api.ChargerPower
 		err := tx.QueryRow(ctx, `SELECT p.sampled_at,p.power_w,p.supply FROM charger_power p JOIN charger_installations i
  ON i.account_id=p.account_id AND i.id=p.installation_id
- WHERE p.vehicle_id=$1 AND p.detected_at=$2 AND i.writer IS NOT NULL`, vehicle, detected).Scan(&p.At, &p.Watts, &p.Supply)
+ WHERE p.vehicle_id=$1 AND p.detected_at=$2 AND i.writer IS NOT NULL AND i.place_id=$3`, vehicle, detected, place).Scan(&p.At, &p.Watts, &p.Supply)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
