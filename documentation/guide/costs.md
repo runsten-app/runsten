@@ -38,7 +38,7 @@ A tariff is a list of prices, each from a day on, in the place's time zone. **Ne
 
 ## Solar charging
 
-A charger can report how much energy came from the grid and how much came from solar panels. The charge shows the physical split separately from the service that sent the reading. An estimate is labelled. Unattributed kWh stay visible. A household battery, another generator or another vehicle charging at the same place at the same time makes the whole split uncertain.
+A [Home Assistant session total](./trips-and-charges.md#connect-a-charger-through-home-assistant) alone cannot tell you the solar share. A charger can report how much energy came from the grid and how much came from solar panels. The charge shows the physical split separately from the service that sent the reading. An estimate is labelled. Unattributed kWh stay visible. A household battery, another generator or another vehicle charging at the same place at the same time makes the whole split uncertain.
 
 Enter the **Feed-in price** on each dated tariff to value the electricity you could have sold. Leave it empty if unknown, or enter zero if exports earn nothing. For a complete split, the tariff cost is the grid purchase. Runsten shows lost export income separately. Savings compare buying the entire charge from the grid at the same times with the grid purchase plus lost income.
 
