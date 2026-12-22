@@ -88,13 +88,29 @@ Compare the times, sources and coverage below the energy figures. When totals di
 
 Runsten checks the link again after rebuilding the history. A change to the detection time alone keeps it. If the time window or place changes, or an integration corrects the chosen reading, check the old reading against the new charge before selecting **Confirm for this charge**. For a split charge, only confirm if the total belongs to that part alone.
 
-Open **Settings → Costs → Charging data sources** to see which chargers and services reported sessions at each place. The latest session and the last update can differ when a service corrects an older reading. After 30 days without a session Runsten flags the gap. A car that charges elsewhere can have a quiet charger at home. Paths appear after their first reading and disappear when no readings remain in your history. The reporting service cannot tell you how much power came from solar panels.
+Open **Settings → Costs → Charging data sources** to see which chargers and services reported sessions at each place. The latest session and the last update can differ when a service corrects an older reading. After 30 days without a session Runsten flags the gap. A car that charges elsewhere can have a quiet charger at home. Paths appear after their first reading and disappear when no readings remain in your history. The service name tells you who sent the reading. Only a separate [energy breakdown](./statistics.md#energy-sources) tells you how much came from solar panels.
 
 Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Use this reading** beside the correct value. The conflicting readings appear automatically in the editing section. A session on its own never creates a charge.
 
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 
 For example, if the charger delivered 20 kWh and the estimated battery gain is 17.6 kWh, **estimated charging losses** are 2.4 kWh, or 12% of the energy delivered. Runsten only compares the figures when the first session starts and the last session ends within the car's respective time bounds. For a gain estimated from the state of charge, the starting and ending levels must also match those in the maker’s history. If the car first reports its level partway through a charge, the missing gain would otherwise look like a loss. Losses stay hidden if either figure is missing, the charger total is zero or the gain falls outside the range from zero to the charger total.
+
+### Connect a charger through Home Assistant
+
+With the [Runsten integration for Home Assistant](https://github.com/runsten-app/runsten-homeassistant#optional-charging-measurements) and an HTTPS connection, you can share completed sessions from a dedicated charger. You need two sensors from that charger. One measures cumulative energy, the other stays on while the cable is connected, even during a pause.
+
+1. In Runsten, open **Settings → Costs → Charger installations**. Choose the saved place, name the charger and use `ha` as the source. Create a pairing code.
+2. In the integration options in Home Assistant, enable **Share completed charging sessions**, choose both sensors and enter the **Pairing code** within 15 minutes.
+3. After you unplug, open the completed charge in Runsten and check **Charger readings**. If the reading is missing, check **Settings → Costs → Unassigned charger sessions**.
+
+If the integration offers **Estimate solar charging locally**, you can also select separate cumulative grid import and export meters for the whole property, including the charger. Use this only with one charger, solar panels, no home battery and no other generator. Version 0.2.0 shares the total only.
+
+Home Assistant allocates solar energy to the house first. If the charger delivers 200 Wh while the property draws 60 Wh from the grid and exports nothing, the estimated solar share is 140 Wh (70%). The household readings stay local. Gaps and ambiguous intervals leave part of the charge unattributed.
+
+Other integrations can send the same [grid and solar breakdown](../reference/api.md#grid-and-solar-supply) directly. Runsten uses it to calculate [solar savings](./costs.md#solar-charging) when the energy breakdown and tariffs are complete.
+
+For example, if the charger delivered 20 kWh and the battery gained 17.6 kWh, a flat tariff of €0.25/kWh gives a charge cost of €5. If this is the only priced charge in the previous 30 days, a [trip](./costs.md#the-cost-of-a-trip) using 8.8 kWh costs €2.50. The price includes the energy lost during charging.
 
 ## A charge
 
