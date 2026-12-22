@@ -13,16 +13,17 @@ import (
 
 // ChargerInstallation describes a fixed reporting path without disclosing its credential.
 type ChargerInstallation struct {
-	ID     string `json:"id"`
-	Place  string `json:"place"`
-	Name   string `json:"name"`
-	Source string `json:"source"`
-	Status string `json:"status" enum:"paired,pending,inactive"`
+	ID       string `json:"id"`
+	Place    string `json:"place"`
+	Name     string `json:"name"`
+	Source   string `json:"source"`
+	Received bool   `json:"received" doc:"At least one completed session has reached this installation, even outside the visible history."`
+	Status   string `json:"status" enum:"paired,pending,inactive"`
 }
 
 // InstallationChange never changes the place or source of an existing installation.
 type InstallationChange struct {
-	Action string `json:"action" enum:"create,rotate,revoke"`
+	Action string `json:"action" enum:"create,rotate,revoke,rename,remove"`
 	ID     string `json:"id,omitempty" format:"uuid"`
 	Place  string `json:"place,omitempty" format:"uuid"`
 	Name   string `json:"name,omitempty" maxLength:"80"`
@@ -30,7 +31,7 @@ type InstallationChange struct {
 }
 
 type installationCode struct {
-	Code string `json:"code" doc:"Place, installation and single-use secret separated by dots. Empty after revocation."`
+	Code string `json:"code" doc:"Place, installation and single-use secret separated by dots. Empty unless creating or rotating."`
 }
 
 type pairInput struct {
@@ -53,12 +54,19 @@ func (s *Server) installations(ctx context.Context, _ *struct{}) (*body[[]Charge
 func (s *Server) changeInstallation(ctx context.Context, in *body[InstallationChange]) (*body[installationCode], error) {
 	b := in.Body
 	b.Name = strings.TrimSpace(b.Name)
-	if b.Action == "create" {
+	switch b.Action {
+	case "create":
 		if b.ID != "" || b.Name == "" || b.Place == "" || b.Source == "" {
 			return nil, invalidBody("name", "provide a name, place and source")
 		}
-	} else if b.ID == "" || b.Name != "" || b.Place != "" || b.Source != "" {
-		return nil, invalidBody("id", "provide only the installation ID and action")
+	case "rename":
+		if b.ID == "" || b.Name == "" || b.Source != "" || b.Place != "" {
+			return nil, invalidBody("name", "provide the installation ID and name")
+		}
+	default:
+		if b.ID == "" || b.Name != "" || b.Place != "" || b.Source != "" {
+			return nil, invalidBody("id", "provide only the installation ID and action")
+		}
 	}
 	code, err := s.Measurements.ChangeInstallation(ctx, sessionFrom(ctx).AccountID, b)
 	if err != nil {
@@ -91,7 +99,7 @@ func (s *Server) registerInstallations(a huma.API) {
 	}), s.installations)
 	huma.Register(a, s.sessionOperation(huma.Operation{
 		OperationID: "changeChargerInstallation", Method: http.MethodPost, Path: path, Tags: []string{"charges"},
-		Summary: "Create, replace or disconnect a charger credential", Middlewares: huma.Middlewares{s.requireJSON},
+		Summary: "Manage an installation and its pairing credential", Middlewares: huma.Middlewares{s.requireJSON},
 	}, "Pairing code valid for 15 minutes, or empty on revocation.", writeErrors(map[int]string{
 		http.StatusForbidden: errSessionOnly + " " + errCrossOrigin, http.StatusNotFound: "Unknown place or installation.",
 	})), s.changeInstallation)

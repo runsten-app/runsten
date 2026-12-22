@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sessionKeys } from '@/entities/session'
@@ -78,8 +79,8 @@ describe('ChargeInProgressDetails', () => {
       Type: 'AC',
       'State of charge': '40% → 52%',
       Target: '80%',
-      Power: '7.4 kW',
     })
+    expect(facts(w, 'charging-flow')['Vehicle power']).toBe('7.4 kW')
     expect(facts(w, 'energies')).toMatchObject({
       'Energy (from state of charge)': '9.6 kWh',
       'Energy (from charging power)': '9.1 kWh',
@@ -115,4 +116,126 @@ describe('ChargeInProgressDetails', () => {
     w = await mounted('2026-09-28T23:13:00Z', open, ['costs'])
     expect(facts(w, 'cost')['Cost so far']).toBeUndefined()
   })
+})
+
+it('distinguishes live vehicle and charger power and expires the paths independently', async () => {
+  const active = reactive<ChargeInProgress>({ ...open, charging_at: open.read_at })
+  const w = await mounted('2026-09-28T23:13:00Z', active)
+  expect(w.find('.power-vehicle .moving').exists()).toBe(true)
+  expect(w.find('.power-charger').exists()).toBe(false)
+  const sample = {
+    ...active,
+    charger_power: { supply: null, power_w: 7200, sampled_at: '2026-09-28T23:11:30Z' },
+  }
+  active.charger_power = sample.charger_power
+  await flushPromises()
+  expect(w.get('.power-charger').text()).toContain('Last sample')
+  expect(w.get('.power-charger time').attributes('datetime')).toBe(sample.charger_power.sampled_at)
+  expect(w.findAll('.moving')).toHaveLength(1)
+  active.charger_power = { supply: null, power_w: 7200, sampled_at: open.read_at }
+  await flushPromises()
+  expect(w.findAll('.moving')).toHaveLength(2)
+  expect(facts(w, 'charging-flow')['Charger power']).toBe('7.2 kW')
+  active.charging_at = open.charging_at
+  await flushPromises()
+  expect(w.find('.moving').exists()).toBe(false)
+  active.charging_at = open.read_at
+  active.power_w = 0
+  active.charger_power = null
+  await flushPromises()
+  expect(w.find('.moving').exists()).toBe(false)
+  w.unmount()
+})
+
+it('does not refresh old vehicle power on a status-only update', async () => {
+  const active = reactive<ChargeInProgress>({
+    ...open,
+    charging_at: open.read_at,
+    power_at: '2026-09-28T23:10:00Z',
+  })
+  const w = await mounted('2026-09-28T23:13:00Z', active)
+  expect(w.get('.power-vehicle time').attributes('datetime')).toBe(active.power_at)
+  expect(w.get('.power-vehicle').text()).toContain('Last sample')
+  expect(w.find('.moving').exists()).toBe(false)
+  active.power_at = null
+  await flushPromises()
+  expect(w.find('.power-vehicle time').exists()).toBe(false)
+  expect(w.find('.moving').exists()).toBe(false)
+  w.unmount()
+})
+
+it('stops motion in the background and rechecks timestamps before resuming', async () => {
+  const w = await mounted('2026-09-28T23:13:00Z', { ...open, charging_at: open.read_at })
+  const hidden = vi.spyOn(document, 'hidden', 'get')
+  try {
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(w.find('.moving').exists()).toBe(false)
+    vi.setSystemTime(new Date('2026-09-28T23:15:00Z'))
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(w.find('.moving').exists()).toBe(false)
+    expect(w.get('.power-vehicle').text()).toContain('Last sample')
+  } finally {
+    hidden.mockRestore()
+    w.unmount()
+  }
+})
+
+it('draws the reported battery level, including zero, and leaves missing data unknown', async () => {
+  const active = reactive<ChargeInProgress>({ ...open, charging_at: open.read_at })
+  const w = await mounted('2026-09-28T23:13:00Z', active)
+  expect(w.get('.vehicle text').text()).toBe('52%')
+  expect(w.get('.vehicle .level').attributes('stroke-dasharray')).toBe('52 100')
+  expect(w.find('.cable').exists()).toBe(false)
+  active.soc_pct = 0
+  await flushPromises()
+  expect(w.get('.vehicle text').text()).toBe('0%')
+  active.soc_pct = null
+  await flushPromises()
+  expect(w.find('.vehicle text').exists()).toBe(false)
+  expect(w.find('.vehicle .level').exists()).toBe(false)
+  w.unmount()
+})
+
+it('shows only fresh allocations, keeps zero distinct from unknown and never offers a pause control', async () => {
+  const charger = {
+    power_w: 7400,
+    sampled_at: open.read_at,
+    supply: { solar_w: 4200, sampled_at: '2026-09-28T23:11:56Z' },
+  }
+  const active = reactive<ChargeInProgress>({
+    ...open,
+    charging_at: open.read_at,
+    charger_power: charger,
+  })
+  const w = await mounted('2026-09-28T23:13:00Z', active)
+  expect(w.find('.charging-flow button').exists()).toBe(false)
+  expect(w.findAll('.stream')).toHaveLength(2)
+  expect(facts(w, 'charging-flow')).toMatchObject({ Solar: '4.2 kW', Grid: '3.2 kW' })
+  active.charger_power = { ...charger, supply: { ...charger.supply, solar_w: 0 } }
+  await flushPromises()
+  expect(w.get('.solar').text()).toContain('Solar')
+  expect(w.find('.solar .stream').exists()).toBe(false)
+  expect(w.find('.grid .stream').exists()).toBe(true)
+  active.charger_power = { ...charger, supply: { ...charger.supply, solar_w: 7400 } }
+  await flushPromises()
+  expect(w.find('.grid .stream').exists()).toBe(false)
+  active.charging_at = open.charging_at
+  await flushPromises()
+  expect(w.find('.sources').exists()).toBe(false)
+  active.charging_at = open.read_at
+  active.charger_power = {
+    ...charger,
+    supply: { ...charger.supply, sampled_at: '2026-09-28T23:11:30Z' },
+  }
+  await flushPromises()
+  expect(w.find('.sources').exists()).toBe(false)
+  expect(w.find('.moving .cable').exists()).toBe(true)
+  active.charger_power = { ...charger, power_w: 0, supply: null }
+  await flushPromises()
+  expect(w.find('.moving .cable').exists()).toBe(false)
+  w.unmount()
 })

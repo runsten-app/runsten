@@ -276,6 +276,7 @@ func TestAccessTokenOnEveryOperation(t *testing.T) {
 		"PUT /notification-preferences":                           auth.ScopeNotifications,
 		"PUT /devices/{device}/live-activity-token":               auth.ScopeNotifications,
 		"PUT /devices/{device}/live-activities/{vehicle}":         auth.ScopeNotifications,
+		"PUT /charger-installations/{source}/{instance}/power":    auth.ScopeMeasurements,
 		"PUT /charger-installations/{source}/{instance}":          auth.ScopeMeasurements,
 		"PUT /charging-measurements/{source}/{instance}/{key}":    auth.ScopeMeasurements,
 		"DELETE /charging-measurements/{source}/{instance}/{key}": auth.ScopeMeasurements,

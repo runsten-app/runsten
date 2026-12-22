@@ -471,6 +471,10 @@
     "inChart": "Incluidas en el gráfico de fuentes"
   },
   "installations": {
+    "rename": "Cambiar nombre",
+    "remove": "Eliminar",
+    "never": "Aún no se han recibido sesiones",
+    "received": "Sesión recibida",
     "title": "Instalaciones de carga",
     "help": "Elija un lugar guardado y un token distinto por instalación. Para Home Assistant use ha.",
     "name": "Nombre de la instalación",
@@ -597,6 +601,10 @@
     "energyImportedNote": "La energía según la potencia de carga es la que indicó la fuente; la calculada a partir del nivel de carga es la estimación de Runsten."
   },
   "chargeInProgress": {
+    "vehiclePower": "Potencia del vehículo",
+    "chargerPower": "Potencia del cargador",
+    "lastSample": "Última medición",
+    "livePower": "En directo",
     "label": "En curso",
     "stopped": "Lecturas detenidas",
     "paused": "En pausa",
@@ -609,7 +617,6 @@
     "charging": "Cargando durante",
     "readAt": "Última lectura",
     "note": "Se vuelve a leer cada minuto, ya que el recolector lee el vehículo mientras carga. Al terminar, la carga aparece en la lista, con su fin.",
-    "power": "Potencia",
     "energy": "Energía hasta ahora",
     "cost": "Costo hasta ahora",
     "costSoFar": "Estimado a partir de la tarifa de {place}, hasta la última lectura"

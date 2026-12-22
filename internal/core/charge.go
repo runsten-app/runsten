@@ -500,7 +500,8 @@ type ChargeInProgress struct {
 	// energies, the capacity and the position are those of that reading.
 	Charge
 	// PowerW is the charging power of the latest reading.
-	PowerW Value[float64]
+	PowerW  Value[float64]
+	PowerAt time.Time // last confirmation, independent of status-only updates
 }
 
 // inProgress returns the open charge as it stands, without ending it.
@@ -519,5 +520,9 @@ func (d *detector) inProgress(ps []point) ChargeInProgress {
 	c.Position = s.Position
 	c.Sources = sourcesIn(ps, c.Start.Before, readAt)
 	c.MaxCurrentA, c.Phases = chargeCurrent(ps, c.Start.Before, readAt)
-	return ChargeInProgress{Charge: c, PowerW: s.PowerW}
+	var powerAt time.Time
+	if s.PowerW.OK {
+		powerAt = d.st.seenAt(FieldPower)
+	}
+	return ChargeInProgress{Charge: c, PowerW: s.PowerW, PowerAt: powerAt}
 }

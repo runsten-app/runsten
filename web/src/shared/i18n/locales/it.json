@@ -471,6 +471,10 @@
     "inChart": "Incluse nel grafico delle fonti"
   },
   "installations": {
+    "rename": "Rinomina",
+    "remove": "Rimuovi",
+    "never": "Nessuna sessione ricevuta",
+    "received": "Sessione ricevuta",
     "title": "Impianti di ricarica",
     "help": "Scegli un luogo salvato e un token diverso per ogni impianto. Per Home Assistant usa ha.",
     "name": "Nome impianto",
@@ -597,6 +601,10 @@
     "energyImportedNote": "L’energia dalla potenza di ricarica è quella fornita dalla fonte; quella dallo stato di carica è la stima di Runsten."
   },
   "chargeInProgress": {
+    "vehiclePower": "Potenza del veicolo",
+    "chargerPower": "Potenza del caricatore",
+    "lastSample": "Ultima misura",
+    "livePower": "In diretta",
     "label": "In corso",
     "stopped": "Letture interrotte",
     "paused": "In pausa",
@@ -609,7 +617,6 @@
     "charging": "In carica da",
     "readAt": "Ultima lettura",
     "note": "Riletta ogni minuto, come il collector legge il veicolo mentre è in carica. Una volta terminata, la ricarica compare nell’elenco, con la sua fine.",
-    "power": "Potenza",
     "energy": "Energia finora",
     "cost": "Costo finora",
     "costSoFar": "Stimato dalla tariffa di {place}, fino all’ultima lettura"

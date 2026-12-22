@@ -471,6 +471,10 @@
     "inChart": "Dans le graphique des sources"
   },
   "installations": {
+    "rename": "Renommer",
+    "remove": "Supprimer",
+    "never": "Aucune session reçue pour le moment",
+    "received": "Session reçue",
     "title": "Installations de recharge",
     "help": "Choisis un lieu enregistré et un jeton distinct par installation. Pour Home Assistant, garde la source ha.",
     "name": "Nom de l’installation",
@@ -597,6 +601,10 @@
     "energyImportedNote": "L'énergie d'après la puissance de charge est celle que la source a donnée ; celle d'après l'état de charge est l'estimation de Runsten."
   },
   "chargeInProgress": {
+    "vehiclePower": "Puissance côté véhicule",
+    "chargerPower": "Puissance de la borne",
+    "lastSample": "Dernière mesure",
+    "livePower": "En direct",
     "label": "En cours",
     "stopped": "Lectures arrêtées",
     "paused": "En pause",
@@ -609,7 +617,6 @@
     "charging": "En charge depuis",
     "readAt": "Dernière lecture",
     "note": "Relue chaque minute, comme le collecteur lit le véhicule pendant qu'il charge. Une fois finie, la charge est dans la liste, avec sa fin.",
-    "power": "Puissance",
     "energy": "Énergie jusqu'ici",
     "cost": "Coût jusqu'ici",
     "costSoFar": "Estimé d'après le tarif de {place}, jusqu'à la dernière lecture"

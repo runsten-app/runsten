@@ -471,6 +471,10 @@
     "inChart": "In de grafiek met energiebronnen"
   },
   "installations": {
+    "rename": "Naam wijzigen",
+    "remove": "Verwijderen",
+    "never": "Nog geen laadsessies ontvangen",
+    "received": "Laadsessie ontvangen",
     "title": "Laadinstallaties",
     "help": "Kies per installatie een opgeslagen locatie en een eigen token. Gebruik ha voor Home Assistant.",
     "name": "Installatienaam",
@@ -597,6 +601,10 @@
     "energyImportedNote": "De energie uit het laadvermogen is die van de bron; die uit het laadniveau is de schatting van Runsten."
   },
   "chargeInProgress": {
+    "vehiclePower": "Vermogen van de auto",
+    "chargerPower": "Vermogen van het laadpunt",
+    "lastSample": "Laatste meting",
+    "livePower": "Live",
     "label": "Bezig",
     "stopped": "Uitlezingen gestopt",
     "paused": "Gepauzeerd",
@@ -609,7 +617,6 @@
     "charging": "Laadt al",
     "readAt": "Laatste uitlezing",
     "note": "Elke minuut opnieuw uitgelezen, zoals de collector het voertuig uitleest terwijl het laadt. Is de laadsessie voorbij, dan staat ze in de lijst, met haar einde.",
-    "power": "Vermogen",
     "energy": "Energie tot nu toe",
     "cost": "Kosten tot nu toe",
     "costSoFar": "Geschat met het tarief van {place}, tot de laatste uitlezing"

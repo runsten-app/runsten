@@ -471,6 +471,10 @@
     "inChart": "Med i diagrammet over energikilder"
   },
   "installations": {
+    "rename": "Gi nytt navn",
+    "remove": "Fjern",
+    "never": "Ingen økter mottatt ennå",
+    "received": "Økt mottatt",
     "title": "Ladeinstallasjoner",
     "help": "Velg et lagret sted og et eget token per installasjon. Bruk ha for Home Assistant.",
     "name": "Navn på installasjonen",
@@ -597,6 +601,10 @@
     "energyImportedNote": "Energien ut fra ladeeffekten er den kilden oppga; den ut fra ladenivået er Runstens anslag."
   },
   "chargeInProgress": {
+    "vehiclePower": "Bilens effekt",
+    "chargerPower": "Laderens effekt",
+    "lastSample": "Siste måling",
+    "livePower": "Sanntid",
     "label": "Pågår",
     "stopped": "Avlesningene har stoppet",
     "paused": "Satt på pause",
@@ -609,7 +617,6 @@
     "charging": "Har ladet i",
     "readAt": "Siste avlesning",
     "note": "Leses på nytt hvert minutt, slik innsamleren leser bilen mens den lader. Når ladingen er over, står den i listen, med slutten.",
-    "power": "Effekt",
     "energy": "Energi så langt",
     "cost": "Kostnad så langt",
     "costSoFar": "Anslått ut fra tariffen for {place}, frem til siste avlesning"

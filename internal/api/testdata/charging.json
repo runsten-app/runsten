@@ -1,5 +1,6 @@
 {
   "charge": {
+    "charger_power": null,
     "id": "2026-09-28T22:40:00.000000Z",
     "detected_at": "2026-09-28T22:40:00Z",
     "sources": [
@@ -16,6 +17,7 @@
     "soc_pct": 52,
     "target_soc_pct": 80,
     "power_w": 7400,
+    "power_at": "2026-09-28T23:12:00Z",
     "energy_soc_kwh": 9.6,
     "energy_power_kwh": 9.1,
     "energy_measured_kwh": null,

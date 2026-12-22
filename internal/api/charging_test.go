@@ -24,7 +24,7 @@ func openCharge() core.ChargeInProgress {
 		End: core.Bounds{After: h(23, 10), Before: h(23, 12)}, Sources: fromVolvo,
 		Type: some(core.AC), StartSoC: some(40.0), EndSoC: some(52.0), TargetSoC: some(80.0),
 		EnergySoCKWh: some(9.6), EnergyPowerKWh: some(9.1), Capacity: fromAPI, Position: some(home),
-	}, PowerW: some(7400.0)}
+	}, PowerW: some(7400.0), PowerAt: h(23, 12)}
 }
 
 // TestChargingJSON: the charge in progress, priced by its place's tariff up to its
