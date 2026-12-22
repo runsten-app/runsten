@@ -1,5 +1,6 @@
 {
   "charge": {
+    "charger_power": null,
     "id": "2026-09-28T22:40:00.000000Z",
     "detected_at": "2026-09-28T22:40:00Z",
     "sources": [

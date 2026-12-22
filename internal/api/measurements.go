@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,6 +18,8 @@ type Measurements interface {
 	Installations(context.Context, string) ([]ChargerInstallation, error)
 	ChangeInstallation(context.Context, string, InstallationChange) (string, error)
 	PairInstallation(context.Context, string, string, string, string, string, string) error
+	PutChargerPower(context.Context, string, string, time.Time, PowerReport) error
+	ChargerPower(context.Context, string, string, time.Time) (*ChargerPower, error)
 	EditMeasurement(context.Context, string, string, EventRef, MeasurementEdit) error
 	MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error)
 	UnassignedMeasurements(context.Context, string, time.Time, string) ([]UnassignedMeasurement, string, error)
@@ -112,6 +115,10 @@ func (s *Server) registerMeasurements(api huma.API) {
 		OperationID: "measurementSources", Method: http.MethodGet, Path: "/charging-measurements/sources", Tags: []string{"charges"},
 		Summary: "List charger paths observed in the available history",
 	}, "Reporting paths.", map[int]string{http.StatusUnauthorized: errUnauthorized, http.StatusInternalServerError: errInternal}), s.measurementSources)
+	huma.Register(api, s.scopedOperation(huma.Operation{
+		OperationID: "putChargerPower", Method: http.MethodPut, Path: "/charger-installations/{source}/{instance}/power", Tags: []string{"charges"},
+		Summary: "Report instantaneous charger power for an open charge", DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
+	}, auth.ScopeMeasurements, "Recorded or superseded.", writeErrors(map[int]string{http.StatusNotFound: "No matching open charge."})), s.putChargerPower)
 	const path = "/charging-measurements/{source}/{instance}/{key}"
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
@@ -252,4 +259,86 @@ func (s *Server) unassigned(ctx context.Context, in *unassignedInput) (*body[una
 		out.Items = append(out.Items, unassignedItemJSON{item, append([]MeasurementTarget{}, ms[i].Targets...)})
 	}
 	return respond(out), nil
+}
+
+// LiveSupply estimates the portion of the charging load supplied by solar.
+// The remainder is grid power. No household meter value is stored.
+type LiveSupply struct {
+	At     time.Time `json:"sampled_at" doc:"Oldest of the aligned charger and grid readings."`
+	SolarW float64   `json:"solar_w" minimum:"0" maximum:"1000000" doc:"Estimated solar watts allocated to the charger."`
+}
+
+// ChargerPower is a timestamped instantaneous charger reading, never a session total.
+type ChargerPower struct {
+	At     time.Time
+	Watts  float64
+	Supply *LiveSupply
+}
+
+// PowerReport binds a single sample to the paired installation and inferred place.
+type PowerReport struct {
+	ChargerPower
+	Source, Instance, Place string
+}
+type chargerPowerInput struct {
+	Source   string `path:"source" pattern:"^[A-Za-z0-9_-]{1,64}$"`
+	Instance string `path:"instance" format:"uuid"`
+	Body     struct {
+		Vehicle string      `json:"vehicle" format:"uuid"`
+		At      time.Time   `json:"sampled_at"`
+		Watts   float64     `json:"power_w" minimum:"0" maximum:"1000000"`
+		Supply  *LiveSupply `json:"supply,omitempty"`
+	}
+}
+
+func (s *Server) putChargerPower(ctx context.Context, in *chargerPowerInput) (*struct{}, error) {
+	acc := sessionFrom(ctx).AccountID
+	if MeasurementWriter(ctx) == "" {
+		return nil, apiError(http.StatusForbidden, codeInsufficientScope, "a measurement token is required")
+	}
+	p := ChargerPower{At: in.Body.At, Watts: in.Body.Watts, Supply: in.Body.Supply}
+	now := s.Clock.Now()
+	if p.At.After(now) || !p.At.After(now.Add(-90*time.Second)) {
+		return nil, invalidBody("sampled_at", "expected a current reading")
+	}
+	if split := p.Supply; split != nil {
+		if split.SolarW > p.Watts || p.Watts == 0 || split.At.After(p.At) || p.At.Sub(split.At) > 10*time.Second {
+			return nil, invalidBody("supply", "expected an aligned estimate within charger power")
+		}
+		if !split.At.After(now.Add(-90 * time.Second)) {
+			p.Supply = nil
+		}
+	}
+	v, err := s.accountVehicle(ctx, in.Body.Vehicle)
+	if err != nil {
+		return nil, err
+	}
+	limits, err := s.limitsOf(ctx, acc)
+	if err != nil {
+		return nil, err
+	}
+	missing := apiError(http.StatusNotFound, codeNotFound, "no matching open charge")
+	if slices.Contains(limits.UnreadVehicles, v.ID) {
+		return nil, missing
+	}
+	open, err := s.Charging.InProgress(ctx, acc, v.ID, s.netCapacity(v))
+	if err != nil {
+		return nil, s.internal("charge in progress not read", err)
+	}
+	if !open.OK || p.At.Before(open.V.DetectedAt) {
+		return nil, missing
+	}
+	places, err := s.Settings.Places(ctx, acc)
+	if err != nil {
+		return nil, s.internal("places not read", err)
+	}
+	place, _ := core.PlaceOf(open.V.Charge, places)
+	if place.ID == "" {
+		return nil, missing
+	}
+	report := PowerReport{p, in.Source, in.Instance, place.ID}
+	if err := s.Measurements.PutChargerPower(ctx, acc, v.ID, open.V.DetectedAt, report); err != nil {
+		return nil, s.costError("charger power not saved", "no matching open charge", err)
+	}
+	return &struct{}{}, nil
 }

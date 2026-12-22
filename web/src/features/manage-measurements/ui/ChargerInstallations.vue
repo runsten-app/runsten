@@ -52,8 +52,15 @@ async function create() {
   if (!checked.value.body) return focusErrors()
   await change(checked.value.body)
 }
-const actions = ['rotate', 'revoke'] as const
+function integration(id: string) {
+  if (/^(ha|home[-_]?assistant)$/i.test(id)) return 'Home Assistant'
+  return id.toLowerCase() === 'evcc' ? 'evcc' : t('readings.integration')
+}
+const newName = ref('')
+const actions = ['rename', 'rotate', 'revoke', 'remove'] as const
 function actionLabel(action: (typeof actions)[number]) {
+  if (action === 'rename') return t('installations.rename')
+  if (action === 'remove') return t('installations.remove')
   return action === 'rotate' ? t('installations.rotate') : t('installations.revoke')
 }
 
@@ -95,7 +102,10 @@ async function change(input: Parameters<typeof changeInstallation>[0], close?: (
   await nextTick()
   if (!open.value) return
   if (failed.value) return focusErrors()
-  const target = input.action === 'revoke' ? 'charger-new-' + input.id : 'charger-code'
+  const target =
+    input.action === 'rotate' || input.action === 'create'
+      ? 'charger-code'
+      : 'charger-new-' + input.id
   const control = document.getElementById(target) ?? heading.value
   await nextTick()
   control?.focus()
@@ -132,7 +142,8 @@ async function copy() {
     <v-progress-linear v-if="isFetching" indeterminate :aria-label="t('installations.title')" />
     <section v-for="item in data" :key="item.id" class="my-4">
       <strong>{{ item.name }}</strong> · {{ places?.find((p) => p.id === item.place)?.name }} ·
-      {{ item.source }} ·
+      {{ integration(item.source) }}
+      ·
       {{
         item.status === 'paired'
           ? t('installations.paired')
@@ -140,13 +151,21 @@ async function copy() {
             ? t('installations.pending')
             : t('installations.inactive')
       }}
+      <p class="text-body-small text-medium-emphasis">
+        {{ item.received ? t('installations.received') : t('installations.never') }}
+      </p>
       <div>
         <template v-for="action in actions" :key="action">
           <v-dialog
-            v-if="action === 'rotate' || item.status !== 'inactive'"
+            v-if="action !== 'revoke' || item.status !== 'inactive'"
             :persistent="busy"
             max-width="28rem"
             :aria-labelledby="`charger-${action}-${item.id}`"
+            @update:model-value="
+              (show) => {
+                if (show) newName = item.name
+              }
+            "
           >
             <template #activator="{ props }">
               <v-btn
@@ -162,7 +181,14 @@ async function copy() {
                 <v-card-title :id="`charger-${action}-${item.id}`" tag="h2" class="text-wrap"
                   >{{ actionLabel(action) }} · {{ item.name }}</v-card-title
                 >
-                <v-card-text>{{ t('installations.warning') }}</v-card-text>
+                <v-card-text v-if="action === 'rename'"
+                  ><v-text-field
+                    v-model="newName"
+                    :label="t('installations.name')"
+                    maxlength="80"
+                    :readonly="busy"
+                /></v-card-text>
+                <v-card-text v-else>{{ t('installations.warning') }}</v-card-text>
                 <v-card-actions>
                   <v-btn :disabled="busy" @click="isActive.value = false">{{
                     t('chargeCost.cancel')
@@ -170,7 +196,17 @@ async function copy() {
                   <v-btn
                     variant="tonal"
                     :loading="busy"
-                    @click="change({ action, id: item.id }, () => (isActive.value = false))"
+                    :disabled="action === 'rename' && !newName.trim()"
+                    @click="
+                      change(
+                        {
+                          action,
+                          id: item.id,
+                          ...(action === 'rename' ? { name: newName.trim() } : {}),
+                        },
+                        () => (isActive.value = false),
+                      )
+                    "
                     >{{ actionLabel(action) }}</v-btn
                   >
                 </v-card-actions>
@@ -246,6 +282,14 @@ summary {
 }
 .v-input {
   min-width: 10rem;
+}
+@media (max-width: 600px) {
+  form .v-input {
+    flex-basis: 100%;
+  }
+}
+section {
+  overflow-wrap: anywhere;
 }
 textarea {
   font: inherit;

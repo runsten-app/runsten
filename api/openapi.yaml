@@ -1088,6 +1088,11 @@ components:
                 - api
               type: string
             - type: "null"
+        charger_power:
+          description: Last charger reading for this charge. Null when absent. Check sampled_at before displaying as live.
+          oneOf:
+            - $ref: "#/components/schemas/ChargerPower"
+            - type: "null"
         charging_at:
           description: The latest reading of the charge charging.
           format: date-time
@@ -1195,6 +1200,7 @@ components:
               type: string
             - type: "null"
       required:
+        - charger_power
         - id
         - detected_at
         - sources
@@ -1485,6 +1491,9 @@ components:
           type: string
         place:
           type: string
+        received:
+          description: At least one completed session has reached this installation, even outside the visible history.
+          type: boolean
         source:
           type: string
         status:
@@ -1498,7 +1507,51 @@ components:
         - place
         - name
         - source
+        - received
         - status
+      type: object
+    ChargerPower:
+      additionalProperties: false
+      properties:
+        power_w:
+          format: double
+          maximum: 1000000
+          minimum: 0
+          type: number
+        sampled_at:
+          description: Time of measurement at the charger, independent of the vehicle reading.
+          format: date-time
+          type: string
+        supply:
+          description: Estimated allocation. Null when uncertain. Expires 90 seconds after its own sampled_at.
+          oneOf:
+            - $ref: "#/components/schemas/LiveSupply"
+            - type: "null"
+      required:
+        - sampled_at
+        - power_w
+        - supply
+      type: object
+    ChargerPowerInputBody:
+      additionalProperties: false
+      properties:
+        power_w:
+          format: double
+          maximum: 1000000
+          minimum: 0
+          type: number
+        sampled_at:
+          format: date-time
+          type: string
+        supply:
+          $ref: "#/components/schemas/LiveSupply"
+        vehicle:
+          format: uuid
+          type: string
+      required:
+        - vehicle
+        - sampled_at
+        - power_w
       type: object
     ChargerTotals:
       additionalProperties: false
@@ -3512,6 +3565,8 @@ components:
             - create
             - rotate
             - revoke
+            - rename
+            - remove
           type: string
         id:
           format: uuid
@@ -3532,7 +3587,7 @@ components:
       additionalProperties: false
       properties:
         code:
-          description: Place, installation and single-use secret separated by dots. Empty after revocation.
+          description: Place, installation and single-use secret separated by dots. Empty unless creating or rotating.
           type: string
       required:
         - code
@@ -3778,6 +3833,23 @@ components:
       required:
         - token
       type: object
+    LiveSupply:
+      additionalProperties: false
+      properties:
+        sampled_at:
+          description: Oldest of the aligned charger and grid readings.
+          format: date-time
+          type: string
+        solar_w:
+          description: Estimated solar watts allocated to the charger.
+          format: double
+          maximum: 1000000
+          minimum: 0
+          type: number
+      required:
+        - sampled_at
+        - solar_w
+      type: object
     MapLink:
       additionalProperties: false
       properties:
@@ -3876,6 +3948,9 @@ components:
         ended_at:
           format: date-time
           type: string
+        installation_name:
+          description: Driver-provided name, empty for an unregistered source.
+          type: string
         instance:
           type: string
         key:
@@ -3895,6 +3970,7 @@ components:
           format: date-time
           type: string
       required:
+        - installation_name
         - source
         - instance
         - key
@@ -8961,7 +9037,7 @@ components:
       type: object
   securitySchemes:
     accessToken:
-      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: pair one installation and report or withdraw its sessions)."
+      description: "A personal access token, `rst_` then 43 characters, issued by `POST /tokens`: it reads, and makes the writes of its scopes. An operation that a scope allows lists it in its requirement (`trips:mark`: `PUT /vehicles/{vehicle}/trip-marks`; `notifications`: `PUT` and `DELETE /devices/{device}`, `PUT /notification-preferences`; `charges:place`: `PUT` and `DELETE /vehicles/{vehicle}/charges/{id}/place`; `measurements:write`: pair one installation, send live power and report or withdraw its sessions)."
       scheme: bearer
       type: http
     session:
@@ -9005,7 +9081,7 @@ info:
     scopes allow, nothing else (403 `insufficient_scope` otherwise). Its scope `trips:mark`
     allows `PUT /vehicles/{vehicle}/trip-marks`; `notifications` allows `PUT` and `DELETE /devices/{device}`
     and `PUT /notification-preferences`; `charges:place` allows `PUT` and
-    `DELETE /vehicles/{vehicle}/charges/{id}/place`. The scope **measurements:write** allows pairing one installation and reporting or withdrawing its sessions. A token makes at most 120 requests at once then 2 per second (429
+    `DELETE /vehicles/{vehicle}/charges/{id}/place`. The scope **measurements:write** allows pairing one installation and reporting live power and reporting or withdrawing its sessions. A token makes at most 120 requests at once then 2 per second (429
     `rate_limited`, with `Retry-After`). Requests that
     change state (`POST`, `PUT`, `DELETE`) from another origin are refused (403
     `cross_origin`), after the `Sec-Fetch-Site` or `Origin` header. A request body must be
@@ -9635,7 +9711,7 @@ paths:
       security:
         - session: []
         - sessionSecure: []
-      summary: Create, replace or disconnect a charger credential
+      summary: Manage an installation and its pairing credential
       tags:
         - charges
   /charger-installations/{source}/{instance}:
@@ -9718,6 +9794,88 @@ paths:
         - accessToken:
             - measurements:write
       summary: Bind one measurement credential to an installation
+      tags:
+        - charges
+  /charger-installations/{source}/{instance}/power:
+    put:
+      operationId: putChargerPower
+      parameters:
+        - in: path
+          name: source
+          required: true
+          schema:
+            pattern: ^[A-Za-z0-9_-]{1,64}$
+            type: string
+        - in: path
+          name: instance
+          required: true
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChargerPowerInputBody"
+        required: true
+      responses:
+        "204":
+          description: Recorded or superseded.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token without the scope `measurements:write`; this operation requires a session or that scope."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: No matching open charge.
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken:
+            - measurements:write
+      summary: Report instantaneous charger power for an open charge
       tags:
         - charges
   /charging-measurements/sources:

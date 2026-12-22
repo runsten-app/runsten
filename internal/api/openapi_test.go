@@ -440,7 +440,8 @@ func otherType(v any) any {
 // a kind that has none, and, in a request, what a PUT leaves as it is (a threshold set
 // alone leaves the choice).
 var optionalKeys = map[string][]string{
-	"MeasurementInputBody": {"supply"}, "TariffVersion": {"feed_in_per_kwh"},
+	"ChargerPowerInputBody": {"supply"},
+	"MeasurementInputBody":  {"supply"}, "TariffVersion": {"feed_in_per_kwh"},
 	"InstallationChange": {"id", "name", "place", "source"},
 	"KindPreference":     {"threshold"},
 	"VehicleKind":        {"threshold"},

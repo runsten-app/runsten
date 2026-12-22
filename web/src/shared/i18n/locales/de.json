@@ -471,6 +471,10 @@
     "inChart": "Im Energiequellen-Diagramm"
   },
   "installations": {
+    "rename": "Umbenennen",
+    "remove": "Entfernen",
+    "never": "Noch keine Ladevorgänge empfangen",
+    "received": "Ladevorgang empfangen",
     "title": "Ladeinstallationen",
     "help": "Wähle pro Installation einen gespeicherten Ort und einen eigenen Token. Für Home Assistant gilt ha.",
     "name": "Name der Installation",
@@ -597,6 +601,10 @@
     "energyImportedNote": "Die Energie aus der Ladeleistung ist die von der Quelle angegebene; die aus dem Ladezustand ist eine Schätzung von Runsten."
   },
   "chargeInProgress": {
+    "vehiclePower": "Fahrzeugleistung",
+    "chargerPower": "Ladeleistung der Station",
+    "lastSample": "Letzte Messung",
+    "livePower": "Live",
     "label": "Läuft",
     "stopped": "Keine neuen Messwerte",
     "paused": "Pausiert",
@@ -609,7 +617,6 @@
     "charging": "Lädt seit",
     "readAt": "Letzter Messwert",
     "note": "Wird jede Minute neu gelesen, so wie die Erfassung das Fahrzeug beim Laden liest. Sobald er beendet ist, steht der Ladevorgang mit seinem Ende in der Liste.",
-    "power": "Leistung",
     "energy": "Energie bisher",
     "cost": "Kosten bisher",
     "costSoFar": "Geschätzt aus dem Tarif von {place}, bis zum letzten Messwert"

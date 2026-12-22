@@ -27,7 +27,10 @@ function integration(id: string) {
     <span class="ms-2">{{
       reading.origin.method === 'manual'
         ? t('readings.manual')
-        : device(reading.origin.charger) + ' → ' + integration(reading.origin.source) + ' → Runsten'
+        : (reading.origin.installation_name || device(reading.origin.charger)) +
+          ' → ' +
+          integration(reading.origin.source) +
+          ' → Runsten'
     }}</span>
     <p class="text-body-small text-medium-emphasis">
       {{

@@ -471,6 +471,10 @@
     "inChart": "Ingår i diagrammet över energikällor"
   },
   "installations": {
+    "rename": "Byt namn",
+    "remove": "Ta bort",
+    "never": "Inga laddningar mottagna ännu",
+    "received": "Laddning mottagen",
     "title": "Laddinstallationer",
     "help": "Välj en sparad plats och en egen token per installation. Använd ha för Home Assistant.",
     "name": "Installationens namn",
@@ -597,6 +601,10 @@
     "energyImportedNote": "Energin enligt laddeffekten är den som källan gav; den enligt laddningsnivån är Runstens uppskattning."
   },
   "chargeInProgress": {
+    "vehiclePower": "Bilens effekt",
+    "chargerPower": "Laddarens effekt",
+    "lastSample": "Senaste mätning",
+    "livePower": "Live",
     "label": "Pågår",
     "stopped": "Avläsningarna har upphört",
     "paused": "Pausad",
@@ -609,7 +617,6 @@
     "charging": "Laddar sedan",
     "readAt": "Senaste avläsning",
     "note": "Läses igen varje minut, så som insamlaren läser fordonet medan det laddar. När laddningen är klar finns den i listan, med sitt slut.",
-    "power": "Effekt",
     "energy": "Energi hittills",
     "cost": "Kostnad hittills",
     "costSoFar": "Uppskattad efter tariffen för {place}, fram till den senaste avläsningen"

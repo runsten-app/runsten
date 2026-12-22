@@ -22,6 +22,10 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 		if err := lockMeasurement(ctx, tx, account, api.MeasurementWriter(ctx), m.MeasurementKey, m.PlaceID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE charger_installations SET received=true
+ WHERE NOT received AND source=$1 AND id::text=$2 AND place_id::text=$3`, m.Source, m.Instance, m.PlaceID); err != nil {
+			return fmt.Errorf("marking first receipt: %w", err)
+		}
 		if err := allowSupplyWrite(ctx, tx); err != nil {
 			return err
 		}
@@ -128,7 +132,9 @@ func measurementCharges(ctx context.Context, tx pgx.Tx, observations []core.Char
 func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]core.ChargingMeasurement, error) {
 	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,coalesce(place_id::text,manual_place::text,''),coalesce(vehicle_id::text,''),
 			started_at,ended_at,kwh,resolution_kwh,coverage,method,
-			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply
+			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply,
+ coalesce((SELECT i.name FROM charger_installations i WHERE i.account_id=charging_measurements.account_id
+ AND i.source=charging_measurements.source AND i.id::text=charging_measurements.instance AND i.place_id=charging_measurements.place_id),'')
 		FROM charging_measurements WHERE `+where, args...)
 	if err != nil {
 		return nil, fmt.Errorf("reading measurements: %w", err)
@@ -139,7 +145,7 @@ func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any)
 	_, err = pgx.ForEachRow(rows, []any{
 		&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID,
 		&m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method,
-		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply,
+		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply, &m.InstallationName,
 	}, func() error {
 		m.ChosenStart, m.ChosenEnd = time.Time{}, time.Time{}
 		if start != nil && end != nil {
@@ -377,6 +383,58 @@ func (s *Store) MeasurementSources(ctx context.Context, account string, from tim
 		if err != nil {
 			return fmt.Errorf("scanning sources: %w", err)
 		}
+		return nil
+	})
+	return out, err
+}
+
+// PutChargerPower keeps the newest sample even if delivery is out of order.
+func (s *Store) PutChargerPower(ctx context.Context, account, vehicle string, detected time.Time, p api.PowerReport) error {
+	return s.inAccount(ctx, account, func(tx pgx.Tx) error {
+		writer := api.MeasurementWriter(ctx)
+		return savePower(ctx, tx, account, vehicle, detected, p, writer)
+	})
+}
+
+func savePower(ctx context.Context, tx pgx.Tx, account, vehicle string, detected time.Time, p api.PowerReport, writer string) error {
+	if writer == "" || p.Place == "" {
+		return api.ErrNotFound
+	}
+	tag, err := tx.Exec(ctx, `SELECT 1 FROM charger_installations WHERE account_id=$1 AND writer=$2 AND source=$3 AND id=$4 AND place_id=$5 FOR SHARE`, account, writer, p.Source, p.Instance, p.Place)
+	if err != nil {
+		return fmt.Errorf("checking charger binding: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return api.ErrNotFound
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO charger_power AS old(account_id,vehicle_id,detected_at,sampled_at,power_w,installation_id,supply)
+ VALUES ($1,$2,$3,$4,$5,$6,$7)
+ ON CONFLICT (account_id,vehicle_id) DO UPDATE SET installation_id=excluded.installation_id,detected_at=excluded.detected_at,
+ sampled_at=excluded.sampled_at,power_w=excluded.power_w,supply=excluded.supply
+ WHERE (excluded.detected_at>old.detected_at OR (excluded.detected_at=old.detected_at AND old.installation_id IS NOT DISTINCT FROM excluded.installation_id))
+ AND excluded.sampled_at>old.sampled_at`, account, vehicle, detected, p.At, p.Watts, p.Instance, p.Supply)
+	if err != nil {
+		return fmt.Errorf("saving charger power: %w", err)
+	}
+	return nil
+}
+
+// ChargerPower never carries a sample over to a subsequent charge.
+func (s *Store) ChargerPower(ctx context.Context, account, vehicle string, detected time.Time) (*api.ChargerPower, error) {
+	var out *api.ChargerPower
+	err := s.readInAccount(ctx, account, func(tx pgx.Tx) error {
+		var p api.ChargerPower
+		err := tx.QueryRow(ctx, `SELECT p.sampled_at,p.power_w,p.supply FROM charger_power p JOIN charger_installations i
+ ON i.account_id=p.account_id AND i.id=p.installation_id
+ WHERE p.vehicle_id=$1 AND p.detected_at=$2 AND i.writer IS NOT NULL`, vehicle, detected).Scan(&p.At, &p.Watts, &p.Supply)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("reading charger power: %w", err)
+		}
+		p.At = p.At.UTC()
+		out = &p
 		return nil
 	})
 	return out, err

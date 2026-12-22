@@ -471,6 +471,10 @@
     "inChart": "Included in the energy sources chart"
   },
   "installations": {
+    "rename": "Rename",
+    "remove": "Remove",
+    "never": "No sessions received yet",
+    "received": "Session received",
     "title": "Charger installations",
     "help": "Choose a saved place and a separate token for each installation. Use ha for Home Assistant.",
     "name": "Installation name",
@@ -597,6 +601,10 @@
     "energyImportedNote": "The energy from the charging power is the one the source gave; the one from the state of charge is Runsten's estimate."
   },
   "chargeInProgress": {
+    "vehiclePower": "Vehicle power",
+    "chargerPower": "Charger power",
+    "lastSample": "Last sample",
+    "livePower": "Live",
     "label": "In progress",
     "stopped": "Readings stopped",
     "paused": "Paused",
@@ -609,7 +617,6 @@
     "charging": "Charging for",
     "readAt": "Latest reading",
     "note": "Read again every minute, as the collector reads the vehicle while it charges. Once over, the charge is in the list, with its end.",
-    "power": "Power",
     "energy": "Energy so far",
     "cost": "Cost so far",
     "costSoFar": "Estimated from the tariff of {place}, up to the latest reading"

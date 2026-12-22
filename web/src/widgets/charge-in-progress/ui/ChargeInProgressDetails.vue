@@ -1,22 +1,16 @@
 <script setup lang="ts">
 import { mdiOpenInNew } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ChargeInProgress } from '@/entities/charge'
 import { collectorStoppedAfter } from '@/entities/vehicle'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { FeatureUnavailable, useLimits } from '@/features/view-limits'
-import {
-  datedAt,
-  kilowatts,
-  openedEvent,
-  openStreetMapUrl,
-  useFormat,
-  useMapsOn,
-  useNow,
-} from '@/shared/lib'
-import { FactItem, MapView, StatusPill } from '@/shared/ui'
+import { datedAt, openedEvent, openStreetMapUrl, useFormat, useMapsOn, useNow } from '@/shared/lib'
+import { FactItem, MapView } from '@/shared/ui'
+
+import ChargingFlow from './ChargingFlow.vue'
 
 // ChargeInProgressDetails is the charge in progress as it stands at its latest reading,
 // read again every minute by the page: what it added so far, its power, its cost so far.
@@ -26,7 +20,14 @@ const credits = useAddressCredits(() => [props.charge.address_source])
 const { t } = useI18n()
 const f = useFormat()
 const mapsOn = useMapsOn()
-const now = useNow()
+const now = useNow(1000)
+const visible = ref(!document.hidden)
+function visibilityChanged() {
+  now.value = Date.now()
+  visible.value = !document.hidden
+}
+onMounted(() => document.addEventListener('visibilitychange', visibilityChanged))
+onUnmounted(() => document.removeEventListener('visibilitychange', visibilityChanged))
 const { settings } = useSettings()
 const { lacks } = useLimits()
 const noCosts = computed(() => lacks('costs'))
@@ -61,7 +62,7 @@ const costNote = computed(() => {
       {{ t('chargeInProgress.stoppedHelp', { time: f.dateTime(charge.read_at, now) }) }}
     </v-alert>
 
-    <!-- What goes first, above the figures: the page's curve. -->
+    <ChargingFlow :charge :now :visible :paused :stale class="mb-4" />
     <slot />
 
     <v-row>
@@ -69,19 +70,6 @@ const costNote = computed(() => {
         <v-card class="h-100 when">
           <v-card-title tag="h2" class="text-title-medium">{{ t('event.when') }}</v-card-title>
           <v-card-text>
-            <StatusPill
-              :tone="stale ? 'warning' : 'success'"
-              :live="!stale && !paused"
-              class="state mb-3"
-            >
-              {{
-                stale
-                  ? t('chargeInProgress.stopped')
-                  : paused
-                    ? t('chargeInProgress.paused')
-                    : t('chargeInProgress.label')
-              }}
-            </StatusPill>
             <dl class="facts">
               <FactItem :label="t('event.start')" :value="f.bounds(charge.start, day)" />
               <FactItem
@@ -124,12 +112,6 @@ const costNote = computed(() => {
                 v-if="charge.phases !== null"
                 :label="t('charge.phases')"
                 :value="f.number(charge.phases)"
-              />
-              <FactItem
-                :label="t('chargeInProgress.power')"
-                :value="
-                  f.quantity(charge.power_w === null ? null : kilowatts(charge.power_w), 'kW')
-                "
               />
             </dl>
           </v-card-text>
@@ -184,7 +166,7 @@ const costNote = computed(() => {
                   :to="{ name: 'place', params: { place: charge.place.id } }"
                   class="place-link d-block text-body-medium text-primary mt-1"
                 >
-                  {{ t('charge.cost.openPlace') }}
+                  {{ noCosts ? t('trip.openPlace') : t('charge.cost.openPlace') }}
                 </router-link>
               </FactItem>
               <FactItem

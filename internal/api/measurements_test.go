@@ -275,3 +275,57 @@ func TestInstallations(t *testing.T) {
 		}
 	}
 }
+
+func (m *memReader) PutChargerPower(_ context.Context, _, _ string, _ time.Time, p PowerReport) error {
+	m.power = &p.ChargerPower
+	return nil
+}
+
+func (m *memReader) ChargerPower(context.Context, string, string, time.Time) (*ChargerPower, error) {
+	return m.power, nil
+}
+
+func TestLiveChargerPower(t *testing.T) {
+	e, c := readerEnv(t)
+	e.clk.Advance(h(23, 15).Sub(e.clk.Now()))
+	e.reader.open = map[string]core.ChargeInProgress{car: openCharge()}
+	url := e.api.URL + "/api/v1/charger-installations/ha/" + placeID(2) + "/power"
+	token := tokenWith(t, e, c, "measurements:write")
+	if r, _ := withBearer(t, http.MethodPut, url, token, "text/plain", "{}"); r.status != 415 {
+		t.Fatal(r.status)
+	}
+	body := `{"vehicle":"` + car + `","sampled_at":"2026-09-28T23:14:00Z","power_w":7300}`
+	for _, tc := range []struct {
+		bearer, payload string
+		want            int
+	}{
+		{tokenWith(t, e, c, "charges:place"), body, 403},
+		{token, strings.Replace(body, "23:14", "23:16", 1), 400},
+		{token, strings.Replace(body, "23:14", "23:13", 1), 400},
+		{token, strings.Replace(body, "7300", "-1", 1), 400},
+		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:14:00Z","solar_w":7301}}`, 400},
+		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:13:49Z","solar_w":4200}}`, 400},
+		{token, body, 204},
+		{token, body[:len(body)-1] + `,"supply":{"sampled_at":"2026-09-28T23:13:57Z","solar_w":4200}}`, 204},
+	} {
+		if r, b := withBearer(t, http.MethodPut, url, tc.bearer, jsonType, tc.payload); r.status != tc.want {
+			t.Errorf("%d want %d: %s", r.status, tc.want, b)
+		}
+	}
+	if r, b := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/charging", c); r.status != 200 || !strings.Contains(b, `"solar_w":4200`) || !strings.Contains(b, `"power_w":7300`) || !strings.Contains(b, `"power_w":7400`) {
+		t.Fatal(r.status, b)
+	}
+	e.clk.Advance(28 * time.Second)
+	if r, b := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/charging", c); r.status != 200 || !strings.Contains(b, `"supply":null`) || !strings.Contains(b, `"power_w":7300`) {
+		t.Fatal(r.status, b)
+	}
+	e.server.Limits = &historyLimit{account: account, unread: []string{car}}
+	if r, _ := withBearer(t, http.MethodPut, url, token, jsonType, body); r.status != 404 {
+		t.Fatal(r.status)
+	}
+	e.server.Limits = nil
+	delete(e.reader.open, car)
+	if r, _ := withBearer(t, http.MethodPut, url, token, jsonType, body); r.status != 404 {
+		t.Fatal(r.status)
+	}
+}

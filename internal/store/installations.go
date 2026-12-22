@@ -24,19 +24,19 @@ func (s *Store) Installations(ctx context.Context, account string) ([]api.Charge
  CASE WHEN i.writer LIKE 'grant:%' OR EXISTS (
    SELECT 1 FROM api_tokens t WHERE t.account_id=i.account_id AND t.id::text=i.writer
    AND (t.expires_at IS NULL OR t.expires_at>now()) AND 'measurements:write'=ANY(t.scopes)
- ) THEN 'paired' WHEN i.expires_at>now() THEN 'pending' ELSE 'inactive' END
+ ) THEN 'paired' WHEN i.expires_at>now() THEN 'pending' ELSE 'inactive' END,i.received
  FROM charger_installations i ORDER BY i.name,i.id`)
 		if err != nil {
 			return fmt.Errorf("listing installations: %w", err)
 		}
 		var x api.ChargerInstallation
-		_, err = pgx.ForEachRow(rows, []any{&x.ID, &x.Place, &x.Name, &x.Source, &x.Status}, func() error { out = append(out, x); return nil })
+		_, err = pgx.ForEachRow(rows, []any{&x.ID, &x.Place, &x.Name, &x.Source, &x.Status, &x.Received}, func() error { out = append(out, x); return nil })
 		return err //nolint:wrapcheck // wrapped by readInAccount
 	})
 	return out, err
 }
 
-// ChangeInstallation immediately invalidates both the old writer and any outstanding code.
+// ChangeInstallation preserves the writer and pending code on rename.
 func (s *Store) ChangeInstallation(ctx context.Context, account string, b api.InstallationChange) (string, error) {
 	var raw [32]byte
 	rand.Read(raw[:])
@@ -49,7 +49,17 @@ func (s *Store) ChangeInstallation(ctx context.Context, account string, b api.In
 		case "create":
 			row = tx.QueryRow(ctx, `INSERT INTO charger_installations(account_id,place_id,name,source,pairing_hash,expires_at)
  VALUES ($1,$2,$3,$4,$5,now()+interval '15 minutes') RETURNING id,place_id`, account, b.Place, b.Name, b.Source, digest[:])
+		case "rename":
+			row = tx.QueryRow(ctx, `UPDATE charger_installations SET name=$3 WHERE account_id=$1 AND id=$2 RETURNING id,place_id`, account, b.ID, b.Name)
+		case "remove":
+			row = tx.QueryRow(ctx, `DELETE FROM charger_installations WHERE account_id=$1 AND id=$2 RETURNING id,place_id`, account, b.ID)
 		case "rotate", "revoke":
+			if _, err := tx.Exec(ctx, `SELECT 1 FROM charger_installations WHERE id=$1 FOR UPDATE`, b.ID); err != nil {
+				return fmt.Errorf("locking charger: %w", err)
+			}
+			if _, err := tx.Exec(ctx, `DELETE FROM charger_power WHERE installation_id=$1`, b.ID); err != nil {
+				return fmt.Errorf("clearing power: %w", err)
+			}
 			row = tx.QueryRow(ctx, `UPDATE charger_installations SET writer=NULL,pairing_hash=CASE WHEN $3 THEN $4::bytea END,
  expires_at=CASE WHEN $3 THEN now()+interval '15 minutes' END WHERE account_id=$1 AND id=$2 RETURNING id,place_id`, account, b.ID, b.Action == "rotate", digest[:])
 		default:
@@ -61,7 +71,7 @@ func (s *Store) ChangeInstallation(ctx context.Context, account string, b api.In
 	if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &pg) && pg.Code == "23503" {
 		return "", api.ErrNotFound
 	}
-	if err != nil || b.Action == "revoke" {
+	if err != nil || (b.Action != "create" && b.Action != "rotate") {
 		return "", err
 	}
 	return place + "." + id + "." + secret, nil
@@ -120,7 +130,7 @@ func lockMeasurement(ctx context.Context, tx pgx.Tx, account, writer string, k c
     WHERE i.writer=$1 AND i.source=$2 AND i.id::text=$3 AND ($4='' OR i.place_id::text=$4)
     AND NOT EXISTS (SELECT 1 FROM charging_measurements m
       WHERE m.account_id=i.account_id AND m.source=$2 AND m.instance=$3 AND m.external_key=$5
-      AND m.place_id IS DISTINCT FROM i.place_id) FOR SHARE OF i`, writer, k.Source, k.Instance, place, k.ExternalKey)
+      AND m.place_id IS DISTINCT FROM i.place_id) FOR NO KEY UPDATE OF i`, writer, k.Source, k.Instance, place, k.ExternalKey)
 	if err != nil {
 		return fmt.Errorf("checking installation: %w", err)
 	}

@@ -7,15 +7,16 @@ import (
 )
 
 type measurementJSON struct {
-	Source     string    `json:"source"`
-	Instance   string    `json:"instance"`
-	Key        string    `json:"key"`
-	Charger    string    `json:"charger"`
-	Start      time.Time `json:"started_at"`
-	End        time.Time `json:"ended_at"`
-	Resolution float64   `json:"resolution_kwh"`
-	Coverage   string    `json:"coverage" enum:"complete,partial,unknown"`
-	Method     string    `json:"method" enum:"session,counter_delta,manual"`
+	InstallationName string    `json:"installation_name" doc:"Driver-provided name, empty for an unregistered source."`
+	Source           string    `json:"source"`
+	Instance         string    `json:"instance"`
+	Key              string    `json:"key"`
+	Charger          string    `json:"charger"`
+	Start            time.Time `json:"started_at"`
+	End              time.Time `json:"ended_at"`
+	Resolution       float64   `json:"resolution_kwh"`
+	Coverage         string    `json:"coverage" enum:"complete,partial,unknown"`
+	Method           string    `json:"method" enum:"session,counter_delta,manual"`
 }
 
 type chargeEnergyJSON struct {
@@ -77,5 +78,5 @@ func chargeEnergyOf(e core.ChargeEnergy) chargeEnergyJSON {
 }
 
 func originOf(m *core.ChargingMeasurement) measurementJSON {
-	return measurementJSON{Source: m.Source, Instance: m.Instance, Key: m.ExternalKey, Charger: m.Charger, Start: m.Start.UTC(), End: m.End.UTC(), Resolution: m.ResolutionKWh, Coverage: m.Coverage, Method: m.Method}
+	return measurementJSON{InstallationName: m.InstallationName, Source: m.Source, Instance: m.Instance, Key: m.ExternalKey, Charger: m.Charger, Start: m.Start.UTC(), End: m.End.UTC(), Resolution: m.ResolutionKWh, Coverage: m.Coverage, Method: m.Method}
 }

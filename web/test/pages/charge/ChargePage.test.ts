@@ -1,3 +1,4 @@
+import { chargeKeys } from '@/entities/charge'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -101,4 +102,28 @@ describe('ChargePage', () => {
       curve.element,
     )
   })
+})
+
+it('replaces provisional charger power with the corrected completed total', async () => {
+  const id = charging.charge.id
+  const router = testRouter()
+  await router.push('/vehicles/v1/charges/' + id)
+  fetchChargeInProgress.mockResolvedValue({
+    ...charging.charge,
+    charger_power: { supply: null, sampled_at: charging.charge.read_at, power_w: 7250 },
+  })
+  fetchCharge.mockResolvedValue({
+    ...charge,
+    id,
+    energy: { ...charge.energy, charger: { source: 'external', kwh: 23.4, estimated: false } },
+  })
+  const { wrapper, queryClient } = mountWith(ChargePage, { router, props: { vehicle: 'v1', id } })
+  await flushPromises()
+  expect(wrapper.find('.power-charger').exists()).toBe(true)
+  queryClient.setQueryData(chargeKeys.inProgress('v1'), null)
+  await flushPromises()
+  expect(wrapper.find('.power-charger').exists()).toBe(false)
+  expect(wrapper.get('.charge-details').text()).toContain('23.4')
+  expect(fetchChargeInProgress).toHaveBeenCalledTimes(1)
+  wrapper.unmount()
 })

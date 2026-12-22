@@ -189,3 +189,95 @@ func TestInstallationBindings(t *testing.T) {
 	status("inactive")
 	denied(check(live, "ha", one[1], place))
 }
+
+func TestInstallationPowerAndNames(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	b, _ := newVehicle(t, s, "another", "WBA00000000000002")
+	place, err := s.CreatePlace(ctx, a, home(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, err := s.ChangeInstallation(ctx, a, api.InstallationChange{Action: "create", Place: place, Name: "Garage", Source: "ha"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(code, ".")
+	id := parts[1]
+	if err := s.PairInstallation(ctx, a, "grant:one", "ha", id, place, parts[2]); err != nil {
+		t.Fatal(err)
+	}
+	change := func(action string) {
+		t.Helper()
+		if code, err := s.ChangeInstallation(ctx, a, api.InstallationChange{Action: action, ID: id, Name: "Garage 2"}); err != nil || code != "" {
+			t.Fatal(code, err)
+		}
+	}
+	change("rename")
+	if rows, err := s.Installations(ctx, a); err != nil || len(rows) != 1 || rows[0].Name != "Garage 2" || rows[0].Received || rows[0].Status != "paired" {
+		t.Fatal(rows, err)
+	}
+	save := func(writer string, n int) error {
+		return s.inAccount(ctx, a, func(tx pgx.Tx) error {
+			var split *api.LiveSupply
+			if n == 3 {
+				split = &api.LiveSupply{At: t0, SolarW: 2}
+			}
+			return savePower(ctx, tx, a, v, t0, api.PowerReport{Source: "ha", Instance: id, Place: place, ChargerPower: api.ChargerPower{At: t0.Add(time.Duration(n) * time.Second), Watts: float64(n), Supply: split}}, writer)
+		})
+	}
+	if !errors.Is(save("grant:other", 1), api.ErrNotFound) {
+		t.Fatal("unpaired writer")
+	}
+	for _, n := range []int{1, 3, 2} {
+		if err := save("grant:one", n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p, err := s.ChargerPower(ctx, a, v, t0); err != nil || p == nil || p.Watts != 3 || p.Supply == nil || p.Supply.SolarW != 2 || !p.Supply.At.Equal(t0) {
+		t.Fatal(p, err)
+	}
+	if p, err := s.ChargerPower(ctx, b, v, t0); err != nil || p != nil {
+		t.Fatal(p, err)
+	}
+	if p, err := s.ChargerPower(ctx, a, v, t0.Add(time.Hour)); err != nil || p != nil {
+		t.Fatal(p, err)
+	}
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: id, ExternalKey: "42"}, Charger: id, PlaceID: place, Start: t0, End: t0.Add(time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22}
+	if err := s.PutMeasurement(ctx, a, m); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.readInAccount(ctx, a, func(tx pgx.Tx) error {
+		ms, err := readMeasurements(ctx, tx, "instance=$1", id)
+		if err == nil && (len(ms) != 1 || ms[0].InstallationName != "Garage 2") {
+			t.Errorf("name: %+v", ms)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteMeasurement(ctx, a, m.MeasurementKey); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := s.Installations(ctx, a); err != nil || len(rows) != 1 || !rows[0].Received {
+		t.Fatal(rows, err)
+	}
+	if err := save("grant:one", 4); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := s.ChargerPower(ctx, a, v, t0); err != nil || p == nil || p.Supply != nil {
+		t.Fatal(p, err)
+	}
+	change("revoke")
+	if p, err := s.ChargerPower(ctx, a, v, t0); err != nil || p != nil {
+		t.Fatal(p, err)
+	}
+	if !errors.Is(save("grant:one", 4), api.ErrNotFound) {
+		t.Fatal("revoked writer")
+	}
+	change("remove")
+	if rows, err := s.Installations(ctx, a); err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}
