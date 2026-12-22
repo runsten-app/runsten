@@ -396,12 +396,16 @@ func savePower(ctx context.Context, tx pgx.Tx, account, vehicle string, detected
 	if writer == "" || p.Place == "" {
 		return api.ErrNotFound
 	}
-	tag, err := tx.Exec(ctx, `SELECT 1 FROM charger_installations WHERE account_id=$1 AND writer=$2 AND source=$3 AND id=$4 AND place_id=$5 FOR SHARE`, account, writer, p.Source, p.Instance, p.Place)
+	var matches bool
+	err := tx.QueryRow(ctx, `SELECT place_id=$5 FROM charger_installations WHERE account_id=$1 AND writer=$2 AND source=$3 AND id=$4 FOR SHARE`, account, writer, p.Source, p.Instance, p.Place).Scan(&matches)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return api.ErrNotFound
+	}
 	if err != nil {
 		return fmt.Errorf("checking charger binding: %w", err)
 	}
-	if tag.RowsAffected() != 1 {
-		return api.ErrNotFound
+	if !matches {
+		return api.ErrChargeElsewhere
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO charger_power AS old(account_id,vehicle_id,detected_at,sampled_at,power_w,installation_id,supply)
  VALUES ($1,$2,$3,$4,$5,$6,$7)

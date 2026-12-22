@@ -230,6 +230,11 @@ func TestInstallationPowerAndNames(t *testing.T) {
 	if !errors.Is(save("grant:other", 1), api.ErrNotFound) {
 		t.Fatal("unpaired writer")
 	}
+	if err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		return savePower(ctx, tx, a, v, t0, api.PowerReport{Source: "ha", Instance: id, Place: id}, "grant:one")
+	}); !errors.Is(err, api.ErrChargeElsewhere) {
+		t.Fatal("valid pairing at another place", err)
+	}
 	for _, n := range []int{1, 3, 2} {
 		if err := save("grant:one", n); err != nil {
 			t.Fatal(err)

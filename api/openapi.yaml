@@ -9852,7 +9852,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: No matching open charge.
+          description: No matching open charge, or `charger_rejected` for an invalid pairing.
         "415":
           content:
             application/json:

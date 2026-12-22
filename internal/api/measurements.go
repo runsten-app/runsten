@@ -118,7 +118,7 @@ func (s *Server) registerMeasurements(api huma.API) {
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargerPower", Method: http.MethodPut, Path: "/charger-installations/{source}/{instance}/power", Tags: []string{"charges"},
 		Summary: "Report instantaneous charger power for an open charge", DefaultStatus: http.StatusNoContent, Middlewares: huma.Middlewares{s.requireJSON},
-	}, auth.ScopeMeasurements, "Recorded or superseded.", writeErrors(map[int]string{http.StatusNotFound: "No matching open charge."})), s.putChargerPower)
+	}, auth.ScopeMeasurements, "Recorded or superseded.", writeErrors(map[int]string{http.StatusNotFound: "No matching open charge, or `charger_rejected` for an invalid pairing."})), s.putChargerPower)
 	const path = "/charging-measurements/{source}/{instance}/{key}"
 	huma.Register(api, s.scopedOperation(huma.Operation{
 		OperationID: "putChargingMeasurement", Method: http.MethodPut, Path: path, Tags: []string{"charges"},
@@ -291,6 +291,9 @@ type chargerPowerInput struct {
 	}
 }
 
+// ErrChargeElsewhere means the pairing remains valid but the vehicle is elsewhere.
+var ErrChargeElsewhere = errors.New("charge outside installation place")
+
 func (s *Server) putChargerPower(ctx context.Context, in *chargerPowerInput) (*struct{}, error) {
 	acc := sessionFrom(ctx).AccountID
 	if MeasurementWriter(ctx) == "" {
@@ -338,7 +341,13 @@ func (s *Server) putChargerPower(ctx context.Context, in *chargerPowerInput) (*s
 	}
 	report := PowerReport{p, in.Source, in.Instance, place.ID}
 	if err := s.Measurements.PutChargerPower(ctx, acc, v.ID, open.V.DetectedAt, report); err != nil {
-		return nil, s.costError("charger power not saved", "no matching open charge", err)
+		if errors.Is(err, ErrChargeElsewhere) {
+			return nil, missing
+		}
+		if errors.Is(err, ErrNotFound) {
+			return nil, rejectedMeasurement()
+		}
+		return nil, s.internal("charger power not saved", err)
 	}
 	return &struct{}{}, nil
 }
