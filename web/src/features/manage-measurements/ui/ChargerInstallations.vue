@@ -85,10 +85,10 @@ async function change(input: Parameters<typeof changeInstallation>[0], close?: (
   disconnected.value = false
   sent.value = false
   failed.value = false
-  code.value = ''
+  if (input.action !== 'rename') code.value = ''
   try {
     const result = await changeInstallation(input)
-    if (open.value) code.value = result.code
+    if (open.value && input.action !== 'rename') code.value = result.code
     disconnected.value = open.value && input.action === 'revoke'
     if (input.action === 'create') name.value = ''
     await refetch()

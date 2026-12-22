@@ -113,14 +113,16 @@ it('renames and removes the selected charger while keeping a same-model peer', a
   }
   const other = { ...garage, id: 'two', name: 'Zappi drive', received: false }
   fetchInstallations.mockResolvedValue([garage, other])
-  changeInstallation.mockResolvedValue({ code: '' })
+  changeInstallation
+    .mockResolvedValueOnce({ code: 'here.one.setup' })
+    .mockResolvedValue({ code: '' })
   const { wrapper: w } = mountWith(ChargerInstallations, { attachTo: document.body })
   const details = w.get('details')
   details.element.setAttribute('open', '')
   await details.trigger('toggle')
   await flushPromises()
   expect(w.text()).toContain('Session received')
-  for (const action of ['Rename', 'Remove']) {
+  for (const action of ['New code', 'Rename', 'Remove']) {
     const activator = w
       .get('section')
       .findAll('button')
@@ -128,8 +130,9 @@ it('renames and removes the selected charger while keeping a same-model peer', a
     if (!activator) throw new Error('Missing ' + action)
     await activator.trigger('click')
     await flushPromises()
+    const operation = action === 'New code' ? 'rotate' : action.toLowerCase()
     const dialog = document.querySelector(
-      '[role="dialog"][aria-labelledby="charger-' + action.toLowerCase() + '-one"]',
+      `[role="dialog"][aria-labelledby="charger-${operation}-one"]`,
     )
     if (!dialog) throw new Error('Missing dialog')
     if (action === 'Rename') {
@@ -140,7 +143,7 @@ it('renames and removes the selected charger while keeping a same-model peer', a
       input.dispatchEvent(new Event('input', { bubbles: true }))
       await flushPromises()
       fetchInstallations.mockResolvedValue([{ ...garage, name: 'West' }, other])
-    } else fetchInstallations.mockResolvedValue([other])
+    } else if (action === 'Remove') fetchInstallations.mockResolvedValue([other])
     const confirmButton = Array.from(dialog.querySelectorAll('button')).find(
       (b) => b.textContent?.trim() === action,
     )
@@ -148,10 +151,12 @@ it('renames and removes the selected charger while keeping a same-model peer', a
     confirmButton.click()
     await flushPromises()
     expect(changeInstallation).toHaveBeenLastCalledWith({
-      action: action.toLowerCase(),
+      action: operation,
       id: 'one',
       ...(action === 'Rename' ? { name: 'West' } : {}),
     })
+    if (action === 'Rename')
+      expect(w.get<HTMLTextAreaElement>('#charger-code').element.value).toBe('here.one.setup')
     expect(w.text()).toContain(other.name)
   }
   expect(w.findAll('section')).toHaveLength(1)
