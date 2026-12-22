@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mdiInformationOutline } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Battery, EstimateSource } from '@/entities/battery'
@@ -59,7 +60,9 @@ function explain(x: Exclusion) {
 // Older servers return the trend without per-charge outcomes.
 const supported = computed(() => Array.isArray(battery.value?.exclusions))
 
-const rows = computed(() => {
+// A short charge alone cannot tell the capacity. Keep independent estimates
+// and other exclusions when more than one source reported this charge.
+const outcomes = computed(() => {
   const b = battery.value
   if (!b || !supported.value) return []
   return [
@@ -67,6 +70,7 @@ const rows = computed(() => {
       .filter((e) => e.charge === props.id)
       .map((e) => ({
         source: e.source,
+        reason: null,
         text: e.in_current
           ? t('battery.session.current', { value: f.quantity(e.capacity_kwh, 'kWh') })
           : t('battery.session.kept', { value: f.quantity(e.capacity_kwh, 'kWh') }),
@@ -75,22 +79,49 @@ const rows = computed(() => {
       .filter((x) => x.charge === props.id)
       .map((x) => ({
         source: x.source,
+        reason: x.reason,
         text: t('battery.session.excluded', { reason: explain(x) }),
       })),
   ]
 })
+const rows = computed(() => outcomes.value.filter((row) => row.reason !== 'span_soc'))
 </script>
 <template>
-  <section class="charge-capacity mt-4">
+  <section v-if="!outcomes.length || rows.length" class="charge-capacity mt-4">
     <h3 class="text-title-small mb-1">{{ t('battery.tile.capacity') }}</h3>
     <p v-if="isPending">{{ t('battery.loading') }}</p>
     <p v-else-if="error || !supported">{{ t('battery.error') }}</p>
-    <p v-else-if="!rows.length">{{ t('battery.session.none') }}</p>
+    <p v-else-if="!outcomes.length">{{ t('battery.session.none') }}</p>
     <dl v-else>
       <template v-for="row in rows" :key="row.source">
         <dt class="text-body-medium font-weight-medium">{{ sourceLabel(row.source) }}</dt>
-        <dd class="text-body-medium mb-1">{{ row.text }}</dd>
+        <dd class="text-body-medium mb-1">
+          <v-tooltip
+            v-if="row.source === 'power' && row.reason"
+            :text="row.text"
+            :aria-label="row.text"
+            open-on-click
+            max-width="280"
+          >
+            <template #activator="{ props: activator }">
+              <button type="button" class="capacity-hint text-medium-emphasis" v-bind="activator">
+                {{ t('battery.session.notUsed') }}
+                <v-icon :icon="mdiInformationOutline" size="small" aria-hidden="true" />
+              </button>
+            </template>
+          </v-tooltip>
+          <template v-else>{{ row.text }}</template>
+        </dd>
       </template>
     </dl>
   </section>
 </template>
+<style scoped>
+.capacity-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  cursor: help;
+}
+</style>

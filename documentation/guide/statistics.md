@@ -17,7 +17,19 @@ The **Stats** tab shows the totals of a period, this month by default, a shortcu
 
 <Screen view="stats" alt="The Stats tab: distance, consumption, energy charged and cost, by day." />
 
-Selecting a bar opens the trips or charges of its interval; a place's bar, the charges of that place over the period ([Charges by place](./trips-and-charges.md#charges-by-place)).
+Most bars open the trips or charges of their interval. A place's bar opens the charges of that place over the period ([Charges by place](./trips-and-charges.md#charges-by-place)).
+
+## Charging totals
+
+In the charging view, choose the whole period or one interval to inspect its energy and costs. The energy total and the AC/DC chart use the energy at the charger, including losses. Runsten uses the selected charger reading first, then the manufacturer's total, then an estimate from the battery gain and charging efficiency. Each session is rounded to 0.01 kWh before adding it up, as on the reimbursement statement. The counts show how many sessions were measured, estimated or missing. Missing values are excluded. The cost excludes unpriced charges and shows how many are missing.
+
+Runsten compares battery gain and delivered energy only for sessions with matching measurements. The loss percentage divides the sum of those losses by the energy delivered on those same sessions. When any gain is estimated the loss is marked as estimated. Without a source breakdown, select a bar in the delivered energy chart to see its interval.
+
+## Energy sources
+
+When a selected reading includes an energy breakdown, **Energy sources** shows grid, solar and unattributed energy in stacked bars. Select a bar or choose a day, week or month from the list to see its figures and any known savings. Choose **Whole period** to return to the totals.
+
+The session count shows how many charges contributed to the chart. If readings agree on the total but disagree on its source, the chart includes that session with all its energy unattributed. The solar percentage includes unattributed energy in its denominator. A gap means there is no breakdown for that interval.
 
 ## Consumption by outside temperature
 
@@ -104,6 +116,6 @@ The temperature is the one the car measures where it stands, which in a garage o
 - **Each trip and charge counts once**, in the interval it started in, never shared between two. Its start is the first time Runsten knows it had started: the first reading that saw the car driving or charging, or, for an event never seen, the reading that revealed it. A car left out of reach overnight (an underground car park) is last read in the evening: its morning trip counts on the morning, where the list puts it. The lists of trips and charges, instead, show every event that may overlap their period: the totals of a list and of a chart may differ for an event that crosses midnight or the end of a month.
 - **A sum covers the known values**, and says how many events lacked one. An average over no known value is unknown.
 - **The odometer** is read from the trips (at their start and end) and the charges (at their end). It only moves while driving, so it holds over a day without a trip. The distance it tells over the period may differ from the sum of the trips: a trip whose distance is unknown is in the one, not in the other.
-- **Energies, consumption and the loss while parked are estimates** from the state of charge; the page says so.
+- **Consumption and the loss while parked are estimates** from the state of charge; the page says so.
 - **A plug-in hybrid has no consumption**: its trips' energy is the battery's alone, whatever the engine drove ([Plug-in hybrids](./vehicle-models.md#plug-in-hybrids)).
 - **Days, weeks and months** are those of your browser's time zone. Weeks start on Monday.

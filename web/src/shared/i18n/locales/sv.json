@@ -463,7 +463,12 @@
     "reported": "Rapporterad fördelning",
     "estimated": "Uppskattad fördelning",
     "unpriced": "Fullständig fördelning och matchande prisintervall krävs.",
-    "sessions": "{n} av {total} laddningar"
+    "sessions": "{n} av {total}",
+    "totalCharges": "Laddningar totalt",
+    "shown": "Visas i diagrammet",
+    "period": "Hela perioden",
+    "notShown": "Visas inte i diagrammet",
+    "inChart": "Ingår i diagrammet över energikällor"
   },
   "installations": {
     "title": "Laddinstallationer",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} laddning påbörjad under perioden | {n} laddningar påbörjade under perioden",
       "all": "{n} laddning totalt | {n} laddningar totalt",
       "reconstructed": "varav {n} rekonstruerad | varav {n} rekonstruerade",
-      "energy": "{value} (enligt laddningsnivån)",
+      "energy": "{value} vid laddaren",
       "energyUnknown": "okänd energi för {n} laddning | okänd energi för {n} laddningar",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} av okänd typ | {n} av okänd typ",
       "costUnknown": "okänd kostnad för {n} laddning | okänd kostnad för {n} laddningar",
-      "costEntered": "{n} angiven kostnad | {n} angivna kostnader"
+      "costEntered": "{n} angiven kostnad | {n} angivna kostnader",
+      "measured": "{n} uppmätt | {n} uppmätta",
+      "estimated": "{n} uppskattad | {n} uppskattade"
     },
     "title": "Statistik",
-    "scope": "Varje resa och laddning räknas en gång, den dag, vecka eller månad den började. Energi, förbrukning och förlust vid parkering är uppskattningar från laddningsnivån, på en procentenhet när.",
+    "scope": "Varje resa och laddning räknas en gång, den dag, vecka eller månad den började. Förbrukning och förlust vid parkering är uppskattningar från laddningsnivån, på en procentenhet när.",
     "loading": "Läser in statistiken",
     "tooMany": "Perioden har för många intervall för den här indelningen: välj veckor eller månader.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} rekonstruerad resa, utan längd | {n} rekonstruerade resor, utan längd",
       "consumption": "Förbrukning",
       "consumptionNote": "Uppskattad, över resorna med känd energi och sträcka",
-      "energy": "Laddad energi",
-      "energySoc": "Enligt laddningsnivån",
-      "energyPower": "Enligt laddeffekten: {value}",
-      "energyPowerUnknown": "ingen effektavläsning för {n} laddning | ingen effektavläsning för {n} laddningar",
       "charges": "Laddningar",
       "parked": "Förlust vid parkering",
       "perDay": "{value} per dag",
@@ -746,11 +749,10 @@
         "hint": "Välj en stapel för att se intervallets resor."
       },
       "energy": {
-        "title": "Laddad energi (enligt laddningsnivån)",
+        "title": "Energi vid laddaren",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Okänd typ",
-        "summary": "Laddad energi: {ac} AC, {dc} DC.",
         "none": "Ingen laddning under perioden.",
         "hint": "Välj en stapel för att se intervallets laddningar."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minst {limit}",
       "maximum": "högst {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Används inte"
     },
     "why": {
       "title": "Varför vissa laddningar inte ger någon uppskattning",
@@ -3225,7 +3228,7 @@
     "amount": "Belopp",
     "noPrice": "Inte angivet",
     "noCurrency": "Välj kontots valuta i inställningarna",
-    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering. Varje rad visar vald mätning, tillverkarens värde eller en uppskattning.",
+    "note": "Summorna inkluderar förluster. Runsten kontrollerar inte mätarens certifiering.",
     "estimateNote": "En uppskattning är energin som gick in i batteriet, mätt av bilen eller beräknad från laddnivån, delad med verkningsgraden: den andel av nätets energi som når batteriet. Den kan avvika några procent från en mätaravläsning.",
     "unknown": "{n} laddning har ingen känd energi: den ingår inte i summan. | {n} laddningar har ingen känd energi: de ingår inte i summan.",
     "issued": "Upprättad med Runsten {date}.",
@@ -3234,7 +3237,15 @@
     "chargesEnergy": "Laddningarnas energi",
     "gap": "Skillnad",
     "meterNote": "Beloppet avser energin som platsens mätare mätte mellan de två avläsningarna ovan, så som användaren angav dem. Den kan skilja sig från laddningarnas summa: ett annat fordon som laddade där, en missad laddning, avläsningar gjorda några dagar före eller efter periodens gränser, eller en uppskattad verkningsgrad.",
-    "meterBackwards": "Mätarställningen sjönk mellan de två avläsningarna (mätaren byttes, eller en avläsning skrevs fel): dess energi anges inte, och beloppet avser laddningarnas summa."
+    "meterBackwards": "Mätarställningen sjönk mellan de två avläsningarna (mätaren byttes, eller en avläsning skrevs fel): dess energi anges inte, och beloppet avser laddningarnas summa.",
+    "options": "Alternativ för rapporten",
+    "showSource": "Visa mätkälla",
+    "showDetails": "Visa beräkningsantaganden och verkningsgrad",
+    "measuredOnly": "Endast uppmätta laddningar",
+    "estimatedNotice": "Vissa förbrukningsvärden är uppskattade.",
+    "measuredNote": "Endast mätningar från laddaren och biltillverkaren ingår. Mätarställningen för perioden används inte.",
+    "noMeasured": "Inga uppmätta laddningar under perioden.",
+    "unavailable": "Det gick inte att läsa in laddarens mätvärden. Försök igen innan du skriver ut en rapport med enbart uppmätta laddningar."
   },
   "meter": {
     "open": "Mätaravläsningar (valfritt)",
@@ -3341,5 +3352,30 @@
       "needsConversion": "Ange en växelkurs ovan eller ett omräknat belopp för den här raden."
     },
     "rowGroup": "Kvittorad {row} ({amount})"
+  },
+  "solarCost": {
+    "purchased": "Betalt till elbolaget",
+    "forgone": "Utebliven intäkt från såld el",
+    "saved": "Besparing med solel",
+    "extra": "Merkostnad jämfört med elnätet",
+    "show": "Visa beräkning",
+    "net": "Ekonomisk kostnad",
+    "baseline": "Utan solel",
+    "stored": "Per lagrad kWh",
+    "help": "Solelen som användes här kunde ha sålts. Den uteblivna intäkten faktureras inte.",
+    "missing": "Ange inmatningspriset för att beräkna besparingen. Ange noll om du inte får ersättning.",
+    "average": "Avrundade genomsnittspriser"
+  },
+  "energyBalance": {
+    "averagePrice": "Genomsnittspris ≈ {price}",
+    "comparable": "Laddningar med jämförbara mätvärden",
+    "delivered": "Levererad energi",
+    "battery": "Tillfört batteriet",
+    "use": "Användning",
+    "losses": "Förluster",
+    "provenance": "Varifrån kommer siffrorna?",
+    "edit": "Visa eller ändra mätvärden",
+    "unavailable": "Okända förluster",
+    "estimated": "Uppskattning"
   }
 }

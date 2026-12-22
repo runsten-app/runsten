@@ -29,6 +29,10 @@
       "cost_per_100km": null
     },
     "charges": {
+      "charger_kwh": 50,
+      "measured": 0,
+      "estimated": 2,
+      "charger": null,
       "supply": null,
       "count": 2,
       "reconstructed": 1,
@@ -53,6 +57,9 @@
       },
       "by_type": {
         "ac": {
+          "charger_kwh": 30,
+          "measured": 0,
+          "estimated": 1,
           "count": 1,
           "energy_soc_kwh": 26.4,
           "energy_soc_unknown": 0,
@@ -64,6 +71,9 @@
           "cost_entered": 0
         },
         "dc": {
+          "charger_kwh": 0,
+          "measured": 0,
+          "estimated": 0,
           "count": 0,
           "energy_soc_kwh": 0,
           "energy_soc_unknown": 0,
@@ -75,6 +85,9 @@
           "cost_entered": 0
         },
         "unknown": {
+          "charger_kwh": 20,
+          "measured": 0,
+          "estimated": 1,
           "count": 1,
           "energy_soc_kwh": 17.6,
           "energy_soc_unknown": 0,

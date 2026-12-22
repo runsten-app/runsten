@@ -463,7 +463,12 @@
     "reported": "Gemeldete Aufteilung",
     "estimated": "Geschätzte Aufteilung",
     "unpriced": "Vollständige Aufteilung und passende Tarifintervalle erforderlich.",
-    "sessions": "{n} von {total} Ladevorgängen"
+    "sessions": "{n} von {total}",
+    "totalCharges": "Ladevorgänge insgesamt",
+    "shown": "Im Diagramm",
+    "period": "Gesamter Zeitraum",
+    "notShown": "Nicht im Diagramm",
+    "inChart": "Im Energiequellen-Diagramm"
   },
   "installations": {
     "title": "Ladeinstallationen",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} Ladevorgang im Zeitraum begonnen | {n} Ladevorgänge im Zeitraum begonnen",
       "all": "{n} Ladevorgang insgesamt | {n} Ladevorgänge insgesamt",
       "reconstructed": "davon {n} rekonstruiert | davon {n} rekonstruiert",
-      "energy": "{value} (aus dem Ladezustand)",
+      "energy": "{value} an der Ladesäule",
       "energyUnknown": "Energie bei {n} Ladevorgang unbekannt | Energie bei {n} Ladevorgängen unbekannt",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} unbekannter Art | {n} unbekannter Art",
       "costUnknown": "Kosten bei {n} Ladevorgang unbekannt | Kosten bei {n} Ladevorgängen unbekannt",
-      "costEntered": "Kosten für {n} Ladevorgang erfasst | Kosten für {n} Ladevorgänge erfasst"
+      "costEntered": "Kosten für {n} Ladevorgang erfasst | Kosten für {n} Ladevorgänge erfasst",
+      "measured": "{n} gemessen",
+      "estimated": "{n} geschätzt"
     },
     "title": "Statistik",
-    "scope": "Jede Fahrt und jeder Ladevorgang zählt einmal: an dem Tag, in der Woche oder in dem Monat, in dem er begann. Energie, Verbrauch und Verlust im Stand sind Schätzungen aus dem Ladezustand, nur bedingt genau.",
+    "scope": "Jede Fahrt und jeder Ladevorgang zählt einmal: an dem Tag, in der Woche oder in dem Monat, in dem er begann. Verbrauch und Verlust im Stand sind Schätzungen aus dem Ladezustand, nur bedingt genau.",
     "loading": "Statistik wird geladen",
     "tooMany": "Dieser Zeitraum hat zu viele Intervalle für diese Aufteilung: Wählen Sie Wochen oder Monate.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} rekonstruierte Fahrt, ohne Dauer | {n} rekonstruierte Fahrten, ohne Dauer",
       "consumption": "Verbrauch",
       "consumptionNote": "Geschätzt, über die Fahrten mit bekannter Energie und Strecke",
-      "energy": "Geladene Energie",
-      "energySoc": "Aus dem Ladezustand",
-      "energyPower": "Aus der Ladeleistung: {value}",
-      "energyPowerUnknown": "kein Leistungsmesswert bei {n} Ladevorgang | kein Leistungsmesswert bei {n} Ladevorgängen",
       "charges": "Ladevorgänge",
       "parked": "Verlust im Stand",
       "perDay": "{value} pro Tag",
@@ -746,11 +749,10 @@
         "hint": "Wählen Sie einen Balken, um die Fahrten seines Intervalls zu sehen."
       },
       "energy": {
-        "title": "Geladene Energie (aus dem Ladezustand)",
+        "title": "Energie an der Ladesäule",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Unbekannte Art",
-        "summary": "Geladene Energie: {ac} mit AC, {dc} mit DC.",
         "none": "Kein Ladevorgang in diesem Zeitraum.",
         "hint": "Wählen Sie einen Balken, um die Ladevorgänge seines Intervalls zu sehen."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "mindestens {limit}",
       "maximum": "höchstens {limit}",
       "minutes": "{n} Min.",
-      "seconds": "{n} Sek."
+      "seconds": "{n} Sek.",
+      "notUsed": "Nicht verwendet"
     },
     "why": {
       "title": "Warum manche Ladevorgänge keine Schätzung ergeben",
@@ -3225,7 +3228,7 @@
     "amount": "Betrag",
     "noPrice": "Nicht eingegeben",
     "noCurrency": "Wählen Sie die Währung des Kontos in den Einstellungen",
-    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht. Jede Zeile zeigt den gewählten Ladewert, den Herstellerwert oder eine Schätzung.",
+    "note": "Die Werte enthalten Verluste. Runsten prüft die Eichung des Zählers nicht.",
     "estimateNote": "Eine Schätzung ist die in die Batterie geladene Energie, vom Fahrzeug gemessen oder aus seinem Ladestand berechnet, geteilt durch den Wirkungsgrad: den Anteil der Netzenergie, der die Batterie erreicht. Sie kann um einige Prozent von einem Zählerstand abweichen.",
     "unknown": "{n} Ladevorgang hat keine bekannte Energie: Er fehlt in der Summe. | {n} Ladevorgänge haben keine bekannte Energie: Sie fehlen in der Summe.",
     "issued": "Erstellt mit Runsten am {date}.",
@@ -3234,7 +3237,15 @@
     "chargesEnergy": "Energie der Ladevorgänge",
     "gap": "Abweichung",
     "meterNote": "Der Betrag bezieht sich auf die Energie, die der Zähler des Orts zwischen den beiden obigen Ablesungen gezählt hat, wie vom Nutzer eingegeben. Sie kann von der Summe der Ladevorgänge abweichen: ein anderes Fahrzeug, das dort geladen hat, ein verpasster Ladevorgang, Ablesungen einige Tage vor oder nach den Grenzen des Zeitraums oder ein geschätzter Wirkungsgrad.",
-    "meterBackwards": "Der Zählerstand ist zwischen den beiden Ablesungen gesunken (Zähler getauscht oder Ablesung falsch eingegeben): Seine Energie wird nicht angegeben, der Betrag bezieht sich auf die Summe der Ladevorgänge."
+    "meterBackwards": "Der Zählerstand ist zwischen den beiden Ablesungen gesunken (Zähler getauscht oder Ablesung falsch eingegeben): Seine Energie wird nicht angegeben, der Betrag bezieht sich auf die Summe der Ladevorgänge.",
+    "options": "Abrechnungsoptionen",
+    "showSource": "Quelle der Messwerte anzeigen",
+    "showDetails": "Berechnungsannahmen und Wirkungsgrad anzeigen",
+    "measuredOnly": "Nur gemessene Ladevorgänge",
+    "estimatedNotice": "Einige Energiemengen sind geschätzt.",
+    "measuredNote": "Nur Messwerte der Ladestation und des Herstellers sind enthalten. Der Zählerstand für den Zeitraum wird nicht verwendet.",
+    "noMeasured": "Keine gemessenen Ladevorgänge in diesem Zeitraum.",
+    "unavailable": "Die Messwerte konnten nicht geladen werden. Versuchen Sie es vor dem Drucken erneut."
   },
   "meter": {
     "open": "Zählerstände (optional)",
@@ -3341,5 +3352,30 @@
       "needsReplace": "Bestätigen Sie das Ersetzen der vorhandenen Kosten, um diese Zeile zu übernehmen.",
       "needsConversion": "Geben Sie oben einen Wechselkurs oder unten einen umgerechneten Betrag ein."
     }
+  },
+  "solarCost": {
+    "purchased": "An den Stromanbieter gezahlt",
+    "forgone": "Entgangene Einspeisevergütung",
+    "saved": "Ersparnis durch Solarstrom",
+    "extra": "Mehrkosten gegenüber Netzstrom",
+    "show": "Berechnung anzeigen",
+    "net": "Wirtschaftliche Kosten",
+    "baseline": "Ohne Solarstrom",
+    "stored": "Pro gespeicherter kWh",
+    "help": "Der genutzte Solarstrom hätte eingespeist werden können. Der entgangene Erlös wird nicht berechnet.",
+    "missing": "Einspeisetarif zur Berechnung der Ersparnis eingeben. Bei Einspeisung ohne Vergütung null eingeben.",
+    "average": "Gerundete Durchschnittspreise"
+  },
+  "energyBalance": {
+    "averagePrice": "Durchschnittspreis ≈ {price}",
+    "comparable": "Ladevorgänge mit vergleichbaren Messwerten",
+    "delivered": "Gelieferte Energie",
+    "battery": "Batteriezuwachs",
+    "use": "Verwendung",
+    "losses": "Verluste",
+    "provenance": "Woher kommen diese Werte?",
+    "edit": "Messwerte ansehen oder bearbeiten",
+    "unavailable": "Verluste unbekannt",
+    "estimated": "Schätzung"
   }
 }

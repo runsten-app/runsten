@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useTheme } from 'vuetify'
 import { usePeriod } from '@/features/filter-period'
 import { useLimits } from '@/features/view-limits'
-import { useStats } from '@/features/view-stats'
+import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { autoBucket, useFormat, type Days } from '@/shared/lib'
 import { ChartFrame, type Series } from '@/shared/ui/chart'
 
@@ -24,6 +24,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const f = useFormat()
+const chargerEnergy = useChargerEnergy()
 const theme = useTheme()
 const { setPeriod } = usePeriod()
 const { lacks } = useLimits()
@@ -83,7 +84,7 @@ const chart = computed(() => {
     }
   }
   const by = (k: 'ac' | 'dc' | 'unknown') =>
-    intervals.value.map((b) => b.charges.by_type[k].energy_soc_kwh)
+    intervals.value.map((b) => chargerEnergy.amount(b.charges.by_type[k]))
   const types = stats.value?.totals.charges.by_type
   const series: Series[] = [
     { label: t('stats.chart.energy.ac'), data: by('ac'), color: color('chart-1') },
@@ -100,12 +101,9 @@ const chart = computed(() => {
     title: t('stats.chart.energy.title'),
     unit: 'kWh',
     stacked: true,
-    format: (v: number | null) => f.quantity(v, 'kWh', 0),
+    format: (v: number | null) => f.quantity(v, 'kWh', 2),
     series,
-    summary: t('stats.chart.energy.summary', {
-      ac: f.quantity(types?.ac.energy_soc_kwh ?? 0, 'kWh', 0),
-      dc: f.quantity(types?.dc.energy_soc_kwh ?? 0, 'kWh', 0),
-    }),
+    summary: chargerEnergy.summary(stats.value?.totals.charges),
   }
 })
 

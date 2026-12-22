@@ -17,7 +17,7 @@ import { datedAt, dayKey, useFormat } from '@/shared/lib'
 
 // ChargeStatement is the charges at a place over a month or a quarter as a page to print,
 // or to save as PDF from the browser: for an employer who refunds the charging of a
-// company car at home by the kWh. Oldest first, each with the energy drawn from the grid,
+// company car at home by the kWh. Oldest first, each with the energy delivered at the charger,
 // the total, and the refund at the price per kWh the user entered. It says plainly what
 // the energy is: never a certified meter's reading. When the place's meter was read near
 // the period's bounds, the refund is on the energy it counted, with its gap to the
@@ -27,6 +27,9 @@ const props = defineProps<{
   place: string
   period: StatementPeriod
   price?: number
+  showSource?: boolean
+  showDetails?: boolean
+  measuredOnly?: boolean
 }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -36,10 +39,12 @@ const { statement, isPending, error } = useChargeStatement(
   () => props.place,
   () => props.period,
 )
-// ready: the statement is there to print, neither loading nor failed.
+// A period meter can support a standard statement during a lookup outage.
+// It cannot certify which individual sessions belong in a measured-only refund.
+const blocked = computed(() => props.measuredOnly && statement.value?.readings_unavailable)
 const ready = defineModel<boolean>('ready', { default: false })
 watchEffect(() => {
-  ready.value = !!statement.value && !isPending.value && !error.value
+  ready.value = !!statement.value && !isPending.value && !error.value && !blocked.value
 })
 const { settings } = useSettings()
 const { vehicle } = useVehicle(() => props.vehicle)
@@ -62,11 +67,26 @@ const since = computed(() => {
   if (!from || Date.parse(from) <= Date.parse(statementBounds(props.period).from)) return null
   return f.calendarDay(dayKey(from))
 })
-const charges = computed(() => statement.value?.charges ?? [])
+const charges = computed(() => {
+  const rows = statement.value?.charges ?? []
+  return props.measuredOnly
+    ? rows.filter(
+        (c) =>
+          c.energy_kwh !== null && (c.energy_source === 'charger' || c.energy_source === 'maker'),
+      )
+    : rows
+})
+// The API rounds each session to hundredths before summing. Keep the same
+// precision for a subset, then round the refund just once.
+const energy = computed(() => {
+  if (!props.measuredOnly) return statement.value?.energy_kwh ?? null
+  return charges.value.reduce((sum, c) => sum + Math.round((c.energy_kwh ?? 0) * 100), 0) / 100
+})
 const currency = computed(() => settings.value?.currency ?? null)
-const meter = computed(() => statement.value?.meter ?? null)
+// A period index cannot isolate just the selected sessions.
+const meter = computed(() => (props.measuredOnly ? null : (statement.value?.meter ?? null)))
 // The energy refunded: the meter's when it counted one, else the charges'.
-const refunded = computed(() => meter.value?.energy_kwh ?? statement.value?.energy_kwh ?? null)
+const refunded = computed(() => meter.value?.energy_kwh ?? energy.value)
 const amount = computed(() => {
   const e = refunded.value
   const c = currency.value
@@ -92,7 +112,7 @@ const basis = (c: StatementCharge) => {
     case 'maker':
       return t('statement.source.maker')
     case 'estimate':
-      return c.efficiency === null
+      return !props.showDetails || c.efficiency === null
         ? t('statement.source.estimate')
         : t('statement.source.estimateAt', {
             efficiency: f.quantity(c.efficiency * 100, 'percent', 0),
@@ -107,6 +127,9 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
 <template>
   <v-progress-linear v-if="isPending" indeterminate :aria-label="t('charges.loading')" />
   <v-alert v-else-if="error" type="error" variant="tonal">{{ t('statement.error') }}</v-alert>
+  <v-alert v-else-if="blocked" type="error" variant="tonal">{{
+    t('statement.unavailable')
+  }}</v-alert>
   <article v-else-if="statement" class="charge-statement">
     <header class="mb-4">
       <h1 class="text-headline-small">{{ t('statement.title') }}</h1>
@@ -118,7 +141,7 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
       </p>
     </header>
     <p v-if="!charges.length" class="empty text-body-large text-medium-emphasis">
-      {{ t('charges.emptyPlace') }}
+      {{ measuredOnly ? t('statement.noMeasured') : t('charges.emptyPlace') }}
     </p>
     <div v-else class="table-wrap">
       <v-table density="compact" class="statement-table">
@@ -128,7 +151,7 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
             <th scope="col">{{ t('statement.start') }}</th>
             <th scope="col">{{ t('statement.end') }}</th>
             <th scope="col" class="text-end">{{ t('statement.energy') }}</th>
-            <th scope="col">{{ t('statement.basis') }}</th>
+            <th v-if="showSource" scope="col">{{ t('statement.basis') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -136,15 +159,22 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
             <td>{{ f.calendarDay(dayKey(datedAt(c))) }}</td>
             <td>{{ f.bounds(c.start, dayKey(datedAt(c))) }}</td>
             <td>{{ f.bounds(c.end, dayKey(datedAt(c))) }}</td>
-            <td class="text-end">{{ kwh(c.energy_kwh) }}</td>
-            <td>{{ basis(c) }}</td>
+            <td class="text-end">
+              {{ kwh(c.energy_kwh) }}
+              <small
+                v-if="showDetails && !showSource && c.energy_source === 'estimate'"
+                class="d-block"
+                >{{ basis(c) }}</small
+              >
+            </td>
+            <td v-if="showSource">{{ basis(c) }}</td>
           </tr>
         </tbody>
         <tfoot>
           <tr class="totals">
             <th scope="row" colspan="3">{{ t('statement.charges', charges.length) }}</th>
-            <td class="total text-end">{{ kwh(statement.energy_kwh) }}</td>
-            <td />
+            <td class="total text-end">{{ kwh(energy) }}</td>
+            <td v-if="showSource" />
           </tr>
         </tfoot>
       </v-table>
@@ -169,7 +199,7 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
         </div>
         <div class="d-flex ga-2">
           <dt>{{ t('statement.chargesEnergy') }}</dt>
-          <dd class="charges-energy">{{ kwh(statement.energy_kwh) }}</dd>
+          <dd class="charges-energy">{{ kwh(energy) }}</dd>
         </div>
         <div v-if="gap" class="d-flex ga-2">
           <dt>{{ t('statement.gap') }}</dt>
@@ -199,11 +229,19 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
     <p v-else-if="meter" class="note meter-backwards text-body-small mt-3">
       {{ t('statement.meterBackwards') }}
     </p>
-    <p class="note text-body-small text-medium-emphasis mt-3">{{ t('statement.note') }}</p>
-    <p v-if="estimated" class="note estimate text-body-small text-medium-emphasis">
-      {{ t('statement.estimateNote') }}
+    <p v-if="measuredOnly && charges.length" class="note measured text-body-small mt-3">
+      {{ t('statement.measuredNote') }}
     </p>
-    <p v-if="statement.energy_unknown" class="note unknown text-body-small text-medium-emphasis">
+    <p v-if="charges.length || meter" class="note text-body-small text-medium-emphasis mt-3">
+      {{ t('statement.note') }}
+    </p>
+    <p v-if="estimated" class="note estimate text-body-small text-medium-emphasis mt-2">
+      {{ showDetails ? t('statement.estimateNote') : t('statement.estimatedNotice') }}
+    </p>
+    <p
+      v-if="!measuredOnly && statement.energy_unknown"
+      class="note unknown text-body-small text-medium-emphasis"
+    >
       {{ t('statement.unknown', statement.energy_unknown) }}
     </p>
     <p class="issued text-body-small text-medium-emphasis mt-3">
@@ -213,6 +251,14 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
 </template>
 
 <style scoped>
+.refund {
+  break-inside: avoid;
+}
+.refund > div:last-child {
+  font-size: 1.15rem;
+  margin-top: 0.3rem;
+}
+
 .table-wrap {
   overflow-x: auto;
 }
@@ -229,5 +275,22 @@ const issued = f.calendarDay(dayKey(new Date().toISOString()))
 }
 .refund dd {
   margin: 0;
+}
+@media print {
+  .statement-table :deep(.v-table__wrapper),
+  .table-wrap {
+    overflow: visible;
+  }
+  .statement-table td,
+  .statement-table th {
+    white-space: normal;
+    padding-inline: 4px;
+  }
+  .statement-table tr {
+    break-inside: avoid;
+  }
+  .statement-table tfoot {
+    display: table-row-group;
+  }
 }
 </style>

@@ -107,8 +107,9 @@ describe('StatsPage', () => {
     const { wrapper, router } = await page('?from=2026-09-01&to=2026-09-30&view=charging')
     const titles = () => wrapper.findAll('.chart-frame h2').map((h) => h.text())
     expect(titles()).toEqual([
-      'Energy charged (from the state of charge)',
+      'Energy at the charger',
       'Loss while parked',
+      'Cost of charges',
       'Loss while parked by outside temperature',
       'Charging power by outside temperature (estimated)',
       'State of charge at the start and end of charges',

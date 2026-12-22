@@ -26,13 +26,14 @@ type chargeStatementInput struct {
 }
 
 type chargeStatementJSON struct {
-	Place         placeRefJSON             `json:"place"`
-	From          time.Time                `json:"from" pattern:"Z$" doc:"The start of the period: the requested one, or the start of the history the account sees when it is later."`
-	To            time.Time                `json:"to" pattern:"Z$"`
-	Charges       []statementChargeJSON    `json:"charges" nullable:"false" doc:"The charges at the place that started in the period (start.before, the first instant each had certainly started, within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."`
-	EnergyKWh     float64                  `json:"energy_kwh" minimum:"0" doc:"The sum of the charges' energy_kwh, as rounded: the total of the statement."`
-	EnergyUnknown int                      `json:"energy_unknown" minimum:"0" doc:"The charges whose energy is unknown, left out of energy_kwh."`
-	Meter         null[statementMeterJSON] `json:"meter" doc:"The energy of the period from the place's meter: the readings closest to from and to, each at most 7 days away. null without two such readings, or on an instance that keeps none."`
+	ReadingsUnavailable bool                     `json:"readings_unavailable" doc:"The charger lookup failed. Only the independent period meter can support a refund. Do not issue a session-only statement."`
+	Place               placeRefJSON             `json:"place"`
+	From                time.Time                `json:"from" pattern:"Z$" doc:"The start of the period: the requested one, or the start of the history the account sees when it is later."`
+	To                  time.Time                `json:"to" pattern:"Z$"`
+	Charges             []statementChargeJSON    `json:"charges" nullable:"false" doc:"The charges at the place that started in the period (start.before, the first instant each had certainly started, within [from, to)), oldest first: a charge across the end of a period is in the one it started in, never in both."`
+	EnergyKWh           float64                  `json:"energy_kwh" minimum:"0" doc:"The sum of the charges' energy_kwh, as rounded: the total of the statement."`
+	EnergyUnknown       int                      `json:"energy_unknown" minimum:"0" doc:"The charges whose energy is unknown, left out of energy_kwh."`
+	Meter               null[statementMeterJSON] `json:"meter" doc:"The energy of the period from the place's meter: the readings closest to from and to, each at most 7 days away. null without two such readings, or on an instance that keeps none."`
 }
 
 // statementMeterJSON is the energy a place's meter gives a statement's period.
@@ -114,7 +115,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 	charges := priced.Charges
 	slices.Reverse(charges) // oldest first
 	var total float64
-	incomplete := false
+
 	for _, c := range charges {
 		if d := c.Dated(); d.Before(from) || !d.Before(to) {
 			continue // in the period it is dated in, where it started
@@ -123,22 +124,11 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 			EventFields: eventOf(c.DetectedAt, c.Reconstructed, c.Start, c.End, c.Sources, c.Import),
 			Type:        nullOf(c.Type, text[core.ChargeType, chargeTypeJSON]),
 		}
-		energy, eta := pr.GridEnergy(c)
-		switch {
-		case c.Measurement.Reason == "unavailable":
-			incomplete = true
-			out.EnergyUnknown++
-		case energy.OK:
-			kwh := hundredths(energy.V)
-			src := energyMaker
-			if c.Measurement.Selected != nil || c.Measurement.AgreedKWh.OK {
-				src = energyCharger
-			} else if eta.OK {
-				src = energyEstimate
-			}
-			row.EnergyKWh, row.Source, row.Efficiency = &kwh, null[energySourceJSON]{v: src, ok: true}, opt(eta, same)
-			total += kwh
-		default:
+		out.ReadingsUnavailable = out.ReadingsUnavailable || c.Measurement.Reason == "unavailable"
+		row.EnergyKWh, row.Source, row.Efficiency = statementEnergy(pr, c)
+		if row.EnergyKWh != nil {
+			total += *row.EnergyKWh
+		} else {
 			out.EnergyUnknown++
 		}
 		out.Charges = append(out.Charges, row)
@@ -151,7 +141,7 @@ func (s *Server) getChargeStatement(ctx context.Context, in *chargeStatementInpu
 		}
 		out.Meter = statementMeter(readings, from, to, out.EnergyKWh)
 	}
-	if incomplete {
+	if out.ReadingsUnavailable {
 		if !out.Meter.ok || out.Meter.v.EnergyKWh == nil {
 			return nil, s.internal("statement incomplete", errors.New("charger readings unavailable"))
 		}
@@ -175,6 +165,24 @@ func statementMeter(readings []core.MeterReading, from, to time.Time, charges fl
 		m.EnergyKWh, m.GapKWh = &energy, &gap
 	}
 	return null[statementMeterJSON]{v: m, ok: true}
+}
+
+func statementEnergy(pr core.Pricing, c core.Charge) (*float64, null[energySourceJSON], *float64) {
+	if c.Measurement.Reason == "unavailable" {
+		return nil, null[energySourceJSON]{}, nil
+	}
+	energy, eta := pr.GridEnergy(c)
+	if !energy.OK {
+		return nil, null[energySourceJSON]{}, nil
+	}
+	kwh := hundredths(energy.V)
+	src := energyMaker
+	if c.Measurement.Selected != nil || c.Measurement.AgreedKWh.OK {
+		src = energyCharger
+	} else if eta.OK {
+		src = energyEstimate
+	}
+	return &kwh, known(src), opt(eta, same)
 }
 
 // hundredths rounds to the hundredth, as the statement prints its energies: its total is

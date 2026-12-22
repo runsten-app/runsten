@@ -1,5 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { chargeKeys } from '@/entities/charge'
 import { ApiError } from '@/shared/api'
 import { ChargeDetails } from '@/widgets/charge-details'
 import battery from '@fixtures/battery.json'
@@ -75,8 +76,19 @@ describe('ChargeDetails', () => {
       id: battery.exclusions.find((x) => x.reason === 'power_gap')?.charge,
     })
     const text = plain(w.get('.charge-capacity').text())
-    expect(text).toContain('Largest gap between power readings (5 min, maximum 3 min)')
+    expect(text).not.toContain('Largest gap')
+    expect(w.get('.capacity-hint').text()).toContain('Not used')
+    expect(w.getComponent({ name: 'VTooltip' }).props('text')).toContain(
+      'Largest gap between power readings (5 min, maximum 3 min)',
+    )
     expect(text).not.toContain('Charging too slowly')
+  })
+  it('omits the capacity section for a short charge alone', async () => {
+    const w = await mounted({
+      ...charge,
+      id: battery.exclusions.find((x) => x.reason === 'span_soc')?.charge,
+    })
+    expect(w.find('.charge-capacity').exists()).toBe(false)
   })
   it('distinguishes a retained power estimate from an excluded rated one', async () => {
     getBattery.mockResolvedValue(rated)
@@ -198,6 +210,8 @@ describe('ChargeDetails', () => {
       'Energy (from state of charge)': '26.4 kWh',
       'Energy (from charging power)': '25.3 kWh',
     })
+    expect(w.findAll('.balance .track')).toHaveLength(1)
+    expect(plain(w.get('.balance .legend > div:last-child strong').text())).toBe('3.6 kWh')
     expect(w.get('.losses-basis').element.closest('.fact')?.querySelector('dt')?.textContent).toBe(
       'Energy (from state of charge)',
     )
@@ -250,6 +264,7 @@ describe('ChargeDetails', () => {
     ]) {
       const w = await mounted({ ...charge, energy, energy_grid_kwh: 30 })
       expect(facts(w, 'energies')['Energy at the charger (recorded by the maker)']).toBe('30 kWh')
+      expect(w.find('.balance .track').exists()).toBe(false)
       expect(w.find('.losses-share').exists()).toBe(false)
     }
   })
@@ -302,10 +317,10 @@ describe('ChargeDetails', () => {
   it('titles its cards with headings', async () => {
     const w = await mounted(charge)
     expect(w.findAll('.v-card-title').map((h) => [h.element.tagName, h.text()])).toEqual([
-      ['H2', 'When'],
-      ['H2', 'Figures'],
       ['H2', 'Energy'],
       ['H2', 'Cost'],
+      ['H2', 'When'],
+      ['H2', 'Figures'],
       ['H2', 'Position'],
     ])
   })
@@ -429,6 +444,10 @@ describe('ChargeDetails', () => {
   it("says the costs are part of another offer, where the account's leaves them out", async () => {
     const w = await mounted({ ...charge, cost: null }, ['costs'])
     expect(facts(w, 'cost')).toEqual({ Place: 'Maison de Tante Agathe' })
+    expect(w.get('.cost .place-link').text()).toBe('Open the place')
+    expect(w.get('.cost .place-link').attributes('href')).toBe(
+      '/settings/places/5e1f0000-0000-4000-8000-000000000001',
+    )
     expect(w.find('.cost .feature-unavailable').text()).toContain(i18n.global.t('limits.costs'))
     expect(w.find('.charge-cost-editor').exists()).toBe(false)
     expect(w.find('.choose-currency').exists()).toBe(false)
@@ -456,13 +475,190 @@ it('separates reported energy and grid spend from the source valuation', async (
     energy: { ...charge.energy, supply },
     cost: { ...charge.cost, energy_kwh: 6, efficiency: null, min_minor: 150, max_minor: 150 },
   })
-  for (const label of [
-    'Grid · 6 kWh',
-    'Solar · 14 kWh',
-    'Grid spend · €1.50',
-    'Forgone feed-in income · €0.70',
-    'Savings vs. all-grid charging · €2.80',
-    'Source valuation · €2.00',
-  ])
+  for (const label of ['Grid · 6 kWh', 'Solar · 14 kWh', 'Source valuation · €2.00'])
     expect(plain(w.text())).toContain(label)
+  expect(w.get('.ring').text()).toContain('70%')
+  expect(
+    w.findAll('.comparison .bar i').map((i) => (i.element as HTMLElement).style.width),
+  ).toEqual(['100%', '30%', '14%'])
+  expect(w.get('.cost .cost-note').text()).toContain('Estimated from the tariff')
+  const details = w.get('.solar-cost details')
+  expect(details.attributes('open')).toBeUndefined()
+  expect(plain(w.get('.solar-cost .line').text())).toContain('€1.50')
+  expect(plain(w.get('.solar-cost .text-success').text())).toContain('€2.80 · 56%')
+  const rows = details
+    .findAll('dl > div')
+    .map((row) => [row.get('dt').text(), plain(row.get('dd').text())])
+  expect(rows).toEqual([
+    ['Grid spend', '€1.50'],
+    ['Forgone feed-in income', '€0.70'],
+    ['Economic cost', '€2.20'],
+    ['Without solar', '€5.00'],
+    ['Savings vs. all-grid charging', '€2.80'],
+  ])
+})
+
+it('explains a source conflict without disputing the agreed total', async () => {
+  const w = await mounted({
+    ...charge,
+    energy: {
+      ...charge.energy,
+      measurement_reason: 'conflict',
+      charger: { source: 'external', kwh: 28.12, estimated: false },
+    },
+  })
+  expect(w.get('.reading-conflict').text()).toContain('The readings agree on 28.12')
+  expect(w.get('.reading-conflict').text()).not.toContain('The totals disagree')
+})
+
+it('keeps unknown supply visible and opens corrections for conflicting readings', async () => {
+  const w = await mounted({
+    ...charge,
+    energy: { ...charge.energy, measurement_reason: 'conflict' },
+  })
+  expect(w.get('.reading-conflict').text()).toContain('The totals disagree')
+  expect(w.get('.energies details:first-of-type').attributes('open')).toBeUndefined()
+  expect(w.get('.energies details:last-of-type').attributes('open')).toBeDefined()
+  const partial = await mounted({
+    ...charge,
+    energy: {
+      ...charge.energy,
+      supply: {
+        method: 'reported',
+        coverage: 'partial',
+        valuation: null,
+        totals: {
+          sessions: 1,
+          grid_kwh: 3,
+          solar_kwh: 4,
+          unknown_kwh: 2,
+          grid_spend_minor: null,
+          forgone_minor: null,
+          savings_minor: null,
+        },
+      },
+    },
+  })
+  expect(plain(partial.get('.balance').text())).toContain('Unattributed · 2 kWh')
+  const provenance = plain(partial.get('.energies details').text())
+  expect(provenance).toContain('Reported split · Partial')
+  expect(provenance).not.toContain('Unattributed · 2 kWh')
+  expect(partial.findAll('.ring circle')).toHaveLength(3)
+  expect(plain(partial.get('.ring').text())).toContain('44.4%')
+})
+
+it('shows zero paid separately from lost income on an all-solar charge', async () => {
+  const totals = {
+    sessions: 1,
+    grid_kwh: 0,
+    solar_kwh: 32,
+    unknown_kwh: 0,
+    grid_spend_minor: 0,
+    forgone_minor: 192,
+    savings_minor: 832,
+  }
+  const supply = { method: 'reported', coverage: 'complete', valuation: null, totals }
+  const w = await mounted({
+    ...charge,
+    energy: { ...charge.energy, supply },
+    cost: { ...charge.cost, energy_kwh: 0, min_minor: 0, max_minor: 0 },
+  })
+  const summary = w.findAll('.solar-cost > .line').map((row) => plain(row.text()))
+  expect(summary).toEqual([
+    'Amount paid to supplier €0.00',
+    'Lost feed-in income €1.92',
+    'Savings from solar €8.32 · 81.3%',
+  ])
+  expect(w.get('.solar-cost details').text()).toContain('Economic cost')
+  expect(w.get('.solar-cost details').attributes('open')).toBeUndefined()
+})
+
+it('keeps a missing feed-in price distinct from zero and respects cost access', async () => {
+  const example = (forgone: number | null, savings: number | null, source = 'tariff') => ({
+    ...charge,
+    cost: { ...charge.cost, source, min_minor: 320, max_minor: 320 },
+    energy: {
+      ...charge.energy,
+      battery: { kwh: 28.8, estimated: false, source: 'counter' },
+      losses: { kwh: 3.2, pct: 10, estimated: false },
+      supply: {
+        method: 'reported',
+        coverage: 'complete',
+        valuation: null,
+        totals: {
+          sessions: 1,
+          grid_kwh: 10,
+          solar_kwh: 22,
+          unknown_kwh: 0,
+          grid_spend_minor: 320,
+          forgone_minor: forgone,
+          savings_minor: savings,
+        },
+      },
+    },
+  })
+  const w = await mounted(example(132, 572))
+  const text = plain(w.get('.solar-cost').text())
+  for (const amount of ['€3.20', '€1.32', '€4.52', '€10.24', '€5.72', '55.9%', '€0.157/kWh'])
+    expect(text).toContain(amount)
+  const missing = await mounted(example(null, null))
+  expect(missing.get('.solar-cost').text()).toContain('Set a feed-in price')
+  expect(missing.get('.solar-cost').text()).not.toContain('Economic cost')
+  expect((await mounted(example(0, 704))).get('.solar-cost').text()).toContain('€7.04')
+  expect((await mounted(example(804, -100))).get('.solar-cost').text()).toContain('Extra cost')
+  expect((await mounted(example(132, 572), ['costs'])).find('.solar-cost').exists()).toBe(false)
+  expect((await mounted(example(null, null, 'entered'))).find('.solar-cost').exists()).toBe(false)
+})
+
+it('shows the vehicle gain without assuming grid energy and compacts a confirmed grid split', async () => {
+  const w = await mounted(charge)
+  expect(w.get('.gauge span:last-child').attributes('style')).toContain('33%')
+  expect(w.find('.grid-only').exists()).toBe(false)
+  expect(w.find('.unit-price').exists()).toBe(false)
+  const totals = {
+    sessions: 1,
+    grid_kwh: 30,
+    solar_kwh: 0,
+    unknown_kwh: 0,
+    grid_spend_minor: 600,
+    forgone_minor: 0,
+    savings_minor: 0,
+  }
+  const grid = await mounted({
+    ...charge,
+    energy: {
+      ...charge.energy,
+      supply: { method: 'reported', coverage: 'complete', totals, valuation: null },
+    },
+  })
+  expect(plain(grid.get('.grid-only').text())).toContain('Grid · 100%')
+  expect(grid.find('.ring').exists()).toBe(false)
+  expect(grid.find('.solar-cost').exists()).toBe(false)
+  const flat = await mounted({
+    ...charge,
+    cost: { ...charge.cost, min_minor: 600, max_minor: 600 },
+  })
+  expect(plain(flat.get('.unit-price').text())).toContain('€0.20/kWh')
+})
+
+it('leaves the correction open after a conflict is resolved and resets on navigation', async () => {
+  const queryClient = testQueryClient()
+  const key = chargeKeys.detail('v1', 'x')
+  fetchCharge.mockResolvedValue({
+    ...charge,
+    energy: { ...charge.energy, measurement_reason: 'conflict' },
+  })
+  const { wrapper } = mountWith(ChargeDetails, { queryClient, props: { vehicle: 'v1', id: 'x' } })
+  await flushPromises()
+  const editor = () => wrapper.get('.energies details:last-of-type').attributes('open')
+  expect(editor()).toBeDefined()
+  queryClient.setQueryData(key, {
+    ...charge,
+    energy: { ...charge.energy, measurement_reason: 'chosen' },
+  })
+  await flushPromises()
+  expect(editor()).toBeDefined()
+  queryClient.setQueryData(key, { ...charge, id: 'y' })
+  await flushPromises()
+  expect(editor()).toBeUndefined()
 })

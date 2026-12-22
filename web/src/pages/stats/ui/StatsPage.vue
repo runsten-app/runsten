@@ -70,7 +70,14 @@ watchEffect(() => {
           </v-btn>
         </v-alert>
         <template v-else>
-          <StatsCharts :vehicle="vehicle" :from="period.from" :to="period.to" :bucket :view />
+          <StatsCharts
+            :no-costs="noCosts"
+            :vehicle="vehicle"
+            :from="period.from"
+            :to="period.to"
+            :bucket
+            :view
+          />
           <!-- What weighed on the consumption the charts just showed: the period's, unsplit. -->
           <StatsFactors
             v-if="view === 'driving'"

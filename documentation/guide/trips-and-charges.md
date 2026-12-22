@@ -31,7 +31,13 @@ An employer may refund the charging of a company car at home by the kWh, at a pr
 
 A charge is in the period it started in, never in two. The place of each charge is the one the list and the statistics give it.
 
-The statement identifies each source. **Runsten does not verify meter certification.** Runsten uses the selected charger reading first, then the maker’s total when available (BMW or Mini). Otherwise it uses an estimate based on the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
+The compact statement lists the date, times and energy. A note flags estimates. **Show energy source** adds a column per session. **Show calculation details and efficiency** explains estimates and shows the efficiency used, even without the source column. The browser remembers these options and leaves the controls off the printed page.
+
+If the charger readings cannot be retrieved, only a valid period meter can support a statement. Retry before printing a measured-only statement.
+
+**Measured charges only** keeps charger and manufacturer readings and calculates the refund on their sum. It excludes estimates, charges with unknown energy and the whole-period meter, which may include excluded sessions. Turn this option off to use the period meter again.
+
+**Runsten does not verify meter certification.** Runsten uses the selected charger reading first, then the maker’s total when available (BMW or Mini). Otherwise it uses an estimate based on the energy the battery took over the charging efficiency, the place's or else 88 % in AC ([Places, tariffs and costs](./costs.md)). An estimate may differ from a meter's reading by a few percent; a place's efficiency closer to your charger's narrows it. A charge whose energy is unknown is listed, and left out of the total.
 
 ### A certified meter's readings
 
@@ -64,7 +70,9 @@ They count in the lists and the statistics like the others. The vehicle's settin
 
 ## Energies
 
-The energy of a trip or a charge is an estimate: the change of the state of charge times the battery's capacity. Runsten uses the net (usable) capacity of the vehicle's model when it knows it, else the capacity the car reports, if it reports one ([Vehicle models](./vehicle-models.md)). Each trip and charge tells which.
+The **Charges** total, its chart and the charge CSV use [energy at the charger](./statistics.md#charging-totals), including losses. For the same sessions, the total matches the sum of the lines on the reimbursement statement. A separate period meter can still determine the refund.
+
+The battery estimate for a trip or charge uses the change in state of charge times the battery's capacity. Runsten uses the net (usable) capacity of the vehicle's model when it knows it, else the capacity the car reports, if it reports one ([Vehicle models](./vehicle-models.md)). Each trip and charge tells which.
 
 A Tesla also measures the energy that goes into its battery during a charge: the charge shows it first, measured by the vehicle, beside the two estimates.
 
@@ -82,7 +90,7 @@ Runsten checks the link again after rebuilding the history. A change to the dete
 
 Open **Settings → Costs → Charging data sources** to see which chargers and services reported sessions at each place. The latest session and the last update can differ when a service corrects an older reading. After 30 days without a session Runsten flags the gap. A car that charges elsewhere can have a quiet charger at home. Paths appear after their first reading and disappear when no readings remain in your history. The reporting service cannot tell you how much power came from solar panels.
 
-Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Other readings** on the charge. A session on its own never creates a charge.
+Under **Settings → Costs → Unassigned charger sessions**, select **Show sessions** to see unused readings, including those received before a charge was found. To resolve a conflict, select **Review charge**, then **Use this reading** beside the correct value. The conflicting readings appear automatically in the editing section. A session on its own never creates a charge.
 
 Runsten uses the vehicle's battery counter when available. Otherwise it estimates the gain from the change in state of charge. For a rise of less than two percentage points, it prefers the integrated charging power if available, or the energy supplied by an imported record.
 
@@ -92,7 +100,9 @@ For example, if the charger delivered 20 kWh and the estimated battery gain is 1
 
 <Screen view="charge" alt="A charge at home: its energy, its place and its cost." />
 
-A charge shows its curve first, the power and the state of charge over its time, then its figures: its type (AC or DC), its energy, its place (or "Outside any place") and, once a currency is chosen, its cost. For a car that tells its current (a Tesla on AC, a Polestar), it shows the highest current read during the charge and, for a Tesla, the phases it drew on: a charge on three phases from one on a single phase. A Volvo tells neither. See [Places, tariffs and costs](./costs.md).
+A completed charge starts with its energy and cost. The bar highlights the gain between the first and last known battery levels. When a tariff gives a single amount for an unsplit charge, the average price uses the rounded cost divided by the billed energy. It can differ slightly from the tariff. A complete grid-only breakdown needs just one line. Without a breakdown, Runsten leaves the source unknown.
+
+Below these figures, the curve shows power and state of charge over time when readings are available. The details include the charging times and type (AC or DC). For a car that tells its current (a Tesla on AC, a Polestar), it shows the highest current read during the charge and, for a Tesla, the phases it drew on: a charge on three phases from one on a single phase. A Volvo tells neither. See [Places, tariffs and costs](./costs.md).
 
 ## A charge in progress
 

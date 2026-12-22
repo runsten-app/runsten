@@ -81,12 +81,13 @@ it('keeps the delivered total visible when only the supply differs', () => {
   const w = mountWith(ChargeMeasurements, {
     props: { vehicle: 'car', charge: { ...charge, cost: null, energy } },
   }).wrapper
-  expect(w.text()).toContain('The readings agree on 28.12')
+  expect(w.findAll('.candidate')).toHaveLength(2)
+  expect(w.text()).toContain('28.12')
   expect(w.text()).not.toContain('The totals disagree')
 })
 it('shows competing totals, corrects and removes only the manual reading', async () => {
   const w = mountEditor([option, manual], 'conflict')
-  expect(w.text()).toContain('The totals disagree')
+  expect(w.findAll('.candidate')).toHaveLength(2)
   expect(w.text()).toContain('Wallbox')
   expect(w.text()).toContain('28 Sept')
   expect(w.get('input').element.value).toBe('28.12')
@@ -246,7 +247,7 @@ it('keeps focus on Load more until the last batch, then returns it to the disclo
   w.unmount()
 })
 
-it('hides installation identifiers and keeps conflicting readings behind a disclosure', async () => {
+it('shows conflicting readings immediately without exposing installation identifiers', () => {
   const secret = {
     ...origin,
     charger: 'sensor.garage',
@@ -255,11 +256,9 @@ it('hides installation identifiers and keeps conflicting readings behind a discl
     key: 'private_session',
   }
   const w = mountEditor([{ ...option, origin: secret }, manual], 'conflict')
-  const button = w.get('button[aria-expanded]')
-  expect(button.attributes('aria-expanded')).toBe('false')
-  expect(w.get('[role="group"]').attributes('style')).toContain('display: none')
-  await button.trigger('click')
-  expect(button.attributes('aria-expanded')).toBe('true')
+  expect(w.find('button[aria-expanded]').exists()).toBe(false)
+  expect(w.get('[role="group"]').attributes('style') ?? '').not.toContain('display: none')
+  expect(w.findAll('button').filter((b) => b.text() === 'Use this reading')).toHaveLength(2)
   expect(w.text()).toContain('Charger → Integration → Runsten')
   expect(w.html()).not.toMatch(/sensor.garage|unknown_private|secret|private_session/)
 })
@@ -329,8 +328,6 @@ it.each([false, true])('restores visible focus after undo with expanded=%s', asy
   })
   await undo.trigger('click')
   await flushPromises()
-  expect(document.activeElement).toBe(
-    expanded ? w.get('[aria-labelledby="reading-one"] button').element : toggle.element,
-  )
+  expect(document.activeElement).toBe(w.get('[aria-labelledby="reading-one"] button').element)
   w.unmount()
 })

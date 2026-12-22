@@ -163,7 +163,7 @@ var chargesHeader = []string{
 	"type", "start_soc_pct", "end_soc_pct", "target_soc_pct", "energy_soc_kwh", "energy_power_kwh",
 	"energy_measured_kwh", "energy_grid_kwh", "capacity_kwh", "capacity_source", "lat", "lon", "place", "address",
 	"cost_currency", "cost_min", "cost_max", "cost_source", "cost_energy_kwh", "cost_efficiency", "cost_note",
-	"average_power_kw", "max_current_a", "phases", "outside_temp_c", "imported", "sources", "place_origin",
+	"average_power_kw", "max_current_a", "phases", "outside_temp_c", "imported", "sources", "place_origin", "charger_kwh", "energy_source",
 }
 
 func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutput, error) {
@@ -183,11 +183,13 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 		return nil, err
 	}
 	rows := make([][]string, len(charges))
+	pr := s.pricing(priced, charger)
 	for i, j := range s.chargesOf(ctx, priced, charger, l) {
 		if !l.NoCosts && charges[i].Measurement.Reason == "unavailable" &&
-			((j.Cost.ok && j.Cost.v.Source == costSourceJSON(core.CostTariff)) || (!j.Cost.ok && s.pricing(priced, charger).HasTariff(charges[i]))) {
+			((j.Cost.ok && j.Cost.v.Source == costSourceJSON(core.CostTariff)) || (!j.Cost.ok && pr.HasTariff(charges[i]))) {
 			return nil, s.internal("charge export incomplete", errors.New("charger readings unavailable"))
 		}
+		kwh, source, _ := statementEnergy(pr, charges[i])
 		typ := ""
 		if j.Type.ok {
 			typ = string(j.Type.v)
@@ -198,7 +200,7 @@ func (s *Server) chargesCSV(ctx context.Context, in *chargesCSVInput) (*csvOutpu
 		}, capacityCells(j.CapacityFields), positionCells(j.Position, j.Place, j.Address),
 			costCells(j.Cost, priced.Currency.V.MinorDigits),
 			[]string{num(j.AveragePowerKW), num(j.MaxCurrentA), count(j.Phases), num(j.OutsideTempC)}, provenanceCells(j.EventFields),
-			[]string{string(j.PlaceOrigin.v)})
+			[]string{string(j.PlaceOrigin.v), num(kwh), string(source.v)})
 	}
 	return s.csvFile("charges", chargesHeader, rows)
 }

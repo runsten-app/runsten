@@ -25,7 +25,8 @@ const text = computed(() => texts[props.feature]())
       variant="outlined"
       color="info"
       size="small"
-      class="mt-2 d-block"
+      block
+      class="mt-2"
     >
       {{ t('limits.lift') }}
     </v-btn>

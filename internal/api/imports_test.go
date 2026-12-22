@@ -219,9 +219,9 @@ func TestImportedEventsJSON(t *testing.T) {
 	t.Run("as CSV", func(t *testing.T) {
 		_, body := get(t, noFollow(), base+"/charges.csv", c)
 		lines := strings.Split(strings.TrimSpace(body), "\r\n")
-		if !strings.HasSuffix(lines[0], ",average_power_kw,max_current_a,phases,outside_temp_c,imported,sources,place_origin") || len(lines) != 4 ||
-			!strings.HasPrefix(lines[1], "aximote:charge-311,false,") || !strings.HasSuffix(lines[1], ",4.2,,,,true,aximote,position") ||
-			!strings.HasSuffix(lines[2], ",,false,volvo,") {
+		if !strings.HasSuffix(lines[0], ",average_power_kw,max_current_a,phases,outside_temp_c,imported,sources,place_origin,charger_kwh,energy_source") || len(lines) != 4 ||
+			!strings.HasPrefix(lines[1], "aximote:charge-311,false,") || !strings.HasSuffix(lines[1], ",4.2,,,,true,aximote,position,14.55,estimate") ||
+			!strings.HasSuffix(lines[2], ",,false,volvo,,20,estimate") {
 			t.Errorf("charges.csv:\n%s", body)
 		}
 	})

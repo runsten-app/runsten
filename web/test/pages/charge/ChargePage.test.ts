@@ -66,15 +66,14 @@ describe('ChargePage', () => {
     expect(wrapper.findComponent({ name: 'ChargeCurve' }).exists()).toBe(false)
   })
 
-  // The curve sums the charge up: it comes first, above the figures, without scrolling.
-  it('shows the curve of the charge above its figures', async () => {
+  it('shows the curve between the energy balance and the secondary figures', async () => {
     fetchCharge.mockResolvedValue(charge)
     const wrapper = await mounted(charge.id)
     const curve = wrapper.findComponent({ name: 'ChargeCurve' })
     expect(curve.props()).toEqual({ vehicle: 'v1', id: charge.id, live: null })
-    expect(wrapper.find('.charge-details > .v-row').element.previousElementSibling).toBe(
-      curve.element,
-    )
+    const rows = wrapper.findAll('.charge-details > .v-row')
+    expect(rows[0]?.element.nextElementSibling).toBe(curve.element.parentElement)
+    expect(rows[1]?.element.previousElementSibling).toBe(curve.element.parentElement)
   })
 
   // Without the charge in progress, an ID not found may be that of a charge still open:

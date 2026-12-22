@@ -1262,11 +1262,15 @@ components:
             - type: "null"
         place:
           $ref: "#/components/schemas/PlaceRef"
+        readings_unavailable:
+          description: The charger lookup failed. Only the independent period meter can support a refund. Do not issue a session-only statement.
+          type: boolean
         to:
           format: date-time
           pattern: Z$
           type: string
       required:
+        - readings_unavailable
         - place
         - from
         - to
@@ -1281,6 +1285,15 @@ components:
         by_type:
           $ref: "#/components/schemas/ChargesByType"
           description: "The same figures by type of charge, but the orphaned costs: they have no type."
+        charger:
+          description: Measured charger energy, null when no session reports a total.
+          oneOf:
+            - $ref: "#/components/schemas/ChargerTotals"
+            - type: "null"
+        charger_kwh:
+          description: Energy at the charger including losses, summing known session values rounded to hundredths of a kWh as on the statement.
+          format: double
+          type: number
         charging_time_s:
           $ref: "#/components/schemas/Span"
           description: The sum of the durations of the observed charges, as driving_time_s.
@@ -1323,6 +1336,16 @@ components:
           format: int64
           minimum: 0
           type: integer
+        estimated:
+          description: Sessions estimated from battery energy and efficiency. The remaining sessions after measured and estimated have unknown energy.
+          format: int64
+          minimum: 0
+          type: integer
+        measured:
+          description: Sessions with a selected charger reading or maker total.
+          format: int64
+          minimum: 0
+          type: integer
         orphaned_costs:
           $ref: "#/components/schemas/OrphanedCosts"
           description: "The entered costs that no charge takes (GET /charge-costs/orphans) whose window starts in the period or interval, apart: they are in no cost, which would count twice the charge they were entered for, most often detected again with its tariff's cost."
@@ -1335,6 +1358,10 @@ components:
             - $ref: "#/components/schemas/SupplyTotals"
             - type: "null"
       required:
+        - charger_kwh
+        - measured
+        - estimated
+        - charger
         - supply
         - count
         - reconstructed
@@ -1353,6 +1380,10 @@ components:
     ChargeTypeStats:
       additionalProperties: false
       properties:
+        charger_kwh:
+          description: Energy at the charger including losses, summing known session values rounded to hundredths of a kWh as on the statement.
+          format: double
+          type: number
         cost:
           $ref: "#/components/schemas/CostSum"
           description: The sum of the known costs of the charges of this type, as charges.cost.
@@ -1375,7 +1406,20 @@ components:
           format: int64
           minimum: 0
           type: integer
+        estimated:
+          description: Sessions estimated from battery energy and efficiency. The remaining sessions after measured and estimated have unknown energy.
+          format: int64
+          minimum: 0
+          type: integer
+        measured:
+          description: Sessions with a selected charger reading or maker total.
+          format: int64
+          minimum: 0
+          type: integer
       required:
+        - charger_kwh
+        - measured
+        - estimated
         - count
         - energy_soc_kwh
         - energy_soc_unknown
@@ -1455,6 +1499,45 @@ components:
         - name
         - source
         - status
+      type: object
+    ChargerTotals:
+      additionalProperties: false
+      properties:
+        comparable:
+          description: Sessions with a comparable battery gain.
+          format: int64
+          minimum: 0
+          type: integer
+        comparable_kwh:
+          description: Energy delivered for comparable sessions only.
+          format: double
+          minimum: 0
+          type: number
+        delivered_kwh:
+          description: Energy delivered across those sessions, including losses, rounded to hundredths of a kWh per session.
+          format: double
+          minimum: 0
+          type: number
+        estimated:
+          description: At least one comparable gain was estimated.
+          type: boolean
+        losses_kwh:
+          description: Sum of losses for comparable sessions only. Ignore when comparable is zero.
+          format: double
+          minimum: 0
+          type: number
+        sessions:
+          description: Charges with a selected charger reading or a manufacturer total.
+          format: int64
+          minimum: 1
+          type: integer
+      required:
+        - sessions
+        - delivered_kwh
+        - comparable
+        - comparable_kwh
+        - losses_kwh
+        - estimated
       type: object
     ChargesByPlace:
       additionalProperties: false

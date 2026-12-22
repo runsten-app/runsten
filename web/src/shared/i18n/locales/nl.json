@@ -463,7 +463,12 @@
     "reported": "Gemelde verdeling",
     "estimated": "Geschatte verdeling",
     "unpriced": "Een volledige verdeling en overeenkomende tariefperioden zijn vereist.",
-    "sessions": "{n} van {total} laadbeurten"
+    "sessions": "{n} van {total}",
+    "totalCharges": "Totaal laadsessies",
+    "shown": "In deze grafiek",
+    "period": "Hele periode",
+    "notShown": "Buiten de grafiek",
+    "inChart": "In de grafiek met energiebronnen"
   },
   "installations": {
     "title": "Laadinstallaties",
@@ -678,15 +683,17 @@
       "inPeriod": "{n} laadsessie begonnen in de periode | {n} laadsessies begonnen in de periode",
       "all": "{n} laadsessie in totaal | {n} laadsessies in totaal",
       "reconstructed": "waarvan {n} gereconstrueerd | waarvan {n} gereconstrueerd",
-      "energy": "{value} (uit het laadniveau)",
+      "energy": "{value} aan de laadpaal",
       "energyUnknown": "energie onbekend voor {n} laadsessie | energie onbekend voor {n} laadsessies",
       "types": "{ac} AC, {dc} DC",
       "typeUnknown": "{n} van onbekend type | {n} van onbekend type",
       "costUnknown": "kosten onbekend voor {n} laadsessie | kosten onbekend voor {n} laadsessies",
-      "costEntered": "kosten ingevoerd voor {n} laadsessie | kosten ingevoerd voor {n} laadsessies"
+      "costEntered": "kosten ingevoerd voor {n} laadsessie | kosten ingevoerd voor {n} laadsessies",
+      "measured": "{n} gemeten",
+      "estimated": "{n} geschat"
     },
     "title": "Statistieken",
-    "scope": "Elke rit en laadsessie telt één keer mee, op de dag, in de week of de maand waarin ze begon. Energie, verbruik en verlies bij stilstand zijn schattingen op basis van het laadniveau, met beperkte precisie.",
+    "scope": "Elke rit en laadsessie telt één keer mee, op de dag, in de week of de maand waarin ze begon. Verbruik en verlies bij stilstand zijn schattingen op basis van het laadniveau, met beperkte precisie.",
     "loading": "Statistieken laden",
     "tooMany": "Deze periode heeft te veel intervallen voor deze indeling: kies weken of maanden.",
     "bucket": {
@@ -708,10 +715,6 @@
       "withoutDuration": "{n} gereconstrueerde rit, zonder duur | {n} gereconstrueerde ritten, zonder duur",
       "consumption": "Verbruik",
       "consumptionNote": "Geschat, over de ritten met bekende energie en afstand",
-      "energy": "Geladen energie",
-      "energySoc": "Uit het laadniveau",
-      "energyPower": "Uit het laadvermogen: {value}",
-      "energyPowerUnknown": "geen uitgelezen vermogen voor {n} laadsessie | geen uitgelezen vermogen voor {n} laadsessies",
       "charges": "Laadsessies",
       "parked": "Verlies bij stilstand",
       "perDay": "{value} per dag",
@@ -746,11 +749,10 @@
         "hint": "Selecteer een staaf om de ritten van dat interval te zien."
       },
       "energy": {
-        "title": "Geladen energie (uit het laadniveau)",
+        "title": "Energie aan de laadpaal",
         "ac": "AC",
         "dc": "DC",
         "unknown": "Onbekend type",
-        "summary": "Geladen energie: {ac} met AC, {dc} met DC.",
         "none": "Geen laadsessie in deze periode.",
         "hint": "Selecteer een staaf om de laadsessies van dat interval te zien."
       },
@@ -1006,7 +1008,8 @@
       "minimum": "minimaal {limit}",
       "maximum": "maximaal {limit}",
       "minutes": "{n} min",
-      "seconds": "{n} s"
+      "seconds": "{n} s",
+      "notUsed": "Niet gebruikt"
     },
     "why": {
       "title": "Waarom sommige laadsessies geen schatting geven",
@@ -3225,7 +3228,7 @@
     "amount": "Bedrag",
     "noPrice": "Niet ingevuld",
     "noCurrency": "Kies de valuta van het account in de instellingen",
-    "note": "De totalen omvatten verliezen. Runsten controleert de certificering van de meter niet. Elke rij toont de gekozen laadmeting, de fabriekswaarde of een schatting.",
+    "note": "De totalen omvatten verliezen. Runsten controleert de certificering van de meter niet.",
     "estimateNote": "Een schatting is de energie die de batterij in ging, gemeten door het voertuig of afgeleid uit het laadniveau, gedeeld door het rendement: het deel van de energie van het net dat de batterij bereikt. Ze kan enkele procenten afwijken van een meterstand.",
     "unknown": "{n} laadsessie heeft geen bekende energie: die telt niet mee in het totaal. | {n} laadsessies hebben geen bekende energie: die tellen niet mee in het totaal.",
     "issued": "Opgesteld met Runsten op {date}.",
@@ -3234,7 +3237,15 @@
     "chargesEnergy": "Energie van de laadbeurten",
     "gap": "Verschil",
     "meterNote": "Het bedrag is gebaseerd op de energie die de meter van de plaats tussen de twee standen hierboven heeft gemeten, zoals de gebruiker ze heeft ingevoerd. Die kan afwijken van het totaal van de laadbeurten: een ander voertuig dat daar laadde, een gemiste laadbeurt, standen die een paar dagen voor of na de grenzen van de periode zijn opgenomen, of een geschat rendement.",
-    "meterBackwards": "De meterstand is tussen de twee opnames gedaald (meter vervangen of stand verkeerd ingevoerd): de energie ervan wordt niet vermeld en het bedrag is gebaseerd op het totaal van de laadbeurten."
+    "meterBackwards": "De meterstand is tussen de twee opnames gedaald (meter vervangen of stand verkeerd ingevoerd): de energie ervan wordt niet vermeld en het bedrag is gebaseerd op het totaal van de laadbeurten.",
+    "options": "Overzichtsopties",
+    "showSource": "Bron van de metingen tonen",
+    "showDetails": "Aannames en rendement tonen",
+    "measuredOnly": "Alleen gemeten laadsessies",
+    "estimatedNotice": "Sommige verbruikswaarden zijn geschat.",
+    "measuredNote": "Alleen metingen van de laadpaal en de fabrikant tellen mee. De meterstanden voor de periode worden niet gebruikt.",
+    "noMeasured": "Geen gemeten laadsessies in deze periode.",
+    "unavailable": "De laadpaalmetingen konden niet worden geladen. Probeer het opnieuw voordat u het overzicht met alleen gemeten laadbeurten afdrukt."
   },
   "meter": {
     "open": "Meterstanden (optioneel)",
@@ -3341,5 +3352,30 @@
       "needsReplace": "Bevestig het vervangen van de bestaande kosten om deze regel mee te nemen.",
       "needsConversion": "Voer hierboven een wisselkoers of een omgerekend bedrag in voor deze regel."
     }
+  },
+  "solarCost": {
+    "purchased": "Betaald aan de leverancier",
+    "forgone": "Misgelopen terugleververgoeding",
+    "saved": "Besparing door zonnestroom",
+    "extra": "Meerkosten tegenover netstroom",
+    "show": "Berekening bekijken",
+    "net": "Economische kosten",
+    "baseline": "Zonder zonnestroom",
+    "stored": "Per opgeslagen kWh",
+    "help": "De gebruikte zonnestroom had teruggeleverd kunnen worden. De misgelopen vergoeding wordt niet in rekening gebracht.",
+    "missing": "Vul het teruglevertarief in om de besparing te berekenen. Vul nul in als er geen vergoeding is.",
+    "average": "Afgeronde gemiddelde prijzen"
+  },
+  "energyBalance": {
+    "averagePrice": "Gemiddelde prijs ≈ {price}",
+    "comparable": "Laadsessies met vergelijkbare metingen",
+    "delivered": "Geleverde energie",
+    "battery": "Accutoename",
+    "use": "Gebruik",
+    "losses": "Verlies",
+    "provenance": "Waar komen deze cijfers vandaan?",
+    "edit": "Metingen bekijken of bewerken",
+    "unavailable": "Verlies onbekend",
+    "estimated": "Schatting"
   }
 }
