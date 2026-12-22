@@ -106,11 +106,11 @@ With the [Runsten integration for Home Assistant](https://github.com/runsten-app
 
 If the integration offers **Estimate solar charging locally**, you can also select separate cumulative grid import and export meters for the whole property, including the charger. Use this only with one charger, solar panels, no home battery and no other generator. Version 0.2.0 shares the total only.
 
-Home Assistant allocates solar energy to the house first. If the charger delivers 200 Wh while the property draws 60 Wh from the grid and exports nothing, the estimated solar share is 140 Wh (70%). The household readings stay local. Gaps and ambiguous intervals leave part of the charge unattributed.
+Home Assistant gives the house priority in each interval with aligned readings. If the charger delivers 200 Wh in one interval and the property imports 60 Wh without exporting, the remaining 140 Wh (70%) count as solar. Home Assistant adds up these estimates across the session. The household readings stay local. Gaps and ambiguous intervals leave part of the charge unattributed.
 
 Other integrations can send the same [grid and solar breakdown](../reference/api.md#grid-and-solar-supply) directly. Runsten uses it to calculate [solar savings](./costs.md#solar-charging) when the energy breakdown and tariffs are complete.
 
-For example, if the charger delivered 20 kWh and the battery gained 17.6 kWh, a flat tariff of €0.25/kWh gives a charge cost of €5. If this is the only priced charge in the previous 30 days, a [trip](./costs.md#the-cost-of-a-trip) using 8.8 kWh costs €2.50. The price includes the energy lost during charging.
+For a separate example, suppose the charger delivered 20 kWh entirely from the grid and the battery gained 17.6 kWh. A flat tariff of €0.25/kWh gives a charge cost of €5. If this is the only priced charge in the previous 30 days, a [trip](./costs.md#the-cost-of-a-trip) using 8.8 kWh costs €2.50. The price includes the energy lost during charging.
 
 ## A charge
 
