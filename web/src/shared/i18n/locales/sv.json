@@ -1584,6 +1584,8 @@
     "saved": "Platsen har sparats.",
     "leave": "Lämna utan att spara ändringarna?",
     "tariff": {
+      "freeHelp": "Priset sätts till noll för tidigare och framtida laddningar. Angivna eller importerade kostnader har fortfarande företräde.",
+      "replace": "När du sparar ersätts alla priser och tidsintervall för den här platsen.",
       "title": "Tariff",
       "help": "Utanför alla tidsfönster gäller grundpriset. När flera fönster täcker samma tid vinner det sista: lägg det mest specifika sist.",
       "midnight": "Ett fönster kan gå över midnatt: 22:00–06:00 på måndag täcker natten från måndag till tisdag.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Lägg till ett tidsfönster",
       "tooManyWindows": "Högst {max} tidsfönster per pris.",
       "removeVersion": "Ta bort detta pris",
-      "optional": "Du kan spara platsen utan tariff. Ange bara 0 om laddningen är gratis.",
+      "optional": "Du kan spara platsen utan tariff.",
       "addFirst": "Lägg till ett pris",
       "addVersion": "Nytt pris från…",
       "unpriced": {

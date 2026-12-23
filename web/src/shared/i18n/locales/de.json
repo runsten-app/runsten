@@ -1584,6 +1584,8 @@
     "saved": "Ort gespeichert.",
     "leave": "Verlassen, ohne die Änderungen zu speichern?",
     "tariff": {
+      "freeHelp": "Der Tarif für bisherige und künftige Ladevorgänge beträgt null. Eingegebene oder importierte Kosten haben weiterhin Vorrang.",
+      "replace": "Beim Speichern werden alle Preise und Zeitfenster für diesen Ort ersetzt.",
       "title": "Tarif",
       "help": "Außerhalb aller Zeitfenster gilt der Grundpreis. Überschneiden sich mehrere Zeitfenster, gilt das letzte: Setzen Sie das genaueste ans Ende.",
       "midnight": "Ein Zeitfenster darf über Mitternacht gehen: 22:00–06:00 am Montag umfasst die Nacht von Montag auf Dienstag.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Zeitfenster hinzufügen",
       "tooManyWindows": "Höchstens {max} Zeitfenster pro Preis.",
       "removeVersion": "Diesen Preis entfernen",
-      "optional": "Du kannst diesen Ort ohne Tarif speichern. Gib nur dann 0 ein, wenn das Laden kostenlos ist.",
+      "optional": "Du kannst diesen Ort ohne Tarif speichern.",
       "addFirst": "Preis hinzufügen",
       "addVersion": "Neuer Preis ab …",
       "unpriced": {

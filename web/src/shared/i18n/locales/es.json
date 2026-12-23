@@ -1584,6 +1584,8 @@
     "saved": "Lugar guardado.",
     "leave": "¿Salir sin guardar los cambios?",
     "tariff": {
+      "freeHelp": "La tarifa será cero para las cargas pasadas y futuras. Los costes introducidos o importados seguirán teniendo prioridad.",
+      "replace": "Al guardar, se sustituirán todos los precios y franjas horarias de este lugar.",
       "title": "Tarifa",
       "help": "Fuera de toda franja horaria se aplica el precio base. Cuando varias franjas cubren la misma hora, prevalece la última: ponga la más específica al final.",
       "midnight": "Una franja puede cruzar la medianoche: de 22:00 a 06:00 el lunes abarca la noche del lunes al martes.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Añadir una franja horaria",
       "tooManyWindows": "Como máximo {max} franjas horarias por precio.",
       "removeVersion": "Eliminar este precio",
-      "optional": "Puedes guardar este lugar sin tarifa. Introduce 0 solo si la carga es gratuita.",
+      "optional": "Puedes guardar este lugar sin tarifa.",
       "addFirst": "Añadir un precio",
       "addVersion": "Nuevo precio desde…",
       "unpriced": {

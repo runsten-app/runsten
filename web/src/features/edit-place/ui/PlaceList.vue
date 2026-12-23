@@ -6,6 +6,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import { currentVersion, upcomingVersion, type Place } from '@/entities/place'
 import { dayIn, useFormat, type CurrencyUnit } from '@/shared/lib'
 import { usePlaces } from '../composables/usePlaces'
+import { isFreePlace } from '../model/draft'
 
 // PlaceList is the account's places: each one's name, radius and price of today, a link
 // to edit it, and one to add another up to the limit.
@@ -23,6 +24,7 @@ const full = computed(() => (places.value?.length ?? 0) >= props.maxPlaces)
 
 // The price holds from midnight in the place's time zone.
 function price(p: Place): string {
+  if (isFreePlace(p)) return t('cost.free')
   const day = dayIn(new Date(), p.time_zone)
   const now = currentVersion(p.tariff, day)
   const v = now ?? upcomingVersion(p.tariff, day)

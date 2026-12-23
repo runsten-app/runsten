@@ -86,7 +86,7 @@ watch(
   draft,
   () => {
     status.value = ''
-    reset()
+    if (!isPending.value) reset()
   },
   { deep: true },
 )
@@ -187,15 +187,25 @@ async function focusSummary() {
 }
 
 async function submit() {
+  if (isPending.value) return
   sent.value = true
   const fields = checked.value.fields
   if (!fields) return focusSummary()
+  const submitted = JSON.stringify(draft.value)
+  const baseline = draft.value.free ? JSON.stringify({ ...draft.value, tariff: [] }) : submitted
   try {
     const place = await savePlace({ id: id.value, fields, currency: draftCurrency })
     id.value = place.id
     name.value = place.name
-    saved.value = JSON.stringify(draft.value)
-    status.value = t('place.saved')
+    // A response acknowledges only the submitted values. Keep later edits dirty.
+    saved.value = baseline
+    if (JSON.stringify(draft.value) === submitted) {
+      if (draft.value.free && draft.value.tariff.length) {
+        draft.value.tariff = []
+        await nextTick()
+      }
+      status.value = t('place.saved')
+    }
     emit('saved', place)
   } catch {
     await focusSummary()
@@ -447,49 +457,70 @@ function startOn(s: { index: number; day: string }) {
 
     <section class="mb-6" aria-labelledby="place-tariff-title">
       <h2 id="place-tariff-title" class="text-title-large mb-2">{{ t('place.tariff.title') }}</h2>
-      <p v-if="!draft.tariff.length" class="text-body-medium mb-4">
-        {{ t('place.tariff.optional') }}
-      </p>
-      <template v-else>
-        <p class="text-body-medium mb-1">{{ t('place.tariff.help') }}</p>
-        <p class="text-body-medium mb-4">{{ t('place.tariff.midnight') }}</p>
-      </template>
-      <v-alert v-if="startEarlier" type="info" variant="tonal" class="unpriced mb-4">
-        <p>
-          {{
-            t(
-              'place.tariff.unpriced.text',
-              { n: startEarlier.charges, date: f.calendarDay(startEarlier.from) },
-              startEarlier.charges,
-            )
-          }}
-        </p>
-        <p class="mt-2">{{ t('place.tariff.unpriced.retroactive') }}</p>
-        <v-btn variant="flat" color="primary" class="start-on mt-3" @click="startOn(startEarlier)">
-          {{ t('place.tariff.unpriced.startOn', { date: f.calendarDay(startEarlier.day) }) }}
-        </v-btn>
-      </v-alert>
-      <TariffVersionCard
-        v-for="(v, i) in draft.tariff"
-        :key="v.key"
-        :model-value="v"
-        :index="i"
-        :price-suffix
-        :error="errorOf"
-        :max-windows="limits.windows_per_version"
-        @remove="removeVersion(i)"
-      />
-      <v-btn
-        :id="field.tariff"
-        :prepend-icon="mdiPlus"
-        :disabled="versionsFull"
-        variant="tonal"
+      <v-switch
+        id="place-free"
+        v-model="draft.free"
+        :label="t('cost.free')"
         color="primary"
-        class="add-version"
-        @click="addVersion"
-      >
-        {{ draft.tariff.length ? t('place.tariff.addVersion') : t('place.tariff.addFirst') }}
-      </v-btn>
+        hide-details
+        inset
+      />
+      <template v-if="draft.free">
+        <p class="text-body-medium">{{ t('place.tariff.freeHelp') }}</p>
+        <v-alert v-if="draft.tariff.length" type="warning" variant="tonal" class="mt-2">
+          {{ t('place.tariff.replace') }}
+        </v-alert>
+      </template>
+      <template v-else>
+        <p v-if="!draft.tariff.length" class="text-body-medium mb-4">
+          {{ t('place.tariff.optional') }}
+        </p>
+        <template v-else>
+          <p class="text-body-medium mb-1">{{ t('place.tariff.help') }}</p>
+          <p class="text-body-medium mb-4">{{ t('place.tariff.midnight') }}</p>
+        </template>
+        <v-alert v-if="startEarlier" type="info" variant="tonal" class="unpriced mb-4">
+          <p>
+            {{
+              t(
+                'place.tariff.unpriced.text',
+                { n: startEarlier.charges, date: f.calendarDay(startEarlier.from) },
+                startEarlier.charges,
+              )
+            }}
+          </p>
+          <p class="mt-2">{{ t('place.tariff.unpriced.retroactive') }}</p>
+          <v-btn
+            variant="flat"
+            color="primary"
+            class="start-on mt-3"
+            @click="startOn(startEarlier)"
+          >
+            {{ t('place.tariff.unpriced.startOn', { date: f.calendarDay(startEarlier.day) }) }}
+          </v-btn>
+        </v-alert>
+        <TariffVersionCard
+          v-for="(v, i) in draft.tariff"
+          :key="v.key"
+          :model-value="v"
+          :index="i"
+          :price-suffix
+          :error="errorOf"
+          :max-windows="limits.windows_per_version"
+          @remove="removeVersion(i)"
+        />
+        <v-btn
+          :id="field.tariff"
+          :prepend-icon="mdiPlus"
+          :disabled="versionsFull"
+          variant="tonal"
+          color="primary"
+          class="add-version"
+          @click="addVersion"
+        >
+          {{ draft.tariff.length ? t('place.tariff.addVersion') : t('place.tariff.addFirst') }}
+        </v-btn>
+      </template>
     </section>
 
     <div class="d-flex flex-wrap align-center ga-3">

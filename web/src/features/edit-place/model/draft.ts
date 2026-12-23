@@ -34,6 +34,7 @@ export type PlaceDraft = {
   tripPurpose: NonNullable<Place['trip_purpose']> | ''
   tripPurposeScope: NonNullable<Place['trip_purpose_scope']>
   timeZone: string
+  free: boolean
   tariff: VersionDraft[]
 }
 
@@ -41,7 +42,22 @@ export type PlaceDraft = {
 let lastKey = 0
 const key = () => ++lastKey
 
+// The API dates every tariff. The Unix epoch predates vehicle histories, including imports.
+export const freeFrom = '1970-01-01'
+
+export function isFreePlace(place: Place): boolean {
+  const [v] = place.tariff
+  return (
+    place.tariff.length === 1 &&
+    v?.valid_from === freeFrom &&
+    v.price_per_kwh === 0 &&
+    v.feed_in_per_kwh == null &&
+    !v.windows.length
+  )
+}
+
 export function draftOf(place: Place): PlaceDraft {
+  const free = isFreePlace(place)
   return {
     name: place.name,
     lat: formatCoordinate(place.position.lat),
@@ -53,21 +69,24 @@ export function draftOf(place: Place): PlaceDraft {
     tripPurpose: place.trip_purpose ?? '',
     tripPurposeScope: place.trip_purpose_scope ?? 'end',
     timeZone: place.time_zone,
-    tariff: place.tariff.map((v) => ({
-      key: key(),
-      validFrom: v.valid_from,
-      price: String(v.price_per_kwh),
-      ...(v.feed_in_per_kwh == null ? {} : { feed: String(v.feed_in_per_kwh) }),
-      windows: v.windows.map((w) => ({
-        key: key(),
-        days: [...w.days],
-        from: w.from,
-        to: w.to,
-        allYear: w.months.length === 0,
-        months: [...w.months],
-        price: String(w.price_per_kwh),
-      })),
-    })),
+    free,
+    tariff: free
+      ? []
+      : place.tariff.map((v) => ({
+          key: key(),
+          validFrom: v.valid_from,
+          price: String(v.price_per_kwh),
+          ...(v.feed_in_per_kwh == null ? {} : { feed: String(v.feed_in_per_kwh) }),
+          windows: v.windows.map((w) => ({
+            key: key(),
+            days: [...w.days],
+            from: w.from,
+            to: w.to,
+            allYear: w.months.length === 0,
+            months: [...w.months],
+            price: String(w.price_per_kwh),
+          })),
+        })),
   }
 }
 
@@ -85,6 +104,7 @@ export function emptyDraft(o: { timeZone: string; radiusM: number; lat?: number;
     tripPurpose: '',
     tripPurposeScope: 'end',
     timeZone: o.timeZone,
+    free: false,
     tariff: [],
   }
   return draft

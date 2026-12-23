@@ -1584,6 +1584,8 @@
     "saved": "Locatie opgeslagen.",
     "leave": "Verlaten zonder de wijzigingen op te slaan?",
     "tariff": {
+      "freeHelp": "Het tarief wordt nul voor eerdere en toekomstige laadbeurten. Ingevoerde of geïmporteerde kosten blijven voorrang hebben.",
+      "replace": "Bij het opslaan worden alle prijzen en tijdvensters voor deze plek vervangen.",
       "title": "Tarief",
       "help": "Buiten alle tijdvakken geldt de basisprijs. Vallen meerdere tijdvakken op hetzelfde tijdstip, dan geldt het laatste: zet het meest specifieke onderaan.",
       "midnight": "Een tijdvak mag over middernacht gaan: 22:00–06:00 op maandag omvat de nacht van maandag op dinsdag.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Tijdvak toevoegen",
       "tooManyWindows": "Hoogstens {max} tijdvakken per prijs.",
       "removeVersion": "Deze prijs verwijderen",
-      "optional": "Je kunt deze plaats zonder tarief opslaan. Vul alleen 0 in als laden gratis is.",
+      "optional": "Je kunt deze plaats zonder tarief opslaan.",
       "addFirst": "Prijs toevoegen",
       "addVersion": "Nieuwe prijs vanaf…",
       "unpriced": {

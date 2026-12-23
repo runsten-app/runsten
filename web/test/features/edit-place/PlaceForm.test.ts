@@ -372,6 +372,70 @@ describe('PlaceForm, a new place', () => {
 })
 
 describe('PlaceForm, the tariff', () => {
+  const free = [{ valid_from: '1970-01-01', price_per_kwh: 0, feed_in_per_kwh: null, windows: [] }]
+
+  it('saves free charging without requiring a date or validating a hidden price', async () => {
+    await form({ place: { ...(place as Place), tariff: [] } })
+    await w().get('.add-version').trigger('click')
+    await input('place-free').setValue(true)
+    expect(w().find('.add-version').exists()).toBe(false)
+    expect(input('place-v0-from').exists()).toBe(false)
+    api.replacePlace.mockResolvedValue({ ...place, tariff: free })
+    await submit()
+    expect(w().text()).not.toContain('Saving will replace all prices')
+    expect(w().text()).toContain('Place saved.')
+    expect(api.replacePlace).toHaveBeenCalledWith(
+      place.id,
+      expect.objectContaining({ tariff: free }),
+      'EUR',
+    )
+  })
+
+  it('keeps edits and the Free toggle dirty when an earlier priced save completes', async () => {
+    await form({ place: place as Place })
+    let finish!: (value: typeof place) => void
+    api.replacePlace.mockReturnValueOnce(
+      new Promise<typeof place>((resolve) => {
+        finish = resolve
+      }),
+    )
+    await submit()
+    await input('place-v0-price').setValue('0.42')
+    await input('place-free').setValue(true)
+    finish(place)
+    await flushPromises()
+    expect(w().text()).not.toContain('Place saved.')
+    const leave = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leave)
+    expect(leave.defaultPrevented).toBe(true)
+    await input('place-free').setValue(false)
+    expect(input('place-v0-price').element.value).toBe('0.42')
+  })
+
+  it('reopens a free place and can return it to no tariff', async () => {
+    await form({ place: { ...(place as Place), tariff: free } })
+    expect(input('place-free').element.checked).toBe(true)
+    await input('place-free').setValue(false)
+    expect(w().find('.tariff-version').exists()).toBe(false)
+    api.replacePlace.mockResolvedValue({ ...place, tariff: [] })
+    await submit()
+    expect(api.replacePlace).toHaveBeenCalledWith(
+      place.id,
+      expect.objectContaining({ tariff: [] }),
+      'EUR',
+    )
+  })
+
+  it('warns before replacing prices and restores edits when switched back', async () => {
+    await form({ place: place as Place })
+    await input('place-v0-price').setValue('0.42')
+    await input('place-free').setValue(true)
+    expect(w().text()).toContain('Saving will replace all prices')
+    await input('place-free').setValue(false)
+    expect(input('place-v0-price').element.value).toBe('0.42')
+    expect(w().findAll('.price-window')).toHaveLength(4)
+  })
+
   it('holds a place as it is', async () => {
     await form({ place: place as Place })
     expect(input('place-name').element.value).toBe('Maison de Tante Agathe')
