@@ -33,11 +33,11 @@ func serve(t *testing.T) (*mochi.Server, string) {
 }
 
 // connect opens a session on the broker at addr; lost is told when the broker cuts it.
-func connect(t *testing.T, addr string) (cl paho.Client, lost <-chan error) {
+func connect(t *testing.T, addr string) (cl paho.Client, lost <-chan struct{}) {
 	t.Helper()
-	ch := make(chan error, 1)
+	ch := make(chan struct{}, 1)
 	cl = paho.NewClient(paho.NewClientOptions().AddBroker(addr).SetClientID("test").SetProtocolVersion(4).
-		SetAutoReconnect(false).SetConnectionLostHandler(func(_ paho.Client, err error) { ch <- err }))
+		SetAutoReconnect(false).SetConnectionLostHandler(func(paho.Client, error) { ch <- struct{}{} }))
 	if tok := cl.Connect(); !tok.WaitTimeout(5*time.Second) || tok.Error() != nil {
 		t.Fatalf("connect: %v", tok.Error())
 	}

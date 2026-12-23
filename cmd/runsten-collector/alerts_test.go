@@ -412,8 +412,8 @@ func TestAlertsSerialized(t *testing.T) {
 	second := make(chan error, 1)
 	go func() { second <- a.observe(t.Context(), "a", "v") }()
 	select {
-	case <-second:
-		t.Fatal("the second evaluation ran while the first was delivering")
+	case err := <-second:
+		t.Fatalf("the second evaluation ran while the first was delivering: %v", err)
 	case <-time.After(100 * time.Millisecond):
 	}
 	close(b.release)

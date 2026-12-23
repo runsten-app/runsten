@@ -101,13 +101,17 @@ func (w *s3Writer) Write(p []byte) (int, error) {
 
 func (w *s3Writer) Close() error {
 	defer w.cancel()
-	if err := w.ctx.Err(); err != nil {
+	err := w.ctx.Err()
+	if err != nil {
 		_ = w.w.CloseWithError(err)
-		<-w.done
-		return fmt.Errorf("archive upload: %w", err)
+	} else {
+		_ = w.w.Close() // the end of the stream: the upload completes
 	}
-	_ = w.w.Close() // the end of the stream: the upload completes
-	if err := <-w.done; err != nil {
+	// Always wait for the upload, preserving the original cancellation error.
+	if uploadErr := <-w.done; err == nil {
+		err = uploadErr
+	}
+	if err != nil {
 		return fmt.Errorf("archive upload: %w", err)
 	}
 	return nil
