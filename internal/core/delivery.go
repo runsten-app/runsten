@@ -5,6 +5,8 @@ import (
 	"time"
 )
 
+const energyToleranceKWh = 1e-8
+
 // DeliveryPeriod records a meter delta between two observations of the charger.
 type DeliveryPeriod struct {
 	Start time.Time `json:"started_at"`
@@ -24,7 +26,7 @@ func (m ChargingMeasurement) ValidPeriods() bool {
 		prev = p.End
 		total += p.KWh
 	}
-	return math.Abs(total-m.KWh) <= 1e-8
+	return math.Abs(total-m.KWh) <= energyToleranceKWh
 }
 
 func (p DeliveryPeriod) overlaps(c Charge) bool {

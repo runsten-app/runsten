@@ -91,3 +91,41 @@ func TestDeliverySupply(t *testing.T) {
 		t.Fatal("fully assigned")
 	}
 }
+
+func TestDeliveryAgreement(t *testing.T) {
+	c := fixture()
+	c.EnergyMeasuredKWh = known(3.0)
+	a := ChargingMeasurement{PlaceID: "home", Start: c.Start.Before, End: c.End.After, Coverage: "complete", KWh: 3.3}
+	b := a
+	b.KWh = 4.3
+	b.End = c.End.Before.Add(time.Hour)
+	b.Periods = []DeliveryPeriod{
+		{a.Start, a.Start.Add(time.Hour), 1.1},
+		{a.End.Add(-time.Hour), a.End, 2.2},
+		{c.End.Before, b.End, 1},
+	}
+	match := func(ms ...ChargingMeasurement) Charge {
+		page := []Charge{c}
+		MatchMeasurements(page, "car", []Place{flatPlace()}, ms, func(yield func(string, Charge) bool) { yield("car", c) })
+		return page[0]
+	}
+	if got := match(a, b).Measurement; got.Reason != "duplicate" {
+		t.Fatal(got)
+	}
+	different := a
+	different.KWh += 0.001
+	if got := match(b, different).Measurement; got.Reason != "conflict" || got.Selected != nil || got.AgreedKWh.OK {
+		t.Fatal(got)
+	}
+	a.Supply = &Supply{Method: "reported"}
+	partial := b
+	partial.Coverage = "partial"
+	if e := (Pricing{}).ChargeEnergy(match(a, partial, b)); !e.Measurement.AgreedKWh.OK || !e.LossesKWh.OK {
+		t.Fatal(e)
+	}
+	b.Periods[1].End = c.End.Before.Add(time.Minute)
+	b.Periods[2].Start = b.Periods[1].End
+	if e := (Pricing{}).ChargeEnergy(match(b, a)); !e.Measurement.AgreedKWh.OK || e.LossesKWh.OK {
+		t.Fatal(e)
+	}
+}
