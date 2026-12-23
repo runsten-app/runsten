@@ -1,3 +1,4 @@
+import { File as NodeFile } from 'node:buffer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchVariants,
@@ -51,6 +52,8 @@ describe('vehicle API', () => {
       [`PUT /vehicles/${id}/picture`]: () => json(reauth),
       [`DELETE /vehicles/${id}/picture`]: () => json(reauth),
     })
+    // Vitest cannot read the bytes of a jsdom 31.3 File.
+    vi.stubGlobal('File', NodeFile)
     await setVehiclePicture(id, new File(['image bytes'], 'car.png', { type: 'image/png' }))
     expect(requests[0]?.headers.get('Content-Type')).toBe('application/octet-stream')
     expect(await requests[0]?.text()).toBe('image bytes')

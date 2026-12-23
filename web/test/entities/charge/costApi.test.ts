@@ -1,3 +1,4 @@
+import { File as NodeFile } from 'node:buffer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   applyReceiptImport,
@@ -55,6 +56,8 @@ describe('cost API', () => {
       'POST /charge-costs/receipts/preview': () => json(receiptPreview),
       'POST /charge-costs/receipts/apply': () => json(receiptApply),
     })
+    // Vitest cannot read the bytes of a jsdom 31.3 File.
+    vi.stubGlobal('File', NodeFile)
     const csv = new File(['billing_period_start,gross_amount,currency_code\n'], 'enbw.csv', {
       type: 'text/csv',
     })
