@@ -641,6 +641,22 @@ it('shows the vehicle gain without assuming grid energy and compacts a confirmed
   expect(plain(flat.get('.unit-price').text())).toContain('€0.20/kWh')
 })
 
+it('shows Free without an approximate unit price only for a zero tariff cost', async () => {
+  const free = await mounted({
+    ...charge,
+    cost: { ...charge.cost, min_minor: 0, max_minor: 0, energy_kwh: 29 },
+  })
+  expect(facts(free, 'cost').Cost).toBe('Free')
+  expect(free.find('.unit-price').exists()).toBe(false)
+
+  const paid = await mounted({
+    ...charge,
+    cost: { ...charge.cost, min_minor: 1, max_minor: 1, energy_kwh: 29 },
+  })
+  expect(facts(paid, 'cost').Cost).not.toBe('Free')
+  expect(paid.find('.unit-price').exists()).toBe(true)
+})
+
 it('leaves the correction open after a conflict is resolved and resets on navigation', async () => {
   const queryClient = testQueryClient()
   const key = chargeKeys.detail('v1', 'x')

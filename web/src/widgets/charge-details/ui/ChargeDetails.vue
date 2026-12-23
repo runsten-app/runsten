@@ -131,6 +131,7 @@ const averagePrice = computed(() => {
     c.currency !== unit.code ||
     c.source !== 'tariff' ||
     c.min_minor !== c.max_minor ||
+    c.max_minor === 0 ||
     !c.energy_kwh ||
     c.energy_kwh <= 0 ||
     supply.value
