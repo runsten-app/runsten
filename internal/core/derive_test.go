@@ -887,7 +887,7 @@ func checkCharges(t *testing.T, got, want []Charge) {
 	if len(got) != len(want) {
 		t.Fatalf("%d charges, want %d: %+v", len(got), len(want), got)
 	}
-	for i := range got {
+	for i := 0; i < len(got) && i < len(want); i++ {
 		g := got[i]
 		for _, v := range []*Value[float64]{&g.StartSoC, &g.EndSoC, &g.TargetSoC, &g.EnergySoCKWh, &g.EnergyPowerKWh, &g.OdometerKm, &g.StartRangeKm, &g.EndRangeKm, &g.EndUsableSoC} {
 			v.At = time.Time{}

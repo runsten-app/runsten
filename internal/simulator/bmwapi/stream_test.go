@@ -40,16 +40,16 @@ func (s *server) startStream(t *testing.T) string {
 type subscriber struct {
 	paho.Client
 	msgs chan map[string]any
-	lost chan error
+	lost chan struct{}
 }
 
 func connect(t *testing.T, addr, user, password string) (*subscriber, error) {
 	t.Helper()
-	sub := &subscriber{msgs: make(chan map[string]any, 16), lost: make(chan error, 1)}
+	sub := &subscriber{msgs: make(chan map[string]any, 16), lost: make(chan struct{}, 1)}
 	opts := paho.NewClientOptions().AddBroker(addr).SetClientID("test-" + nonce()[:6]).
 		SetUsername(user).SetPassword(password).SetProtocolVersion(4).SetCleanSession(true).
 		SetAutoReconnect(false).SetConnectRetry(false).
-		SetConnectionLostHandler(func(_ paho.Client, err error) { sub.lost <- err })
+		SetConnectionLostHandler(func(paho.Client, error) { sub.lost <- struct{}{} })
 	sub.Client = paho.NewClient(opts)
 	tok := sub.Connect()
 	if !tok.WaitTimeout(5 * time.Second) {
@@ -287,7 +287,10 @@ func TestStreamClosesWithoutClientsLock(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		st.srv.Clients.Unlock()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil {
+				t.Logf("Run after unlocking: %v", err)
+			}
 		case <-time.After(5 * time.Second):
 		}
 		t.Fatal("Run waited on the clients' lock to close the stream")
