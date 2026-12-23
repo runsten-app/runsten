@@ -808,6 +808,15 @@ func TestEnteredCostSurvivesRebuild(t *testing.T) {
 // TestCostIsolation extends TestAccountIsolation to the settings, places, tariffs and
 // entered costs.
 func TestCostIsolation(t *testing.T) {
+	t.Run("direct tariff deletion", func(t *testing.T) {
+		testCostIsolation(t, []string{"place_tariffs", "places", "charge_costs", "account_settings"})
+	})
+	t.Run("cascading tariff deletion", func(t *testing.T) {
+		testCostIsolation(t, []string{"places", "place_tariffs", "charge_costs", "account_settings"})
+	})
+}
+
+func testCostIsolation(t *testing.T, deleteOrder []string) {
 	s, _ := testStore(t)
 	ctx := context.Background()
 	a, va := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
@@ -944,7 +953,10 @@ func TestCostIsolation(t *testing.T) {
 	})
 	t.Run("deleting from another account has no effect", func(t *testing.T) {
 		err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
-			for table := range tables {
+			if err := allowSupplyWrite(ctx, tx); err != nil {
+				return err
+			}
+			for _, table := range deleteOrder {
 				if _, err := tx.Exec(ctx, "DELETE FROM "+table); err != nil {
 					return err
 				}
