@@ -147,6 +147,7 @@ describe('TripCost', () => {
     if (!group || !price || !share) throw new Error('incomplete trip or place fixture')
     price.charges = 80
     price.left_out = 5
+    price.price_per_kwh = { min: 0.25006, max: 0.25006 }
     price.energy_kwh = 2000
     price.shares = [
       {

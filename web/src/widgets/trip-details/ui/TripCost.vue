@@ -61,8 +61,10 @@ const spend = computed(() => {
   if (p.min !== p.max) return null
   const unit = currencyUnit(c.currency)
   const scale = c.price.energy_kwh * 10 ** unit.minor_digits
-  const low = Math.ceil((p.min - 0.000005) * scale)
-  const high = Math.floor((p.max + 0.000005) * scale)
+  // Widen both ends by a few ulps so rounding cannot exclude a boundary cent.
+  const margin = 4 * Number.EPSILON * Math.max(1, Math.abs(p.min * scale))
+  const low = Math.ceil((p.min - 0.000005) * scale - margin)
+  const high = Math.floor((p.max + 0.000005) * scale + margin)
   return low === high ? f.amount(low, unit) : null
 })
 
