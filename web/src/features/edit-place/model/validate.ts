@@ -1,7 +1,7 @@
 import { weekdays, type PlaceFields } from '@/entities/place'
 import type { Limits } from '@/entities/settings'
 import { decimalPlaces, isCalendarDay, parseDecimal } from '@/shared/lib'
-import type { PlaceDraft, WindowDraft } from './draft'
+import { freeFrom, type PlaceDraft, type WindowDraft } from './draft'
 
 // Field names every issue by the element that shows it: the error summary leads there.
 export const field = {
@@ -107,13 +107,14 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
   })
   if (!d.timeZone) add({ field: field.timeZone, rule: 'required' })
 
-  if (d.tariff.length > limits.versions_per_place)
+  const versions = d.free ? [] : d.tariff
+  if (versions.length > limits.versions_per_place)
     add({ field: field.tariff, rule: 'tooMany', params: { max: limits.versions_per_place } })
-  const tariff = d.tariff.map((v, i) => {
+  const tariff = versions.map((v, i) => {
     const where = { version: i }
     if (!v.validFrom) add({ field: field.validFrom(i), rule: 'required', where })
     else if (!isCalendarDay(v.validFrom)) add({ field: field.validFrom(i), rule: 'notDate', where })
-    else if (d.tariff.findIndex((o) => o.validFrom === v.validFrom) < i)
+    else if (versions.findIndex((o) => o.validFrom === v.validFrom) < i)
       add({ field: field.validFrom(i), rule: 'sameDay', where })
     const feed = number(v.feed ?? '', field.feed(i), { ...price, optional: true }, where)
     const base = number(v.price, field.price(i), price, where)
@@ -165,7 +166,7 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
       without_position: d.withoutPosition,
       max_power_kw: maxPower,
       efficiency,
-      tariff,
+      tariff: d.free ? [{ valid_from: freeFrom, price_per_kwh: 0, windows: [] }] : tariff,
       trip_purpose: d.tripPurpose || null,
       trip_purpose_scope: d.tripPurpose ? d.tripPurposeScope : null,
     },

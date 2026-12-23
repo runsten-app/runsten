@@ -1584,6 +1584,8 @@
     "saved": "Luogo salvato.",
     "leave": "Uscire senza salvare le modifiche?",
     "tariff": {
+      "freeHelp": "Le ricariche passate e future in questo luogo sono gratuite.",
+      "replace": "Il salvataggio sostituirà tutti i prezzi e le fasce orarie di questo luogo.",
       "title": "Tariffa",
       "help": "Al di fuori di ogni fascia oraria si applica il prezzo base. Quando più fasce contengono lo stesso orario, vale l’ultima: metta per ultima la più specifica.",
       "midnight": "Una fascia può attraversare la mezzanotte: 22:00–06:00 il lunedì copre la notte tra lunedì e martedì.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Aggiungi una fascia oraria",
       "tooManyWindows": "Al massimo {max} fasce orarie per prezzo.",
       "removeVersion": "Rimuovi questo prezzo",
-      "optional": "Puoi salvare questo luogo senza tariffa. Inserisci 0 solo se la ricarica è gratuita.",
+      "optional": "Puoi salvare questo luogo senza tariffa.",
       "addFirst": "Aggiungi un prezzo",
       "addVersion": "Nuovo prezzo dal…",
       "unpriced": {

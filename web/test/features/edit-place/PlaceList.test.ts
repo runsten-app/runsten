@@ -33,6 +33,15 @@ async function list(currency: typeof eur | null = eur, maxPlaces = settings.limi
 }
 
 describe('PlaceList', () => {
+  it('names a free place without showing a start date', async () => {
+    fetchPlaces.mockResolvedValue([
+      { ...place, tariff: [{ valid_from: '1970-01-01', price_per_kwh: 0, windows: [] }] },
+    ])
+    const w = await list()
+    expect(w.get('.details').text()).toContain('Free')
+    expect(w.get('.details').text()).not.toContain('1970')
+  })
+
   it('shows each place with its radius and the price of today, and links to it', async () => {
     fetchPlaces.mockResolvedValue(places.items)
     const w = await list()

@@ -1584,6 +1584,8 @@
     "saved": "Lieu enregistré.",
     "leave": "Quitter sans enregistrer les modifications ?",
     "tariff": {
+      "freeHelp": "Les recharges passées et futures à cet endroit sont gratuites.",
+      "replace": "En enregistrant, vous remplacerez tous les tarifs et créneaux horaires de ce lieu.",
       "title": "Tarif",
       "help": "Hors de toute plage horaire, le prix de base s'applique. Quand plusieurs plages couvrent la même heure, la dernière gagne : mettez la plus précise en dernier.",
       "midnight": "Une plage peut passer minuit : 22:00–06:00 le lundi couvre la nuit du lundi au mardi.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Ajouter une plage horaire",
       "tooManyWindows": "Au plus {max} plages horaires par prix.",
       "removeVersion": "Supprimer ce prix",
-      "optional": "Vous pouvez enregistrer ce lieu sans tarif. Saisissez 0 uniquement si la recharge est gratuite.",
+      "optional": "Vous pouvez enregistrer ce lieu sans tarif.",
       "addFirst": "Ajouter un prix",
       "addVersion": "Nouveau prix à partir du…",
       "unpriced": {

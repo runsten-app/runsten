@@ -1584,6 +1584,8 @@
     "saved": "Stedet er lagret.",
     "leave": "Forlate siden uten å lagre endringene?",
     "tariff": {
+      "freeHelp": "Alle tidligere og fremtidige ladinger her er gratis.",
+      "replace": "Når du lagrer, erstattes alle priser og tidsvinduer for dette stedet.",
       "title": "Tariff",
       "help": "Utenfor alle tidsvinduer gjelder grunnprisen. Når flere vinduer dekker samme tidspunkt, vinner det siste: legg det mest spesifikke sist.",
       "midnight": "Et vindu kan gå over midnatt: 22:00–06:00 på mandag dekker natten fra mandag til tirsdag.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Legg til et tidsvindu",
       "tooManyWindows": "Høyst {max} tidsvinduer per pris.",
       "removeVersion": "Fjern denne prisen",
-      "optional": "Du kan lagre dette stedet uten tariff. Skriv bare 0 hvis ladingen er gratis.",
+      "optional": "Du kan lagre dette stedet uten tariff.",
       "addFirst": "Legg til en pris",
       "addVersion": "Ny pris fra …",
       "unpriced": {

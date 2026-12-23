@@ -1584,6 +1584,8 @@
     "saved": "Place saved.",
     "leave": "Leave without saving the changes?",
     "tariff": {
+      "freeHelp": "Past and future charges here are free.",
+      "replace": "Saving will replace all prices and time windows for this place.",
       "title": "Tariff",
       "help": "Outside every time window, the base price applies. When several windows hold the same time, the last one wins: put the most specific last.",
       "midnight": "A window may cross midnight: 22:00–06:00 on Monday covers the night from Monday to Tuesday.",
@@ -1597,7 +1599,7 @@
       "addWindow": "Add a time window",
       "tooManyWindows": "At most {max} time windows per price.",
       "removeVersion": "Remove this price",
-      "optional": "You can save this place without a tariff. Enter 0 only if charging is free.",
+      "optional": "You can save this place without a tariff.",
       "addFirst": "Add a price",
       "addVersion": "New price from…",
       "unpriced": {
