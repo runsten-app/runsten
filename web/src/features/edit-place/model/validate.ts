@@ -166,7 +166,9 @@ export function validate(d: PlaceDraft, limits: Limits): Checked {
       without_position: d.withoutPosition,
       max_power_kw: maxPower,
       efficiency,
-      tariff: d.free ? [{ valid_from: freeFrom, price_per_kwh: 0, windows: [] }] : tariff,
+      tariff: d.free
+        ? [{ valid_from: freeFrom, price_per_kwh: 0, feed_in_per_kwh: null, windows: [] }]
+        : tariff,
       trip_purpose: d.tripPurpose || null,
       trip_purpose_scope: d.tripPurpose ? d.tripPurposeScope : null,
     },

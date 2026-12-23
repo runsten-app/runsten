@@ -1584,7 +1584,7 @@
     "saved": "Lieu enregistré.",
     "leave": "Quitter sans enregistrer les modifications ?",
     "tariff": {
-      "freeHelp": "Les recharges passées et futures à cet endroit sont gratuites.",
+      "freeHelp": "Le tarif passe à zéro pour les recharges passées et futures. Les coûts saisis ou importés restent prioritaires.",
       "replace": "En enregistrant, vous remplacerez tous les tarifs et créneaux horaires de ce lieu.",
       "title": "Tarif",
       "help": "Hors de toute plage horaire, le prix de base s'applique. Quand plusieurs plages couvrent la même heure, la dernière gagne : mettez la plus précise en dernier.",

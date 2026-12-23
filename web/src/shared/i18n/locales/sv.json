@@ -1584,7 +1584,7 @@
     "saved": "Platsen har sparats.",
     "leave": "Lämna utan att spara ändringarna?",
     "tariff": {
-      "freeHelp": "Alla tidigare och framtida laddningar här är gratis.",
+      "freeHelp": "Priset sätts till noll för tidigare och framtida laddningar. Angivna eller importerade kostnader har fortfarande företräde.",
       "replace": "När du sparar ersätts alla priser och tidsintervall för den här platsen.",
       "title": "Tariff",
       "help": "Utanför alla tidsfönster gäller grundpriset. När flera fönster täcker samma tid vinner det sista: lägg det mest specifika sist.",

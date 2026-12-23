@@ -86,7 +86,7 @@ watch(
   draft,
   () => {
     status.value = ''
-    reset()
+    if (!isPending.value) reset()
   },
   { deep: true },
 )
@@ -187,20 +187,25 @@ async function focusSummary() {
 }
 
 async function submit() {
+  if (isPending.value) return
   sent.value = true
   const fields = checked.value.fields
   if (!fields) return focusSummary()
+  const submitted = JSON.stringify(draft.value)
+  const baseline = draft.value.free ? JSON.stringify({ ...draft.value, tariff: [] }) : submitted
   try {
     const place = await savePlace({ id: id.value, fields, currency: draftCurrency })
     id.value = place.id
     name.value = place.name
-    if (draft.value.free && draft.value.tariff.length) {
-      // The saved free tariff has replaced the prices kept while editing.
-      draft.value.tariff = []
-      await nextTick()
+    // A response acknowledges only the submitted values. Keep later edits dirty.
+    saved.value = baseline
+    if (JSON.stringify(draft.value) === submitted) {
+      if (draft.value.free && draft.value.tariff.length) {
+        draft.value.tariff = []
+        await nextTick()
+      }
+      status.value = t('place.saved')
     }
-    saved.value = JSON.stringify(draft.value)
-    status.value = t('place.saved')
     emit('saved', place)
   } catch {
     await focusSummary()

@@ -1584,7 +1584,7 @@
     "saved": "Place saved.",
     "leave": "Leave without saving the changes?",
     "tariff": {
-      "freeHelp": "Past and future charges here are free.",
+      "freeHelp": "The tariff is zero for past and future charges. Entered or imported costs still take priority.",
       "replace": "Saving will replace all prices and time windows for this place.",
       "title": "Tariff",
       "help": "Outside every time window, the base price applies. When several windows hold the same time, the last one wins: put the most specific last.",

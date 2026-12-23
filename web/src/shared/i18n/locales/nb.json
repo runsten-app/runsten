@@ -1584,7 +1584,7 @@
     "saved": "Stedet er lagret.",
     "leave": "Forlate siden uten å lagre endringene?",
     "tariff": {
-      "freeHelp": "Alle tidligere og fremtidige ladinger her er gratis.",
+      "freeHelp": "Prisen settes til null for tidligere og fremtidige ladinger. Registrerte eller importerte kostnader har fortsatt forrang.",
       "replace": "Når du lagrer, erstattes alle priser og tidsvinduer for dette stedet.",
       "title": "Tariff",
       "help": "Utenfor alle tidsvinduer gjelder grunnprisen. Når flere vinduer dekker samme tidspunkt, vinner det siste: legg det mest spesifikke sist.",

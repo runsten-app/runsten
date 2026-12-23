@@ -1584,7 +1584,7 @@
     "saved": "Luogo salvato.",
     "leave": "Uscire senza salvare le modifiche?",
     "tariff": {
-      "freeHelp": "Le ricariche passate e future in questo luogo sono gratuite.",
+      "freeHelp": "La tariffa sarà pari a zero per le ricariche passate e future. I costi inseriti o importati avranno comunque la precedenza.",
       "replace": "Il salvataggio sostituirà tutti i prezzi e le fasce orarie di questo luogo.",
       "title": "Tariffa",
       "help": "Al di fuori di ogni fascia oraria si applica il prezzo base. Quando più fasce contengono lo stesso orario, vale l’ultima: metta per ultima la più specifica.",

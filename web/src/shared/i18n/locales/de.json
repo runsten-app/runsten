@@ -1584,7 +1584,7 @@
     "saved": "Ort gespeichert.",
     "leave": "Verlassen, ohne die Änderungen zu speichern?",
     "tariff": {
-      "freeHelp": "Alle bisherigen und künftigen Ladevorgänge hier sind kostenlos.",
+      "freeHelp": "Der Tarif für bisherige und künftige Ladevorgänge beträgt null. Eingegebene oder importierte Kosten haben weiterhin Vorrang.",
       "replace": "Beim Speichern werden alle Preise und Zeitfenster für diesen Ort ersetzt.",
       "title": "Tarif",
       "help": "Außerhalb aller Zeitfenster gilt der Grundpreis. Überschneiden sich mehrere Zeitfenster, gilt das letzte: Setzen Sie das genaueste ans Ende.",

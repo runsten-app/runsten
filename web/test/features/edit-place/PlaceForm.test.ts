@@ -372,7 +372,7 @@ describe('PlaceForm, a new place', () => {
 })
 
 describe('PlaceForm, the tariff', () => {
-  const free = [{ valid_from: '1970-01-01', price_per_kwh: 0, windows: [] }]
+  const free = [{ valid_from: '1970-01-01', price_per_kwh: 0, feed_in_per_kwh: null, windows: [] }]
 
   it('saves free charging without requiring a date or validating a hidden price', async () => {
     await form({ place: { ...(place as Place), tariff: [] } })
@@ -389,6 +389,27 @@ describe('PlaceForm, the tariff', () => {
       expect.objectContaining({ tariff: free }),
       'EUR',
     )
+  })
+
+  it('keeps edits and the Free toggle dirty when an earlier priced save completes', async () => {
+    await form({ place: place as Place })
+    let finish!: (value: typeof place) => void
+    api.replacePlace.mockReturnValueOnce(
+      new Promise<typeof place>((resolve) => {
+        finish = resolve
+      }),
+    )
+    await submit()
+    await input('place-v0-price').setValue('0.42')
+    await input('place-free').setValue(true)
+    finish(place)
+    await flushPromises()
+    expect(w().text()).not.toContain('Place saved.')
+    const leave = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leave)
+    expect(leave.defaultPrevented).toBe(true)
+    await input('place-free').setValue(false)
+    expect(input('place-v0-price').element.value).toBe('0.42')
   })
 
   it('reopens a free place and can return it to no tariff', async () => {
