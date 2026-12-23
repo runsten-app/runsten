@@ -629,3 +629,72 @@ func TestMeasurementEditLocksChargeAgainstRebuild(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCorrectedDeliveryChoice(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	account, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	place, err := s.CreatePlace(ctx, account, home(t))
+	check(err)
+	cs := chargesAt(0, 2)
+	check(s.SaveDerivation(ctx, account, v, time.Time{}, core.Result{Charges: cs}))
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"}, Charger: "garage", PlaceID: place, Start: t0, End: t0.Add(3 * time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22}
+	put := func(i int) {
+		m.Periods = []core.DeliveryPeriod{{Start: cs[i].Start.After, End: cs[i].End.Before, KWh: 22}}
+		check(s.PutMeasurement(ctx, account, m))
+	}
+	read := func(i int) core.MeasurementMatch {
+		p, _, err := s.FindCharge(ctx, account, v, api.EventRef{DetectedAt: cs[i].DetectedAt})
+		check(err)
+		return p.Charges[0].Measurement
+	}
+	put(0)
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: cs[0].End.Before, ID: read(0).Selected.ID}
+	check(s.EditMeasurement(ctx, account, v, ref, edit))
+	put(1)
+	got := read(0)
+	if got.Reason != "confirmation" || got.Selected != nil || len(got.Options) != 1 || got.Options[0].Selectable || !got.Options[0].Chosen {
+		t.Fatal(got)
+	}
+	edit.Action, edit.ID = "undo", got.Options[0].Reading.ID
+	check(s.EditMeasurement(ctx, account, v, ref, edit))
+	if len(read(0).Options) != 0 || read(1).Reason != "matched" {
+		t.Fatal("undo did not release corrected periods")
+	}
+
+	// Simulate the previous API with the same account role and no period flags.
+	for _, q := range []string{
+		"SELECT kwh FROM charging_measurements",
+		`INSERT INTO charging_measurements AS old (account_id,source,instance,external_key,charger,place_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
+ VALUES ($1,'ha','garage','42','garage',$2,$3,$4,22,0.1,'complete','session')
+ ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id WHERE old.kwh<>excluded.kwh`,
+	} {
+		err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "SET LOCAL runsten.period_read='off'"); err != nil {
+				return err
+			}
+			var args []any
+			if q[0] == 'I' {
+				args = []any{account, place, m.Start, m.End}
+			}
+			_, err := tx.Exec(ctx, q, args...)
+			return err
+		})
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "P0001" {
+			t.Fatalf("legacy access %s: %v", q, err)
+		}
+	}
+	m.Periods = nil
+	check(s.PutMeasurement(ctx, account, m))
+	if read(1).Selected != nil {
+		t.Fatal("replacement kept old periods")
+	}
+}
