@@ -46,7 +46,6 @@ const readings = computed(() => {
 const level = computed(() =>
   props.charge.soc_pct === null ? null : Math.max(0, Math.min(100, props.charge.soc_pct)),
 )
-const hasTip = computed(() => level.value !== null && level.value > 0 && level.value < 100)
 // A split can expire before its parent sample. Never infer zero from an absent source.
 const supply = computed(() => {
   const power = props.charge.charger_power
@@ -186,9 +185,9 @@ const supply = computed(() => {
                 stroke="currentColor"
               >
                 <circle class="track" r="57" stroke-width="5" />
-                <g v-if="level !== null" transform="rotate(-90)">
+                <g transform="rotate(-90)">
                   <circle
-                    v-if="level > 0"
+                    v-if="level !== null && level > 0"
                     class="level"
                     pathLength="100"
                     r="57"
@@ -205,7 +204,7 @@ const supply = computed(() => {
                     stroke-linecap="round"
                   />
                   <circle
-                    v-if="reading.active && hasTip"
+                    v-if="reading.active && level !== null && level > 0 && level < 100"
                     class="tip"
                     :transform="'rotate(' + level * 3.6 + ')'"
                     cx="57"

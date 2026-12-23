@@ -201,7 +201,10 @@ it('draws the reported battery level, including zero, and leaves missing data un
   await flushPromises()
   expect(w.get('.vehicle text').text()).toBe('0%')
   active.soc_pct = null
+  active.target_soc_pct = 80
   await flushPromises()
+  expect(w.get('.vehicle .target').attributes('transform')).toBe('rotate(288)')
+  expect(w.find('.vehicle .tip').exists()).toBe(false)
   expect(w.find('.vehicle text').exists()).toBe(false)
   expect(w.find('.vehicle .level').exists()).toBe(false)
   w.unmount()
