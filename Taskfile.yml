@@ -16,7 +16,7 @@ vars:
   REDOCLY: redocly/cli:2.54.3@sha256:8e3a6fee4e002900d22fb35595e7f7346524b9a93acb29615062b3cbfc7bb55c
   # Browser tests only (scripts/e2e.sh), never shipped: not scanned by trivy image. Its
   # version is the one of @playwright/test in web/package.json.
-  PLAYWRIGHT: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+  PLAYWRIGHT: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
   # runsten-web has its own Dockerfile target, with the front end's build.
   IMAGES: runsten-simulator runsten-collector runsten-api runsten-web
   PLATFORMS: linux/amd64 linux/arm64
