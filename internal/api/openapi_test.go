@@ -441,7 +441,7 @@ func otherType(v any) any {
 // alone leaves the choice).
 var optionalKeys = map[string][]string{
 	"ChargerPowerInputBody": {"supply"},
-	"MeasurementInputBody":  {"supply"}, "TariffVersion": {"feed_in_per_kwh"},
+	"MeasurementInputBody":  {"periods", "supply"}, "TariffVersion": {"feed_in_per_kwh"},
 	"InstallationChange": {"id", "name", "place", "source"},
 	"KindPreference":     {"threshold"},
 	"VehicleKind":        {"threshold"},

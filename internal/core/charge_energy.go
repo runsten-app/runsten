@@ -33,10 +33,17 @@ func (pr Pricing) ChargeEnergy(c Charge) ChargeEnergy {
 	comparable := c.ChargerWindowMatches
 	if m := c.Measurement.Selected; m != nil {
 		e.ChargerKWh = known(m.KWh)
-		comparable = true
+		// Allow polling lag for attribution only. Comparing losses still
+		// requires both boundaries to agree with the car.
+		comparable = len(m.Periods) == 0 || m.covers(c)
 	} else if c.Measurement.AgreedKWh.OK {
 		e.ChargerKWh = c.Measurement.AgreedKWh
 		comparable = true
+		for _, o := range c.Measurement.Options {
+			if len(o.Reading.Periods) > 0 && !o.Reading.covers(c) {
+				comparable = false
+			}
+		}
 	}
 	if !battery.OK || !e.ChargerKWh.OK || !comparable || !c.End.Before.After(c.Start.After) {
 		return e

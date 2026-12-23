@@ -25,17 +25,20 @@ func (s *Store) PutMeasurement(ctx context.Context, account string, m core.Charg
 		if err := allowSupplyWrite(ctx, tx); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, "SET LOCAL runsten.period_write = 'on'"); err != nil {
+			return fmt.Errorf("enable period write: %w", err)
+		}
 		_, err := tx.Exec(ctx, `INSERT INTO charging_measurements AS old
-			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,supply)
-			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13,$14)
-			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id,supply=excluded.supply,received_at=excluded.received_at,chosen_start=NULL,chosen_end=NULL,
+			(account_id,source,instance,external_key,charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method,supply,periods)
+			VALUES ($1,$2,$3,$4,$5,$6,NULLIF($7,'')::uuid,$8,$9,$10,$11,$12,$13,$14,$15)
+			ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id,periods=excluded.periods,supply=excluded.supply,received_at=excluded.received_at,chosen_start=NULL,chosen_end=NULL,
 			(charger,place_id,vehicle_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)=
 			(excluded.charger,excluded.place_id,excluded.vehicle_id,excluded.started_at,excluded.ended_at,excluded.kwh,
 			excluded.resolution_kwh,excluded.coverage,excluded.method)
-			WHERE old.supply IS DISTINCT FROM excluded.supply OR (old.charger,old.place_id,old.vehicle_id,old.started_at,old.ended_at,old.kwh,old.resolution_kwh,old.coverage,old.method)
+			WHERE old.periods IS DISTINCT FROM excluded.periods OR old.supply IS DISTINCT FROM excluded.supply OR (old.charger,old.place_id,old.vehicle_id,old.started_at,old.ended_at,old.kwh,old.resolution_kwh,old.coverage,old.method)
 			IS DISTINCT FROM (excluded.charger,excluded.place_id,excluded.vehicle_id,excluded.started_at,excluded.ended_at,excluded.kwh,
 				excluded.resolution_kwh,excluded.coverage,excluded.method)`,
-			account, m.Source, m.Instance, m.ExternalKey, m.Charger, m.PlaceID, m.VehicleID, m.Start, m.End, m.KWh, m.ResolutionKWh, m.Coverage, m.Method, m.Supply)
+			account, m.Source, m.Instance, m.ExternalKey, m.Charger, m.PlaceID, m.VehicleID, m.Start, m.End, m.KWh, m.ResolutionKWh, m.Coverage, m.Method, m.Supply, m.Periods)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
 	var pg *pgconn.PgError
@@ -128,7 +131,7 @@ func measurementCharges(ctx context.Context, tx pgx.Tx, observations []core.Char
 func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]core.ChargingMeasurement, error) {
 	rows, err := tx.Query(ctx, `SELECT source,instance,external_key,charger,coalesce(place_id::text,manual_place::text,''),coalesce(vehicle_id::text,''),
 			started_at,ended_at,kwh,resolution_kwh,coverage,method,
-			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply,
+			id::text,coalesce(chosen_vehicle::text,''),coalesce(chosen_place::text,''),chosen_start,chosen_end,supply,periods,
  coalesce((SELECT i.name FROM charger_installations i WHERE i.account_id=charging_measurements.account_id
  AND i.source=charging_measurements.source AND i.id::text=charging_measurements.instance AND i.place_id=charging_measurements.place_id),'')
 		FROM charging_measurements WHERE `+where, args...)
@@ -141,13 +144,14 @@ func readMeasurements(ctx context.Context, tx pgx.Tx, where string, args ...any)
 	_, err = pgx.ForEachRow(rows, []any{
 		&m.Source, &m.Instance, &m.ExternalKey, &m.Charger, &m.PlaceID, &m.VehicleID,
 		&m.Start, &m.End, &m.KWh, &m.ResolutionKWh, &m.Coverage, &m.Method,
-		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply, &m.InstallationName,
+		&m.ID, &m.ChosenVehicle, &m.ChosenPlace, &start, &end, &m.Supply, &m.Periods, &m.InstallationName,
 	}, func() error {
 		m.ChosenStart, m.ChosenEnd = time.Time{}, time.Time{}
 		if start != nil && end != nil {
 			m.ChosenStart, m.ChosenEnd = *start, *end
 		}
 		observations = append(observations, m)
+		m.Periods = nil // Do not reuse the previous row’s JSON backing array.
 		return nil
 	})
 	if err != nil {
@@ -316,7 +320,7 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 		}
 		limits := api.AccountLimits{HistoryFrom: from}
 		targets := map[string][]api.MeasurementTarget{}
-		used := map[string]bool{}
+		used := map[string]map[time.Time]bool{}
 		for v, page := range byVehicle {
 			if err := matchMeasurements(ctx, tx, v, page, places); err != nil {
 				return err
@@ -344,13 +348,21 @@ func (s *Store) UnassignedMeasurements(ctx context.Context, account string, from
 					}
 				}
 				if m := c.Measurement.Selected; m != nil {
-					used[m.ID] = true
+					if used[m.ID] == nil {
+						used[m.ID] = map[time.Time]bool{}
+					}
+					for _, p := range m.Periods {
+						used[m.ID][p.Start] = true
+					}
 				}
 			}
 		}
 		for _, m := range ms {
-			if !used[m.ID] {
-				out = append(out, api.UnassignedMeasurement{Reading: m, Targets: targets[m.ID]})
+			if used[m.ID] != nil && len(m.Periods) == 0 {
+				continue
+			}
+			if rest := m.Unassigned(used[m.ID]); rest != nil && rest.End.After(from) {
+				out = append(out, api.UnassignedMeasurement{Reading: *rest, Targets: targets[m.ID]})
 			}
 		}
 		return nil

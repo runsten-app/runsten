@@ -12,6 +12,7 @@ type MeasurementKey struct {
 
 // ChargingMeasurement describes delivered energy, never a period meter index.
 type ChargingMeasurement struct {
+	Periods          []DeliveryPeriod
 	InstallationName string
 	Supply           *Supply
 	Overlap          bool
@@ -53,6 +54,7 @@ type MeasurementOption struct {
 // Count exact windows separately: an explicit choice can disambiguate cars,
 // but cannot distinguish two charges of the same car with identical bounds.
 type ownership struct {
+	periods         []int
 	possible, exact int
 	concurrent      bool
 }
@@ -68,6 +70,9 @@ func (m ChargingMeasurement) anchored(c Charge, vehicle, place string) bool {
 // A second possible car, even off the requested page, rules out automatic attribution.
 func MatchMeasurements(page []Charge, vehicle string, places []Place, observations []ChargingMeasurement, candidates iter.Seq2[string, Charge]) {
 	counts := make([]ownership, len(observations))
+	for i, m := range observations {
+		counts[i].periods = make([]int, len(m.Periods))
+	}
 	for id, c := range candidates {
 		p, _ := PlaceOf(c, places)
 		for j, m := range observations {
@@ -78,6 +83,11 @@ func MatchMeasurements(page []Charge, vehicle string, places []Place, observatio
 			}
 			if m.overlaps(c, id, p.ID) {
 				counts[j].possible++
+				for k, p := range m.Periods {
+					if p.overlaps(c) {
+						counts[j].periods[k]++
+					}
+				}
 				if m.anchored(c, id, p.ID) {
 					counts[j].exact++
 				}
@@ -106,7 +116,18 @@ func selectMeasurement(c Charge, vehicle, place string, observations []ChargingM
 		if (manual || m.ChosenVehicle != "") && count.exact == 1 && !anchored {
 			continue
 		}
-		o := MeasurementOption{Reading: m, Selectable: manual || m.covers(c)}
+		usable := manual || m.covers(c)
+		selectable := usable
+		if len(m.Periods) > 0 {
+			m, count.possible = m.deliveryFor(c, count.periods)
+			if m == nil {
+				continue
+			}
+			usable = m.coversDelivery(c)
+			// A saved choice binds the entire observation to one charge.
+			selectable = usable && len(m.Periods) == len(observations[j].Periods)
+		}
+		o := MeasurementOption{Reading: m, Selectable: selectable}
 		o.Confirm = (manual || m.ChosenVehicle != "") && !anchored
 		// A pending choice can still be undone on its original vehicle.
 		o.Chosen = m.ChosenVehicle != "" && m.ChosenVehicle == vehicle
@@ -120,7 +141,7 @@ func selectMeasurement(c Charge, vehicle, place string, observations []ChargingM
 			if match.Selected == nil && match.Reason != "confirmation" {
 				match.Reason = "ambiguous"
 			}
-		case !o.Selectable:
+		case !usable:
 			if match.Reason == "" {
 				match.Reason = "incomplete"
 			}

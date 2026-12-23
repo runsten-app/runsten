@@ -79,6 +79,45 @@ func TestChargingMeasurements(t *testing.T) {
 	}
 	first := func() core.Charge { return read(v, api.EventQuery{Limit: 1})[0] }
 	assert(first(), "matched", 20)
+	m.End = t0.Add(3 * time.Hour)
+	m.Periods = []core.DeliveryPeriod{{Start: t0, End: t0.Add(time.Hour), KWh: 18}, {Start: t0.Add(2 * time.Hour), End: m.End, KWh: 2}}
+	put()
+	put()
+	assert(first(), "matched", 18)
+	if err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", place)
+		return err
+	}); err == nil {
+		t.Fatal("old writer retained stale periods")
+	}
+	rest, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(rest) != 1 || rest[0].Reading.KWh != 2 || len(rest[0].Targets) != 0 {
+		t.Fatalf("unassigned periods: %+v", rest)
+	}
+	m.Periods[0].KWh, m.Periods[1].KWh = 17, 3
+	put()
+	assert(first(), "matched", 17)
+	save(v, chargesAt(0, 2))
+	both := read(v, api.EventQuery{})
+	if len(both) != 2 {
+		t.Fatalf("expected two charges, got %d", len(both))
+	}
+	for _, c := range both {
+		if c.Start.After.Equal(t0) {
+			assert(c, "matched", 17)
+		} else {
+			assert(c, "matched", 3)
+		}
+	}
+	rest, _, err = s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(rest) != 0 {
+		t.Fatal("fully assigned session still listed")
+	}
+	save(v, cs)
+	m.Periods = nil
+	m.End = t0.Add(time.Hour)
 	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 14}}}
 	put()
 	for _, query := range []string{"UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", "DELETE FROM place_tariffs WHERE place_id=$1"} {

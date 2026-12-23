@@ -129,6 +129,23 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json
 
 Use the place ID from your account and the vehicle ID if known, otherwise `null`. Give the charger identifier (up to 128 characters), a positive time interval, the delivered energy and the meter's positive resolution in kWh. Use `session` for a session total or `counter_delta` for a difference measured across that session. A period meter index cannot establish a session total. Report `partial` or `unknown` coverage if gaps, resets or interruptions prevent verifying the entire interval.
 
+If the cable stays connected while charging stops and resumes, keep the plug-in and unplug times on the session. Optionally add `periods` to the same PUT. For example, a 12 kWh session can include this breakdown.
+
+```json
+{
+  "periods": [
+    {"started_at":"2026-09-28T18:35:00Z","ended_at":"2026-09-28T18:50:00Z","kwh":5},
+    {"started_at":"2026-09-28T19:05:00Z","ended_at":"2026-09-28T19:27:00Z","kwh":7}
+  ]
+}
+```
+
+Send 1 to 512 ordered, non-overlapping periods within the session. Each must have a positive duration at microsecond precision and positive metered kWh. Their sum must equal the session total (within 0.00000001 kWh). Use the meter's resolution for the session. Omit idle time. Mark the whole session partial if gaps could hide delivery. Keep the same key on retries and include the full breakdown on corrections. Omitting `periods` restores the original strict session matching.
+
+Runsten groups periods by the completed charges they overlap. A period shared by multiple possible charges blocks automatic attribution to those charges. The first and last delivery boundaries must fall within the vehicle’s respective start and end bounds, allowing up to three minutes on either side for reporting delays. The allowance never creates an overlap or relaxes the comparison for charging losses. A long tail of continuous delivery can therefore prevent a match. A separate period after charging stays unassigned.
+
+When a session splits across charges, each charge shows only its own total and delivery times. A driver can only choose a whole reading. Runsten keeps supply intervals wholly contained in the selected periods and drops the session-wide valuation on a split. Uncertain supply stays unattributed.
+
 Use one writer per key and finish retrying a request before sending a correction or withdrawal. The last write wins. A delayed PUT can overwrite a correction or restore a withdrawn session, and a delayed DELETE can remove a replacement. Retry after a timeout only while the intended state is unchanged. To correct it, replace the whole body at the same URL. To withdraw it, send `DELETE` to that URL. Both return 204, including a repeated deletion. An unknown place or vehicle, including one in another account, returns 404. The account export includes `charging_measurements`, even before a charge exists. Deleting the place, the explicitly named vehicle or the account removes its measurements.
 
 Runsten never creates a charge from this input. It checks all overlapping completed charges at the effective place, including places set by hand, across vehicles, pages and periods. A vehicle ID restricts the search to that vehicle. Intervals that only touch do not overlap. The decision is recomputed after corrections, late arrivals, place changes and rebuilds.
@@ -141,9 +158,9 @@ Read `energy.measurement_reason` on a completed charge.
 |---|---|
 | `unavailable` | The external lookup failed. The charge still shows its original figures. Retry the read later. |
 | `none` | No external session overlaps at this place for this vehicle. |
-| `incomplete` | Coverage is uncertain or the boundaries fall outside the car's respective start and end bounds. Separate fragments are never added. |
+| `incomplete` | Coverage is uncertain or the boundaries fall outside the car's respective start and end bounds. Separate PUT keys are never added. |
 | `ambiguous` | More than one charge could own the observation. It stays unassigned. |
-| `matched` | One complete session covers this charge alone, including any pauses. |
+| `matched` | One complete session or an unambiguous group of its delivery periods covers the charge. |
 | `duplicate` | Complete candidates agree on the total and supply attribution. The first by source, instance and key supplies it once. |
 | `conflict` | Complete candidates disagree. If only supply differs, the shared delivered total remains available without a tariff estimate. |
 | `confirmation` | A previous link is uncertain. Check the observation before confirming. |
@@ -175,7 +192,7 @@ For the other actions, send the candidate's `id` and set both numeric fields to 
 
 `GET /api/v1/charging-measurements/sources` groups visible external sessions by place, charger, reporting service and installation. The charger number is local to this response. Unknown device and service names become `other`. The latest session supplies coverage, end time and the optional vehicle ID. `received_at` is the latest insert or correction among retained sessions, null when unknown. Replaying a session unchanged leaves the timestamp alone.
 
-`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context. Each session’s `targets` lists the vehicle and charge IDs where a driver can select it.
+`GET /api/v1/charging-measurements/unassigned` lists observations currently supplying no charge, even if no charge overlaps. For a partially assigned session it returns the remaining kWh and the span of the remaining periods. The account’s history limit excludes observations with `ended_at` at or before `history_from`. Pass `next` as `?cursor=…` until it is empty. Each batch checks up to 100 observations, so `items` can be empty before the end. Selection flags apply only in charge context. Each session’s `targets` lists the vehicle and charge IDs where a driver can select it.
 
 ### Grid and solar supply
 

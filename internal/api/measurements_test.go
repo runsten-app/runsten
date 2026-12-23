@@ -34,6 +34,8 @@ func TestMeasurementWrites(t *testing.T) {
 	e, c := readerEnv(t)
 	url := e.api.URL + "/api/v1/charging-measurements/ha/garage/session-42"
 	body := `{"charger":"wallbox","place":"` + placeID(1) + `","vehicle":"` + car + `","started_at":"2026-09-28T18:30:00Z","ended_at":"2026-09-28T19:30:00Z","kwh":12,"resolution_kwh":0.01,"method":"counter_delta","coverage":"complete"}`
+	period := `{"started_at":"2026-09-28T18:31:00Z","ended_at":"2026-09-28T19:29:00Z","kwh":12}`
+	withPeriods := func(items string) string { return body[:len(body)-1] + `,"periods":[` + items + "]}" }
 	other := tokenWith(t, e, c, "charges:place")
 	bearer := tokenWith(t, e, c, "measurements:write")
 	if r, _ := withBearer(t, http.MethodPut, url, bearer, "text/plain", body); r.status != http.StatusUnsupportedMediaType {
@@ -55,6 +57,12 @@ func TestMeasurementWrites(t *testing.T) {
 		method, url, body string
 		status            int
 	}{
+		{http.MethodPut, url, withPeriods(period), 204},
+		{http.MethodPut, url, withPeriods(""), 400},
+		{http.MethodPut, url, withPeriods(strings.Replace(period, "18:31", "18:29", 1)), 400},
+		{http.MethodPut, url, withPeriods(strings.Replace(period, "19:29", "18:31", 1)), 400},
+		{http.MethodPut, url, withPeriods(strings.Replace(period, "12", "11", 1)), 400},
+		{http.MethodPut, url, withPeriods(strings.ReplaceAll(period+","+period, "12", "6")), 400},
 		{http.MethodPut, url, strings.Replace(body, "19:30", "18:30", 1), 400},
 		{http.MethodPut, url, strings.Replace(body, "counter_delta", "index", 1), 400},
 		{http.MethodPut, url, strings.Replace(body, placeID(1), placeID(2), 1), 404},

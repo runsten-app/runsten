@@ -1,0 +1,93 @@
+package core
+
+import (
+	"testing"
+	"time"
+)
+
+func TestDeliveryPeriods(t *testing.T) {
+	at := func(s string) time.Time {
+		d, err := time.ParseDuration(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return time.Unix(0, 0).Add(d)
+	}
+	charge := func(a, b, x, y string) Charge {
+		c := fixture()
+		c.Start = Bounds{After: at(a), Before: at(b)}
+		c.End = Bounds{After: at(x), Before: at(y)}
+		return c
+	}
+	period := func(a, b string, k float64) DeliveryPeriod { return DeliveryPeriod{at(a), at(b), k} }
+	m := ChargingMeasurement{PlaceID: "home", Start: at("0s"), End: at("9h43m28s"), Coverage: "complete", KWh: 16.328, Periods: []DeliveryPeriod{
+		period("1h13m24s", "1h39m42s", 1.618),
+		period("2h11m7s", "2h55m48s", 3.702),
+		period("2h57m21s", "4h17m18s", 7.047),
+		period("4h18m47s", "5h19m39s", 3.961),
+	}}
+	check := func(c Charge, reason string, want float64, others ...Charge) {
+		t.Helper()
+		page := []Charge{c}
+		MatchMeasurements(page, "car", []Place{flatPlace()}, []ChargingMeasurement{m}, func(yield func(string, Charge) bool) {
+			yield("car", c)
+			for _, other := range others {
+				yield("car", other)
+			}
+		})
+		got := page[0].Measurement
+		page[0].EnergyMeasuredKWh = known(0.1)
+		if got.Selected != nil && !got.Selected.covers(c) && (Pricing{}).ChargeEnergy(page[0]).LossesKWh.OK {
+			t.Fatal("estimated losses across mismatched boundaries")
+		}
+		if got.Reason != reason || (got.Selected != nil) != (want > 0) || got.Selected != nil && got.Selected.KWh != want {
+			t.Fatalf("want %s %v, got %+v %+v", reason, want, got, got.Selected)
+		}
+	}
+	a := charge("1h10m2s", "1h19m1s", "5h17m2s", "5h17m36s")
+	check(a, "matched", 16.328)
+	check(a, "ambiguous", 0, a)
+	m.Coverage = "partial"
+	check(a, "incomplete", 0)
+	m.Coverage = "complete"
+	m.Periods[0].Start = a.Start.Before.Add(17 * time.Second)
+	check(a, "matched", 16.328)
+	m.Periods[3].End = a.End.Before.Add(25 * time.Minute)
+	check(a, "incomplete", 0)
+	m.End = at("4h25m40s")
+	m.KWh = 5.376
+	m.Periods = []DeliveryPeriod{
+		period("12s", "2m16s", 0.214),
+		period("1h20m46s", "1h34m23s", 1.353),
+		period("1h46m12s", "2h49m40s", 3.368),
+		period("4h17m22s", "4h25m37s", 0.441),
+	}
+	first := charge("-21s", "30s", "1m39s", "2m13s")
+	second := charge("1h14m39s", "1h24m38s", "2h49m39s", "2h50m49s")
+	check(first, "matched", 0.214, second)
+	check(second, "matched", 4.721, first)
+	check(charge("10m", "11m", "20m", "21m"), "", 0)
+}
+
+func TestDeliverySupply(t *testing.T) {
+	start := time.Unix(0, 0)
+	end := start.Add(time.Hour)
+	later := end.Add(time.Hour)
+	m := ChargingMeasurement{
+		Start: start, End: later, KWh: 5, Periods: []DeliveryPeriod{{start, end, 2}, {end, later, 3}},
+		Supply: &Supply{Method: "reported", Valuation: &SourceValue{Currency: "EUR", Minor: 100}, Intervals: []SupplyInterval{
+			{Start: start, End: end, Solar: 2}, {Start: end, End: later, Grid: 3},
+		}},
+	}
+	rest := m.Unassigned(map[time.Time]bool{start: true})
+	if rest.KWh != 3 || rest.Supply.Valuation != nil || rest.SupplyBalance().Grid != 3 || rest.SupplyBalance().Solar != 0 {
+		t.Fatal(rest)
+	}
+	m.Supply.Intervals = []SupplyInterval{{Start: start, End: later, Grid: 3, Solar: 2}}
+	if b := m.Unassigned(map[time.Time]bool{start: true}).SupplyBalance(); b.Unknown != 3 {
+		t.Fatal(b)
+	}
+	if m.Unassigned(map[time.Time]bool{start: true, end: true}) != nil {
+		t.Fatal("fully assigned")
+	}
+}
