@@ -41,16 +41,17 @@ func (p MeasurementPath) key() core.MeasurementKey {
 type measurementInput struct {
 	MeasurementPath
 	Body struct {
-		Supply     *supplyInput `json:"supply,omitempty"`
-		Charger    string       `json:"charger" minLength:"1" maxLength:"128" pattern:"^[A-Za-z0-9_-]+$"`
-		Place      string       `json:"place" format:"uuid"`
-		Vehicle    *string      `json:"vehicle" format:"uuid" nullable:"true" doc:"Pass null when unknown."`
-		Start      time.Time    `json:"started_at"`
-		End        time.Time    `json:"ended_at"`
-		KWh        float64      `json:"kwh" minimum:"0" doc:"Energy delivered by the charger during this session."`
-		Resolution float64      `json:"resolution_kwh" exclusiveMinimum:"0"`
-		Coverage   string       `json:"coverage" enum:"complete,partial,unknown"`
-		Method     string       `json:"method" enum:"session,counter_delta" doc:"A session total or the difference of counter readings for this session."`
+		Periods    []core.DeliveryPeriod `json:"periods,omitempty" nullable:"false" minItems:"1" maxItems:"512" doc:"Ordered non-overlapping metered periods within this session, summing to kwh."`
+		Supply     *supplyInput          `json:"supply,omitempty"`
+		Charger    string                `json:"charger" minLength:"1" maxLength:"128" pattern:"^[A-Za-z0-9_-]+$"`
+		Place      string                `json:"place" format:"uuid"`
+		Vehicle    *string               `json:"vehicle" format:"uuid" nullable:"true" doc:"Pass null when unknown."`
+		Start      time.Time             `json:"started_at"`
+		End        time.Time             `json:"ended_at"`
+		KWh        float64               `json:"kwh" minimum:"0" doc:"Energy delivered by the charger during this session."`
+		Resolution float64               `json:"resolution_kwh" exclusiveMinimum:"0"`
+		Coverage   string                `json:"coverage" enum:"complete,partial,unknown"`
+		Method     string                `json:"method" enum:"session,counter_delta" doc:"A session total or the difference of counter readings for this session."`
 	}
 }
 
@@ -60,6 +61,16 @@ func (s *Server) putMeasurement(ctx context.Context, in *measurementInput) (*str
 		MeasurementKey: in.key(), Charger: b.Charger, PlaceID: b.Place,
 		Start: b.Start.UTC().Truncate(time.Microsecond), End: b.End.UTC().Truncate(time.Microsecond),
 		KWh: b.KWh, ResolutionKWh: b.Resolution, Coverage: b.Coverage, Method: b.Method,
+	}
+	if b.Periods != nil {
+		m.Periods = b.Periods
+		for i, p := range m.Periods {
+			m.Periods[i].Start = p.Start.UTC().Truncate(time.Microsecond)
+			m.Periods[i].End = p.End.UTC().Truncate(time.Microsecond)
+		}
+		if !m.ValidPeriods() {
+			return nil, invalidBody("periods", "invalid delivery period bounds or energy total")
+		}
 	}
 	if b.Supply != nil {
 		m.Supply = b.Supply.observation()

@@ -79,6 +79,45 @@ func TestChargingMeasurements(t *testing.T) {
 	}
 	first := func() core.Charge { return read(v, api.EventQuery{Limit: 1})[0] }
 	assert(first(), "matched", 20)
+	m.End = t0.Add(3 * time.Hour)
+	m.Periods = []core.DeliveryPeriod{{Start: t0, End: t0.Add(time.Hour), KWh: 18}, {Start: t0.Add(2 * time.Hour), End: m.End, KWh: 2}}
+	put()
+	put()
+	assert(first(), "matched", 18)
+	if err := s.inAccount(ctx, a, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, "UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", place)
+		return err
+	}); err == nil {
+		t.Fatal("old writer retained stale periods")
+	}
+	rest, _, err := s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(rest) != 1 || rest[0].Reading.KWh != 2 || len(rest[0].Targets) != 0 {
+		t.Fatalf("unassigned periods: %+v", rest)
+	}
+	m.Periods[0].KWh, m.Periods[1].KWh = 17, 3
+	put()
+	assert(first(), "matched", 17)
+	save(v, chargesAt(0, 2))
+	both := read(v, api.EventQuery{})
+	if len(both) != 2 {
+		t.Fatalf("expected two charges, got %d", len(both))
+	}
+	for _, c := range both {
+		if c.Start.After.Equal(t0) {
+			assert(c, "matched", 17)
+		} else {
+			assert(c, "matched", 3)
+		}
+	}
+	rest, _, err = s.UnassignedMeasurements(ctx, a, time.Time{}, "")
+	check(err)
+	if len(rest) != 0 {
+		t.Fatal("fully assigned session still listed")
+	}
+	save(v, cs)
+	m.Periods = nil
+	m.End = t0.Add(time.Hour)
 	m.Supply = &core.Supply{Method: "reported", Intervals: []core.SupplyInterval{{Start: m.Start, End: m.End, Grid: 6, Solar: 14}}}
 	put()
 	for _, query := range []string{"UPDATE charging_measurements SET id=gen_random_uuid(), kwh=19 WHERE place_id=$1", "DELETE FROM place_tariffs WHERE place_id=$1"} {
@@ -588,5 +627,74 @@ func TestMeasurementEditLocksChargeAgainstRebuild(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestCorrectedDeliveryChoice(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	account, v := newVehicle(t, s, "driver", "WBA00000000000001")
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	place, err := s.CreatePlace(ctx, account, home(t))
+	check(err)
+	cs := chargesAt(0, 2)
+	check(s.SaveDerivation(ctx, account, v, time.Time{}, core.Result{Charges: cs}))
+	m := core.ChargingMeasurement{MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "42"}, Charger: "garage", PlaceID: place, Start: t0, End: t0.Add(3 * time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22}
+	put := func(i int) {
+		m.Periods = []core.DeliveryPeriod{{Start: cs[i].Start.After, End: cs[i].End.Before, KWh: 22}}
+		check(s.PutMeasurement(ctx, account, m))
+	}
+	read := func(i int) core.MeasurementMatch {
+		p, _, err := s.FindCharge(ctx, account, v, api.EventRef{DetectedAt: cs[i].DetectedAt})
+		check(err)
+		return p.Charges[0].Measurement
+	}
+	put(0)
+	ref := api.EventRef{DetectedAt: cs[0].DetectedAt}
+	edit := api.MeasurementEdit{Action: "choose", Place: place, Start: t0, End: cs[0].End.Before, ID: read(0).Selected.ID}
+	check(s.EditMeasurement(ctx, account, v, ref, edit))
+	put(1)
+	got := read(0)
+	if got.Reason != "confirmation" || got.Selected != nil || len(got.Options) != 1 || got.Options[0].Selectable || !got.Options[0].Chosen {
+		t.Fatal(got)
+	}
+	edit.Action, edit.ID = "undo", got.Options[0].Reading.ID
+	check(s.EditMeasurement(ctx, account, v, ref, edit))
+	if len(read(0).Options) != 0 || read(1).Reason != "matched" {
+		t.Fatal("undo did not release corrected periods")
+	}
+
+	// Simulate the previous API with the same account role and no period flags.
+	for _, q := range []string{
+		"SELECT kwh FROM charging_measurements",
+		`INSERT INTO charging_measurements AS old (account_id,source,instance,external_key,charger,place_id,started_at,ended_at,kwh,resolution_kwh,coverage,method)
+ VALUES ($1,'ha','garage','42','garage',$2,$3,$4,22,0.1,'complete','session')
+ ON CONFLICT (account_id,source,instance,external_key) DO UPDATE SET id=excluded.id WHERE old.kwh<>excluded.kwh`,
+	} {
+		err := s.inAccount(ctx, account, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(ctx, "SET LOCAL runsten.period_read='off'"); err != nil {
+				return err
+			}
+			var args []any
+			if q[0] == 'I' {
+				args = []any{account, place, m.Start, m.End}
+			}
+			_, err := tx.Exec(ctx, q, args...)
+			return err
+		})
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.Code != "P0001" {
+			t.Fatalf("legacy access %s: %v", q, err)
+		}
+	}
+	m.Periods = nil
+	check(s.PutMeasurement(ctx, account, m))
+	if read(1).Selected != nil {
+		t.Fatal("replacement kept old periods")
 	}
 }

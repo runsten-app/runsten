@@ -2540,6 +2540,24 @@ components:
         - delivered_at
         - abandoned_at
       type: object
+    DeliveryPeriod:
+      additionalProperties: false
+      properties:
+        ended_at:
+          format: date-time
+          type: string
+        kwh:
+          exclusiveMinimum: 0
+          format: double
+          type: number
+        started_at:
+          format: date-time
+          type: string
+      required:
+        - started_at
+        - ended_at
+        - kwh
+      type: object
     Demo:
       additionalProperties: false
       properties:
@@ -4061,6 +4079,13 @@ components:
             - session
             - counter_delta
           type: string
+        periods:
+          description: Ordered non-overlapping metered periods within this session, summing to kwh.
+          items:
+            $ref: "#/components/schemas/DeliveryPeriod"
+          maxItems: 512
+          minItems: 1
+          type: array
         place:
           format: uuid
           type: string

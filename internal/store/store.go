@@ -67,7 +67,7 @@ func (s *Store) readInAccount(ctx context.Context, accountID string, fn func(pgx
 
 func (s *Store) inAccountTx(ctx context.Context, opts pgx.TxOptions, accountID string, fn func(pgx.Tx) error) error {
 	err := pgx.BeginTxFunc(ctx, s.pool, opts, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT set_config('runsten.account_id', $1, true)", accountID); err != nil {
+		if _, err := tx.Exec(ctx, "SELECT set_config('runsten.account_id', $1, true), set_config('runsten.period_read', 'on', true)", accountID); err != nil {
 			return fmt.Errorf("setting account: %w", err)
 		}
 		return fn(tx)
