@@ -46,7 +46,6 @@ const readings = computed(() => {
 const level = computed(() =>
   props.charge.soc_pct === null ? null : Math.max(0, Math.min(100, props.charge.soc_pct)),
 )
-const hasTip = computed(() => level.value !== null && level.value > 0 && level.value < 100)
 // A split can expire before its parent sample. Never infer zero from an absent source.
 const supply = computed(() => {
   const power = props.charge.charger_power
@@ -164,17 +163,31 @@ const supply = computed(() => {
                   />
                 </svg>
               </template>
+              <template v-else-if="!charge.charger_power">
+                <svg
+                  class="plug"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M2 16H15M2 32H15M15 7V41M15 10H24A14 14 0 0 1 24 38H15M38 24H48" />
+                </svg>
+                <div class="cable"></div>
+              </template>
               <svg
-                v-else
+                v-if="reading.key === 'vehicle'"
                 class="vehicle"
                 viewBox="-60 -60 120 120"
                 fill="none"
                 stroke="currentColor"
               >
                 <circle class="track" r="57" stroke-width="5" />
-                <g v-if="level !== null" transform="rotate(-90)">
+                <g transform="rotate(-90)">
                   <circle
-                    v-if="level > 0"
+                    v-if="level !== null && level > 0"
                     class="level"
                     pathLength="100"
                     r="57"
@@ -182,8 +195,16 @@ const supply = computed(() => {
                     stroke-linecap="round"
                     :stroke-dasharray="level + ' 100'"
                   />
+                  <path
+                    v-if="charge.target_soc_pct !== null"
+                    class="target"
+                    :transform="'rotate(' + charge.target_soc_pct * 3.6 + ')'"
+                    d="M47 0H51"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
                   <circle
-                    v-if="reading.active && hasTip"
+                    v-if="reading.active && level !== null && level > 0 && level < 100"
                     class="tip"
                     :transform="'rotate(' + level * 3.6 + ')'"
                     cx="57"
@@ -208,6 +229,12 @@ const supply = computed(() => {
                   {{ f.quantity(level, 'percent') }}
                 </text>
               </svg>
+            </div>
+            <div
+              v-if="reading.key === 'vehicle' && charge.target_soc_pct !== null"
+              class="goal text-body-small"
+            >
+              {{ t('charge.target') }} · {{ f.quantity(charge.target_soc_pct, 'percent') }}
             </div>
             <div v-if="reading.at" class="sample text-body-small text-medium-emphasis">
               <time :datetime="reading.at">{{ f.dateTime(reading.at, now) }}</time>
@@ -251,6 +278,7 @@ const supply = computed(() => {
   place-items: center;
 }
 .vehicle {
+  overflow: visible;
   width: var(--ring);
 }
 .vehicle text {
@@ -291,19 +319,40 @@ const supply = computed(() => {
   );
 }
 .solo {
+  --wire: clamp(4rem, 16cqi, 11rem);
+  --diagram: calc(var(--station) + var(--wire) + var(--ring));
   display: block;
   width: fit-content;
   max-width: 100%;
   text-align: start;
 }
 .solo .fact {
-  padding: 0 0 0 calc(var(--ring) + 1.25rem);
+  padding: 0 0 0 calc(var(--diagram) + 1.25rem);
   min-height: var(--ring);
   display: grid;
   align-content: center;
 }
 .solo .symbol {
-  width: var(--ring);
+  width: var(--diagram);
+  display: flex;
+  justify-content: center;
+}
+.plug {
+  width: var(--station);
+}
+.solo .cable {
+  position: static;
+  width: var(--wire);
+}
+@container (max-width: 29rem) {
+  .solo .fact {
+    padding: calc(var(--ring) + 0.75rem) 0 0;
+    min-width: var(--diagram);
+    text-align: center;
+  }
+  .solo .symbol {
+    margin: auto;
+  }
 }
 .sample {
   margin-top: 0.25rem;
@@ -415,16 +464,16 @@ const supply = computed(() => {
 }
 @media (prefers-reduced-motion: no-preference) {
   .travel .stream {
-    animation: feed 1.6s linear 2;
+    animation: feed 1.6s linear infinite;
   }
   .solar.travel::after {
-    animation: down 1.6s linear 2;
+    animation: down 1.6s linear infinite;
   }
   .moving .cable::after {
-    animation: deliver 1.15s linear 2;
+    animation: deliver 1.15s linear infinite;
   }
   .moving .tip {
-    animation: signal 2s ease-in-out 2;
+    animation: signal 2s ease-in-out infinite;
   }
 }
 @keyframes feed {
@@ -444,7 +493,8 @@ const supply = computed(() => {
 }
 @keyframes signal {
   50% {
-    opacity: 0.35;
+    opacity: 0.45;
+    r: 3px;
   }
 }
 @media (max-width: 600px) {

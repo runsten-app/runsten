@@ -123,12 +123,15 @@ it('distinguishes live vehicle and charger power and expires the paths independe
   const w = await mounted('2026-09-28T23:13:00Z', active)
   expect(w.find('.power-vehicle .moving').exists()).toBe(true)
   expect(w.find('.power-charger').exists()).toBe(false)
+  expect(w.find('.moving .plug + .cable').exists()).toBe(true)
   const sample = {
     ...active,
     charger_power: { supply: null, power_w: 7200, sampled_at: '2026-09-28T23:11:30Z' },
   }
   active.charger_power = sample.charger_power
   await flushPromises()
+  expect(w.find('.plug').exists()).toBe(false)
+  expect(w.findAll('.cable')).toHaveLength(1)
   expect(w.get('.power-charger').text()).toContain('Last sample')
   expect(w.get('.power-charger time').attributes('datetime')).toBe(sample.charger_power.sampled_at)
   expect(w.findAll('.moving')).toHaveLength(1)
@@ -189,18 +192,25 @@ it('draws the reported battery level, including zero, and leaves missing data un
   const w = await mounted('2026-09-28T23:13:00Z', active)
   expect(w.get('.vehicle text').text()).toBe('52%')
   expect(w.get('.vehicle .level').attributes('stroke-dasharray')).toBe('52 100')
-  expect(w.find('.cable').exists()).toBe(false)
+  expect(w.get('.goal').text()).toBe('Target · 80%')
+  expect(w.get('.vehicle .target').attributes('transform')).toBe('rotate(288)')
+  active.target_soc_pct = null
+  await flushPromises()
+  expect(w.find('.goal, .vehicle .target').exists()).toBe(false)
   active.soc_pct = 0
   await flushPromises()
   expect(w.get('.vehicle text').text()).toBe('0%')
   active.soc_pct = null
+  active.target_soc_pct = 80
   await flushPromises()
+  expect(w.get('.vehicle .target').attributes('transform')).toBe('rotate(288)')
+  expect(w.find('.vehicle .tip').exists()).toBe(false)
   expect(w.find('.vehicle text').exists()).toBe(false)
   expect(w.find('.vehicle .level').exists()).toBe(false)
   w.unmount()
 })
 
-it('shows only fresh allocations, keeps zero distinct from unknown and never offers a pause control', async () => {
+it('shows only fresh allocations and animates active sources without controls', async () => {
   const charger = {
     power_w: 7400,
     sampled_at: open.read_at,
@@ -212,7 +222,9 @@ it('shows only fresh allocations, keeps zero distinct from unknown and never off
     charger_power: charger,
   })
   const w = await mounted('2026-09-28T23:13:00Z', active)
-  expect(w.find('.charging-flow button').exists()).toBe(false)
+  expect(w.find('.charging-flow input, .charging-flow button').exists()).toBe(false)
+  expect(w.findAll('.travel')).toHaveLength(2)
+  expect(w.find('.moving .tip').exists()).toBe(true)
   expect(w.findAll('.stream')).toHaveLength(2)
   expect(facts(w, 'charging-flow')).toMatchObject({ Solar: '4.2 kW', Grid: '3.2 kW' })
   active.charger_power = { ...charger, supply: { ...charger.supply, solar_w: 0 } }
