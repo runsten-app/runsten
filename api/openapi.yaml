@@ -306,7 +306,7 @@ components:
             - $ref: "#/components/schemas/CapacityQuartiles"
             - type: "null"
         cycles:
-          description: "The energy the charges put through the battery over the reference capacity: an estimate too. null without a reference."
+          description: The energy the charges put through the battery over the automatic capacity, independent of the owner setting. null without an automatic capacity.
           format: double
           type:
             - number
@@ -341,7 +341,7 @@ components:
             - $ref: "#/components/schemas/RatedEfficiency"
             - type: "null"
         reference:
-          description: The capacity the estimates are compared with and bounded by. null when neither the variant's net capacity nor the vendor's is known, and then no estimate is set aside as implausible, no deviation is shown and no cycles either.
+          description: Comparison capacity, if known. With owner_reference=true an owner setting overrides the automatic reference only for this comparison and deviation_pct.
           oneOf:
             - $ref: "#/components/schemas/CapacityReference"
             - type: "null"
@@ -755,19 +755,33 @@ components:
       additionalProperties: false
       properties:
         capacity_kwh:
-          description: The net capacity of the vehicle's variant, or else the capacity the vendor reports.
+          description: Capacity used for the comparison, in kWh.
           exclusiveMinimum: 0
           format: double
           type: number
         source:
-          description: "catalog_net: the net capacity of the vehicle's variant in Runsten's catalog, an assumption (the state of charge running from 0 to 100 % over the usable capacity). api: the capacity the vendor reports, when the catalog does not know the variant or its net capacity."
+          description: "owner: usable capacity when new entered by the owner. catalog_net: variant net capacity. api: capacity reported by the vehicle."
           enum:
             - catalog_net
             - api
+            - owner
           type: string
       required:
         - capacity_kwh
         - source
+      type: object
+    CapacitySetting:
+      additionalProperties: false
+      properties:
+        capacity_when_new_kwh:
+          description: Usable battery capacity when new in kWh. Send null to restore the automatic reference.
+          exclusiveMinimum: 0
+          format: double
+          type:
+            - number
+            - "null"
+      required:
+        - capacity_when_new_kwh
       type: object
     Charge:
       additionalProperties: false
@@ -8558,6 +8572,13 @@ components:
           type:
             - string
             - "null"
+        capacity_when_new_kwh:
+          description: Usable capacity when new entered by the owner for comparison only. null for automatic selection.
+          exclusiveMinimum: 0
+          format: double
+          type:
+            - number
+            - "null"
         collection:
           description: What the collector wrote of the vehicle after its latest pass; null before the first one.
           oneOf:
@@ -8605,6 +8626,7 @@ components:
         - id
         - vin
         - alias
+        - capacity_when_new_kwh
         - idle_before_sleep_minutes
         - model
         - sheet
@@ -13223,6 +13245,13 @@ paths:
       description: "Over the whole history of the vehicle, one capacity estimate per source and charge and their aggregates: no period is chosen. A power estimate is the integral of the charging power over the charge's retained span, over the SoC change of the same readings; a billed one is the energy entered from the charge's receipt, over the SoC change of the whole charge. Neither is a measurement: the vehicle exposes no energy meter, and the integer SoC rounds a 20-point span by ±5 %. A rated one, for a vehicle that tells a rated range and measures the energy it charges (a Tesla), is the rated range at the end of the charge brought back to 100 % of the usable level, times the vehicle's rated efficiency (`rated_efficiency`), as TeslaMate reads it: the battery management system's own count. `current` is the median of the latest 20 estimates of the `basis`, every source together, or the rated estimates alone once there are 5; `deviation_pct` compares it with the reference capacity, signed and never clamped, so that a bias of the method shows as one instead of passing for a new battery. `change` waits for 12 months of history and twice 20 estimates: a ratio of two medians of the same method, in which a constant bias cancels, and the trend says more than the level. `cycles` is an estimate too, and `excluded` counts the candidates the filters set aside, by reason, so that the reader sees why there are few points. `vendor_health` is the state of health the vendor reports, and `vendor_health_pct` of each month the latest it reported in it: the vendor's own figure, shown beside the estimates and never mixed with them. `range_at_full` is the vehicle's own forecast of its consumption, which follows the season and the driving: shown apart, and never a measure of the battery. The months are split in the requested time zone, empty ones included; at most 400 of them."
       operationId: getVehicleBattery
       parameters:
+        - description: Set to true to use the owner's capacity when new for reference and deviation_pct when available. Omit for the automatic reference and the original v1 source values.
+          explode: false
+          in: query
+          name: owner_reference
+          schema:
+            description: Set to true to use the owner's capacity when new for reference and deviation_pct when available. Omit for the automatic reference and the original v1 source values.
+            type: boolean
         - description: The vehicle ID.
           in: path
           name: vehicle
@@ -13291,6 +13320,73 @@ paths:
       summary: The estimated battery capacity of a vehicle
       tags:
         - battery
+  /vehicles/{vehicle}/capacity-when-new:
+    put:
+      description: Only changes the comparison on the battery page. Energy, cycle counts and estimate filtering still use the automatic reference.
+      operationId: putCapacityWhenNew
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CapacitySetting"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+          description: The vehicle with its updated capacity setting.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Set the usable battery capacity when new
+      tags:
+        - vehicles
   /vehicles/{vehicle}/charge-statement:
     get:
       description: "The charges of a vehicle at one place over a month or a quarter, each with the energy at the charger, and their total: what an employer refunds by the kWh for a company car charged at home. A charge's energy has no verified meter certification: the selected charger total, then the maker's record, else an estimate from the battery and the charging efficiency. The place's meter, when its readings were entered near the period's bounds, gives the period's energy apart (meter), with its gap to the charges'. The price of the kWh is the refund's, not the place's tariff: the client applies it."

@@ -992,6 +992,7 @@
       "notEnough": "Än för få laddningar",
       "need": "{n} användbar laddning till krävs | {n} användbara laddningar till krävs",
       "reference": "Referenskapacitet",
+      "referenceOwner": "Kapacitet som nytt angiven av dig",
       "referenceCatalog": "Från modellens datablad",
       "referenceApi": "Som bilen anger den",
       "change": "Utveckling",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
       "internal": "Något gick fel. Försök igen senare."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Nytt batteri",
+    "field": "Användbar kapacitet som nytt",
+    "help": "Ange användbar kapacitet utan reserv för att jämföra med dagens uppskattning. Lämna tomt för automatiskt val. Bara jämförelsen ändras.",
+    "invalid": "Ange ett positivt tal i kWh.",
+    "saved": "Inställningen har sparats.",
+    "error": "Det gick inte att spara kapaciteten",
+    "retry": "Något gick fel. Försök igen senare.",
+    "save": "Spara",
+    "reset": "Använd standard"
   },
   "vehicleSleep": {
     "title": "Viloläge",

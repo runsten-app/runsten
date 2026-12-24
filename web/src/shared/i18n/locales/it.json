@@ -992,6 +992,7 @@
       "notEnough": "Non ci sono ancora abbastanza ricariche",
       "need": "Serve ancora {n} ricarica utilizzabile | Servono ancora {n} ricariche utilizzabili",
       "reference": "Capacità di riferimento",
+      "referenceOwner": "Capacità iniziale inserita da te",
       "referenceCatalog": "Dalla scheda tecnica del modello",
       "referenceApi": "Come indicata dall’auto",
       "change": "Andamento",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten non è raggiungibile. Riprovate tra un momento.",
       "internal": "Qualcosa è andato storto. Riprovate più tardi."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Batteria da nuova",
+    "field": "Capacità utile da nuova",
+    "help": "Inserisci la capacità utile senza riserva per confrontarla con la stima attuale. Lascia vuoto per la selezione automatica. Cambia solo il confronto.",
+    "invalid": "Inserisci un numero positivo in kWh.",
+    "saved": "Impostazione salvata.",
+    "error": "Impossibile salvare la capacità",
+    "retry": "Qualcosa è andato storto. Riprovate più tardi.",
+    "save": "Salva",
+    "reset": "Usa predefinito"
   },
   "vehicleSleep": {
     "title": "Sospensione",

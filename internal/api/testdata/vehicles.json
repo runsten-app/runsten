@@ -4,6 +4,7 @@
       "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a01",
       "vin": "YV1SMLT0000DT0001",
       "alias": null,
+      "capacity_when_new_kwh": null,
       "idle_before_sleep_minutes": null,
       "model": {
         "family": "XC40",
@@ -80,6 +81,7 @@
       "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a02",
       "vin": "YV1SMLT0000DT0002",
       "alias": null,
+      "capacity_when_new_kwh": null,
       "idle_before_sleep_minutes": null,
       "model": {
         "family": null,
@@ -121,6 +123,7 @@
       "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a04",
       "vin": "YV1SMLT0000DT0004",
       "alias": null,
+      "capacity_when_new_kwh": null,
       "idle_before_sleep_minutes": null,
       "model": {
         "family": "EX30",
@@ -175,6 +178,7 @@
       "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a05",
       "vin": "YV1SMLT0000DT0005",
       "alias": null,
+      "capacity_when_new_kwh": null,
       "idle_before_sleep_minutes": null,
       "model": {
         "family": null,
@@ -216,6 +220,7 @@
       "id": "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a06",
       "vin": "LPSVSEDE5RL000001",
       "alias": null,
+      "capacity_when_new_kwh": null,
       "idle_before_sleep_minutes": null,
       "model": {
         "family": "Polestar 2",

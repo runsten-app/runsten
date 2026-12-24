@@ -476,8 +476,8 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 			}
 		}
 	}
-	if t.Current.OK && reference.OK {
-		t.DeviationPct = known(percentChange(t.Current.V.Median, reference.V.KWh))
+	if reference.OK {
+		t.DeviationPct = t.DeviationFrom(reference.V.KWh)
 	}
 	// The evolution compares the median of the first RecentCount estimates with the
 	// current one, the median of the last ones: both windows must lie in the history
@@ -607,3 +607,12 @@ func quantile(sorted []float64, f float64) float64 {
 // percentChange is v over base, minus one, in whole percent: signed and never clamped,
 // so that a positive bias of the method shows as one instead of passing for health.
 func percentChange(v, base float64) int { return int(math.Round((v/base - 1) * 100)) }
+
+// DeviationFrom compares the current median with a positive capacity when new
+// without changing the reference used to filter estimates and count cycles.
+func (t Trend) DeviationFrom(kwh float64) Value[int] {
+	if !t.Current.OK || kwh <= 0 {
+		return Value[int]{}
+	}
+	return known(percentChange(t.Current.V.Median, kwh))
+}

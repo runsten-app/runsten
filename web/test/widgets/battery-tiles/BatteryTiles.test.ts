@@ -167,6 +167,14 @@ describe('BatteryTiles', () => {
     expect(tile(w, 'capacity').value).toBe('≈ 94%')
   })
 
+  it('uses the owner’s reference for the gauge and names its source', async () => {
+    const b = structuredClone(battery) as Battery
+    b.reference = { source: 'owner', capacity_kwh: 80 }
+    const w = await tiles(b)
+    expect(tile(w, 'reference').notes).toEqual(['Capacity when new entered by you'])
+    expect(tile(w, 'capacity').value).toBe('≈ 92%')
+  })
+
   it('draws the gauge clamped to its scale, the figure under it exact', async () => {
     const b = structuredClone(battery) as Battery
     if (b.current) b.current = { ...b.current, capacity_kwh: 78, q1_kwh: 77, q3_kwh: 79 }

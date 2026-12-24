@@ -396,6 +396,7 @@ func run(args []string) error {
 		Models:           st,
 		Aliases:          st,
 		CustomPictures:   st,
+		Capacities:       st,
 		Sleep:            st,
 		Deletion:         st,
 		Costs:            st,
