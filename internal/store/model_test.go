@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -312,6 +313,26 @@ func TestVehicleIdleBeforeSleep(t *testing.T) {
 		})
 		if err == nil {
 			t.Errorf("idle_before_sleep_minutes %d stored", bad)
+		}
+	}
+}
+
+func TestCapacityWhenNew(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, va := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, _ := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	kwh := 76.5
+	if err := s.SetCapacityWhenNew(ctx, b, va, &kwh); !errors.Is(err, api.ErrNotFound) {
+		t.Fatalf("cross-account write: %v", err)
+	}
+	for _, value := range []*float64{&kwh, nil} {
+		if err := s.SetCapacityWhenNew(ctx, a, va, value); err != nil {
+			t.Fatal(err)
+		}
+		v, ok, err := s.Vehicle(ctx, a, va)
+		if err != nil || !ok || !reflect.DeepEqual(v.CapacityWhenNewKWh, value) {
+			t.Fatalf("read: %+v, %v", v, err)
 		}
 	}
 }

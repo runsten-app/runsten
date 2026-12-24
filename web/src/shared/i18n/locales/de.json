@@ -992,6 +992,7 @@
       "notEnough": "Noch nicht genug Ladevorgänge",
       "need": "Noch {n} verwertbarer Ladevorgang nötig | Noch {n} verwertbare Ladevorgänge nötig",
       "reference": "Referenzkapazität",
+      "referenceOwner": "Von Ihnen eingegebene Kapazität im Neuzustand",
       "referenceCatalog": "Laut Datenblatt des Modells",
       "referenceApi": "Vom Auto gemeldet",
       "change": "Entwicklung",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "internal": "Etwas ist schiefgelaufen. Versuchen Sie es später noch einmal."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Batterie im Neuzustand",
+    "field": "Nutzbare Kapazität im Neuzustand",
+    "help": "Geben Sie die nutzbare Kapazität ohne Reserve für den Vergleich mit der aktuellen Schätzung ein. Leer lassen für die automatische Auswahl. Nur der Vergleich ändert sich.",
+    "invalid": "Geben Sie eine positive Zahl in kWh ein.",
+    "saved": "Einstellung gespeichert.",
+    "error": "Kapazität konnte nicht gespeichert werden",
+    "retry": "Etwas ist schiefgelaufen. Versuchen Sie es später noch einmal.",
+    "save": "Speichern",
+    "reset": "Standard verwenden"
   },
   "vehicleSleep": {
     "title": "Ruhezustand",

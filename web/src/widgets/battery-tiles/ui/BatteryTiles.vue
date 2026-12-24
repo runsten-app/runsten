@@ -75,9 +75,11 @@ const tiles = computed<Tile[]>(() => {
       value: b.reference ? f.quantity(b.reference.capacity_kwh, 'kWh') : f.unknown(),
       notes: b.reference
         ? [
-            b.reference.source === 'catalog_net'
-              ? t('battery.tile.referenceCatalog')
-              : t('battery.tile.referenceApi'),
+            b.reference.source === 'owner'
+              ? t('battery.tile.referenceOwner')
+              : b.reference.source === 'catalog_net'
+                ? t('battery.tile.referenceCatalog')
+                : t('battery.tile.referenceApi'),
           ]
         : [],
     },

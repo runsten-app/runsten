@@ -43,10 +43,11 @@ describe('VehicleSettingsPage', () => {
     expect(w.find('.vehicle-model form').exists()).toBe(true)
     // Its alias and sheet after the model; the deletion last, on a tile of its own.
     const tiles = w.findAll('.tiles > *')
-    const named = ['vehicle-alias', 'vehicle-sheet', 'delete-vehicle']
+    const named = ['vehicle-alias', 'vehicle-capacity', 'vehicle-sheet', 'delete-vehicle']
     expect(tiles.map((t) => t.classes().find((c) => named.includes(c)))).toEqual([
       undefined,
       'vehicle-alias',
+      'vehicle-capacity',
       'vehicle-sheet',
       'delete-vehicle',
     ])

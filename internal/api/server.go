@@ -156,6 +156,7 @@ type Vehicle struct {
 	// IdleBeforeSleepMinutes is how long the vehicle stands parked and awake before its
 	// sleep window opens, in minutes; 0: the source's default.
 	IdleBeforeSleepMinutes int
+	CapacityWhenNewKWh     *float64
 }
 
 // Collection is what the collector wrote of a vehicle after its latest pass: whether
@@ -237,6 +238,7 @@ type Config struct {
 	Models         VehicleModels
 	Aliases        VehicleAliases
 	CustomPictures CustomPictures
+	Capacities     VehicleCapacity
 	Sleep          VehicleSleep
 	Deletion       VehicleDeletion
 	Costs          ChargeCosts
@@ -439,6 +441,7 @@ func New(cfg Config) *Server {
 	s.registerTeslaMate(s.api)
 	s.registerModel(s.api)
 	s.registerAlias(s.api)
+	s.registerCapacityWhenNew(s.api)
 	s.registerSleep(s.api)
 	s.registerSheet(s.api)
 	s.registerDeletion(s.api)

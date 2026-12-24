@@ -37,6 +37,15 @@ export function setVehicleAlias(vehicle: string, alias: AliasChoice): Promise<Ve
   )
 }
 
+export function setCapacityWhenNew(vehicle: string, kwh: number | null): Promise<Vehicle> {
+  return unwrap(
+    api.PUT('/vehicles/{vehicle}/capacity-when-new', {
+      params: { path: { vehicle } },
+      body: { capacity_when_new_kwh: kwh },
+    }),
+  )
+}
+
 export function setVehicleSleep(vehicle: string, sleep: SleepChoice): Promise<Vehicle> {
   return unwrap(
     api.PUT('/vehicles/{vehicle}/sleep', { params: { path: { vehicle } }, body: sleep }),

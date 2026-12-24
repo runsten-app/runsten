@@ -8,6 +8,7 @@ export {
   setVehicleAlias,
   setVehicleModel,
   setVehiclePicture,
+  setCapacityWhenNew,
   setVehicleSleep,
   vehiclePicturePath,
 } from './api/vehicleApi'

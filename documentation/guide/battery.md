@@ -8,11 +8,19 @@ The battery page estimates the remaining capacity of the battery, from its charg
 
 <Screen view="battery" alt="The battery page: the estimated capacity against the data sheet, and its estimates over time." />
 
-- **The gauge** compares the current estimate with the capacity of the model's data sheet, with its margin.
+- **The gauge** compares the current estimate with the reference capacity, with its margin.
 - **The chart** shows each charge's estimate against the date or the mileage, with the monthly median and its middle half.
 - **The maker's own figure**, for a car that reports its state of health ([A Volvo](#a-volvo)): its latest value with its date, and its monthly value beside the estimates.
 - **The evolution** over the months appears once there are 12 months of history and enough estimates.
 - **The range at 100 %** is the car's own forecast; it follows the season and the driving, never the battery alone. A Tesla's is its rated range, which follows the battery ([A Tesla](#a-tesla)).
+
+## Capacity when new
+
+If you know how much energy your battery could **use** when new, open the vehicle’s settings and enter that value in kWh under **Battery when new**. Use the usable capacity, excluding the reserve. Leave the field empty and save to restore the automatic reference. Runsten uses the variant’s net capacity when available, then the capacity the car reports.
+
+The battery page shows which reference it uses. For example, an estimate of 71 kWh compared with 76 kWh when new gives about 93% remaining. You can enter a reference even when Runsten has none for your car.
+
+This setting changes only the comparison. Runsten still uses the automatic capacity to check estimates and count equivalent cycles. The charge history, energy calculations and the manufacturer’s own health figure stay the same.
 
 ## How it is estimated
 

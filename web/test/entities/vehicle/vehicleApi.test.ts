@@ -8,6 +8,7 @@ import {
   setVehicleAlias,
   setVehicleModel,
   setVehicleSleep,
+  setCapacityWhenNew,
   setVehiclePicture,
   vehicleKeys,
 } from '@/entities/vehicle'
@@ -64,6 +65,15 @@ describe('vehicle API', () => {
     const requests = stubFetch({ [`PUT /vehicles/${named.id}/alias`]: () => json(named) })
     expect(await setVehicleAlias(named.id, { alias: 'Fleet car 12' })).toEqual(named)
     expect(await requests[0]?.json()).toEqual({ alias: 'Fleet car 12' })
+  })
+
+  it('writes the comparison capacity for one vehicle', async () => {
+    const updated = { ...chosen, capacity_when_new_kwh: 76.5 }
+    const requests = stubFetch({
+      [`PUT /vehicles/${chosen.id}/capacity-when-new`]: () => json(updated),
+    })
+    expect(await setCapacityWhenNew(chosen.id, 76.5)).toEqual(updated)
+    expect(await requests[0]?.json()).toEqual({ capacity_when_new_kwh: 76.5 })
   })
 
   it('writes the sleep idle time', async () => {

@@ -5,6 +5,7 @@ import { vehicleLabel, VehicleSheet } from '@/entities/vehicle'
 import { DeleteVehicle } from '@/features/delete-vehicle'
 import { VehicleModelForm } from '@/features/edit-vehicle-model'
 import { VehiclePictureForm } from '@/features/edit-vehicle-picture'
+import { VehicleCapacityForm } from '@/features/edit-vehicle-capacity'
 import { VehicleSleepForm } from '@/features/edit-vehicle-sleep'
 import { VehicleAliasForm } from '@/features/name-vehicle'
 import { ImportList, ImportSources } from '@/features/manage-imports'
@@ -70,6 +71,7 @@ const titleId = computed(() => `vehicle-settings-${props.area}-title`)
             </v-card-text>
           </v-card>
           <VehicleAliasForm :key="current.id" :vehicle="current" />
+          <VehicleCapacityForm :key="`${current.id}-capacity`" :vehicle="current" />
           <VehicleSleepForm
             v-if="['tesla', 'tesla_fleet'].includes(current.connection.provider)"
             :key="`${current.id}-sleep`"

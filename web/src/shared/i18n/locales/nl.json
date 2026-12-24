@@ -992,6 +992,7 @@
       "notEnough": "Nog niet genoeg laadsessies",
       "need": "Nog {n} bruikbare laadsessie nodig | Nog {n} bruikbare laadsessies nodig",
       "reference": "Referentiecapaciteit",
+      "referenceOwner": "Zelf ingevoerde capaciteit van de nieuwe accu",
       "referenceCatalog": "Volgens de technische gegevens van het model",
       "referenceApi": "Zoals gemeld door de auto",
       "change": "Verloop",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
       "internal": "Er is iets misgegaan. Probeer het later opnieuw."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Nieuwe accu",
+    "field": "Bruikbare capaciteit bij aankoop als nieuw",
+    "help": "Vul de bruikbare capaciteit zonder reserve in om deze te vergelijken met de huidige schatting. Laat leeg voor automatische selectie. Alleen de vergelijking verandert.",
+    "invalid": "Voer een positief getal in kWh in.",
+    "saved": "Instelling opgeslagen.",
+    "error": "Capaciteit opslaan mislukt",
+    "retry": "Er is iets misgegaan. Probeer het later opnieuw.",
+    "save": "Opslaan",
+    "reset": "Standaard gebruiken"
   },
   "vehicleSleep": {
     "title": "Slaapstand",

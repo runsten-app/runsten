@@ -31,11 +31,15 @@ type ratedEfficiencyJSON struct {
 	Charges  int     `json:"charges" minimum:"1" doc:"How many charges it is measured on: observed, of 10 minutes or more, ended at 95 % at most, with a measured energy and a rated range that rose."`
 }
 
-// capacityReferenceJSON is the capacity the estimates are compared with, bounded by
-// and divided into cycles: the same one the energies of the events rest on.
+type comparisonSourceJSON string
+
+func (comparisonSourceJSON) Schema(huma.Registry) *huma.Schema {
+	return enumSchema("catalog_net", "api", "owner")
+}
+
 type capacityReferenceJSON struct {
-	CapacityKWh float64            `json:"capacity_kwh" exclusiveMinimum:"0" doc:"The net capacity of the vehicle's variant, or else the capacity the vendor reports."`
-	Source      capacitySourceJSON `json:"source" doc:"catalog_net: the net capacity of the vehicle's variant in Runsten's catalog, an assumption (the state of charge running from 0 to 100 % over the usable capacity). api: the capacity the vendor reports, when the catalog does not know the variant or its net capacity."`
+	CapacityKWh float64              `json:"capacity_kwh" exclusiveMinimum:"0" doc:"Capacity used for the comparison, in kWh."`
+	Source      comparisonSourceJSON `json:"source" doc:"owner: usable capacity when new entered by the owner. catalog_net: variant net capacity. api: capacity reported by the vehicle."`
 }
 
 // capacityQuartilesJSON summarizes a set of estimates by their median and quartiles:
@@ -124,11 +128,11 @@ type batteryJSON struct {
 	TimeZone        string                      `json:"time_zone"`
 	Basis           basisJSON                   `json:"basis" doc:"What current, change and the months' capacities rest on. all: every estimate, all sources together. rated: the rated estimates alone, once there are 5 of them: the vehicle's own count is more precise than the other sources, whose estimates stay in the series."`
 	RatedEfficiency null[ratedEfficiencyJSON]   `json:"rated_efficiency" doc:"The vehicle's rated efficiency, the rated estimates rest on. null for a vehicle that tells no rated range or measures no energy (a Volvo, a Polestar), and until a charge measures it."`
-	Reference       null[capacityReferenceJSON] `json:"reference" doc:"The capacity the estimates are compared with and bounded by. null when neither the variant's net capacity nor the vendor's is known, and then no estimate is set aside as implausible, no deviation is shown and no cycles either."`
+	Reference       null[capacityReferenceJSON] `json:"reference" doc:"Comparison capacity, if known. An owner setting overrides the automatic reference only for this comparison and deviation_pct."`
 	Current         null[capacityQuartilesJSON] `json:"current" doc:"The median of the latest 20 estimates of the basis, with their quartiles. null under 5 estimates: not enough points to say anything yet, the series still shows them."`
 	DeviationPct    *int                        `json:"deviation_pct" doc:"The current capacity over the reference, minus one, in whole percent: signed and never clamped, so that a bias of the method shows as one instead of passing for a new battery. null when either capacity is."`
 	Change          null[capacityChangeJSON]    `json:"change" doc:"The evolution of the estimate, from the median of the first 20 estimates of the basis. null while the history holds less than 12 months of it or fewer than 40 estimates."`
-	Cycles          *float64                    `json:"cycles" doc:"The energy the charges put through the battery over the reference capacity: an estimate too. null without a reference."`
+	Cycles          *float64                    `json:"cycles" doc:"The energy the charges put through the battery over the automatic capacity, independent of the owner setting. null without an automatic capacity."`
 	Estimates       []capacityEstimateJSON      `json:"estimates" nullable:"false" doc:"The retained estimates, oldest first: one per source and charge, whatever the basis."`
 	Excluded        capacityExcludedJSON        `json:"excluded" doc:"The candidates the filters set aside, by reason, in the order of the fields: the reader sees why there are few points."`
 	VendorHealth    null[reading[float64]]      `json:"vendor_health" doc:"The battery's state of health as the vendor reports it, in % of its capacity when new (value), for a vehicle that tells it (a Volvo's, when it supports it); null for the others. The vendor's own figure, whose method Runsten does not know: kept apart from the estimates, never mixed with them. reported_at is the date the vendor gives it."`
@@ -136,7 +140,7 @@ type batteryJSON struct {
 }
 
 func referenceOf(c core.Capacity) capacityReferenceJSON {
-	return capacityReferenceJSON{CapacityKWh: c.KWh, Source: capacitySourceJSON(c.Source)}
+	return capacityReferenceJSON{CapacityKWh: c.KWh, Source: comparisonSourceJSON(c.Source)}
 }
 
 func quartilesOf(q core.CapacityQuartiles) capacityQuartilesJSON {
@@ -271,10 +275,18 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	if t.Rated {
 		basis = basisRated
 	}
+	// Apply the owner's choice after filtering, aggregation and cycle counting.
+	reference := nullOf(t.Reference, referenceOf)
+	deviation := opt(t.DeviationPct, same)
+	if kwh := v.CapacityWhenNewKWh; kwh != nil {
+		reference = known(capacityReferenceJSON{CapacityKWh: *kwh, Source: "owner"})
+		deviation = opt(t.DeviationFrom(*kwh), same)
+	}
+
 	out := batteryJSON{
-		TimeZone: loc.String(), Basis: basis, RatedEfficiency: nullOf(t.Efficiency, efficiencyOf), Reference: nullOf(t.Reference, referenceOf), Current: nullOf(t.Current, quartilesOf),
+		TimeZone: loc.String(), Basis: basis, RatedEfficiency: nullOf(t.Efficiency, efficiencyOf), Reference: reference, Current: nullOf(t.Current, quartilesOf),
 		VendorHealth: readingOf(c, core.FieldStateOfHealth, n.StateOfHealthPct, same),
-		DeviationPct: opt(t.DeviationPct, same), Change: nullOf(t.Change, changeOf), Cycles: opt(t.Cycles, same),
+		DeviationPct: deviation, Change: nullOf(t.Change, changeOf), Cycles: opt(t.Cycles, same),
 		Estimates: []capacityEstimateJSON{}, Excluded: excludedOf(t.Excluded), Months: []capacityMonthJSON{},
 	}
 	// Keep the full trend, but only explain rejections for charges the account can open.

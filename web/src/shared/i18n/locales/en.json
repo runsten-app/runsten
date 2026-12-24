@@ -992,6 +992,7 @@
       "notEnough": "Not enough charges yet",
       "need": "{n} more usable charge needed | {n} more usable charges needed",
       "reference": "Reference capacity",
+      "referenceOwner": "Capacity when new entered by you",
       "referenceCatalog": "From the model's data sheet",
       "referenceApi": "As reported by the car",
       "change": "Evolution",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "internal": "Something went wrong. Try again later."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Battery when new",
+    "field": "Usable capacity when new",
+    "help": "Enter the usable capacity, excluding the reserve, to compare it with today’s estimate. Leave blank for automatic selection. This only changes the comparison.",
+    "invalid": "Enter a positive number in kWh.",
+    "saved": "Capacity setting saved.",
+    "error": "Could not save the capacity",
+    "retry": "Something went wrong. Try again later.",
+    "save": "Save",
+    "reset": "Use default"
   },
   "vehicleSleep": {
     "title": "Sleep",

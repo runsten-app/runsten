@@ -992,6 +992,7 @@
       "notEnough": "Ikke nok ladinger ennå",
       "need": "{n} brukbar lading til trengs | {n} brukbare ladinger til trengs",
       "reference": "Referansekapasitet",
+      "referenceOwner": "Kapasitet som nytt oppgitt av deg",
       "referenceCatalog": "Fra modellens datablad",
       "referenceApi": "Slik bilen oppgir den",
       "change": "Utvikling",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten kan ikke nås. Prøv igjen om litt.",
       "internal": "Noe gikk galt. Prøv igjen senere."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Nytt batteri",
+    "field": "Brukbar kapasitet som nytt",
+    "help": "Oppgi brukbar kapasitet uten reserve for å sammenligne med dagens anslag. La feltet stå tomt for automatisk valg. Bare sammenligningen endres.",
+    "invalid": "Oppgi et positivt tall i kWh.",
+    "saved": "Innstillingen er lagret.",
+    "error": "Kunne ikke lagre kapasiteten",
+    "retry": "Noe gikk galt. Prøv igjen senere.",
+    "save": "Lagre",
+    "reset": "Bruk standard"
   },
   "vehicleSleep": {
     "title": "Hvilemodus",

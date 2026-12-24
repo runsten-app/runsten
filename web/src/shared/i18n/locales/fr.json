@@ -992,6 +992,7 @@
       "notEnough": "Pas encore assez de charges",
       "need": "Encore {n} charge utilisable nécessaire | Encore {n} charges utilisables nécessaires",
       "reference": "Capacité de référence",
+      "referenceOwner": "Capacité à neuf saisie par vos soins",
       "referenceCatalog": "D'après la fiche du modèle",
       "referenceApi": "Telle que la voiture l'indique",
       "change": "Évolution",
@@ -1429,6 +1430,17 @@
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "internal": "Une erreur s'est produite. Réessayez plus tard."
     }
+  },
+  "vehicleCapacity": {
+    "title": "Batterie à neuf",
+    "field": "Capacité utile à neuf",
+    "help": "Indiquez la capacité utile hors réserve pour la comparer à l’estimation actuelle. Laissez le champ vide pour revenir au mode automatique. Seule la comparaison change.",
+    "invalid": "Saisissez un nombre positif en kWh.",
+    "saved": "Réglage enregistré.",
+    "error": "Impossible d’enregistrer la capacité",
+    "retry": "Une erreur s'est produite. Réessayez plus tard.",
+    "save": "Enregistrer",
+    "reset": "Utiliser la valeur par défaut"
   },
   "vehicleSleep": {
     "title": "Veille",
