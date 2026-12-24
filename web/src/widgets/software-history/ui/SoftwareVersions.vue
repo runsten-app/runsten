@@ -37,8 +37,8 @@ function releaseNotes(version: string) {
   const provider = vehicle.value?.connection.provider
   if ((provider === 'tesla' || provider === 'tesla_fleet') && /^\d{4}(?:\.\d+)+$/.test(version)) {
     return {
-      source: 'Not a Tesla App',
-      href: `https://www.notateslaapp.com/software-updates/version/${version}/release-notes`,
+      source: 'EV Inventory',
+      href: `https://ev-inventory.com/release/${version}`,
     }
   }
   // Polestar collects all releases in the manual for the model and year.

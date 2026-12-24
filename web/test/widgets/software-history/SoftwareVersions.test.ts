@@ -45,10 +45,10 @@ describe('SoftwareVersions', () => {
     const w = await mounted()
     const links = w.findAll('a.name')
     expect(links.map((a) => a.attributes('href'))).toEqual([
-      'https://www.notateslaapp.com/software-updates/version/2026.38.3.2/release-notes',
-      'https://www.notateslaapp.com/software-updates/version/2026.38.3.1/release-notes',
+      'https://ev-inventory.com/release/2026.38.3.2',
+      'https://ev-inventory.com/release/2026.38.3.1',
     ])
-    expect(links[0]?.attributes('aria-label')).toContain('2026.38.3.2 — Release notes')
+    expect(links[0]?.attributes('aria-label')).toBe('2026.38.3.2 — Release notes (EV Inventory)')
     expect(w.find('span.name').text()).toBe('unknown')
   })
 
