@@ -8,11 +8,12 @@ afterEach(() => vi.unstubAllGlobals())
 const vehicle = 'v1'
 
 describe('battery API', () => {
-  it('reads the estimated capacity, with only the time zone given', async () => {
+  it('reads the estimated capacity, with the time zone and support for owner references', async () => {
     const requests = stubFetch({ [`GET /vehicles/${vehicle}/battery`]: () => json(battery) })
     expect(await getBattery(vehicle, { tz: 'Europe/Paris' })).toEqual(battery)
     expect(Object.fromEntries(new URL(requests[0]?.url ?? '').searchParams)).toEqual({
       tz: 'Europe/Paris',
+      owner_reference: 'true',
     })
   })
 

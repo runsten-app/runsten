@@ -37,7 +37,7 @@ func TestCapacityWhenNew(t *testing.T) {
 			t.Fatalf("%s: %d %s", value, r.status, body)
 		}
 	}
-	read := func(id string) batteryView { return readBattery(t, base+id+"/battery", c) }
+	read := func(id string) batteryView { return readBattery(t, base+id+"/battery?owner_reference=true", c) }
 	put(foreign, "80", http.StatusNotFound)
 	if r, _ := do(t, noFollow(), http.MethodPut, base+car+"/capacity-when-new", "text/plain", `{"capacity_when_new_kwh":null}`, c); r.status != http.StatusUnsupportedMediaType {
 		t.Errorf("plain text: %d", r.status)
@@ -51,6 +51,9 @@ func TestCapacityWhenNew(t *testing.T) {
 	}
 	// Far enough from the median to reject estimates if used as a filter.
 	put(car, "120.5", http.StatusOK)
+	if legacy := readBattery(t, base+car+"/battery", c); !reflect.DeepEqual(before, legacy) {
+		t.Error("a client without owner_reference received a different comparison")
+	}
 	after := read(car)
 	want := int(math.Round((before.Current.CapacityKWh/120.5 - 1) * 100))
 	if after.Reference == nil || after.Reference.Source != "owner" || after.Reference.CapacityKWh != 120.5 ||
@@ -78,5 +81,17 @@ func TestCapacityWhenNew(t *testing.T) {
 	e.reader.charges[parked] = charges
 	if b := read(parked); b.DeviationPct == nil || b.Cycles != nil {
 		t.Error("comparison without automatic reference")
+	}
+}
+
+func TestCapacityWhenNewReadFailure(t *testing.T) {
+	e, c := readerEnv(t)
+	e.server.States = failingStates{}
+	writes := e.reader.writes
+	for _, value := range []string{"75", "null"} {
+		r, _ := do(t, noFollow(), http.MethodPut, e.api.URL+"/api/v1/vehicles/"+car+"/capacity-when-new", jsonType, `{"capacity_when_new_kwh":`+value+`}`, c)
+		if r.status != http.StatusInternalServerError || e.reader.writes != writes {
+			t.Fatalf("status %d, writes %d", r.status, e.reader.writes-writes)
+		}
 	}
 }

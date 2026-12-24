@@ -5,5 +5,9 @@ import type { Battery } from '../model/Battery'
 export type BatteryQuery = { tz: string }
 
 export function getBattery(vehicle: string, query: BatteryQuery): Promise<Battery> {
-  return unwrap(api.GET('/vehicles/{vehicle}/battery', { params: { path: { vehicle }, query } }))
+  return unwrap(
+    api.GET('/vehicles/{vehicle}/battery', {
+      params: { path: { vehicle }, query: { ...query, owner_reference: true } },
+    }),
+  )
 }

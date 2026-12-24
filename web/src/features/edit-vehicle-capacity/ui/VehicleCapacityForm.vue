@@ -1,29 +1,31 @@
 <script setup lang="ts">
 import { mdiClose, mdiContentSave } from '@mdi/js'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { batteryKeys } from '@/entities/battery'
-import { setCapacityWhenNew, vehicleKeys, type Vehicle } from '@/entities/vehicle'
+import type { Vehicle } from '@/entities/vehicle'
 import { ErrorSummary } from '@/shared/ui'
+import { useSetCapacityWhenNew } from '../composables/useSetCapacityWhenNew'
 
 const props = defineProps<{ vehicle: Vehicle }>()
 const { t } = useI18n()
-const client = useQueryClient()
 const id = computed(() => `vehicle-${props.vehicle.id}-capacity`)
-const text = ref(String(props.vehicle.capacity_when_new_kwh ?? ''))
+// An empty draft is an intentional reset. Only an untouched form follows refetches.
+const draft = ref<string>()
+const saved = computed(() => String(props.vehicle.capacity_when_new_kwh ?? ''))
+const text = computed({
+  get: () => draft.value ?? saved.value,
+  set: (next: string) => {
+    draft.value = next === saved.value ? undefined : next
+    reset()
+  },
+})
 const sent = ref(false)
 const summary = ref<InstanceType<typeof ErrorSummary> | null>(null)
-const { mutateAsync, isPending, isSuccess, isError, reset } = useMutation({
-  mutationFn: (kwh: number | null) => setCapacityWhenNew(props.vehicle.id, kwh),
-  onSuccess: async (vehicle) => {
-    client.setQueryData(vehicleKeys.detail(vehicle.id), vehicle)
-    await Promise.all(
-      [vehicleKeys.list(), vehicleKeys.detail(vehicle.id), batteryKeys.all(vehicle.id)].map(
-        (queryKey) => client.invalidateQueries({ queryKey }),
-      ),
-    )
-  },
+const { mutateAsync, isPending, isSuccess, isError, reset } = useSetCapacityWhenNew(
+  () => props.vehicle.id,
+)
+watch(saved, () => {
+  if (!isPending.value && draft.value === undefined) reset()
 })
 const value = computed(() => {
   const input = text.value.trim().replace(',', '.')
@@ -39,8 +41,8 @@ async function submit(clear = false) {
   if (!invalid.value) {
     try {
       await mutateAsync(clear ? null : value.value)
+      draft.value = undefined
       if (clear) {
-        text.value = ''
         document.getElementById(id.value)?.focus()
       }
       return
@@ -82,7 +84,6 @@ async function submit(clear = false) {
           :aria-invalid="invalid ? 'true' : undefined"
           :error-messages="invalid ? t('vehicleCapacity.invalid') : undefined"
           class="mb-2"
-          @update:model-value="reset()"
         />
         <v-btn
           type="submit"

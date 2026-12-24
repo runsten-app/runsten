@@ -13,8 +13,9 @@ import (
 
 // batteryInput reads the whole history of a vehicle in a time zone.
 type batteryInput struct {
-	Vehicle string `path:"vehicle" doc:"The vehicle ID."`
-	TZ      string `query:"tz" default:"UTC" doc:"The IANA time zone in which the months are split, changes of daylight saving time included." example:"Europe/Paris"`
+	OwnerReference bool   `query:"owner_reference" doc:"Set to true to use the owner's capacity when new for reference and deviation_pct when available. Omit for the automatic reference and the original v1 source values."`
+	Vehicle        string `path:"vehicle" doc:"The vehicle ID."`
+	TZ             string `query:"tz" default:"UTC" doc:"The IANA time zone in which the months are split, changes of daylight saving time included." example:"Europe/Paris"`
 }
 
 // estimateSourceJSON says what a capacity estimate was measured on.
@@ -128,7 +129,7 @@ type batteryJSON struct {
 	TimeZone        string                      `json:"time_zone"`
 	Basis           basisJSON                   `json:"basis" doc:"What current, change and the months' capacities rest on. all: every estimate, all sources together. rated: the rated estimates alone, once there are 5 of them: the vehicle's own count is more precise than the other sources, whose estimates stay in the series."`
 	RatedEfficiency null[ratedEfficiencyJSON]   `json:"rated_efficiency" doc:"The vehicle's rated efficiency, the rated estimates rest on. null for a vehicle that tells no rated range or measures no energy (a Volvo, a Polestar), and until a charge measures it."`
-	Reference       null[capacityReferenceJSON] `json:"reference" doc:"Comparison capacity, if known. An owner setting overrides the automatic reference only for this comparison and deviation_pct."`
+	Reference       null[capacityReferenceJSON] `json:"reference" doc:"Comparison capacity, if known. With owner_reference=true an owner setting overrides the automatic reference only for this comparison and deviation_pct."`
 	Current         null[capacityQuartilesJSON] `json:"current" doc:"The median of the latest 20 estimates of the basis, with their quartiles. null under 5 estimates: not enough points to say anything yet, the series still shows them."`
 	DeviationPct    *int                        `json:"deviation_pct" doc:"The current capacity over the reference, minus one, in whole percent: signed and never clamped, so that a bias of the method shows as one instead of passing for a new battery. null when either capacity is."`
 	Change          null[capacityChangeJSON]    `json:"change" doc:"The evolution of the estimate, from the median of the first 20 estimates of the basis. null while the history holds less than 12 months of it or fewer than 40 estimates."`
@@ -278,7 +279,7 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	// Apply the owner's choice after filtering, aggregation and cycle counting.
 	reference := nullOf(t.Reference, referenceOf)
 	deviation := opt(t.DeviationPct, same)
-	if kwh := v.CapacityWhenNewKWh; kwh != nil {
+	if kwh := v.CapacityWhenNewKWh; in.OwnerReference && kwh != nil {
 		reference = known(capacityReferenceJSON{CapacityKWh: *kwh, Source: "owner"})
 		deviation = opt(t.DeviationFrom(*kwh), same)
 	}

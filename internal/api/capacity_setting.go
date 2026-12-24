@@ -31,16 +31,17 @@ func (s *Server) putCapacityWhenNew(ctx context.Context, in *capacitySettingInpu
 	if err != nil {
 		return nil, err
 	}
+	// Resolve details and pictures before committing so a failed read leaves the setting intact.
+	v.CapacityWhenNewKWh = kwh
+	out, err := s.vehicleOf(ctx, v)
+	if err != nil {
+		return nil, err
+	}
 	switch err := s.Capacities.SetCapacityWhenNew(ctx, sessionFrom(ctx).AccountID, v.ID, kwh); {
 	case errors.Is(err, ErrNotFound):
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such vehicle")
 	case err != nil:
 		return nil, s.internal("capacity when new not written", err)
-	}
-	v.CapacityWhenNewKWh = kwh
-	out, err := s.vehicleOf(ctx, v)
-	if err != nil {
-		return nil, err
 	}
 	return respond(out), nil
 }

@@ -1,5 +1,6 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { shallowReactive } from 'vue'
 import type { Vehicle } from '@/entities/vehicle'
 import { VehicleCapacityForm } from '@/features/edit-vehicle-capacity'
 import { i18n } from '@/shared/i18n'
@@ -25,9 +26,15 @@ afterEach(() => {
 const custom = { ...sleepy, capacity_when_new_kwh: 76.5 } as Vehicle
 
 function form(vehicle: Vehicle) {
-  const m = mountWith(VehicleCapacityForm, { props: { vehicle }, attachTo: document.body })
+  const props = shallowReactive<Record<string, Vehicle>>({ vehicle })
+  const m = mountWith(VehicleCapacityForm, { props, attachTo: document.body })
   mounted.push(m.wrapper)
-  return m.wrapper
+  return Object.assign(m.wrapper, {
+    async refetch(vehicle: Vehicle) {
+      props.vehicle = vehicle
+      await flushPromises()
+    },
+  })
 }
 const input = (w: VueWrapper) => w.find<HTMLInputElement>('input')
 async function type(w: VueWrapper, text: string) {
@@ -43,6 +50,18 @@ async function save(w: VueWrapper) {
 }
 
 describe('VehicleCapacityForm', () => {
+  it('follows saved changes until edited and resumes after saving', async () => {
+    const w = form({ ...custom, capacity_when_new_kwh: null })
+    await w.refetch(custom)
+    expect(input(w).element.value).toBe('76.5')
+    await type(w, '77,5')
+    await w.refetch({ ...custom, capacity_when_new_kwh: 80 })
+    expect(input(w).element.value).toBe('77,5')
+    api.setCapacityWhenNew.mockResolvedValue({ ...custom, capacity_when_new_kwh: 77.5 })
+    await save(w)
+    await w.refetch({ ...custom, capacity_when_new_kwh: null })
+    expect(input(w).element.value).toBe('')
+  })
   it('accepts decimals with a comma or a point and clears a blank value', async () => {
     const w = form(custom)
     expect(input(w).element.value).toBe('76.5')
@@ -68,6 +87,7 @@ describe('VehicleCapacityForm', () => {
     expect(api.setCapacityWhenNew).not.toHaveBeenCalled()
     api.setCapacityWhenNew.mockResolvedValue({ ...custom, capacity_when_new_kwh: null })
     await w.get('button.reset').trigger('click')
+    await w.refetch({ ...custom, capacity_when_new_kwh: null })
     await flushPromises()
     expect(api.setCapacityWhenNew).toHaveBeenCalledWith(custom.id, null)
     expect(input(w).element.value).toBe('')
@@ -80,6 +100,7 @@ describe('VehicleCapacityForm', () => {
     api.setCapacityWhenNew.mockRejectedValue(new Error('offline'))
     await type(w, '76')
     await save(w)
+    await w.refetch(custom)
     expect(w.text()).toContain('Could not save')
     expect(input(w).element.value).toBe('76')
   })
