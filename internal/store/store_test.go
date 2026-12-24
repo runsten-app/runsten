@@ -25,7 +25,7 @@ import (
 // testDatabase creates an empty database on the RUNSTEN_TEST_DATABASE_URL server
 // (started by make db-up) and returns its URL. Without this variable the test is
 // skipped; make test always sets it.
-func testDatabase(t *testing.T) string {
+func testDatabase(t testing.TB) string {
 	t.Helper()
 	admin := os.Getenv("RUNSTEN_TEST_DATABASE_URL")
 	if admin == "" {
@@ -55,7 +55,7 @@ func testDatabase(t *testing.T) string {
 	return u.String()
 }
 
-func testStore(t *testing.T) (*Store, string) {
+func testStore(t testing.TB) (*Store, string) {
 	t.Helper()
 	dbURL := testDatabase(t)
 	if _, err := Migrate(context.Background(), dbURL); err != nil {
@@ -74,7 +74,7 @@ func testStore(t *testing.T) (*Store, string) {
 }
 
 // newVehicle creates an account with a connection and a vehicle.
-func newVehicle(t *testing.T, s *Store, token, vin string) (account, vehicle string) {
+func newVehicle(t testing.TB, s *Store, token, vin string) (account, vehicle string) {
 	t.Helper()
 	ctx := context.Background()
 	account, err := s.CreateAccount(ctx)
