@@ -381,3 +381,18 @@ func TestPendingSoftware(t *testing.T) {
 		}
 	}
 }
+
+func TestSoftwareUploadFields(t *testing.T) {
+	for _, tt := range []struct {
+		ep         Endpoint
+		raw, field string
+	}{
+		{Software, `{"version":"P3.2"}`, "version"},
+		{OTA, `{"info":{"state":6}}`, "info.state"},
+	} {
+		u, err := UploadOf(tt.ep, []byte(tt.raw))
+		if err != nil || len(u.Fields) != 1 || u.Fields[0] != tt.field {
+			t.Errorf("%s: %+v %v", tt.ep, u, err)
+		}
+	}
+}
