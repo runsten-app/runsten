@@ -13,11 +13,7 @@ import (
 
 	"runsten/internal/api"
 	"runsten/internal/auth"
-	"runsten/internal/catalog"
 	"runsten/internal/core"
-	"runsten/internal/derive"
-	"runsten/internal/platform/clock"
-	"runsten/internal/volvo"
 )
 
 type batterySession struct {
@@ -31,7 +27,7 @@ func (s batterySession) Authenticate(context.Context, string) (auth.Session, err
 
 // The older half precedes collection. Keep both halves useful to the monthly
 // range series, with rated estimates from imports and power spans thereafter.
-func seedBattery(b *testing.B, s *Store, i, days int) (string, string) {
+func seedBattery(b testing.TB, s *Store, i, days int) (string, string) {
 	b.Helper()
 	a, v := newVehicle(b, s, "token", fmt.Sprintf("YV1AAAAAAAAA%05d", i))
 	ctx := b.Context()
@@ -84,10 +80,6 @@ func BenchmarkBattery(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer admin.Close(ctx)
-	cat, err := catalog.Load()
-	if err != nil {
-		b.Fatal(err)
-	}
 	for i := range 5 {
 		seedBattery(b, s, i, 1825)
 	}
@@ -105,12 +97,7 @@ func BenchmarkBattery(b *testing.B) {
 			ctx := b.Context()
 			params, cp := core.DefaultParams(), core.DefaultCapacityParams()
 			cp.CostParams = core.DefaultCostParams()
-			d := derive.New(s, volvo.Normalizer{}, params, nil, quietLog)
-			server := api.New(api.Config{
-				Sessions: batterySession{account: a}, Reader: s, States: d, Readings: d,
-				Clock: clock.NewManual(t0), Catalog: cat, Params: params,
-				CapacityParams: cp, CostParams: cp.CostParams, Log: quietLog,
-			})
+			server := batteryServer(b, s, a, s)
 			req := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/vehicles/"+v+"/battery", nil)
 			req.Header.Set("Cookie", "runsten_session=test")
 			read := func(b *testing.B) api.Period {
@@ -125,26 +112,34 @@ func BenchmarkBattery(b *testing.B) {
 				b.Fatalf("got %d trips and %d charges", len(p.Trips), len(p.Charges))
 			}
 			billed := make([]core.Value[core.BilledEnergy], len(p.Charges))
-			trend := func(b *testing.B) core.Trend {
-				t, err := core.CapacityTrend(p.Charges, billed, p.Trips, core.Value[core.Capacity]{}, params, cp, time.UTC)
+			trend := func(b *testing.B, ranges []core.TripRange) core.Trend {
+				t, err := core.CapacityTrend(p.Charges, billed, ranges, core.Value[core.Capacity]{}, params, cp, time.UTC)
 				if err != nil {
 					b.Fatal(err)
 				}
 				return t
 			}
-			t := trend(b)
+			t := trend(b, core.TripRanges(p.Trips))
 			if !t.Rated || len(t.Estimates) != len(p.Charges) || len(t.Months) == 0 || !t.Months[0].Range.OK || !t.Months[len(t.Months)-1].Range.OK {
 				b.Fatal("missing estimates or monthly range")
 			}
 			if testing.Verbose() {
 				batteryPlans(b, s, a, v)
 			}
-			full := p.Trips
-			p.Trips = batteryRangeTrips(b, s, a, v)
-			if !reflect.DeepEqual(t, trend(b)) {
+			ranges, history, err := s.BatteryHistory(ctx, a, v, t0)
+			if err != nil {
+				b.Fatal(err)
+			}
+			if !reflect.DeepEqual(p.PricedCharges, history) || !reflect.DeepEqual(t, trend(b, ranges)) {
 				b.Fatal("projection changed trend")
 			}
-			p.Trips = full
+			b.Run("BatteryHistory", func(b *testing.B) {
+				for b.Loop() {
+					if _, _, err := s.BatteryHistory(ctx, a, v, t0); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
 			b.Run("FullTrips", func(b *testing.B) {
 				for b.Loop() {
 					if _, err := s.queryTrips(ctx, a, tripEvents, periodEvents(tripEvents), v, time.Time{}, t0); err != nil {
@@ -173,45 +168,22 @@ func BenchmarkBattery(b *testing.B) {
 			})
 			b.Run("CapacityTrend", func(b *testing.B) {
 				for b.Loop() {
-					trend(b)
+					trend(b, ranges)
 				}
 			})
 		})
 	}
 }
 
-// CapacityTrend uses only these three trip fields. Keep its threshold in Go.
-const rangeTrips = `SELECT started_after, start_soc, start_range_km FROM ` + tripEvents + `
-	WHERE vehicle_id = $1 AND started_after < $2 AND start_soc IS NOT NULL AND start_range_km IS NOT NULL`
-
-func batteryRangeTrips(b *testing.B, s *Store, a, v string) []core.Trip {
+func batteryRangeTrips(b *testing.B, s *Store, a, v string) {
 	ctx := b.Context()
-	var trips []core.Trip
 	err := s.readInAccount(ctx, a, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, rangeTrips, v, t0)
-		if err != nil {
-			return err
-		}
-		type sample struct {
-			At      time.Time
-			Soc, Km float64
-		}
-		samples, err := pgx.CollectRows(rows, pgx.RowToStructByPos[sample])
-		if err != nil {
-			return err
-		}
-		trips = make([]core.Trip, len(samples))
-		for i, r := range samples {
-			trips[i].Start.After = r.At
-			trips[i].StartSoC = some(r.Soc)
-			trips[i].StartRangeKm = some(r.Km)
-		}
-		return nil
+		_, err := scanTripRanges(ctx, tx, v, t0)
+		return err
 	})
 	if err != nil {
 		b.Fatal(err)
 	}
-	return trips
 }
 
 // Explain the scanners' actual projections under the same role and RLS settings.
@@ -254,12 +226,11 @@ func batteryPlans(b *testing.B, s *Store, a, v string) {
 		if _, err := scanChargesOf(ctx, plan, chargeEvents, periodEvents(chargeEvents), args...); err != nil {
 			return err
 		}
-		rows, err = plan.Query(ctx, rangeTrips, v, t0)
-		if err != nil {
+		if _, err := scanTripRanges(ctx, plan, v, t0); err != nil {
 			return err
 		}
-		rows.Close()
-		return rows.Err()
+		_, err = scanChargesOf(ctx, plan, chargeEvents, batteryCharges, v, t0)
+		return err
 	})
 	if err != nil {
 		b.Fatal(err)
