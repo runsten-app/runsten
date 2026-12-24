@@ -23,6 +23,7 @@ The battery level, the range, the charging status, the odometer, and the service
 The Polestar app reads more than that over a second channel (gRPC), with the same sign-in, and so does Runsten when your car is served there:
 
 - **whether the cable is connected**, the **type of the charge** (AC or DC), its **power**, its **current** and **voltage**, and the time left;
+- the **installed software version** and **pending update** where available. Open [Health](./health.md) to see the history from the first reading. An installation can finish between two checks, leaving its duration unknown.
 - the **charge limit**, which a Polestar 2 does not give (it is not on the platform that serves it).
 
 A car that is not served there, or a moment the channel fails, falls back on the first: Runsten asks again a day later, and reads the rest meanwhile. Nothing is to set up.
@@ -32,7 +33,7 @@ It reads **neither the position nor whether the car drives**:
 - A trip is found from the odometer, as a trip Runsten did not see: it has no start or end place, no route, and its times are bounds.
 - A charge has no place, so no tariff of a place prices it; enter its cost if you want it counted ([Costs](./costs.md)). When the power is read, the charge is measured: its type, its power along the session, and the energy that flowed; else it is found from the battery level and the charging status, and its energy is the change of the battery level times the variant's capacity.
 
-Runsten reads the car every 5 minutes, every minute while it charges, its charge limit every hour, and makes at most 2,000 calls a day per Polestar ID, both channels together, to stay clear of limits Polestar does not publish.
+Runsten reads the car every 5 minutes, every minute while it charges, its charge limit, software version and pending update every hour, and makes at most 2,000 calls a day per Polestar ID, both channels together, to stay clear of limits Polestar does not publish.
 
 ## Turn it on
 

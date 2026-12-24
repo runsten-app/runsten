@@ -478,7 +478,7 @@ func normalizeSoftware(vs *vehicleState, s *core.Snapshot) {
 		return
 	}
 	at := millis(vs.Timestamp)
-	s.Covers |= core.FieldSoftware
+	s.Covers |= core.FieldSoftware | core.FieldSoftwareUpdate
 	s.Software = core.Some(v, at)
 	u := vs.SoftwareUpdate
 	if u == nil || u.Status == nil || strings.TrimSpace(*u.Status) == "" {

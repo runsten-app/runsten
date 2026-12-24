@@ -58,7 +58,7 @@ type Upload struct {
 // UploadOf reads the uploads a response of ep carries.
 func UploadOf(ep Endpoint, raw []byte) (Upload, error) {
 	switch ep {
-	case Battery, TargetSoC:
+	case Battery, TargetSoC, Software, OTA:
 		return grpcUploadOf(raw)
 	case Telematics:
 		return telematicsUploadOf(raw)

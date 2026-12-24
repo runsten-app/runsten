@@ -133,19 +133,24 @@ func (c *Client) forgetC3() {
 // Battery returns GetLatestBattery's response for the car vin, as JSON (wire.go):
 // {"vin", "battery": {…}}.
 func (c *Client) Battery(ctx context.Context, token, vin string) ([]byte, error) {
-	base, err := c.c3Base(ctx)
-	if err != nil {
-		return nil, err
-	}
-	msg, err := c.invoke(ctx, base+BatteryMethod, string(Battery), token, vin, batteryRequest(requestID(), vin), false)
-	var e *APIError
-	if err != nil && !errors.As(err, &e) {
-		c.forgetC3()
-	}
+	msg, err := c.c3Call(ctx, token, vin, Battery, BatteryMethod, stringPair(requestID(), vin), false)
 	if err != nil {
 		return nil, err
 	}
 	return render(string(Battery), msg, batteryResponse, "battery")
+}
+
+func (c *Client) c3Call(ctx context.Context, token, vin string, ep Endpoint, method string, req []byte, stream bool) ([]byte, error) {
+	base, err := c.c3Base(ctx)
+	if err != nil {
+		return nil, err
+	}
+	msg, err := c.invoke(ctx, base+method, string(ep), token, vin, req, stream)
+	var e *APIError
+	if err != nil && !errors.As(err, &e) {
+		c.forgetC3()
+	}
+	return msg, err
 }
 
 // TargetSoC returns the first response of GetTargetSoc, a stream, for the car vin, as

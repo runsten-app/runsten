@@ -524,14 +524,18 @@ func (d *detector) stepSoftware(p point) {
 
 func (d *detector) track(p point) {
 	s, c := d.st.snap, p.snap.Covers
-	if c&FieldSoftware != 0 && s.Software.OK {
+	// An update check never confirms the installed version or narrows its bounds.
+	changed := c&FieldSoftware != 0 && d.software.OK && d.software.V != s.Software.V
+	if s.Software.OK && (c&FieldSoftwareUpdate != 0 || changed) {
 		switch {
-		case !s.SoftwareUpdate.OK || s.SoftwareUpdate.V.Status != UpdateInstalling || d.software.OK && d.software.V != s.Software.V:
+		case !s.SoftwareUpdate.OK || s.SoftwareUpdate.V.Status != UpdateInstalling || changed:
 			// None in progress, or a new version read: the one installed is over.
 			d.notInstalling, d.installing = p.at, Bounds{}
 		case d.installing.Before.IsZero() && !d.notInstalling.IsZero():
 			d.installing = Bounds{After: d.notInstalling, Before: p.at}
 		}
+	}
+	if c&FieldSoftware != 0 && s.Software.OK {
 		d.software, d.softwareSeen = s.Software, p.at
 	}
 	// A response without a temperature (a car just woken) keeps the one before, as the

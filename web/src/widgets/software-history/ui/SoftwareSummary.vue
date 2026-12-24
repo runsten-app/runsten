@@ -10,7 +10,7 @@ import { TileFigure } from '@/shared/ui'
 // SoftwareSummary tells the version of the vehicle's software running, since when, and
 // the update waiting for it; on the health page, it leads to the history of the versions
 // (linked), titled as the page it leads to; on that page, under its title, it is the
-// present. A vehicle whose source tells no version (a Volvo, a Polestar) shows nothing.
+// present. A vehicle whose source tells no version (Volvo, Polestar Data Portal) shows nothing.
 const props = withDefaults(defineProps<{ vehicle: string; linked?: boolean }>(), {
   linked: true,
 })

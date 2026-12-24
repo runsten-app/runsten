@@ -183,7 +183,7 @@ func TestSoftware(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			n := core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("2025.32.3", t0), SoftwareUpdate: tt.update}
+			n := core.Snapshot{Covers: core.FieldSoftware | core.FieldSoftwareUpdate, Software: core.Some("2025.32.3", t0), SoftwareUpdate: tt.update}
 			got := payloads(t, State(broker(true), vehicle, core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: n}})))
 			for i, k := range keys {
 				if got[k] != tt.want[i] {

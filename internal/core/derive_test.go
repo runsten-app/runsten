@@ -2058,7 +2058,7 @@ func TestDeriveMeasuredEnergy(t *testing.T) {
 
 // software is a reading of the vehicle's software version.
 func software(v string) Snapshot {
-	return Snapshot{Covers: FieldSoftware, Software: Some(v, time.Time{})}
+	return Snapshot{Covers: FieldSoftware | FieldSoftwareUpdate, Software: Some(v, time.Time{})}
 }
 
 // updating is a reading of version 2026.38.3.1 with an update to 2026.38.3.2 at the status
@@ -2079,6 +2079,16 @@ func TestSoftwareVersions(t *testing.T) {
 		want    []SoftwareVersion
 	}{
 		{"none", []Record{rec(0, 10, nrg(50, ChargingIdle))}, nil},
+		{"independent version and update readings", []Record{
+			rec(5, 15, Snapshot{Covers: FieldSoftware, Software: Some("P3.1", time.Time{})}),
+			rec(5, 10, Snapshot{Covers: FieldSoftwareUpdate}),
+			rec(16, 18, Snapshot{Covers: FieldSoftwareUpdate, SoftwareUpdate: Some(SoftwareUpdate{Status: UpdateInstalling}, time.Time{})}),
+			rec(30, 30, Snapshot{Covers: FieldSoftware, Software: Some("P3.2", time.Time{})}),
+			rec(30, 30, Snapshot{Covers: FieldSoftwareUpdate}),
+		}, []SoftwareVersion{
+			{DetectedAt: m(5), Version: "P3.1", Installed: Bounds{Before: m(5)}},
+			{DetectedAt: m(30), Version: "P3.2", Installed: Bounds{After: m(15), Before: m(30)}, InstallStarted: Bounds{After: m(10), Before: m(16)}},
+		}},
 		{"the first", []Record{rec(5, 30, software("2026.38.3.1"))}, []SoftwareVersion{
 			{DetectedAt: m(5), Version: "2026.38.3.1", Installed: Bounds{Before: m(5)}},
 		}},

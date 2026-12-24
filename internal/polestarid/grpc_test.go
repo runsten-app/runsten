@@ -324,3 +324,60 @@ func TestADiscoveryWithoutHostFails(t *testing.T) {
 		t.Error("no discovery URL: no error")
 	}
 }
+
+func TestInstalledVersionIsScopedToVIN(t *testing.T) {
+	entry := func(id, v string) []byte {
+		details := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), id)
+		details = protowire.AppendString(protowire.AppendTag(details, 9, protowire.BytesType), v)
+		return wrapped(1, wrapped(1, details))
+	}
+	for _, msg := range [][]byte{
+		append(entry("other", "P4.0"), entry(vin, "P3.2")...),
+		append(entry(vin, "P3.2"), entry("other", "P4.0")...),
+	} {
+		g, c := newGRPCServer(t)
+		g.answer = respond(msg, "0")
+		raw, err := c.SoftwareReading(t.Context(), "tok", vin, Software)
+		if err != nil || string(raw) != `{"version":"P3.2"}` {
+			t.Errorf("%s %v", raw, err)
+		}
+	}
+	for _, msg := range [][]byte{entry("other", "P3.2"), entry(vin, " "), {10, 99}} {
+		g, c := newGRPCServer(t)
+		g.answer = respond(msg, "0")
+		if _, err := c.SoftwareReading(t.Context(), "tok", vin, Software); err == nil {
+			t.Error("accepted a response without a version for the requested VIN")
+		}
+	}
+}
+
+func wrapped(n protowire.Number, msg []byte) []byte {
+	return protowire.AppendBytes(protowire.AppendTag(nil, n, protowire.BytesType), msg)
+}
+
+func TestPendingSoftware(t *testing.T) {
+	for _, tt := range []struct {
+		state uint64
+		want  core.UpdateStatus
+	}{
+		{1, core.UpdateAvailable}, {2, core.UpdateDownloading}, {6, core.UpdateInstalling}, {8, ""}, {9, ""}, {12, core.UpdateScheduled}, {42, core.UpdateUnknown},
+	} {
+		g, c := newGRPCServer(t)
+		info := appendField(nil, 4, tt.state)
+		info = protowire.AppendString(protowire.AppendTag(info, 6, protowire.BytesType), "P3.3")
+		info = append(info, wrapped(8, wrapped(2, appendField(nil, 1, 1770000000)))...)
+		g.answer = respond(wrapped(1, info), "0")
+		raw, err := c.SoftwareReading(t.Context(), "tok", vin, OTA)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap, err := Normalize(OTA, raw)
+		u := snap.SoftwareUpdate
+		if err != nil || snap.Covers != core.FieldSoftwareUpdate || u.OK != (tt.want != "") || u.V.Status != tt.want || u.OK && u.V.Version != "P3.3" {
+			t.Errorf("state %d: %+v, %v", tt.state, u, err)
+		}
+		if tt.want == core.UpdateScheduled && (!u.V.ScheduledAt.OK || u.V.ScheduledAt.V.Unix() != 1770000000) {
+			t.Error(u.V.ScheduledAt)
+		}
+	}
+}

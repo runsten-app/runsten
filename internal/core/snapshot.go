@@ -129,7 +129,7 @@ const (
 	// FieldChargeDetails covers CurrentA, VoltageV, Phases, TimeLeft, CurrentLimitA and
 	// Charger: what a source tells of a charge beyond its power, in the same block.
 	FieldChargeDetails
-	// FieldSoftware covers Software and SoftwareUpdate, told in the same block.
+	// FieldSoftware covers the installed version.
 	FieldSoftware
 	// FieldClimate covers OutsideTempC, CabinTempC and Climate, told in the same block.
 	FieldClimate
@@ -143,6 +143,8 @@ const (
 	// FieldStateOfHealth covers StateOfHealth: the maker's own figure, which a source
 	// tells with its energy state or apart from it.
 	FieldStateOfHealth
+	// FieldSoftwareUpdate is separate because a pending update can be read independently.
+	FieldSoftwareUpdate
 
 	fieldCount = iota
 )
@@ -456,7 +458,10 @@ func (s *Snapshot) merge(o Snapshot) {
 		s.TimeLeft, s.Charger = o.TimeLeft, o.Charger
 	}
 	if set(FieldSoftware) {
-		s.Software, s.SoftwareUpdate = o.Software, o.SoftwareUpdate
+		s.Software = o.Software
+	}
+	if set(FieldSoftwareUpdate) {
+		s.SoftwareUpdate = o.SoftwareUpdate
 	}
 	if set(FieldClimate) {
 		s.OutsideTempC, s.CabinTempC, s.Climate = o.OutsideTempC, o.CabinTempC, o.Climate

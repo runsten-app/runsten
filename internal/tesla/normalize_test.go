@@ -65,7 +65,7 @@ func TestNormalizeFixture(t *testing.T) {
 	at := time.UnixMilli(1793032171549).UTC()
 	want := core.Snapshot{
 		Covers: chargeFields | core.FieldEngine | core.FieldPosition | core.FieldOdometer | core.FieldModel |
-			core.FieldSoftware | core.FieldClimate | core.FieldDoors | core.FieldWindows | core.FieldSheet,
+			core.FieldSoftware | core.FieldSoftwareUpdate | core.FieldClimate | core.FieldDoors | core.FieldWindows | core.FieldSheet,
 		Engine:     core.Some(core.EngineStopped, at), // shift_state null
 		SoC:        core.Some(69.0, at),
 		UsableSoC:  core.Some(68.0, at),

@@ -65,7 +65,7 @@ func TestNormalizeFixtures(t *testing.T) {
 		}},
 		{Availability, "telemetry/availability.json", core.Snapshot{
 			// AVAILABLE is a known status: the software is covered, no update installing.
-			Covers: core.FieldEngine | core.FieldSoftware,
+			Covers: core.FieldEngine | core.FieldSoftwareUpdate,
 			Engine: core.Some(core.EngineStopped, time.Unix(1789729843, 66550399)),
 		}},
 		{TargetSoC, "charging/target-soc.json", core.Snapshot{
@@ -186,17 +186,17 @@ func TestNormalizeAbsences(t *testing.T) {
 		{
 			"installing an update", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNAVAILABLE","unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`,
 			core.Snapshot{
-				Covers:         core.FieldSoftware,
+				Covers:         core.FieldSoftwareUpdate,
 				SoftwareUpdate: core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, at),
 			},
 		},
 		{
 			"unavailable for another reason", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNAVAILABLE","unavailableReason":"UNAVAILABLE_REASON_POWER_SAVING_MODE"`,
-			core.Snapshot{Covers: core.FieldSoftware},
+			core.Snapshot{Covers: core.FieldSoftwareUpdate},
 		},
 		{
 			"available, usage told", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_AVAILABLE","usageMode":"USAGE_MODE_DRIVING"`,
-			core.Snapshot{Covers: core.FieldEngine | core.FieldSoftware, Engine: core.Some(core.EngineRunning, at)},
+			core.Snapshot{Covers: core.FieldEngine | core.FieldSoftwareUpdate, Engine: core.Some(core.EngineRunning, at)},
 		},
 		{"availability unspecified", Availability, ts + `,"availabilityStatus":"AVAILABILITY_STATUS_UNSPECIFIED","unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`, core.Snapshot{}},
 		{"reason without a status", Availability, ts + `,"unavailableReason":"UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS"`, core.Snapshot{}},

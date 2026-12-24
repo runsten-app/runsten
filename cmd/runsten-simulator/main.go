@@ -312,7 +312,7 @@ func run() error {
 		}()
 	}
 	pid := polestaridapi.NewHandler(polestarID, clk, cfg.polestarID)
-	for _, prefix := range []string{polestaridapi.Prefix, polestaridapi.ControlPrefix, polestaridapi.BatteryPath, polestaridapi.TargetSoCPath} {
+	for _, prefix := range []string{polestaridapi.Prefix, polestaridapi.ControlPrefix, polestaridapi.BatteryPath, polestaridapi.TargetSoCPath, polestaridapi.MyCarsPath, polestaridapi.OTAPath} {
 		mux.Handle(prefix, pid)
 	}
 	mux.Handle("/", volvoapi.NewHandler(srcs, clk, limits, faults, auth))

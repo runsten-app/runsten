@@ -22,7 +22,9 @@ const Brand = "polestar"
 type Normalizer struct{}
 
 // Kinds returns the kinds of response Normalize reads.
-func (Normalizer) Kinds() []core.Kind { return kinds(Telematics, Battery, TargetSoC, Cars) }
+func (Normalizer) Kinds() []core.Kind {
+	return kinds(Telematics, Battery, TargetSoC, Cars, Software, OTA)
+}
 
 // HealthKinds returns the kinds of response NormalizeHealth reads.
 func (Normalizer) HealthKinds() []core.Kind { return kinds(Telematics) }
@@ -81,6 +83,8 @@ func Normalize(ep Endpoint, raw []byte) (core.Snapshot, error) {
 		err = normalizeBattery(raw, &s)
 	case TargetSoC:
 		err = normalizeTargetSoC(raw, &s)
+	case Software, OTA:
+		err = normalizeSoftware(ep, raw, &s)
 	case Cars:
 		err = normalizeCars(raw, &s)
 	default:

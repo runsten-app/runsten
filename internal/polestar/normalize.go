@@ -320,7 +320,7 @@ func normalizeAvailability(raw []byte, s *core.Snapshot) error {
 	// The version stays unknown, the API giving none. UNSPECIFIED, left out, or unknown
 	// leaves the update as it was.
 	if st := v.Data.AvailabilityStatus; st == "AVAILABILITY_STATUS_AVAILABLE" || st == "AVAILABILITY_STATUS_UNAVAILABLE" {
-		s.Covers |= core.FieldSoftware
+		s.Covers |= core.FieldSoftwareUpdate
 		if v.Data.UnavailableReason == "UNAVAILABLE_REASON_OTA_INSTALLATION_IN_PROGRESS" {
 			s.SoftwareUpdate = core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, v.Data.Timestamp.instant())
 		}
