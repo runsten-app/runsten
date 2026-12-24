@@ -46,9 +46,12 @@ function releaseNotes(version: string) {
   const family = /^Polestar ([234])$/.exec(model?.family ?? '')?.[1]
   if (provider === 'polestar_id' && family && model?.model_year) {
     const market = markets[locale.value] ?? 'uk'
+    // The manual uses P-prefixed versions in headings without individual IDs.
+    const number = /^P?(\d+(?:\.\d+)+)$/i.exec(version)?.[1]
+    const fragment = number ? `#:~:text=P${number}` : ''
     return {
       source: 'Polestar',
-      href: `https://www.polestar.com/${market}/manual/polestar-${family}/${model.model_year}/software-updates/`,
+      href: `https://www.polestar.com/${market}/manual/polestar-${family}/${model.model_year}/software-updates/${fragment}`,
     }
   }
   return null

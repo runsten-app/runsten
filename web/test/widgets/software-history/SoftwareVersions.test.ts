@@ -52,7 +52,11 @@ describe('SoftwareVersions', () => {
     expect(w.find('span.name').text()).toBe('unknown')
   })
 
-  it('opens the Polestar manual for the model and year', async () => {
+  it.each([
+    ['P3.2.8', '#:~:text=P3.2.8'],
+    ['3.7.0', '#:~:text=P3.7.0'],
+    ['unknown', ''],
+  ])('links to the Polestar manual for %s', async (version, fragment) => {
     fetchVehicles.mockResolvedValue([
       {
         id: 'v1',
@@ -61,14 +65,14 @@ describe('SoftwareVersions', () => {
       },
     ])
     fetchSoftwareVersions.mockResolvedValue({
-      items: [{ ...versions.items[0], version: 'P3.2.8' }],
+      items: [{ ...versions.items[0], version }],
       next_cursor: null,
     })
     const w = await mounted()
     expect(w.get('a.name').attributes('href')).toBe(
-      'https://www.polestar.com/uk/manual/polestar-2/2024/software-updates/',
+      `https://www.polestar.com/uk/manual/polestar-2/2024/software-updates/${fragment}`,
     )
-    expect(w.get('a.name').attributes('aria-label')).toBe('P3.2.8 — Release notes (Polestar)')
+    expect(w.get('a.name').attributes('aria-label')).toBe(`${version} — Release notes (Polestar)`)
   })
 
   it('lists the versions newest first: when installed, how long run, how long installing', async () => {
