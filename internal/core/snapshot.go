@@ -129,7 +129,7 @@ const (
 	// FieldChargeDetails covers CurrentA, VoltageV, Phases, TimeLeft, CurrentLimitA and
 	// Charger: what a source tells of a charge beyond its power, in the same block.
 	FieldChargeDetails
-	// FieldSoftware covers Software and SoftwareUpdate, told in the same block.
+	// FieldSoftware covers the installed version.
 	FieldSoftware
 	// FieldClimate covers OutsideTempC, CabinTempC and Climate, told in the same block.
 	FieldClimate
@@ -143,6 +143,8 @@ const (
 	// FieldStateOfHealth covers StateOfHealth: the maker's own figure, which a source
 	// tells with its energy state or apart from it.
 	FieldStateOfHealth
+	// FieldSoftwareUpdate is separate because a pending update can be read independently.
+	FieldSoftwareUpdate
 
 	fieldCount = iota
 )
@@ -214,6 +216,8 @@ type Snapshot struct {
 	// its build hash), and SoftwareUpdate the update waiting for it: absent when none is.
 	Software       Value[string]
 	SoftwareUpdate Value[SoftwareUpdate]
+	// SoftwareCompleted is an explicit completion report, separate from a pending update.
+	SoftwareCompleted Value[string]
 
 	// OutsideTempC is the temperature the vehicle measures outside, CabinTempC inside, in
 	// °C; Climate what heats or cools it.
@@ -389,6 +393,12 @@ type SoftwareUpdate struct {
 	ScheduledAt Value[time.Time]
 }
 
+// HasSoftwareStatus requires a successful update check as well as an installed
+// version. A missing check cannot confirm that the installed version is current.
+func (s Snapshot) HasSoftwareStatus() bool {
+	return s.Software.OK && s.Covers&FieldSoftwareUpdate != 0
+}
+
 // BatteryElectric is whether the vehicle is known to run on its battery alone.
 func (s Snapshot) BatteryElectric() bool { return s.Powertrain.OK && s.Powertrain.V == Electric }
 
@@ -456,7 +466,11 @@ func (s *Snapshot) merge(o Snapshot) {
 		s.TimeLeft, s.Charger = o.TimeLeft, o.Charger
 	}
 	if set(FieldSoftware) {
-		s.Software, s.SoftwareUpdate = o.Software, o.SoftwareUpdate
+		s.Software = o.Software
+	}
+	if set(FieldSoftwareUpdate) {
+		s.SoftwareUpdate = o.SoftwareUpdate
+		s.SoftwareCompleted = o.SoftwareCompleted
 	}
 	if set(FieldClimate) {
 		s.OutsideTempC, s.CabinTempC, s.Climate = o.OutsideTempC, o.CabinTempC, o.Climate

@@ -45,13 +45,13 @@ type Store interface {
 
 // Daily is the calls a day counted per connection, the GraphQL's and the gRPC's together:
 // a prudent cap, the API publishing no limit (ADR 0042 §6). A car parked all day is read
-// about 600 times (the telematics and the battery every 5 minutes, the charge limit every
-// hour), a day with 8 hours of charge about 1,400.
+// about 650 times (the telematics and the battery every 5 minutes, the software,
+// updates and charge limit every hour), a day with 8 hours of charge about 1,400.
 const Daily = 2_000
 
 // Intervals are the cadences (ADR 0042 §6): the telematics and the gRPC's battery every 5
-// minutes parked, every minute charging; the charge limit every hour; the model once a
-// day. The API tells no driving: a trip is derived from the odometer.
+// minutes parked, every minute charging; the software, updates and charge limit hourly;
+// the model once a day. The API tells no driving: a trip is derived from the odometer.
 func Intervals() collector.Intervals {
 	return collector.Intervals{Parked: 5 * time.Minute, Active: time.Minute, Rare: time.Hour, Details: 24 * time.Hour}
 }
@@ -98,6 +98,14 @@ func (*Source) Spec() collector.SourceSpec {
 			},
 			{
 				Endpoint: collector.Endpoint(polestarid.TargetSoC), API: polestarid.Source, Optional: true,
+				Parked: collector.PaceRare, Driving: collector.PaceRare, Charging: collector.PaceRare,
+			},
+			{
+				Endpoint: collector.Endpoint(polestarid.Software), API: polestarid.Source, Optional: true,
+				Parked: collector.PaceRare, Driving: collector.PaceRare, Charging: collector.PaceRare,
+			},
+			{
+				Endpoint: collector.Endpoint(polestarid.OTA), API: polestarid.Source, Optional: true,
 				Parked: collector.PaceRare, Driving: collector.PaceRare, Charging: collector.PaceRare,
 			},
 			{
@@ -244,6 +252,12 @@ func (s *session) Fetch(ctx context.Context, vin string, ep collector.Endpoint) 
 		return raw, nil
 	case polestarid.Battery:
 		raw, err := s.client.Battery(ctx, s.token, vin)
+		if err != nil {
+			return nil, grpcError(err)
+		}
+		return raw, nil
+	case polestarid.Software, polestarid.OTA:
+		raw, err := s.client.SoftwareReading(ctx, s.token, vin, polestarid.Endpoint(ep))
 		if err != nil {
 			return nil, grpcError(err)
 		}

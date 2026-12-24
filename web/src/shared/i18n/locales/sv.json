@@ -2722,6 +2722,7 @@
     "firstRead": "Först läst {when}",
     "more": "Visa fler",
     "error": "Programvarans versioner kunde inte läsas in.",
+    "releaseNotes": "{version} — Versionsinformation ({source})",
     "running": "Installerad nu",
     "open": "Se versionshistoriken",
     "history": "Versioner",

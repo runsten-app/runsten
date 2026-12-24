@@ -58,7 +58,15 @@ type Upload struct {
 // UploadOf reads the uploads a response of ep carries.
 func UploadOf(ep Endpoint, raw []byte) (Upload, error) {
 	switch ep {
-	case Battery, TargetSoC:
+	case Software:
+		var v struct{ Version string }
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return Upload{}, fmt.Errorf("upload: %w", err)
+		}
+		if v.Version != "" {
+			return Upload{Fields: []string{"version"}}, nil
+		}
+	case Battery, TargetSoC, OTA:
 		return grpcUploadOf(raw)
 	case Telematics:
 		return telematicsUploadOf(raw)

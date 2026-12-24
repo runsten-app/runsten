@@ -94,7 +94,7 @@ func (s *Server) registerSoftware(api huma.API) {
 		OperationID: "listSoftwareVersions", Method: http.MethodGet, Path: "/vehicles/{vehicle}/software-versions",
 		Tags: []string{"vehicles"}, Summary: "The versions of a vehicle's software",
 		Description: "Each version of the vehicle's software, from when Runsten first read it, newest first: for a " +
-			"vehicle whose source tells it (a Tesla), [] for the others. Derived from the readings, as the trips: a " +
+			"vehicle whose source tells it (Tesla or Polestar ID), [] for the others. Derived from the readings, as the trips: a " +
 			"rebuild of the derived data recomputes them. `from` and `to` keep the versions that may have been " +
 			"installed within the period. The version running and the update waiting are in the vehicle's state.",
 	}, "A page of versions, newest first.", map[int]string{

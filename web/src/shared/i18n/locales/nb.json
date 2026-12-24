@@ -2722,6 +2722,7 @@
     "firstRead": "Først lest {when}",
     "more": "Vis flere",
     "error": "Programvareversjonene kunne ikke lastes inn.",
+    "releaseNotes": "{version} — Versjonsmerknader ({source})",
     "running": "Kjører",
     "open": "Se versjonshistorikken",
     "history": "Versjoner",

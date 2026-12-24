@@ -117,6 +117,10 @@ func State(b Broker, vehicleID string, c core.Current) []Message {
 	if at := c.CheckedAt(); !at.IsZero() {
 		readAt = at.UTC().Format(time.RFC3339)
 	}
+	firmware := ""
+	if n.HasSoftwareStatus() {
+		firmware = softwareJSON(n.Software.V, n.SoftwareUpdate)
+	}
 	values := []struct{ name, payload string }{
 		{"battery_level", text(n.SoC, number)},
 		{"range_km", text(n.RangeKm, number)},
@@ -140,7 +144,7 @@ func State(b Broker, vehicleID string, c core.Current) []Message {
 		{"software_update_version", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return u.Version })},
 		{"software_update_download_pct", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return text(u.DownloadPct, number) })},
 		{"software_update_install_pct", text(n.SoftwareUpdate, func(u core.SoftwareUpdate) string { return text(u.InstallPct, number) })},
-		{"software", text(n.Software, func(v string) string { return softwareJSON(v, n.SoftwareUpdate) })},
+		{"software", firmware},
 	}
 	for _, p := range parts() {
 		values = append(values, struct{ name, payload string }{p.topic, text(p.value(n), str[string])})

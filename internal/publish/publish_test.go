@@ -183,7 +183,7 @@ func TestSoftware(t *testing.T) {
 		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			n := core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("2025.32.3", t0), SoftwareUpdate: tt.update}
+			n := core.Snapshot{Covers: core.FieldSoftware | core.FieldSoftwareUpdate, Software: core.Some("2025.32.3", t0), SoftwareUpdate: tt.update}
 			got := payloads(t, State(broker(true), vehicle, core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: n}})))
 			for i, k := range keys {
 				if got[k] != tt.want[i] {
@@ -303,5 +303,13 @@ func TestAlertStates(t *testing.T) {
 				t.Errorf("%s of %+v = %+v", topic, tt.v, msg)
 			}
 		}
+	}
+}
+
+func TestSoftwareBeforeFirstUpdateCheck(t *testing.T) {
+	n := core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("P3.1", time.Time{})}
+	got := payloads(t, State(broker(true), vehicle, core.Current{Snapshot: n}))
+	if got["software_version"] != "P3.1" || got["software"] != "" {
+		t.Errorf("installed %q, firmware %q", got["software_version"], got["software"])
 	}
 }

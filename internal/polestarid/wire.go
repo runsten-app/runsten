@@ -13,7 +13,7 @@ import (
 
 // The messages of the gRPC services, as pypolestar reconstructed them from the Android app
 // 5.5.0 (pypolestar/proto/*.proto): decoded by hand with protowire, so that no generated
-// code nor gRPC library is needed for two calls. A response is stored as JSON, its fields
+// code nor gRPC library is needed for these calls. A response is stored as JSON, its fields
 // named as protobuf's JSON mapping names them (lowerCamelCase, an int64 in a string, an
 // enum by its name), a field no message declares under its number: what a car gives that
 // the reconstruction does not know is kept, and seen in the logs of the uploads.
@@ -220,8 +220,8 @@ func bytesValue(f field, known bool, x []byte, depth int) (any, error) {
 	return base64.StdEncoding.EncodeToString(x), nil
 }
 
-// batteryRequest is GetBatteryRequest{id, vin}.
-func batteryRequest(id, vin string) []byte {
+// stringPair encodes two consecutive string fields, numbered 1 and 2.
+func stringPair(id, vin string) []byte {
 	b := protowire.AppendTag(nil, 1, protowire.BytesType)
 	b = protowire.AppendString(b, id)
 	b = protowire.AppendTag(b, 2, protowire.BytesType)

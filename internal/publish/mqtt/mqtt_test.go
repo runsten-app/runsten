@@ -539,12 +539,22 @@ func TestPublishDiscovery(t *testing.T) {
 	// Once it tells its climate and its software, their 6 entities, the update and its
 	// status.
 	climate := core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
-		Covers: core.FieldSoC | core.FieldEngine | core.FieldPosition | core.FieldClimate | core.FieldSoftware,
+		Covers: core.FieldSoC | core.FieldEngine | core.FieldPosition | core.FieldClimate | core.FieldSoftware | core.FieldSoftwareUpdate,
 		SoC:    core.Some(80.0, t0), Engine: core.Some(core.EngineStopped, t0),
 		Position:     core.Some(core.Position{Lat: 59.3293, Lon: 18.0686}, t0),
 		OutsideTempC: core.Some(4.5, t0),
 		Software:     core.Some("2025.32.3", t0),
 	}}})
+	// A version alone does not confirm that no update is pending.
+	partial := climate
+	partial.Snapshot.Covers &^= core.FieldSoftwareUpdate
+	sts.current[vehicle] = partial
+	if err := p.Publish(context.Background(), account, vehicle); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "version without OTA", func() bool {
+		return b.retained()[state+"software_version"] != "" && len(b.retainedUnder("homeassistant/#")) == 35
+	})
 	sts.current[vehicle] = climate
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
@@ -560,7 +570,7 @@ func TestPublishDiscovery(t *testing.T) {
 	// A vehicle that covers its software but tells no version (a Polestar installing an
 	// update) has no software entity: it would stay unknown.
 	sts.current[second] = core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
-		Covers:         core.FieldSoC | core.FieldSoftware,
+		Covers:         core.FieldSoC | core.FieldSoftware | core.FieldSoftwareUpdate,
 		SoC:            core.Some(55.0, t0),
 		SoftwareUpdate: core.Some(core.SoftwareUpdate{Status: core.UpdateInstalling}, t0),
 	}}})

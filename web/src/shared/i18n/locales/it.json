@@ -2722,6 +2722,7 @@
     "firstRead": "Prima lettura: {when}",
     "more": "Mostra di più",
     "error": "Impossibile caricare le versioni del software.",
+    "releaseNotes": "{version} — Note di rilascio ({source})",
     "running": "In uso",
     "open": "Vedi la cronologia delle versioni",
     "history": "Versioni",

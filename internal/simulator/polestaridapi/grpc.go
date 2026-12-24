@@ -226,3 +226,25 @@ func appendString(b []byte, num protowire.Number, v string) []byte {
 func appendMessage(b []byte, num protowire.Number, v []byte) []byte {
 	return protowire.AppendBytes(protowire.AppendTag(b, num, protowire.BytesType), v)
 }
+
+// The simulator has one installed version and no queued update.
+const (
+	MyCarsPath = "/car_information.CarInformation/GetMyCars"
+	OTAPath    = "/ota_mobcache.OtaDiscoveryService/GetSoftwareInfo"
+)
+
+func (h *Handler) myCars(w http.ResponseWriter, r *http.Request) {
+	vin, _, ok := h.grpcCar(w, r, h.clk.Now())
+	if !ok {
+		return
+	}
+	details := appendString(nil, 1, vin)
+	details = appendString(details, 9, "P3.2.8")
+	writeGRPC(w, appendMessage(nil, 1, appendMessage(nil, 1, details)), grpcOK, "")
+}
+
+func (h *Handler) softwareInfo(w http.ResponseWriter, r *http.Request) {
+	if _, _, ok := h.grpcCar(w, r, h.clk.Now()); ok {
+		writeGRPC(w, []byte{}, grpcOK, "")
+	}
+}

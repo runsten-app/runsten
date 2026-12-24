@@ -98,6 +98,8 @@ func NewHandler(srcs []Source, clk clock.Clock, behavior Behavior) *Handler {
 	h.mux.HandleFunc("POST "+APIPath, h.graphql)
 	h.mux.HandleFunc("GET "+DiscoveryPath, h.discovery)
 	h.mux.HandleFunc("POST "+BatteryPath, h.battery)
+	h.mux.HandleFunc("POST "+MyCarsPath, h.myCars)
+	h.mux.HandleFunc("POST "+OTAPath, h.softwareInfo)
 	h.mux.HandleFunc("POST "+TargetSoCPath, h.targetSoC)
 	h.mux.HandleFunc("POST "+ControlPrefix+"revoke", h.revoke)
 	h.mux.HandleFunc("POST "+ControlPrefix+"refresh-token", h.issueRefreshToken)

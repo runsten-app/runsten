@@ -2722,6 +2722,7 @@
     "firstRead": "Voor het eerst uitgelezen {when}",
     "more": "Meer tonen",
     "error": "De softwareversies konden niet worden geladen.",
+    "releaseNotes": "{version} — Releaseopmerkingen ({source})",
     "running": "Actief",
     "open": "Versiegeschiedenis bekijken",
     "history": "Versies",

@@ -15,7 +15,7 @@ import (
 func TestStateSoftware(t *testing.T) {
 	e, c := readerEnv(t)
 	snap := core.Snapshot{
-		Covers: core.FieldSoftware, Software: core.Some("2026.38.3.1", h(4, 0)),
+		Covers: core.FieldSoftware | core.FieldSoftwareUpdate, Software: core.Some("2026.38.3.1", h(4, 0)),
 		SoftwareUpdate: core.Some(core.SoftwareUpdate{
 			Status: core.UpdateWaitingWiFi, Version: "2026.38.3.2",
 			DownloadPct: core.Some(0.0, time.Time{}), InstallPct: core.Some(1.0, time.Time{}),
@@ -51,6 +51,31 @@ func TestStateSoftware(t *testing.T) {
 	if want := `{"status":"unknown","version":null,"download_pct":null,"install_pct":null,"duration_s":null,"scheduled_at":null}`; !json.Valid(st.SoftwareUpdate) ||
 		string(st.SoftwareUpdate[len(`{"value":`):len(`{"value":`)+len(want)]) != want {
 		t.Errorf("software_update = %s", st.SoftwareUpdate)
+	}
+}
+
+func TestSoftwareReadIndependently(t *testing.T) {
+	e, c := readerEnv(t)
+	e.reader.current[car] = []core.Record{
+		{FetchedAt: h(5, 0), CheckedAt: h(5, 0), Snapshot: core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("P3.2", time.Time{})}},
+		{FetchedAt: h(5, 5), CheckedAt: h(5, 5), Snapshot: core.Snapshot{Covers: core.FieldSoftwareUpdate, SoftwareUpdate: core.Some(core.SoftwareUpdate{Version: "P3.3", Status: core.UpdateAvailable}, time.Time{})}},
+	}
+	var st struct {
+		Software struct {
+			Value   string
+			Fetched time.Time `json:"fetched_at"`
+		} `json:"software"`
+		Update struct {
+			Value   struct{ Version string }
+			Fetched time.Time `json:"fetched_at"`
+		} `json:"software_update"`
+	}
+	_, body := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/state", c)
+	if err := json.Unmarshal([]byte(body), &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.Software.Value != "P3.2" || !st.Software.Fetched.Equal(h(5, 0)) || st.Update.Value.Version != "P3.3" || !st.Update.Fetched.Equal(h(5, 5)) {
+		t.Errorf("software readings: %+v", st)
 	}
 }
 

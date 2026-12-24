@@ -263,7 +263,7 @@ func TestAPolestar2sChargeLimitIsNotGranted(t *testing.T) {
 		t.Errorf("%v, want KindNotGranted", err)
 	}
 	for _, spec := range s.src.Spec().Endpoints {
-		grpc := spec.Endpoint == collector.Endpoint(polestarid.Battery) || spec.Endpoint == collector.Endpoint(polestarid.TargetSoC)
+		grpc := spec.Endpoint == collector.Endpoint(polestarid.Software) || spec.Endpoint == collector.Endpoint(polestarid.OTA) || spec.Endpoint == collector.Endpoint(polestarid.Battery) || spec.Endpoint == collector.Endpoint(polestarid.TargetSoC)
 		if spec.Optional != grpc || spec.API != polestarid.Source {
 			t.Errorf("%+v: the gRPC's are optional, every call counted on %s", spec, polestarid.Source)
 		}
@@ -288,5 +288,29 @@ func TestAGRPCRefusalLeavesTheConnection(t *testing.T) {
 	plain := errors.New("unreachable")
 	if !errors.Is(grpcError(plain), plain) {
 		t.Error("a transport error is passed on")
+	}
+}
+
+func TestSoftwareThroughC3(t *testing.T) {
+	s := newSim(t, Credential{Refresh: polestaridapi.DevRefreshToken()}, "Polestar 2")
+	sess, _, err := s.src.Login(t.Context(), "acc", "conn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ep := range []polestarid.Endpoint{polestarid.Software, polestarid.OTA} {
+		raw, err := sess.Fetch(t.Context(), vin, collector.Endpoint(ep))
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap, err := polestarid.Normalize(ep, raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ep == polestarid.Software && (snap.Covers != core.FieldSoftware || !snap.Software.OK || snap.Software.V != "P3.2.8") {
+			t.Errorf("version: %+v", snap.Software)
+		}
+		if ep == polestarid.OTA && (snap.Covers != core.FieldSoftwareUpdate || snap.SoftwareUpdate.OK) {
+			t.Errorf("unexpected update: %+v", snap.SoftwareUpdate)
+		}
 	}
 }
