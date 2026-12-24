@@ -376,6 +376,9 @@ func TestPendingSoftware(t *testing.T) {
 		if err != nil || snap.Covers != core.FieldSoftwareUpdate || u.OK != (tt.want != "") || u.V.Status != tt.want || u.OK && u.V.Version != "P3.3" {
 			t.Errorf("state %d: %+v, %v", tt.state, u, err)
 		}
+		if snap.SoftwareCompleted.OK != (tt.state == 9) || tt.state == 9 && snap.SoftwareCompleted.V != "P3.3" {
+			t.Errorf("state %d: completion %+v", tt.state, snap.SoftwareCompleted)
+		}
 		if tt.want == core.UpdateScheduled && (!u.V.ScheduledAt.OK || u.V.ScheduledAt.V.Unix() != 1770000000) {
 			t.Error(u.V.ScheduledAt)
 		}

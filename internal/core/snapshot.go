@@ -216,6 +216,8 @@ type Snapshot struct {
 	// its build hash), and SoftwareUpdate the update waiting for it: absent when none is.
 	Software       Value[string]
 	SoftwareUpdate Value[SoftwareUpdate]
+	// SoftwareCompleted is an explicit completion report, separate from a pending update.
+	SoftwareCompleted Value[string]
 
 	// OutsideTempC is the temperature the vehicle measures outside, CabinTempC inside, in
 	// °C; Climate what heats or cools it.
@@ -462,6 +464,7 @@ func (s *Snapshot) merge(o Snapshot) {
 	}
 	if set(FieldSoftwareUpdate) {
 		s.SoftwareUpdate = o.SoftwareUpdate
+		s.SoftwareCompleted = o.SoftwareCompleted
 	}
 	if set(FieldClimate) {
 		s.OutsideTempC, s.CabinTempC, s.Climate = o.OutsideTempC, o.CabinTempC, o.Climate

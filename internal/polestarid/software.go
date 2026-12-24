@@ -141,8 +141,12 @@ func normalizeSoftware(ep Endpoint, raw []byte, s *core.Snapshot) error {
 		if at := v.Info.Schedule.At.instant(); !at.IsZero() {
 			u.ScheduledAt = core.Some(at, time.Time{})
 		}
-	case 4, 7, 8, 9, 11:
-		return nil // download failed, installation aborted, failed or completed
+	case 9:
+		// The installed version can arrive on a later poll.
+		s.SoftwareCompleted = core.Some(u.Version, time.Time{})
+		return nil
+	case 4, 7, 8, 11:
+		return nil // download failed, installation aborted or failed
 	default:
 		if u.Version == "" {
 			return nil

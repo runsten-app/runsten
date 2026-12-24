@@ -133,7 +133,7 @@ type Capacity struct {
 // rebuild must give the same energies.
 type NetCapacity func(Snapshot) (float64, bool)
 
-// Cursor is where an incremental derivation resumes. After Settled, no event was in
+// Cursor is where an incremental derivation resumes. After Settled, no trip or charge was in
 // progress; replaying the records from From (the state is rebuilt, nothing is detected
 // up to Settled) gives the same result as a derivation of the whole history.
 type Cursor struct {
@@ -188,10 +188,9 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 		}
 		// Never settle on the last readings: a reading stored later may bear their time.
 		groupEnd := lastOfTime && i < len(ps)-1
-		// Nor during an installation: replayed from after its start, it would lose it.
 		// Nor while a cable read later may undo a charge.
 		if live && groupEnd && d.trip == nil && d.awaitingArrival.IsZero() && d.charge == nil && d.ended == nil && d.resumable == nil &&
-			d.installing.Before.IsZero() && (d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
+			(d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
 			!d.levels.dipping(d.st.snap.SoC, pt.at, d.p.MaxSoCDip) {
 			d.res.Cursor = Cursor{Settled: pt.at, From: d.cursorFrom()}
 		}
@@ -458,6 +457,8 @@ type detector struct {
 	// or when its start is not bounded (no reading before it).
 	notInstalling time.Time
 	installing    Bounds
+	installTarget string
+	completed     bool
 
 	trip   *tripBuilder
 	charge *chargeBuilder
@@ -517,27 +518,66 @@ func (d *detector) stepSoftware(p point) {
 	if d.software.OK {
 		after = d.softwareSeen
 	}
+	start := d.installing
+	if d.installTarget != "" && d.installTarget != v.V {
+		start = Bounds{}
+	}
 	d.res.Versions = append(d.res.Versions, SoftwareVersion{
-		DetectedAt: p.at, Version: v.V, Installed: Bounds{After: after, Before: p.at}, InstallStarted: d.installing,
+		DetectedAt: p.at, Version: v.V, Installed: Bounds{After: after, Before: p.at}, InstallStarted: start,
 	})
+}
+
+func (d *detector) clearInstallation() {
+	d.installing, d.installTarget, d.completed = Bounds{}, "", false
+}
+
+// trackSoftware keeps update evidence separate from version confirmations. A
+// successful completion can precede the installed version by several polls.
+func (d *detector) trackSoftware(p *point) {
+	s := &p.snap
+	if s.Covers&FieldSoftware != 0 && s.Software.OK {
+		changed := d.software.OK && d.software.V != s.Software.V
+		d.software, d.softwareSeen = s.Software, p.at
+		if changed || !d.installing.Before.IsZero() && d.installTarget == s.Software.V {
+			d.clearInstallation()
+			d.notInstalling = p.at
+			return
+		}
+	}
+	if s.Covers&FieldSoftwareUpdate == 0 {
+		return
+	}
+	u := s.SoftwareUpdate
+	if u.OK && u.V.Status == UpdateInstalling {
+		if d.completed || d.installTarget != "" && u.V.Version != "" && d.installTarget != u.V.Version {
+			d.clearInstallation()
+		}
+		if d.installing.Before.IsZero() && !d.notInstalling.IsZero() {
+			d.installing = Bounds{After: d.notInstalling, Before: p.at}
+		}
+		if u.V.Version != "" {
+			d.installTarget = u.V.Version
+		}
+		return
+	}
+	d.notInstalling = p.at
+	if done := s.SoftwareCompleted; done.OK && !d.installing.Before.IsZero() && (done.V == "" || d.installTarget == "" || done.V == d.installTarget) {
+		if done.V != "" {
+			d.installTarget = done.V
+		}
+		d.completed = true
+		return
+	}
+	// An empty queue after explicit completion is consistent with success.
+	// A different pending update or a conflicting completion supersedes it.
+	if !d.completed || u.OK || s.SoftwareCompleted.OK {
+		d.clearInstallation()
+	}
 }
 
 func (d *detector) track(p point) {
 	s, c := d.st.snap, p.snap.Covers
-	// An update check never confirms the installed version or narrows its bounds.
-	changed := c&FieldSoftware != 0 && d.software.OK && d.software.V != s.Software.V
-	if s.Software.OK && (c&FieldSoftwareUpdate != 0 || changed) {
-		switch {
-		case !s.SoftwareUpdate.OK || s.SoftwareUpdate.V.Status != UpdateInstalling || changed:
-			// None in progress, or a new version read: the one installed is over.
-			d.notInstalling, d.installing = p.at, Bounds{}
-		case d.installing.Before.IsZero() && !d.notInstalling.IsZero():
-			d.installing = Bounds{After: d.notInstalling, Before: p.at}
-		}
-	}
-	if c&FieldSoftware != 0 && s.Software.OK {
-		d.software, d.softwareSeen = s.Software, p.at
-	}
+	d.trackSoftware(&p)
 	// A response without a temperature (a car just woken) keeps the one before, as the
 	// trip's mean leaves it out.
 	if c&FieldClimate != 0 && !p.confirm && p.snap.OutsideTempC.OK {
@@ -656,6 +696,9 @@ func (d *detector) cursorFrom() time.Time {
 	if d.charged.After(d.st.snap.OdometerKm.At) {
 		from = earliestSet(from, d.chargedRow)
 	}
+	// Replay the baseline and installation even after trips and charges settle.
+	// An unavailable update service must not block their delivery.
+	from = earliestSet(from, d.installing.After)
 	// Rebuild the paired uploads even when the cursor settled mid-stop.
 	return earliestSet(from, d.parked.previous.row, d.parked.latest.row, d.parked.plugRow)
 }

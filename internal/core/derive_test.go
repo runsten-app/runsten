@@ -3419,3 +3419,45 @@ func derived(t *testing.T, records []Record, from Cursor, p Params, net NetCapac
 	}
 	return Derive(records, from, p, net)
 }
+
+func TestIndependentSoftwarePolls(t *testing.T) {
+	version := func(v string) Snapshot { return Snapshot{Covers: FieldSoftware, Software: Some(v, time.Time{})} }
+	idle := Snapshot{Covers: FieldSoftwareUpdate}
+	installing := Snapshot{Covers: FieldSoftwareUpdate, SoftwareUpdate: Some(SoftwareUpdate{Status: UpdateInstalling, Version: "P3.2"}, time.Time{})}
+	completed := Snapshot{Covers: FieldSoftwareUpdate, SoftwareCompleted: Some("P3.2", time.Time{})}
+	for _, tt := range []struct {
+		name    string
+		next    Snapshot
+		version string
+		want    Bounds
+	}{
+		{"OTA first", installing, "P3.2", Bounds{After: m(5), Before: m(66)}},
+		{"completion before version", completed, "P3.2", Bounds{After: m(5), Before: m(66)}},
+		{"different version", completed, "P3.3", Bounds{}},
+		{"aborted", idle, "P3.2", Bounds{}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			records := []Record{
+				rec(5, 5, idle), rec(65, 65, version("P3.1")),
+				rec(66, 66, installing), rec(70, 70, tt.next),
+				rec(75, 75, odo(12400)), rec(80, 80, odo(12400)),
+				rec(125, 125, version(tt.version)),
+			}
+			if tt.next.SoftwareCompleted.OK {
+				records = append(records, rec(77, 77, idle))
+			}
+			for _, res := range []Result{derived(t, records, Cursor{}, DefaultParams(), nil), incremental(t, records, DefaultParams())} {
+				if len(res.Versions) != 2 || res.Versions[1].InstallStarted != tt.want {
+					t.Errorf("versions: %+v", res.Versions)
+				}
+			}
+		})
+	}
+	records := []Record{
+		rec(1, 1, version("P3.1")), rec(5, 5, idle), rec(66, 66, installing),
+		rec(125, 125, version("P3.1")), rec(130, 130, odo(12400)), rec(140, 140, odo(12400)),
+	}
+	if c := incremental(t, records, DefaultParams()).Cursor; c.Settled.Before(m(130)) {
+		t.Errorf("missing OTA blocked settlement: %+v", c)
+	}
+}
