@@ -1,8 +1,8 @@
 # Battery history benchmark
 
-The largest cost in this fixture is materializing full trips. At five years the
-handler allocated 52.7 MB per request, including 43.7 MB in the equivalent trip
-read alone. The monthly range needs only the start time, charge level and range.
+Battery reads paired charge level and range at each trip start, plus the full
+priced charge history in the same snapshot. On five years of synthetic history
+the handler allocated about 10.3 MB per request, down from 52.8 MB.
 
 ## Reproduce
 
@@ -34,9 +34,45 @@ PeriodEvents includes pricing lookups. CapacityTrend reuses loaded events and
 empty billed energy in UTC. These are independent timings and cannot be added
 or subtracted to isolate the remaining work.
 
-## Measurements
+## Handler comparison
 
-Base revision `8e5daa1b`, Go 1.27.5, Linux arm64, Apple M4 Max, 16 logical CPUs,
+For the baseline, run the HTTP benchmark at `969804db`. On the current code,
+`HTTP` uses `BatteryHistory`, while `PeriodEvents` and `FullTrips` remain available
+as controls. `RangeTrips` now scans directly into compact samples. Compare the
+two builds against the same local server on each PostgreSQL version. For 17,
+use the pinned `POSTGRES_OLDEST` image and a separate port.
+
+```sh
+go test ./internal/store -run '^$' -bench 'BenchmarkBattery/.*/HTTP$' -benchmem -benchtime=500ms -count=3
+```
+
+Median of three run means for the entire handler, before → after. Each pair
+uses the same fixture sizes and hardware described below. MB are decimal.
+
+| PostgreSQL | Days | ms/op | MB/op | Allocations/op |
+|---|---:|---:|---:|---:|
+| 17.11 | 30 | 9.63 → 3.16 | 0.513 → 0.172 | 2,463 → 1,405 |
+| 17.11 | 365 | 18.81 → 9.18 | 7.799 → 1.924 | 21,603 → 9,827 |
+| 17.11 | 1,825 | 60.33 → 23.89 | 52.823 → 10.327 | 105,445 → 46,929 |
+| 18.6 | 30 | 3.30 → 4.68 | 0.512 → 0.172 | 2,463 → 1,405 |
+| 18.6 | 365 | 10.26 → 9.32 | 7.798 → 1.921 | 21,603 → 9,826 |
+| 18.6 | 1,825 | 50.01 → 24.24 | 52.777 → 10.298 | 105,442 → 46,929 |
+
+The initial 30-day slowdown on 18 did not repeat. With six samples per build
+(`-bench 'BenchmarkBattery/30d/HTTP$' -benchtime=750ms -count=2`, running
+old/new, new/old, old/new), medians went from 9.19 to 5.70 ms on 18 and
+5.96 to 4.78 ms on 17. Short timings vary enough to preclude a precise speedup.
+
+At five years both versions used bitmap heap scans on both trip tables, with
+225 shared buffer hits for either trip query. The full read sorted 7,300 rows
+in 1,276 kB. The projection used Append without a sort and execution time fell
+from 7.78 to 3.14 ms on 17 and from 8.20 to 2.82 ms on 18 in one verbose run.
+The handler skips the period-start and orphan lookups. It keeps charge order
+and pricing inputs. No new index or stored estimates are needed.
+
+## Original measurements
+
+Benchmark at `969804db` on base `8e5daa1b`, Go 1.27.5, Linux arm64, Apple M4 Max, 16 logical CPUs,
 PostgreSQL 18.6 in local Docker, sequential requests, warm cache, no race detector.
 Each cell gives the median of three benchmark means in **ms / decimal MB allocated /
 allocations per operation**. Allocated bytes include discarded slice backing arrays.
@@ -55,7 +91,7 @@ The separate allocation profile attributed 85% of sampled bytes to appending
 `core.Trip` values in `scanTrips` and 9% to the charge scanner. The profile includes
 setup. FullTrips isolates the existing trip query. RangeTrips reads three columns
 without ordering or predecessor lookup, collects compact samples and builds a
-single exactly sized trip slice for the current Go interface. This cut allocated
+single exactly sized trip slice for the original Go interface. This cut allocated
 bytes by 76% at five years. This comparison covers only the trip read.
 
 ## PostgreSQL plans
@@ -78,18 +114,11 @@ the sort and reducing estimated output width from 368 to 24 bytes. The empty
 session table was scanned 456 times. Recheck that lateral join with populated
 sessions before extrapolating to vehicles with those records.
 
-## Recommendation
+## Correctness
 
-Prioritize a Battery-specific trip projection within the same consistent read
-as charges and costs. Keep the existing union's exclusion of completing imports,
-the upper time bound and the Go level threshold. Preserve all history, including
-months with only range data, and bucket in the requested time zone. The benchmark
-checks equality of the entire trend on each fixture. Before shipping, also test
-missing ranges, local month boundaries, corrections and reimports. Consider
-passing compact samples directly and skipping the period-start lookup for an
-unbounded history. Measure the resulting handler before claiming an endpoint gain.
-
-These plans give little reason to add an index. Precomputing estimates would
-save comparatively little Go time and would require invalidation on historical
-changes, including receipts, model selection and recalculated rated efficiency.
-No production query or schema changes are part of this benchmark.
+The benchmark compares the entire trend and pricing inputs against PeriodEvents.
+TestBatteryHistory compares complete JSON responses, including a receipt and
+a range-only month across a local time boundary, before and after a corrected
+import. The application still applies the level threshold and monthly buckets in
+Go. Reading the history on demand keeps historical edits and changes in rated
+efficiency visible without invalidating stored estimates.

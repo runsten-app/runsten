@@ -602,6 +602,53 @@ const periodStart = `SELECT LEAST($2::timestamptz,
 	(SELECT min(started_after) FROM ` + tripEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3),
 	(SELECT min(started_after) FROM ` + chargeEvents + ` WHERE vehicle_id = $1 AND started_before >= $2 AND started_before < $3))`
 
+// A full history has no preceding event. Range medians do not depend on trip
+// order, but keep the charge order used by PeriodEvents for ties and exclusions.
+const rangeTrips = `SELECT started_after, start_soc, start_range_km FROM ` + tripEvents + `
+ WHERE vehicle_id = $1 AND started_after < $2 AND start_soc IS NOT NULL AND start_range_km IS NOT NULL`
+
+const batteryCharges = `vehicle_id = $1 AND started_after < $2 ORDER BY started_after, detected_at, import_key`
+
+func scanTripRanges(ctx context.Context, tx pgx.Tx, vehicleID string, to time.Time) ([]core.TripRange, error) {
+	rows, err := tx.Query(ctx, rangeTrips, vehicleID, to)
+	if err != nil {
+		return nil, fmt.Errorf("trip ranges: %w", err)
+	}
+	defer rows.Close()
+	var out []core.TripRange
+	var r core.TripRange
+	for rows.Next() {
+		if err := rows.Scan(&r.At, &r.SoC, &r.Km); err != nil {
+			return nil, fmt.Errorf("trip range: %w", err)
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading trip ranges: %w", err)
+	}
+	return out, nil
+}
+
+// BatteryHistory implements api.Reader without reading parked intervals or orphan costs.
+func (s *Store) BatteryHistory(ctx context.Context, accountID, vehicleID string, to time.Time) ([]core.TripRange, api.PricedCharges, error) {
+	var ranges []core.TripRange
+	var p api.PricedCharges
+	err := s.readInAccount(ctx, accountID, func(tx pgx.Tx) error {
+		var err error
+		ranges, err = scanTripRanges(ctx, tx, vehicleID, to)
+		if err != nil {
+			return err
+		}
+		charges, err := scanChargesOf(ctx, tx, chargeEvents, batteryCharges, vehicleID, to)
+		if err != nil {
+			return err
+		}
+		p, err = priced(ctx, tx, vehicleID, charges)
+		return err
+	})
+	return ranges, p, err
+}
+
 // PeriodEvents implements api.Reader, derived and imported events. The events, the
 // costs' and the orphans are read from one snapshot, so that a derivation saved
 // meanwhile cannot show half of its events, nor an entered cost both orphaned and taken.

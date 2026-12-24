@@ -321,6 +321,24 @@ type Trend struct {
 	Months []CapacityMonth
 }
 
+// TripRange is the vehicle's displayed range and charge level at a trip's start.
+// Only trips with both readings contribute to the monthly range.
+type TripRange struct {
+	At      time.Time
+	SoC, Km float64
+}
+
+// TripRanges extracts the paired readings from trips already in memory.
+func TripRanges(trips []Trip) []TripRange {
+	var out []TripRange
+	for _, tr := range trips {
+		if tr.StartSoC.OK && tr.StartRangeKm.OK {
+			out = append(out, TripRange{At: tr.Start.After, SoC: tr.StartSoC.V, Km: tr.StartRangeKm.V})
+		}
+	}
+	return out
+}
+
 // CapacityTrend computes what the battery page shows of a vehicle, from the whole
 // history of its charges and trips: one capacity estimate per source and charge, the
 // current capacity and its change, the monthly medians, the displayed range at a full
@@ -332,7 +350,7 @@ type Trend struct {
 // at a full charge. reference bounds the estimates and anchors the deviation and the
 // cycles, as the capacity of the derivation is handed to core.Derive: without it there
 // is no bound, no deviation and no cycles. loc splits the months; UTC when nil.
-func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip, reference Value[Capacity], p Params, cp CapacityParams, loc *time.Location) (Trend, error) {
+func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []TripRange, reference Value[Capacity], p Params, cp CapacityParams, loc *time.Location) (Trend, error) {
 	if loc == nil {
 		loc = time.UTC
 	}
@@ -509,25 +527,15 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 	if len(est) > 0 {
 		first, last = est[0].At, est[len(est)-1].At
 	}
-	ranged := make([]struct {
-		at time.Time
-		km float64
-	}, 0, len(trips))
 	for _, tr := range trips {
-		if !tr.StartSoC.OK || !tr.StartRangeKm.OK || tr.StartSoC.V < cp.RangeMinSoC {
+		if tr.SoC < cp.RangeMinSoC {
 			continue
 		}
-		// The vehicle's own forecast of its consumption, which follows the season and
-		// the driving, not the battery: kept apart from the estimates.
-		ranged = append(ranged, struct {
-			at time.Time
-			km float64
-		}{tr.Start.After, tr.StartRangeKm.V / tr.StartSoC.V * 100})
-		if first.IsZero() || tr.Start.After.Before(first) {
-			first = tr.Start.After
+		if first.IsZero() || tr.At.Before(first) {
+			first = tr.At
 		}
-		if tr.Start.After.After(last) {
-			last = tr.Start.After
+		if tr.At.After(last) {
+			last = tr.At
 		}
 	}
 	if !first.IsZero() {
@@ -543,9 +551,13 @@ func CapacityTrend(charges []Charge, billed []Value[BilledEnergy], trips []Trip,
 			i := monthOf(e.At)
 			caps[i] = append(caps[i], e.CapacityKWh)
 		}
-		for _, r := range ranged {
-			i := monthOf(r.at)
-			rngs[i] = append(rngs[i], r.km)
+		// The displayed range follows driving and season, independently of capacity.
+		for _, r := range trips {
+			if r.SoC < cp.RangeMinSoC {
+				continue
+			}
+			i := monthOf(r.At)
+			rngs[i] = append(rngs[i], r.Km/r.SoC*100)
 		}
 		months := make([]CapacityMonth, len(bounds))
 		for i, b := range bounds {

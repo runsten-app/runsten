@@ -247,7 +247,7 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 		return nil, err
 	}
 	// From nothing until now: the whole history, from one coherent read.
-	p, err := s.Reader.PeriodEvents(ctx, sessionFrom(ctx).AccountID, v.ID, time.Time{}, s.Clock.Now().UTC())
+	ranges, p, err := s.Reader.BatteryHistory(ctx, sessionFrom(ctx).AccountID, v.ID, s.Clock.Now().UTC())
 	if err != nil {
 		return nil, s.internal("events not read", err)
 	}
@@ -260,7 +260,7 @@ func (s *Server) getBattery(ctx context.Context, in *batteryInput) (*body[batter
 	// never rest on two different ones.
 	cp := s.CapacityParams
 	cp.CostParams = s.CostParams
-	t, err := core.CapacityTrend(p.Charges, s.billed(p.PricedCharges), p.Trips, s.reference(effectiveModel(s.Catalog, n, v), n), s.Params, cp, loc)
+	t, err := core.CapacityTrend(p.Charges, s.billed(p), ranges, s.reference(effectiveModel(s.Catalog, n, v), n), s.Params, cp, loc)
 	switch {
 	case errors.Is(err, core.ErrTooManyBuckets):
 		return nil, apiError(http.StatusBadRequest, codeInvalidParameter, "more than 400 months of history")

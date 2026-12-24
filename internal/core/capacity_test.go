@@ -469,7 +469,7 @@ func TestCapacityRangeMonths(t *testing.T) {
 		with(tripRange(pt("2026-01-09 08:00"), 80, 320), func(t *Trip) { t.Reconstructed = true }), // 400 km
 		tripRange(pt("2026-03-01 08:00"), 50, 200),                                                 // 400 km
 	}
-	got, err := CapacityTrend(nil, nil, trips, net64, DefaultParams(), DefaultCapacityParams(), paris)
+	got, err := CapacityTrend(nil, nil, TripRanges(trips), net64, DefaultParams(), DefaultCapacityParams(), paris)
 	if err != nil {
 		t.Fatal(err)
 	}

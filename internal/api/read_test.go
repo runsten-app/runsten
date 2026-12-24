@@ -566,6 +566,11 @@ func (m *memReader) ChargeHistory(ctx context.Context, acc string) ([]PricedChar
 	return out, m.err
 }
 
+func (m *memReader) BatteryHistory(ctx context.Context, acc, vehicle string, to time.Time) ([]core.TripRange, PricedCharges, error) {
+	p, err := m.PeriodEvents(ctx, acc, vehicle, time.Time{}, to)
+	return core.TripRanges(p.Trips), p.PricedCharges, err
+}
+
 // PeriodEvents keeps, like the store, the events dated in [from, to) (core.Dated), with
 // the sequence around them: those that started (Start.After) from the earliest of them,
 // or from, up to to, and the latest one of each kind before: Summarize keeps the latest
@@ -1255,6 +1260,10 @@ func (failingEvents) TripTrack(context.Context, string, string, EventRef) (Track
 
 func (failingEvents) ListCharges(context.Context, string, string, EventQuery) (PricedCharges, error) {
 	return PricedCharges{}, errEvents
+}
+
+func (failingEvents) BatteryHistory(context.Context, string, string, time.Time) ([]core.TripRange, PricedCharges, error) {
+	return nil, PricedCharges{}, errEvents
 }
 
 func (failingEvents) PeriodEvents(context.Context, string, string, time.Time, time.Time) (Period, error) {

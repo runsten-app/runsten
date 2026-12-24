@@ -810,7 +810,7 @@ func TestBatteryScenario(t *testing.T) {
 	v := st.vehicle("v")
 	checkRebuild(t, st, d)
 	reference := core.Value[core.Capacity]{V: core.Capacity{KWh: 64, Source: core.CapacityCatalogNet}, OK: true}
-	got, err := core.CapacityTrend(v.charges, nil, v.trips, reference, core.DefaultParams(), core.DefaultCapacityParams(), time.UTC)
+	got, err := core.CapacityTrend(v.charges, nil, core.TripRanges(v.trips), reference, core.DefaultParams(), core.DefaultCapacityParams(), time.UTC)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -833,7 +833,7 @@ func TestEX30CapacityEstimate(t *testing.T) {
 	}
 	checkRebuild(t, st, d)
 	reference := core.Value[core.Capacity]{V: core.Capacity{KWh: 64, Source: core.CapacityCatalogNet}, OK: true}
-	got, err := core.CapacityTrend(v.charges, nil, v.trips, reference, core.DefaultParams(), core.DefaultCapacityParams(), time.UTC)
+	got, err := core.CapacityTrend(v.charges, nil, core.TripRanges(v.trips), reference, core.DefaultParams(), core.DefaultCapacityParams(), time.UTC)
 	if err != nil {
 		t.Fatal(err)
 	}

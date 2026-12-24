@@ -63,6 +63,9 @@ type Reader interface {
 	// from the earliest of them, or from, up to to, and the latest one before; with what
 	// the costs of the charges depend on. Those dated outside the period count nowhere.
 	PeriodEvents(ctx context.Context, accountID, vehicleID string, from, to time.Time) (Period, error)
+	// BatteryHistory reads the paired trip readings and priced charges that started
+	// before to, from one snapshot.
+	BatteryHistory(ctx context.Context, accountID, vehicleID string, to time.Time) ([]core.TripRange, PricedCharges, error)
 	// ChargeHistory returns every charge of the account, by vehicle, each vehicle's with
 	// all its entered costs (Deciding empty), from one snapshot.
 	ChargeHistory(ctx context.Context, accountID string) ([]PricedCharges, error)
