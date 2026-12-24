@@ -160,6 +160,8 @@ How tests are written here:
 - The front end: Vitest in `web/test/`, mirroring `src/`, with the API's golden files as
   fixtures; Playwright and axe in `web/e2e/`, on desktop and phone, light and dark.
 
+See the [Battery history benchmark](internal/store/battery_bench.md) for the PostgreSQL plans, Go allocation profile and reproduction steps.
+
 ## Common changes
 
 ### An API endpoint
