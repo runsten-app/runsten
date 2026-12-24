@@ -10,7 +10,8 @@ The **Health** tab shows the vehicle's latest health, and, folded, the tyres' pr
 
 - **Battery**: its estimated capacity, its evolution once it rests on 12 months of charges (as on the [battery page](./battery.md)), and a small line of its monthly median over the whole history, the reference capacity dashed, once two months have one. It leads to the battery page: its estimates, one by one, and their chart.
 - **Loss while parked**: the charge the car lost per day while parked over the last 30 days, on stops of 6 hours or more, those with the climate running left out ([as the statistics say](./statistics.md#the-loss-while-parked)), with the power it stands for and its share of time asleep, as the [statistics](./statistics.md) give it. **See the detail, stop by stop** leads to each stop of those 30 days: what it lost, how long the car slept, in what weather. Shown when the statistics are.
-- **Software**, for a car that tells its version (a Tesla): the version running, since when, and the update waiting for it (its progress, or the time it is scheduled for). **See the version history** leads to every version the car had, newest first, each with:
+- **Software**, for a car that tells its version (Tesla or Polestar ID): the version running, since when, and the update waiting for it (its progress, or the time it is scheduled for). **See the version history** leads to every version the car had, newest first, each with:
+  - a link from the version number to Not a Tesla App for Tesla, or to the official software notes for the model and year for Polestar 2, 3 and 4 when known;
   - when the car took it: between the last time Runsten read the previous version and the first time it read this one;
   - how long the car ran it, until the next one or until now; for the first version Runsten read, at least since that reading;
   - how long its installation took, from the first reading of the car installing it to the first reading of the version, when a reading saw it installing. A dash otherwise: the car was asleep or out of reach meanwhile, and the installation's time is not known, never shown as 0.
@@ -28,7 +29,7 @@ What a car does not report is said as such, never shown as fine.
 | Tyres | a warning per tyre, no pressure | the pressures and the warnings, when the model gives them | the pressures, the recommended ones and the warnings |
 | Service | the months and the distance left | the days and the distance left | none |
 | Warnings | the fluids and the lights | the fluids, the 12 V battery and the lights | none |
-| Software | none | none | its version and its updates |
+| Software | none | version and updates with Polestar ID when available | its version and its updates |
 
 - A **Volvo**'s health comes from the Connected Vehicle API's tyres, warnings and diagnostics, which Runsten reads every hour already: it costs no more calls. Without a pressure, its page has no chart.
 - A **Polestar**'s comes from the Data Portal's **health** domain, optional: grant it to your credential ([Your Polestar](./polestar.md)), else the page says the car told nothing of it. The Polestar 2 we have seen a response of reports no tyre; which models give their pressures is not known yet. Tell us what yours gives.

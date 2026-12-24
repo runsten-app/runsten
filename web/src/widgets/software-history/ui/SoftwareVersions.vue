@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { mdiOpenInNew } from '@mdi/js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { versionRuns, type VersionRun } from '@/entities/health'
+import { useVehicles } from '@/features/select-vehicle'
 import { useSoftwareVersions } from '@/features/view-health'
 import { useFormat, useNow } from '@/shared/lib'
 import { SpokenText } from '@/shared/ui'
@@ -12,13 +14,52 @@ import { SpokenText } from '@/shared/ui'
 // installing; a dash otherwise, never a duration of 0. Owners tie a change of range or
 // consumption to an update with it. Its pages are read on demand.
 const props = defineProps<{ vehicle: string }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const f = useFormat()
 const now = useNow(60_000)
 const { versions, isPending, error, hasMore, loadMore, isLoadingMore } = useSoftwareVersions(
   () => props.vehicle,
 )
-const runs = computed(() => versionRuns(versions.value, now.value))
+const { vehicles } = useVehicles()
+const vehicle = computed(() => vehicles.value?.find((v) => v.id === props.vehicle))
+const markets: Record<string, string> = {
+  en: 'uk',
+  fr: 'fr-be',
+  de: 'de',
+  es: 'es',
+  it: 'it',
+  nb: 'no',
+  nl: 'nl',
+  sv: 'se',
+}
+
+function releaseNotes(version: string) {
+  const provider = vehicle.value?.connection.provider
+  if ((provider === 'tesla' || provider === 'tesla_fleet') && /^\d{4}(?:\.\d+)+$/.test(version)) {
+    return {
+      source: 'Not a Tesla App',
+      href: `https://www.notateslaapp.com/software-updates/version/${version}/release-notes`,
+    }
+  }
+  // Polestar collects all releases in the manual for the model and year.
+  const model = vehicle.value?.model
+  const family = /^Polestar ([234])$/.exec(model?.family ?? '')?.[1]
+  if (provider === 'polestar_id' && family && model?.model_year) {
+    const market = markets[locale.value] ?? 'uk'
+    return {
+      source: 'Polestar',
+      href: `https://www.polestar.com/${market}/manual/polestar-${family}/${model.model_year}/software-updates/`,
+    }
+  }
+  return null
+}
+
+const runs = computed(() =>
+  versionRuns(versions.value, now.value).map((r) => ({
+    ...r,
+    notes: releaseNotes(r.version.version),
+  })),
+)
 const unseen = computed(() => runs.value.some((r) => !r.install))
 
 function installed(r: VersionRun): string {
@@ -53,7 +94,18 @@ const ran = (r: VersionRun) => f.days(r.ran)
           <tr v-for="r in runs" :key="r.version.id" class="version">
             <th scope="row">
               <!-- The spaces are text: the words stay apart once the spans are read out. -->
-              <span class="name">{{ r.version.version }}</span>{{ ' ' }}
+              <a
+                v-if="r.notes"
+                class="name"
+                :href="r.notes.href"
+                target="_blank"
+                rel="noreferrer"
+                :aria-label="
+                  t('software.releaseNotes', { version: r.version.version, source: r.notes.source })
+                "
+                >{{ r.version.version }}<v-icon :icon="mdiOpenInNew" size="x-small" class="ms-1"
+              /></a>
+              <span v-else class="name">{{ r.version.version }}</span>{{ ' ' }}
               <span v-if="r.current" class="current">{{ t('software.running') }}{{ ' ' }}</span>
               <span class="when d-block">{{ installed(r) }}</span>
             </th>
@@ -126,6 +178,10 @@ tbody tr + tr > * {
 .name {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+a.name {
+  color: inherit;
+  text-underline-offset: 0.2em;
 }
 .current {
   white-space: nowrap;

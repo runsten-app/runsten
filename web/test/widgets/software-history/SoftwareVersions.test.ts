@@ -10,7 +10,14 @@ vi.mock('@/entities/health', async (original) => ({
   fetchSoftwareVersions,
 }))
 
+const { fetchVehicles } = vi.hoisted(() => ({ fetchVehicles: vi.fn() }))
+vi.mock('@/entities/vehicle', async (original) => ({
+  ...(await original<typeof import('@/entities/vehicle')>()),
+  fetchVehicles,
+}))
+
 beforeEach(() => {
+  fetchVehicles.mockResolvedValue([{ id: 'v1', connection: { provider: 'volvo' } }])
   fetchSoftwareVersions.mockReset()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-10-10T05:00:00Z'))
@@ -29,9 +36,45 @@ async function mounted() {
 }
 
 describe('SoftwareVersions', () => {
+  it.each(['tesla', 'tesla_fleet'])('links only numeric releases for %s', async (provider) => {
+    fetchVehicles.mockResolvedValue([{ id: 'v1', connection: { provider } }])
+    fetchSoftwareVersions.mockResolvedValue({
+      items: [...versions.items.slice(0, 2), { ...versions.items[2], version: 'unknown' }],
+      next_cursor: null,
+    })
+    const w = await mounted()
+    const links = w.findAll('a.name')
+    expect(links.map((a) => a.attributes('href'))).toEqual([
+      'https://www.notateslaapp.com/software-updates/version/2026.38.3.2/release-notes',
+      'https://www.notateslaapp.com/software-updates/version/2026.38.3.1/release-notes',
+    ])
+    expect(links[0]?.attributes('aria-label')).toContain('2026.38.3.2 — Release notes')
+    expect(w.find('span.name').text()).toBe('unknown')
+  })
+
+  it('opens the Polestar manual for the model and year', async () => {
+    fetchVehicles.mockResolvedValue([
+      {
+        id: 'v1',
+        connection: { provider: 'polestar_id' },
+        model: { family: 'Polestar 2', model_year: 2024 },
+      },
+    ])
+    fetchSoftwareVersions.mockResolvedValue({
+      items: [{ ...versions.items[0], version: 'P3.2.8' }],
+      next_cursor: null,
+    })
+    const w = await mounted()
+    expect(w.get('a.name').attributes('href')).toBe(
+      'https://www.polestar.com/uk/manual/polestar-2/2024/software-updates/',
+    )
+    expect(w.get('a.name').attributes('aria-label')).toBe('P3.2.8 — Release notes (Polestar)')
+  })
+
   it('lists the versions newest first: when installed, how long run, how long installing', async () => {
     fetchSoftwareVersions.mockResolvedValue(versions)
     const w = await mounted()
+    expect(w.find('a').exists()).toBe(false)
     expect(w.find('h2').text()).toBe('Versions')
     expect(w.findAll('thead th').map((h) => h.text())).toEqual([
       'Version',
