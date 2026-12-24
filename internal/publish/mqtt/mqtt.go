@@ -269,7 +269,7 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 	m.Climate = cur.Snapshot.Covers&core.FieldClimate != 0
 	// The software's entities need a version: the Polestar Data Portal reports an
 	// installation without a version, unlike Polestar ID.
-	m.Software = cur.Snapshot.Covers&core.FieldSoftware != 0 && cur.Snapshot.Software.OK
+	m.Software = cur.Snapshot.HasSoftwareStatus()
 	m.Openings = publish.Openings(cur.Snapshot)
 	now := p.clk.Now()
 	// The doors' history and the health are read apart: a failure keeps what was

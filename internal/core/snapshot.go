@@ -393,6 +393,12 @@ type SoftwareUpdate struct {
 	ScheduledAt Value[time.Time]
 }
 
+// HasSoftwareStatus requires a successful update check as well as an installed
+// version. A missing check cannot confirm that the installed version is current.
+func (s Snapshot) HasSoftwareStatus() bool {
+	return s.Software.OK && s.Covers&FieldSoftwareUpdate != 0
+}
+
 // BatteryElectric is whether the vehicle is known to run on its battery alone.
 func (s Snapshot) BatteryElectric() bool { return s.Powertrain.OK && s.Powertrain.V == Electric }
 

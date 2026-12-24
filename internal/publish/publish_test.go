@@ -305,3 +305,11 @@ func TestAlertStates(t *testing.T) {
 		}
 	}
 }
+
+func TestSoftwareBeforeFirstUpdateCheck(t *testing.T) {
+	n := core.Snapshot{Covers: core.FieldSoftware, Software: core.Some("P3.1", time.Time{})}
+	got := payloads(t, State(broker(true), vehicle, core.Current{Snapshot: n}))
+	if got["software_version"] != "P3.1" || got["software"] != "" {
+		t.Errorf("installed %q, firmware %q", got["software_version"], got["software"])
+	}
+}

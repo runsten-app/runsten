@@ -545,6 +545,16 @@ func TestPublishDiscovery(t *testing.T) {
 		OutsideTempC: core.Some(4.5, t0),
 		Software:     core.Some("2025.32.3", t0),
 	}}})
+	// A version alone does not confirm that no update is pending.
+	partial := climate
+	partial.Snapshot.Covers &^= core.FieldSoftwareUpdate
+	sts.current[vehicle] = partial
+	if err := p.Publish(context.Background(), account, vehicle); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "version without OTA", func() bool {
+		return b.retained()[state+"software_version"] != "" && len(b.retainedUnder("homeassistant/#")) == 35
+	})
 	sts.current[vehicle] = climate
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
