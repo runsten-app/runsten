@@ -573,7 +573,7 @@
     "estimatedLosses": "Pertes de recharge estimées",
     "lossesBasis": "Valeur utilisée pour calculer les pertes",
     "lossesShare": "{share} de l’énergie à la borne",
-    "energyMeasuredNote": "Le véhicule a mesuré l'énergie entrée dans sa batterie : un coût estimé d'après un tarif repose sur elle. Les deux autres sont des estimations, pour comparaison.",
+    "energyMeasuredNote": "Runsten utilise l’énergie mesurée par le véhicule pour estimer le coût de la recharge selon votre tarif. Les autres valeurs sont des estimations fournies à titre de comparaison.",
     "energyExternal": "Énergie à la borne (mesure externe)",
     "energyExternalNote": "Ce total à la borne inclut les pertes et sert à estimer le coût au tarif.",
     "energyGridNote": "Le constructeur a relevé l’énergie à la borne, pertes comprises. Runsten l’utilise pour estimer le coût selon le tarif et n’affiche les pertes que si les deux valeurs couvrent la même recharge.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Le chiffre du constructeur, pas l'estimation de Runsten"
     },
     "session": {
-      "current": "Prise en compte dans l’estimation actuelle ({value})",
-      "kept": "Conservée dans l’historique uniquement ({value})",
+      "current": "Prise en compte dans l’estimation actuelle",
+      "kept": "Conservée dans l’historique uniquement",
       "excluded": "Exclue · {reason}",
       "none": "Aucune estimation ne s’applique à cette recharge.",
       "noPower": "Aucun relevé de puissance exploitable",

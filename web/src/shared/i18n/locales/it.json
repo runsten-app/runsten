@@ -573,7 +573,7 @@
     "estimatedLosses": "Perdite di ricarica stimate",
     "lossesBasis": "Valore usato per calcolare le perdite",
     "lossesShare": "{share} dell’energia alla colonnina",
-    "energyMeasuredNote": "Il veicolo ha misurato l’energia entrata nella batteria: un costo stimato da una tariffa si basa su questa. Le altre due sono stime, per confronto.",
+    "energyMeasuredNote": "Runsten usa l’energia misurata dal veicolo per stimare il costo della ricarica in base alla tariffa. Gli altri valori sono stime fornite per confronto.",
     "energyExternal": "Energia alla stazione di ricarica (misura esterna)",
     "energyExternalNote": "Questo totale include le perdite e serve a stimare il costo in base alla tariffa.",
     "energyGridNote": "Il costruttore registra l’energia alla colonnina, perdite incluse. Runsten la usa per stimare il costo in base alla tariffa e mostra le perdite solo se entrambi i valori coprono la stessa ricarica.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Il dato del costruttore, non la stima di Runsten"
     },
     "session": {
-      "current": "Inclusa nella stima attuale ({value})",
-      "kept": "Conservata solo nello storico ({value})",
+      "current": "Inclusa nella stima attuale",
+      "kept": "Conservata solo nello storico",
       "excluded": "Esclusa · {reason}",
       "none": "Nessuna stima applicabile a questa ricarica.",
       "noPower": "Nessuna lettura di potenza utilizzabile",

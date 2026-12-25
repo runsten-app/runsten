@@ -94,12 +94,16 @@ describe('ChargeDetails', () => {
     getBattery.mockResolvedValue(rated)
     const w = await mounted({ ...charge, id: rated.exclusions[0]?.charge })
     const text = plain(w.get('.charge-capacity').text())
-    expect(text).toContain('Retained in the history only (72 kWh)')
+    expect(plain(w.get('.charge-capacity h3').text())).toContain('72 kWh')
+    expect(w.find('.charge-capacity dd .figure').exists()).toBe(false)
+    expect(w.get('.charge-capacity dd p').text()).toBe('Retained in the history only')
     expect(text).toContain('Rated range')
     expect(text).toContain('45%, minimum 50%')
   })
   it('marks both current estimates of one charge', async () => {
     const w = await mounted({ ...charge, id: battery.estimates.at(-1)?.charge })
+    expect(w.find('.charge-capacity h3 .figure').exists()).toBe(false)
+    expect(w.findAll('.charge-capacity dd .figure')).toHaveLength(2)
     expect(
       w
         .get('.charge-capacity')
@@ -188,7 +192,7 @@ describe('ChargeDetails', () => {
     })
     expect(Object.keys(facts(w, 'energies'))[0]).toBe('Energy (measured by the vehicle)')
     expect(w.find('.energies .note').text()).toBe(
-      'The vehicle measured the energy into its battery: a cost estimated from a tariff rests on it. The two others are estimates, for comparison.',
+      'Runsten uses the energy measured by the vehicle to estimate the charging cost from your tariff. The other figures are estimates for comparison.',
     )
   })
 

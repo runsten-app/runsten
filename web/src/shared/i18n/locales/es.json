@@ -573,7 +573,7 @@
     "estimatedLosses": "Pérdidas de carga estimadas",
     "lossesBasis": "Valor usado para calcular las pérdidas",
     "lossesShare": "{share} de la energía en el cargador",
-    "energyMeasuredNote": "El vehículo midió la energía que entró en su batería: el costo estimado a partir de una tarifa se basa en ella. Las otras dos son estimaciones, a modo de comparación.",
+    "energyMeasuredNote": "Runsten usa la energía medida por el vehículo para estimar el coste de la carga según tu tarifa. Los demás valores son estimaciones para comparar.",
     "energyExternal": "Energía en el cargador (medición externa)",
     "energyExternalNote": "Este total del cargador incluye pérdidas y se usa para estimar el coste según tarifa.",
     "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas solo si ambos valores cubren la misma carga.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "La cifra del fabricante, no la estimación de Runsten"
     },
     "session": {
-      "current": "Incluida en la estimación actual ({value})",
-      "kept": "Solo en el historial ({value})",
+      "current": "Incluida en la estimación actual",
+      "kept": "Solo en el historial",
       "excluded": "Excluida · {reason}",
       "none": "No se aplica ninguna estimación a esta carga.",
       "noPower": "No hay lecturas de potencia utilizables",

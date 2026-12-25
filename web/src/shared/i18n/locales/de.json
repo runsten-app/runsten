@@ -573,7 +573,7 @@
     "estimatedLosses": "Geschätzte Ladeverluste",
     "lossesBasis": "Für die Verlustberechnung verwendet",
     "lossesShare": "{share} der Energie an der Ladesäule",
-    "energyMeasuredNote": "Das Fahrzeug hat die in seine Batterie geladene Energie gemessen: Darauf beruhen aus einem Tarif geschätzte Kosten. Die beiden anderen Werte sind Schätzungen, zum Vergleich.",
+    "energyMeasuredNote": "Runsten verwendet die vom Fahrzeug gemessene Energie, um die Ladekosten anhand Ihres Tarifs zu schätzen. Die übrigen Werte sind Schätzungen zum Vergleich.",
     "energyExternal": "Energie an der Ladestation (externe Messung)",
     "energyExternalNote": "Dieser Ladewert enthält Verluste und wird für die Tarifschätzung verwendet.",
     "energyGridNote": "Der Hersteller erfasst die Energie an der Ladesäule einschließlich der Verluste. Runsten verwendet sie für die Tarifberechnung und zeigt Verluste nur an, wenn beide Werte denselben Ladevorgang abdecken.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Die Angabe des Herstellers, nicht die Schätzung von Runsten"
     },
     "session": {
-      "current": "In der aktuellen Schätzung berücksichtigt ({value})",
-      "kept": "Nur im Verlauf enthalten ({value})",
+      "current": "In der aktuellen Schätzung berücksichtigt",
+      "kept": "Nur im Verlauf enthalten",
       "excluded": "Ausgeschlossen · {reason}",
       "none": "Für diesen Ladevorgang ist keine Schätzung möglich.",
       "noPower": "Keine verwertbaren Leistungswerte",

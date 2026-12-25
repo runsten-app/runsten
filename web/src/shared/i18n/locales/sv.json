@@ -573,7 +573,7 @@
     "estimatedLosses": "Uppskattade laddförluster",
     "lossesBasis": "Används för att beräkna förluster",
     "lossesShare": "{share} av energin vid laddaren",
-    "energyMeasuredNote": "Fordonet mätte energin in i batteriet: en kostnad uppskattad från en taxa bygger på den. De två andra är uppskattningar, för jämförelse.",
+    "energyMeasuredNote": "Runsten använder den energi som bilen har mätt för att uppskatta laddkostnaden utifrån din taxa. De andra värdena är uppskattningar för jämförelse.",
     "energyExternal": "Energi vid laddstationen (extern mätning)",
     "energyExternalNote": "Detta värde inkluderar förluster och används för prisberäkningar.",
     "energyGridNote": "Tillverkaren registrerar energin vid laddaren inklusive förluster. Runsten använder den för att beräkna kostnaden enligt tariffen och visar förluster endast när båda värdena gäller samma laddning.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Tillverkarens eget värde, inte Runstens uppskattning"
     },
     "session": {
-      "current": "Ingår i den aktuella uppskattningen ({value})",
-      "kept": "Visas bara i historiken ({value})",
+      "current": "Ingår i den aktuella uppskattningen",
+      "kept": "Visas bara i historiken",
       "excluded": "Utesluten · {reason}",
       "none": "Ingen uppskattning är tillämplig för den här laddningen.",
       "noPower": "Inga användbara effektmätningar",
