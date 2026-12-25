@@ -26,7 +26,7 @@ func TestDeliveryPeriods(t *testing.T) {
 		period("2h57m21s", "4h17m18s", 7.047),
 		period("4h18m47s", "5h19m39s", 3.961),
 	}}
-	check := func(c Charge, reason string, want float64, others ...Charge) {
+	check := func(c Charge, reason string, want float64, others ...Charge) *ChargingMeasurement {
 		t.Helper()
 		page := []Charge{c}
 		MatchMeasurements(page, "car", []Place{flatPlace()}, []ChargingMeasurement{m}, func(yield func(string, Charge) bool) {
@@ -43,6 +43,7 @@ func TestDeliveryPeriods(t *testing.T) {
 		if got.Reason != reason || (got.Selected != nil) != (want > 0) || got.Selected != nil && got.Selected.KWh != want {
 			t.Fatalf("want %s %v, got %+v %+v", reason, want, got, got.Selected)
 		}
+		return got.Selected
 	}
 	a := charge("1h10m2s", "1h19m1s", "5h17m2s", "5h17m36s")
 	check(a, "matched", 16.328)
@@ -54,18 +55,39 @@ func TestDeliveryPeriods(t *testing.T) {
 	check(a, "matched", 16.328)
 	m.Periods[3].End = a.End.Before.Add(25 * time.Minute)
 	check(a, "incomplete", 0)
+	// A slow meter can group the three bursts after the long pause.
+	m.Periods = []DeliveryPeriod{
+		period("1h13m24s", "1h39m42s", 1.618),
+		period("2h11m7s", "5h19m39s", 14.710),
+	}
+	check(a, "matched", 16.328)
+	check(a, "ambiguous", 0, charge("3h", "3h1m", "4h", "4h1m"))
 	m.End = at("4h25m40s")
-	m.KWh = 5.376
+	m.KWh = 5.436
 	m.Periods = []DeliveryPeriod{
 		period("12s", "2m16s", 0.214),
 		period("1h20m46s", "1h34m23s", 1.353),
-		period("1h46m12s", "2h49m40s", 3.368),
+		// The meter confirms the last 0.060 kWh at 3h08m31s, after power stopped.
+		period("1h44m44s", "2h49m39s", 3.428),
 		period("4h17m22s", "4h25m37s", 0.441),
 	}
 	first := charge("-21s", "30s", "1m39s", "2m13s")
 	second := charge("1h14m39s", "1h24m38s", "2h49m39s", "2h50m49s")
-	check(first, "matched", 0.214, second)
-	check(second, "matched", 4.721, first)
+	if !m.ValidPeriods() {
+		t.Fatal("invalid split session")
+	}
+	used := make(map[time.Time]bool)
+	for _, selected := range []*ChargingMeasurement{
+		check(first, "matched", 0.214, second),
+		check(second, "matched", 4.781, first),
+	} {
+		for _, p := range selected.Periods {
+			used[p.Start] = true
+		}
+	}
+	if rest := m.Unassigned(used); rest == nil || rest.KWh != 0.441 || !rest.Start.Equal(at("4h17m22s")) {
+		t.Fatalf("unexpected unassigned energy: %+v", rest)
+	}
 	check(charge("10m", "11m", "20m", "21m"), "", 0)
 }
 
