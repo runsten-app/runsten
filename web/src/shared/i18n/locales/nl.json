@@ -573,7 +573,7 @@
     "estimatedLosses": "Geschatte laadverliezen",
     "lossesBasis": "Gebruikt om verliezen te berekenen",
     "lossesShare": "{share} van de energie aan de laadpaal",
-    "energyMeasuredNote": "Het voertuig heeft de energie gemeten die in zijn batterij is gegaan: een kostenschatting op basis van een tarief gaat daarvan uit. De andere twee zijn schattingen, ter vergelijking.",
+    "energyMeasuredNote": "Runsten gebruikt de door het voertuig gemeten energie om de laadkosten op basis van je tarief te schatten. De andere waarden zijn schattingen ter vergelijking.",
     "energyExternal": "Energie bij de laadpaal (externe meting)",
     "energyExternalNote": "Dit laadtotaal omvat verliezen en wordt gebruikt voor de tarieframing.",
     "energyGridNote": "De fabrikant registreert de energie aan de laadpaal, inclusief verliezen. Runsten gebruikt die voor de tariefberekening en toont verliezen alleen als beide waarden dezelfde laadbeurt dekken.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Het eigen cijfer van de fabrikant, niet de schatting van Runsten"
     },
     "session": {
-      "current": "Meegeteld in de huidige schatting ({value})",
-      "kept": "Alleen in de geschiedenis opgenomen ({value})",
+      "current": "Meegeteld in de huidige schatting",
+      "kept": "Alleen in de geschiedenis opgenomen",
       "excluded": "Uitgesloten · {reason}",
       "none": "Voor deze laadsessie is geen schatting van toepassing.",
       "noPower": "Geen bruikbare vermogensmetingen",

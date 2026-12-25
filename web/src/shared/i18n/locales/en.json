@@ -573,7 +573,7 @@
     "estimatedLosses": "Estimated charging losses",
     "lossesBasis": "Used to calculate losses",
     "lossesShare": "{share} of the energy at the charger",
-    "energyMeasuredNote": "The vehicle measured the energy into its battery: a cost estimated from a tariff rests on it. The two others are estimates, for comparison.",
+    "energyMeasuredNote": "Runsten uses the energy measured by the vehicle to estimate the charging cost from your tariff. The other figures are estimates for comparison.",
     "energyExternal": "Energy at the charger (external measurement)",
     "energyExternalNote": "This charger total includes losses and is used for tariff estimates.",
     "energyGridNote": "The maker recorded the energy at the charger, including losses. Runsten uses it for tariff estimates and shows losses only when both figures cover the same charge.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "The maker's own figure, not Runsten's estimate"
     },
     "session": {
-      "current": "Used in the current estimate ({value})",
-      "kept": "Retained in the history only ({value})",
+      "current": "Used in the current estimate",
+      "kept": "Retained in the history only",
       "excluded": "Excluded · {reason}",
       "none": "No estimate applies to this charge.",
       "noPower": "No usable power readings",

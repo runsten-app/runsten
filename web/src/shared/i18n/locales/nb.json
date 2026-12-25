@@ -573,7 +573,7 @@
     "estimatedLosses": "Anslått ladetap",
     "lossesBasis": "Brukt til å beregne ladetap",
     "lossesShare": "{share} av energien ved laderen",
-    "energyMeasuredNote": "Bilen målte energien som gikk inn i batteriet: en kostnad anslått ut fra en tariff bygger på den. De to andre er anslag, til sammenligning.",
+    "energyMeasuredNote": "Runsten bruker energien bilen har målt til å anslå ladekostnaden ut fra tariffen din. De andre verdiene er anslag til sammenligning.",
     "energyExternal": "Energi ved ladestasjonen (ekstern måling)",
     "energyExternalNote": "Denne målingen inkluderer tap og brukes til prisanslag.",
     "energyGridNote": "Produsenten registrerer energien ved laderen, inkludert ladetap. Runsten bruker den til å beregne kostnaden ut fra tariffen og viser tapet bare når begge verdiene dekker samme lading.",
@@ -1011,8 +1011,8 @@
       "healthOwn": "Produsentens eget tall, ikke Runstens anslag"
     },
     "session": {
-      "current": "Tatt med i gjeldende estimat ({value})",
-      "kept": "Bare med i historikken ({value})",
+      "current": "Tatt med i gjeldende estimat",
+      "kept": "Bare med i historikken",
       "excluded": "Utelatt · {reason}",
       "none": "Ingen estimater gjelder for denne ladingen.",
       "noPower": "Ingen brukbare effektmålinger",
