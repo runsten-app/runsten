@@ -573,7 +573,7 @@
     "estimatedLosses": "Pérdidas de carga estimadas",
     "lossesBasis": "Valor usado para calcular las pérdidas",
     "lossesShare": "{share} de la energía en el cargador",
-    "energyMeasuredNote": "Runsten usa la energía medida por el vehículo para estimar el coste de la carga según tu tarifa. Los demás valores son estimaciones para comparar.",
+    "energyMeasuredNote": "Runsten usa la energía medida por el vehículo para estimar el coste de la carga según su tarifa. Los demás valores son estimaciones para comparar.",
     "energyExternal": "Energía en el cargador (medición externa)",
     "energyExternalNote": "Este total del cargador incluye pérdidas y se usa para estimar el coste según tarifa.",
     "energyGridNote": "El fabricante registra la energía en el cargador, incluidas las pérdidas. Runsten la usa para estimar el coste según la tarifa y muestra las pérdidas solo si ambos valores cubren la misma carga.",
