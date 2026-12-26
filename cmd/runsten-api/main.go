@@ -179,6 +179,7 @@ import (
 	"runsten/internal/flags"
 	"runsten/internal/flags/eval"
 	"runsten/internal/ford"
+	"runsten/internal/fuelprice"
 	"runsten/internal/geocode"
 	"runsten/internal/geocode/geoapify"
 	"runsten/internal/geocode/nominatim"
@@ -377,6 +378,9 @@ func run(args []string) error {
 		go checker.Run(ctx)
 		releases = latestRelease{checker}
 	}
+	// Asks for nothing until an account wants the estimates of its refuels.
+	fuelPrices := fuelprice.New(fuelprice.DefaultURL, st, &http.Client{Timeout: 2 * time.Minute}, clock.Real{}, log)
+	go fuelPrices.Run(ctx)
 	pictureParams := picture.DefaultParams()
 	pictureParams.UserAgent = "Runsten/" + version
 	archives, err := exportArchives(cfg)
@@ -389,6 +393,7 @@ func run(args []string) error {
 	handler := api.New(api.Config{
 		Sessions: sessions, AccessTokens: sessions,
 		Addresses:        addresses,
+		FuelPrices:       fuelPrices,
 		Pictures:         pictures{picture.New(pictureParams, hc, clock.Real{})},
 		StoredPictures:   storedPictures{st},
 		Reader:           st,

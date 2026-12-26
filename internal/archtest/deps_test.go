@@ -27,7 +27,7 @@ var allowed = map[string][]string{
 	// The binaries wire the adapters together. Only runsten-simulator knows the simulator.
 	"cmd/runsten-api": {
 		"net/http", "golang.org/x/term", "internal/api", "internal/auth", "internal/aximote", "internal/bmw", "internal/catalog", "internal/core",
-		"internal/archive", "internal/demo", "internal/derive", "internal/exporter", "internal/flags", "internal/ford", "internal/geocode", "internal/importer", "internal/notify", "internal/oauth", "internal/picture",
+		"internal/archive", "internal/demo", "internal/derive", "internal/exporter", "internal/flags", "internal/ford", "internal/fuelprice", "internal/geocode", "internal/importer", "internal/notify", "internal/oauth", "internal/picture",
 		"internal/platform", "internal/pleos", "internal/polestar", "internal/polestarid", "internal/release", "internal/renault", "internal/skoda", "internal/store",
 		"internal/tesla", "internal/teslamate", "internal/volvo", "internal/volvoportal", "internal/vwdataact", "internal/aaoslogging",
 	},
@@ -126,6 +126,8 @@ var allowed = map[string][]string{
 	"internal/aximote":           {"net/http", "encoding/json"},
 	// The latest release on GitHub, compared with the one running.
 	"internal/release": {"net/http", "encoding/json", "internal/platform/clock"},
+	// The European Union's weekly average pump prices, for the refuels without a cost.
+	"internal/fuelprice": {"net/http", "internal/core", "internal/platform/clock"},
 	// The accounts' export archives, out of the database: a directory, or an S3 bucket.
 	"internal/archive": {"net/http", "github.com/minio/minio-go/v7"},
 	// The vendors' pictures of the vehicles, relayed to the browser.

@@ -313,6 +313,16 @@ linters:
               desc: the API declares Releases, the binary adapts the checker
             - pkg: runsten/internal/core
               desc: no business code
+        # The weekly average pump prices: a client, which no business code reaches.
+        fuelprice-is-a-client:
+          files: ["**/internal/fuelprice/**"]
+          deny:
+            - pkg: github.com/jackc/pgx
+              desc: the client stores nothing
+            - pkg: runsten/internal/store
+              desc: outward dependency forbidden
+            - pkg: runsten/internal/api
+              desc: the API declares FuelPrices, the binary wires the reader
         # The vendors' pictures of the vehicles: a client, which no business code reaches.
         picture-is-a-client:
           files: ["**/internal/picture/**"]

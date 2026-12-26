@@ -420,3 +420,10 @@ func (s *Server) registerRefuels(api huma.API) {
 		DefaultStatus: http.StatusNoContent, Middlewares: costs,
 	}, "Deleted.", deleted("`not_found`: no such entered cost in the account.")), s.deleteRefuelOrphan)
 }
+
+// FuelPrices are the average pump prices of the countries (core.FuelCountries).
+type FuelPrices interface {
+	// Average gives the average price of a litre in the country over the week of at, in the
+	// currency; or else why it is not known, the average then being none.
+	Average(country string, kind core.FuelKind, currency string, at time.Time) (core.FuelAverage, core.EstimateGap)
+}
