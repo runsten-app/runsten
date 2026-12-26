@@ -3435,6 +3435,144 @@ components:
         - state
         - callback
       type: object
+    FuelEstimates:
+      additionalProperties: false
+      properties:
+        countries:
+          description: "The countries (ISO 3166-1) whose average prices are known: a refuel in another has no estimate."
+          items:
+            enum:
+              - AT
+              - BE
+              - BG
+              - CY
+              - CZ
+              - DE
+              - DK
+              - EE
+              - ES
+              - FI
+              - FR
+              - GR
+              - HR
+              - HU
+              - IE
+              - IT
+              - LT
+              - LU
+              - LV
+              - MT
+              - NL
+              - PL
+              - PT
+              - RO
+              - SE
+              - SI
+              - SK
+            type: string
+          type: array
+        currencies:
+          description: "The currencies those prices are known in: an account in another has no estimate."
+          items:
+            enum:
+              - CHF
+              - CZK
+              - DKK
+              - EUR
+              - GBP
+              - ISK
+              - NOK
+              - PLN
+              - RON
+              - SEK
+              - USD
+            type: string
+          type: array
+        default_country:
+          description: The country of the refuels whose own is not known; null for none, and while enabled is false.
+          oneOf:
+            - enum:
+                - AT
+                - BE
+                - BG
+                - CY
+                - CZ
+                - DE
+                - DK
+                - EE
+                - ES
+                - FI
+                - FR
+                - GR
+                - HR
+                - HU
+                - IE
+                - IT
+                - LT
+                - LU
+                - LV
+                - MT
+                - NL
+                - PL
+                - PT
+                - RO
+                - SE
+                - SI
+                - SK
+              type: string
+            - type: "null"
+        enabled:
+          description: Whether a refuel without an entered cost has an estimate; false until turned on.
+          type: boolean
+      required:
+        - enabled
+        - default_country
+        - countries
+        - currencies
+      type: object
+    FuelEstimatesUpdate:
+      additionalProperties: false
+      properties:
+        default_country:
+          description: "The country (ISO 3166-1) of the refuels whose own is not known: those at a position without an address, or without a position. null for none: they have no estimate."
+          oneOf:
+            - enum:
+                - AT
+                - BE
+                - BG
+                - CY
+                - CZ
+                - DE
+                - DK
+                - EE
+                - ES
+                - FI
+                - FR
+                - GR
+                - HR
+                - HU
+                - IE
+                - IT
+                - LT
+                - LU
+                - LV
+                - MT
+                - NL
+                - PL
+                - PT
+                - RO
+                - SE
+                - SI
+                - SK
+              type: string
+            - type: "null"
+        enabled:
+          description: "Whether a refuel without an entered cost has an estimate (refuels.estimate). The first account of the instance to turn it on has the instance read the European Commission's Weekly Oil Bulletin: the whole file, every week. No vehicle, date or position goes there."
+          type: boolean
+      required:
+        - enabled
+        - default_country
+      type: object
     Health:
       additionalProperties: false
       properties:
@@ -7233,6 +7371,9 @@ components:
         default_efficiency:
           $ref: "#/components/schemas/DefaultEfficiency"
           description: The share of the energy drawn from the grid that reaches the battery, assumed for the cost of a charge at a place without its own efficiency.
+        fuel_estimates:
+          $ref: "#/components/schemas/FuelEstimates"
+          description: "What the refuels of a plug-in hybrid cost by estimate, until their costs are entered: litres at the average pump price of the country and the week, from the European Commission's Weekly Oil Bulletin, whose licence (CC BY 4.0) asks a client that shows an estimate to name it."
         limits:
           $ref: "#/components/schemas/Limits"
           description: "The limits of the places, their tariffs and the entered costs: those the writes are checked against. Besides the rules of the domain (a radius of at least 20 m, 5 decimals), they are safety caps far above any real use, which bound what an account may make each read compute."
@@ -7241,6 +7382,7 @@ components:
         - currencies
         - limits
         - default_efficiency
+        - fuel_estimates
       type: object
     SettingsUpdate:
       additionalProperties: false
@@ -13343,6 +13485,59 @@ paths:
         - session: []
         - sessionSecure: []
       summary: Set the account's currency
+      tags:
+        - settings
+  /settings/fuel-estimates:
+    put:
+      description: Off until turned on. An entered cost always replaces an estimate, and is never changed by one. Turned off, the default country is forgotten, and the countries corrected by hand are kept.
+      operationId: putFuelEstimates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FuelEstimatesUpdate"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+          description: The settings.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Turn the estimated costs of the refuels on or off
       tags:
         - settings
   /tokens:

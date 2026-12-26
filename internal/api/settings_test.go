@@ -27,10 +27,12 @@ type memSettings struct {
 	next     int
 	writes   int // calls of the methods that write
 	err      error
+
+	estimates map[string]core.FuelEstimates
 }
 
 func newMemSettings() *memSettings {
-	return &memSettings{currency: map[string]core.Currency{}, places: map[string][]core.Place{}}
+	return &memSettings{currency: map[string]core.Currency{}, places: map[string][]core.Place{}, estimates: map[string]core.FuelEstimates{}}
 }
 
 func placeID(n int) string { return fmt.Sprintf("5e1f0000-0000-4000-8000-%012d", n) }
@@ -40,6 +42,21 @@ func (m *memSettings) Currency(_ context.Context, acc string) (core.Value[core.C
 	defer m.mu.Unlock()
 	c, ok := m.currency[acc]
 	return core.Value[core.Currency]{V: c, OK: ok}, m.err
+}
+
+func (m *memSettings) FuelEstimates(_ context.Context, acc string) (core.FuelEstimates, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.estimates[acc], m.err
+}
+
+func (m *memSettings) SetFuelEstimates(_ context.Context, acc string, e core.FuelEstimates) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.err == nil {
+		m.estimates[acc] = e
+	}
+	return m.err
 }
 
 func (m *memSettings) SetCurrency(_ context.Context, acc string, c core.Currency) error {
@@ -646,7 +663,7 @@ func TestLimitsMatchTheSpec(t *testing.T) {
 // costs are computed with, not a copy of the defaults.
 func TestDefaultEfficiencyIsTheConfig(t *testing.T) {
 	s := New(Config{Log: quiet, CostParams: core.CostParams{EfficiencyAC: 0.8, EfficiencyDC: 0.9}})
-	got := s.settingsOf(core.Value[core.Currency]{}).DefaultEfficiency
+	got := s.settingsOf(core.Value[core.Currency]{}, core.FuelEstimates{}).DefaultEfficiency
 	if got != (defaultEfficiencyJSON{AC: 0.8, DC: 0.9}) {
 		t.Errorf("default_efficiency = %+v", got)
 	}
@@ -666,5 +683,68 @@ func TestFeedPriceIntent(t *testing.T) {
 		if v.ClearFeedIn != strings.Contains(field, "null") || v.FeedIn.OK != strings.Contains(field, "0") {
 			t.Fatalf("%s: %+v", field, v)
 		}
+	}
+}
+
+// The estimates are off until turned on, with a default country or none, and keep neither
+// once off.
+func TestFuelEstimates(t *testing.T) {
+	e, c := readerEnv(t)
+	u := e.api.URL + "/api/v1/settings"
+	type settings struct {
+		FuelEstimates struct {
+			Enabled        bool     `json:"enabled"`
+			DefaultCountry *string  `json:"default_country"`
+			Countries      []string `json:"countries"`
+			Currencies     []string `json:"currencies"`
+		} `json:"fuel_estimates"`
+	}
+	check := func(t *testing.T, body string, on bool, country string) {
+		t.Helper()
+		var got settings
+		if err := json.Unmarshal([]byte(body), &got); err != nil {
+			t.Fatal(err)
+		}
+		f := got.FuelEstimates
+		if f.Enabled != on || (f.DefaultCountry == nil) != (country == "") || f.DefaultCountry != nil && *f.DefaultCountry != country ||
+			!slices.Equal(f.Countries, core.FuelCountries()) || !slices.Equal(f.Currencies, core.FuelCurrencies()) {
+			t.Errorf("%+v, want on %v with %q", f, on, country)
+		}
+	}
+	_, body := get(t, noFollow(), u, c)
+	check(t, body, false, "")
+	for _, tt := range []struct {
+		body    string
+		on      bool
+		country string
+	}{
+		{`{"enabled":true,"default_country":"SE"}`, true, "SE"},
+		{`{"enabled":true,"default_country":null}`, true, ""},
+		{`{"enabled":false,"default_country":"SE"}`, false, ""},
+	} {
+		resp, body := do(t, noFollow(), http.MethodPut, u+"/fuel-estimates", jsonType, tt.body, c)
+		if resp.status != http.StatusOK {
+			t.Fatalf("%s: %d %s", tt.body, resp.status, body)
+		}
+		check(t, body, tt.on, tt.country)
+		_, body = get(t, noFollow(), u, c)
+		check(t, body, tt.on, tt.country)
+	}
+	for _, bad := range []string{`{"enabled":true,"default_country":"NO"}`, `{"enabled":true}`, `{"default_country":null}`} {
+		if resp, _ := do(t, noFollow(), http.MethodPut, u+"/fuel-estimates", jsonType, bad, c); resp.status != http.StatusBadRequest {
+			t.Errorf("%s: %d", bad, resp.status)
+		}
+	}
+	if resp, _ := do(t, noFollow(), http.MethodPut, u+"/fuel-estimates", "text/plain", `{"enabled":true,"default_country":null}`, c); resp.status != http.StatusUnsupportedMediaType {
+		t.Errorf("a body that is no JSON: %d", resp.status)
+	}
+	e.server.Limits = &historyLimit{account: account, noCosts: true}
+	if resp, _ := do(t, noFollow(), http.MethodPut, u+"/fuel-estimates", jsonType, `{"enabled":true,"default_country":null}`, c); resp.status != http.StatusForbidden {
+		t.Errorf("without the costs: %d", resp.status)
+	}
+	e.server.Limits = nil
+	e.settings.err = errors.New("boom")
+	if resp, _ := do(t, noFollow(), http.MethodPut, u+"/fuel-estimates", jsonType, `{"enabled":true,"default_country":null}`, c); resp.status != http.StatusInternalServerError {
+		t.Errorf("a failing store: %d", resp.status)
 	}
 }
