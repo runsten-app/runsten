@@ -88,9 +88,11 @@ type Spec struct {
 	ChargingCurrentLimitA  float64
 	Capabilities           Capabilities
 	// PlugInHybrid: an engine takes over once the battery is down to HoldSoC, and a
-	// drive may have it charge the battery (ChargeWithEngine). Its fuel is not
-	// simulated yet.
+	// drive may have it charge the battery (ChargeWithEngine). It burns the fuel of
+	// its tank, which Refuel fills.
 	PlugInHybrid bool
+	// TankL is a plug-in hybrid's fuel tank, in litres.
+	TankL float64
 	// HoldSoC is the SoC a plug-in hybrid's engine holds an empty battery at: it lets it
 	// fall to HoldSoC, then charges it a point up, and again (charge sustain; a V60 of
 	// 2027 held 2 to 3 % over 41 km).
@@ -114,6 +116,10 @@ func (s Spec) Validate() error {
 		return errors.New("holdSoc must be in [0, 100)")
 	case s.HoldSoC > 0 && !s.PlugInHybrid:
 		return errors.New("holdSoc is a plug-in hybrid's")
+	case s.PlugInHybrid && s.TankL <= 0:
+		return errors.New("tankL must be > 0 for a plug-in hybrid")
+	case !s.PlugInHybrid && s.TankL != 0:
+		return errors.New("tankL is a plug-in hybrid's")
 	}
 	return nil
 }
@@ -147,6 +153,22 @@ func (s Spec) HealthPctAt(at time.Time) float64 {
 	return baseHealthPct * s.UsableKWhAt(at) / full.UsableKWhAt(at)
 }
 
+// What a plug-in hybrid's engine burns. All three are assumptions.
+const (
+	// engineLPer100km is the fuel a distance driven by the engine takes, whatever the
+	// speed.
+	engineLPer100km = 8.0
+	// petrolKWhPerL is the energy a litre of petrol holds.
+	petrolKWhPerL = 8.9
+	// engineChargeEfficiency is the share of it that reaches the battery when the
+	// engine charges it.
+	engineChargeEfficiency = 0.3
+)
+
+// FuelRangeKm is the range a plug-in hybrid forecasts on litres of fuel. Assumption: at
+// the consumption it burns them, not at that of its recent trips.
+func FuelRangeKm(litres float64) float64 { return litres / engineLPer100km * 100 }
+
 // ChargingStatus is the vehicle's charging state.
 type ChargingStatus int
 
@@ -178,6 +200,7 @@ type Trip struct {
 	DistanceKm float64
 	Duration   time.Duration
 	EnergyKWh  float64
+	FuelL      float64
 }
 
 // State is the vehicle's complete state at a given time.
@@ -200,6 +223,14 @@ type State struct {
 	// ChargeAddedKWh is the energy the current or last charge put into the battery,
 	// kept until the next plug-in, as Tesla's charge_energy_added.
 	ChargeAddedKWh float64
+
+	// FuelL is the fuel in a plug-in hybrid's tank. The car tells it late after a
+	// refuel: FuelGaugeL is the level it tells, FuelRangeL the fuel its range on fuel
+	// is worked out from.
+	FuelL      float64
+	FuelGaugeL float64
+	FuelRangeL float64
+	TotalFuelL float64 // burned since the start of the simulation
 
 	LastTrip              Trip
 	TotalDistanceKm       float64 // since the start of the simulation
@@ -265,6 +296,10 @@ type Vehicle struct {
 	lastDriveAt   time.Time
 	tripStartOdo  float64
 	tripStartKWh  float64
+	tripStartFuel float64
+	// refuelled: the tank was filled since the last completed drive, so its level is
+	// not told yet.
+	refuelled     bool
 	tripOrigin    Position
 	lastSoCReport int
 	// engineCharge is the energy a plug-in hybrid's engine puts into the battery on the
@@ -283,6 +318,10 @@ func New(spec Spec, initial State, policy UploadPolicy, at time.Time) (*Vehicle,
 	if initial.SoC < 0 || initial.SoC > 100 {
 		return nil, fmt.Errorf("initial SoC out of range: %v", initial.SoC)
 	}
+	if initial.FuelL < 0 || initial.FuelL > spec.TankL {
+		return nil, fmt.Errorf("initial fuel out of range: %v", initial.FuelL)
+	}
+	initial.FuelGaugeL, initial.FuelRangeL = initial.FuelL, initial.FuelL
 	if policy.DriveInterval <= 0 {
 		return nil, errors.New("DriveInterval must be > 0")
 	}
@@ -315,7 +354,12 @@ func (v *Vehicle) StartDrive(at time.Time) {
 	v.tripStart, v.lastDriveAt = at, at
 	v.tripStartOdo = v.state.OdometerKm
 	v.tripStartKWh = v.state.TotalEnergyKWh
+	v.tripStartFuel = v.state.TotalFuelL
 	v.tripOrigin = v.state.Position
+	// The range knows of a refuel at the first start; the level does not yet (observed
+	// on two XC90 plug-in hybrids: 170 to 860 km at the start, the litres only at the
+	// drive's end).
+	v.state.FuelRangeL = v.state.FuelL
 	v.uploadStatus(at)
 }
 
@@ -334,6 +378,11 @@ func (v *Vehicle) Drive(at time.Time, distanceKm float64) {
 	v.state.DistanceSinceChargeKm += distanceKm
 	if v.spec.PlugInHybrid {
 		kwh = v.hybridDraw(kwh, distanceKm)
+		if v.engineCharge > 0 || v.sustain {
+			// Only what the battery has room for is put into it.
+			room := (100 - v.state.SoC) / 100 * v.spec.UsableKWhAt(at)
+			v.burn(distanceKm, min(max(-kwh, 0), room))
+		}
 	}
 	v.state.TotalEnergyKWh += max(kwh, 0)
 	v.state.EnergySinceChargeKWh += max(kwh, 0)
@@ -350,6 +399,29 @@ func (v *Vehicle) ChargeWithEngine(kWhPer100km float64) {
 	if v.spec.PlugInHybrid && v.state.Driving {
 		v.engineCharge = kWhPer100km
 	}
+}
+
+// burn takes from the tank what the engine used over distanceKm: what it drove, and
+// what it put into the battery, chargedKWh. An empty tank stays empty, and the drive
+// goes on: running out is not simulated.
+func (v *Vehicle) burn(distanceKm, chargedKWh float64) {
+	litres := distanceKm*engineLPer100km/100 + chargedKWh/(petrolKWhPerL*engineChargeEfficiency)
+	v.state.TotalFuelL += litres
+	v.state.FuelL = max(v.state.FuelL-litres, 0)
+	v.state.FuelRangeL = v.state.FuelL
+	if !v.refuelled {
+		v.state.FuelGaugeL = v.state.FuelL
+	}
+}
+
+// Refuel puts litres into a parked plug-in hybrid's tank, up to its capacity. Nothing
+// is uploaded, and the car tells it only once driven again (StartDrive, EndDrive).
+func (v *Vehicle) Refuel(litres float64) {
+	if !v.spec.PlugInHybrid || v.state.Driving || litres <= 0 {
+		return
+	}
+	v.state.FuelL = min(v.state.FuelL+litres, v.spec.TankL)
+	v.refuelled = true
 }
 
 // hybridDraw returns the energy a plug-in hybrid takes from its battery to drive
@@ -384,7 +456,10 @@ func (v *Vehicle) EndDrive(at time.Time, dest Position) {
 		DistanceKm: v.state.OdometerKm - v.tripStartOdo,
 		Duration:   at.Sub(v.tripStart),
 		EnergyKWh:  v.state.TotalEnergyKWh - v.tripStartKWh,
+		FuelL:      v.state.TotalFuelL - v.tripStartFuel,
 	}
+	v.refuelled = false
+	v.state.FuelGaugeL, v.state.FuelRangeL = v.state.FuelL, v.state.FuelL
 	v.state.TotalDriveTime += v.state.LastTrip.Duration
 	v.uploadStatus(at)
 	v.uploadLocation(at)
