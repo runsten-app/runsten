@@ -976,7 +976,9 @@
     "refuels": {
       "title": "Rifornimenti",
       "count": "{n} rifornimento | {n} rifornimenti",
-      "costUnknown": "nessun costo inserito per {n} rifornimento | nessun costo inserito per {n} rifornimenti",
+      "estimated": "di cui {amount} stimati",
+      "costUnknown": "{n} rifornimento senza prezzo, non incluso nel totale | {n} rifornimenti senza prezzo, non inclusi nel totale",
+      "unpriced": "{n} rifornimento senza prezzo | {n} rifornimenti senza prezzo",
       "orphans": "{n} costo senza rifornimento: {amount}, non incluso nel totale. | {n} costi senza rifornimento: {amount}, non inclusi nel totale."
     }
   },

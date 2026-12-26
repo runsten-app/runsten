@@ -976,7 +976,9 @@
     "refuels": {
       "title": "Repostajes",
       "count": "{n} repostaje | {n} repostajes",
-      "costUnknown": "sin costo indicado en {n} repostaje | sin costo indicado en {n} repostajes",
+      "estimated": "incluidos {amount} estimados",
+      "costUnknown": "{n} repostaje sin precio, no incluido en el total | {n} repostajes sin precio, no incluidos en el total",
+      "unpriced": "{n} repostaje sin precio | {n} repostajes sin precio",
       "orphans": "{n} costo sin repostaje: {amount}, no incluido en el total. | {n} costos sin repostaje: {amount}, no incluidos en el total."
     }
   },

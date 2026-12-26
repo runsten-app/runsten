@@ -6,7 +6,7 @@ import { useSupply } from '@/entities/charge'
 import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { isApiError } from '@/shared/api'
 import { useFormat, type Bucket } from '@/shared/lib'
-import { TileFigure } from '@/shared/ui'
+import { FuelPriceCredits, TileFigure } from '@/shared/ui'
 
 // StatsTiles are the totals of the period, and the odometer at its end: each figure with what it lacks (unknown
 // values, reconstructed events) and whether it is an estimate. The cost of the charges
@@ -214,19 +214,33 @@ function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']
   ]
 }
 
-// refuelTile is a plug-in hybrid's fuel: what was paid once entered, else what was put
-// in, with what lacks and the entered costs no refuel takes, never added to the sum.
-// Nothing for a vehicle without refuels.
+// refuelTile is a plug-in hybrid's fuel: what it cost, as entered or estimated, else what
+// was put in, with what of the total is estimated, the refuels it lacks and the entered
+// costs no refuel takes, never added to the sum. A total with an estimate in it is marked
+// as one. Nothing for a vehicle without refuels.
 function refuelTile(r: NonNullable<typeof stats.value>['totals']['refuels']): Tile[] {
   const currency = stats.value?.currency
   const orphaned = currency && r.orphaned_costs.count ? r.orphaned_costs : null
   if (!r.count && !orphaned) return []
   const litres = f.quantity(r.litres, 'l')
   const cost = currency && r.count > r.cost_unknown ? f.amounts(r.cost, currency) : null
+  const estimated = currency && cost && r.cost_estimated.count ? r.cost_estimated : null
+  const total =
+    cost && estimated
+      ? { text: `≈ ${cost.text}`, spoken: t('refuels.about', { value: cost.spoken }) }
+      : cost
   const count = t('stats.refuels.count', r.count)
   const notes = [cost ? `${count} · ${litres}` : count]
-  // Without a currency no cost is told: none is said to lack either.
-  if (currency && r.cost_unknown) notes.push(t('stats.refuels.costUnknown', r.cost_unknown))
+  if (currency && estimated)
+    notes.push(t('stats.refuels.estimated', { amount: f.amount(estimated.amount_minor, currency) }))
+  // Without a currency no cost is told: none is said to lack either. The litres, told
+  // when no cost is known, leave no refuel out.
+  if (currency && r.cost_unknown)
+    notes.push(
+      cost
+        ? t('stats.refuels.costUnknown', r.cost_unknown)
+        : t('stats.refuels.unpriced', r.cost_unknown),
+    )
   if (currency && orphaned)
     notes.push(
       t(
@@ -239,13 +253,18 @@ function refuelTile(r: NonNullable<typeof stats.value>['totals']['refuels']): Ti
     {
       key: 'refuels',
       label: t('stats.refuels.title'),
-      value: cost?.text ?? litres,
-      spoken: cost?.spoken,
+      value: total?.text ?? litres,
+      spoken: total?.spoken,
       notes,
       link: orphaned ? { text: t('stats.orphansLink'), to: { name: 'settings' } } : undefined,
     },
   ]
 }
+
+// The average prices are credited when the refuels' total holds an estimate.
+const estimatedFuel = computed(
+  () => !!stats.value?.currency && stats.value.totals.refuels.cost_estimated.count > 0,
+)
 
 // orphans are the entered costs without a charge whose window starts in the period.
 const orphans = computed(() => {
@@ -305,6 +324,7 @@ const errorMessage = computed(() => {
       </dd>
     </div>
   </dl>
+  <FuelPriceCredits v-if="tiles.length && estimatedFuel" />
   <p v-if="tiles.length && orphans" class="orphans text-body-medium mb-4">
     {{ orphans }}
     <router-link :to="{ name: 'settings' }" class="text-primary">{{

@@ -976,7 +976,9 @@
     "refuels": {
       "title": "Tankvorgänge",
       "count": "{n} Tankvorgang | {n} Tankvorgänge",
-      "costUnknown": "ohne erfasste Kosten: {n} Tankvorgang | ohne erfasste Kosten: {n} Tankvorgänge",
+      "estimated": "davon {amount} geschätzt",
+      "costUnknown": "{n} Tankvorgang ohne Preis, nicht in der Summe | {n} Tankvorgänge ohne Preis, nicht in der Summe",
+      "unpriced": "{n} Tankvorgang ohne Preis | {n} Tankvorgänge ohne Preis",
       "orphans": "{n} Kostenangabe ohne Tankvorgang: {amount}, nicht in der Summe. | {n} Kostenangaben ohne Tankvorgang: {amount}, nicht in der Summe."
     }
   },

@@ -976,7 +976,9 @@
     "refuels": {
       "title": "Tankbeurten",
       "count": "{n} tankbeurt | {n} tankbeurten",
-      "costUnknown": "geen kosten ingevoerd voor {n} tankbeurt | geen kosten ingevoerd voor {n} tankbeurten",
+      "estimated": "waarvan {amount} geschat",
+      "costUnknown": "{n} tankbeurt zonder prijs, niet in het totaal | {n} tankbeurten zonder prijs, niet in het totaal",
+      "unpriced": "{n} tankbeurt zonder prijs | {n} tankbeurten zonder prijs",
       "orphans": "{n} ingevoerd bedrag zonder tankbeurt: {amount}, niet in het totaal. | {n} ingevoerde bedragen zonder tankbeurt: {amount}, niet in het totaal."
     }
   },

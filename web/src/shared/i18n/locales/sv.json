@@ -976,7 +976,9 @@
     "refuels": {
       "title": "Tankningar",
       "count": "{n} tankning | {n} tankningar",
-      "costUnknown": "ingen kostnad angiven för {n} tankning | ingen kostnad angiven för {n} tankningar",
+      "estimated": "varav {amount} uppskattat",
+      "costUnknown": "{n} tankning utan pris, inte i summan | {n} tankningar utan pris, inte i summan",
+      "unpriced": "{n} tankning utan pris | {n} tankningar utan pris",
       "orphans": "{n} kostnad utan tankning: {amount}, inte i summan. | {n} kostnader utan tankning: {amount}, inte i summan."
     }
   },
