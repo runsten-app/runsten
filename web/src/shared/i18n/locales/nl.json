@@ -3463,7 +3463,7 @@
     "litresHelp": "Zoals op het betaalbewijs.",
     "noteHelp": "Bijvoorbeeld het tankstation of het betaalmiddel.",
     "aboveZero": "Meer dan 0, hoogstens {max} l.",
-    "deleteText": "De kosten van deze tankbeurt zijn dan weer onbekend.",
+    "deleteText": "De kosten die u voor deze tankbeurt hebt ingevoerd, worden verwijderd.",
     "notFound": "Deze tankbeurt bestaat niet meer: de tankbeurten zijn opnieuw gedetecteerd. Laad de pagina opnieuw."
   },
   "refuelCountry": {

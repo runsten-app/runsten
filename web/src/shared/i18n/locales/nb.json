@@ -3463,7 +3463,7 @@
     "litresHelp": "Slik det står på kvitteringen.",
     "noteHelp": "For eksempel bensinstasjonen eller betalingsmåten.",
     "aboveZero": "Mer enn 0, høyst {max} l.",
-    "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
+    "deleteText": "Kostnaden du registrerte for denne tankingen fjernes.",
     "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
   },
   "refuelCountry": {

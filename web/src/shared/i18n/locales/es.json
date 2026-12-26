@@ -3463,7 +3463,7 @@
     "litresHelp": "Tal como figura en el recibo.",
     "noteHelp": "Por ejemplo, la estación de servicio o el medio de pago.",
     "aboveZero": "Más de 0 y como máximo {max} l.",
-    "deleteText": "El costo de este repostaje vuelve a quedar desconocido.",
+    "deleteText": "Se elimina el costo que indicó para este repostaje.",
     "notFound": "Este repostaje ya no existe: se volvieron a detectar los repostajes. Vuelva a cargar la página."
   },
   "refuelCountry": {

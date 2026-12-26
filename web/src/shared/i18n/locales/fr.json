@@ -3463,7 +3463,7 @@
     "litresHelp": "Comme sur le reçu.",
     "noteHelp": "La station-service ou le moyen de paiement, par exemple.",
     "aboveZero": "Plus de 0, au plus {max} l.",
-    "deleteText": "Le coût de ce plein redevient inconnu.",
+    "deleteText": "Le coût saisi pour ce plein est supprimé.",
     "notFound": "Ce plein n'existe plus : les pleins ont été redétectés. Rechargez la page."
   },
   "refuelCountry": {

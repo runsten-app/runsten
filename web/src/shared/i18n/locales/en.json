@@ -3463,7 +3463,7 @@
     "litresHelp": "As on the receipt.",
     "noteHelp": "The station or the means of payment, for instance.",
     "aboveZero": "More than 0, at most {max} l.",
-    "deleteText": "The cost of this refuel is unknown again.",
+    "deleteText": "The cost you entered for this refuel is removed.",
     "notFound": "This refuel no longer exists: the refuels were detected again. Reload the page."
   },
   "refuelCountry": {

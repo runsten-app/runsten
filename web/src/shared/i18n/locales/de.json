@@ -3463,7 +3463,7 @@
     "litresHelp": "Wie auf dem Beleg angegeben.",
     "noteHelp": "Zum Beispiel die Tankstelle oder das Zahlungsmittel.",
     "aboveZero": "Mehr als 0, höchstens {max} l.",
-    "deleteText": "Die Kosten dieses Tankvorgangs sind dann wieder unbekannt.",
+    "deleteText": "Die für diesen Tankvorgang erfassten Kosten werden entfernt.",
     "notFound": "Diesen Tankvorgang gibt es nicht mehr: Die Tankvorgänge wurden neu erkannt. Laden Sie die Seite neu."
   },
   "refuelCountry": {

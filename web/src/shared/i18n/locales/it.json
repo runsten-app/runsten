@@ -3463,7 +3463,7 @@
     "litresHelp": "Come indicati sulla ricevuta.",
     "noteHelp": "Ad esempio il distributore o il mezzo di pagamento.",
     "aboveZero": "Più di 0, al massimo {max} l.",
-    "deleteText": "Il costo di questo rifornimento torna sconosciuto.",
+    "deleteText": "Il costo inserito per questo rifornimento viene rimosso.",
     "notFound": "Questo rifornimento non esiste più: i rifornimenti sono stati rilevati di nuovo. Ricarichi la pagina."
   },
   "refuelCountry": {

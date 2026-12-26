@@ -3463,7 +3463,7 @@
     "litresHelp": "Som på kvittot.",
     "noteHelp": "Macken eller betalsättet, till exempel.",
     "aboveZero": "Mer än 0, högst {max} l.",
-    "deleteText": "Kostnaden för den här tankningen blir okänd igen.",
+    "deleteText": "Kostnaden du angav för den här tankningen tas bort.",
     "notFound": "Den här tankningen finns inte längre: tankningarna har identifierats på nytt. Ladda om sidan."
   },
   "refuelCountry": {
