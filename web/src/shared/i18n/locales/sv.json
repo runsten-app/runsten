@@ -257,7 +257,10 @@
       "coolingTo": "Kyler till {temp}",
       "preconditioningTo": "Förkonditionering till {temp}",
       "batteryHeater": "Batteriet värms"
-    }
+    },
+    "fuel": "Bränsle",
+    "fuelLevel": "Bränslenivå",
+    "fuelRange": "Räckvidd på bränsle"
   },
   "charging": {
     "status": {

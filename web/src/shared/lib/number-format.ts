@@ -13,6 +13,7 @@ export type Unit =
   | 'celsius'
   | 'ampere'
   | 'volt'
+  | 'l'
 
 const intlUnits: Partial<Record<Unit, string>> = {
   km: 'kilometer',
@@ -41,6 +42,8 @@ const fractionDigits: Record<Unit, number> = {
   // A Polestar tells its current to the tenth of an ampere.
   ampere: 1,
   volt: 0,
+  // Fuel, by a gauge good to a litre or two.
+  l: 1,
 }
 
 // formatDistance formats a trip's distance in kilometres, keeping up to one decimal

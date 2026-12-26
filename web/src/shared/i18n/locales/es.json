@@ -257,7 +257,10 @@
       "coolingTo": "Enfriando a {temp}",
       "preconditioningTo": "Preacondicionando a {temp}",
       "batteryHeater": "Calefacción de la batería"
-    }
+    },
+    "fuel": "Combustible",
+    "fuelLevel": "Nivel de combustible",
+    "fuelRange": "Autonomía con combustible"
   },
   "charging": {
     "status": {

@@ -257,7 +257,10 @@
       "coolingTo": "Kühlt auf {temp}",
       "preconditioningTo": "Vorkonditionierung auf {temp}",
       "batteryHeater": "Batterieheizung"
-    }
+    },
+    "fuel": "Kraftstoff",
+    "fuelLevel": "Kraftstoffstand",
+    "fuelRange": "Reichweite mit Kraftstoff"
   },
   "charging": {
     "status": {

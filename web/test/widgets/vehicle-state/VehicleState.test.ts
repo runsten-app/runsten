@@ -7,6 +7,7 @@ import { VehicleState } from '@/widgets/vehicle-state'
 import charging from '@fixtures/charging.json'
 import health from '@fixtures/health.json'
 import state from '@fixtures/state.json'
+import fuel from '@fixtures/state-fuel.json'
 import unknown from '@fixtures/state-unknown.json'
 import vehicle from '@fixtures/vehicle-model.json'
 import vehicles from '@fixtures/vehicles.json'
@@ -963,5 +964,26 @@ describe('VehicleState', () => {
   it('fills the battery bar of the stage once as it is shown', async () => {
     const w = await mounted(state)
     expect(w.find('.soc .fill').classes()).toContain('entering')
+  })
+
+  it("shows a plug-in hybrid's fuel level and range after the battery", async () => {
+    const w = await mounted(fuel)
+    const section = w.find('[data-test="fuel"]')
+    expect(section.find('h2').text()).toBe('Fuel')
+    expect(reading(w, 'Fuel level').value).toBe('41.5 l')
+    expect(reading(w, 'Range on fuel').value).toBe('520 km')
+    expect(w.find('[data-test="battery"] + [data-test="fuel"]').exists()).toBe(true)
+  })
+
+  it('shows the fuel section with its range alone', async () => {
+    const w = await mounted({ ...fuel, fuel_l: null })
+    expect(reading(w, 'Fuel level').value).toBe('Unknown')
+    expect(reading(w, 'Range on fuel').value).toBe('520 km')
+  })
+
+  it('says nothing of fuel for an electric car', async () => {
+    const w = await mounted(state)
+    expect(w.find('[data-test="fuel"]').exists()).toBe(false)
+    expect(plain(w.text())).not.toContain('Fuel')
   })
 })

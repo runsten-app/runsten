@@ -257,7 +257,10 @@
       "coolingTo": "Kjøler til {temp}",
       "preconditioningTo": "Forhåndsklimatiserer til {temp}",
       "batteryHeater": "Batterioppvarming"
-    }
+    },
+    "fuel": "Drivstoff",
+    "fuelLevel": "Drivstoffnivå",
+    "fuelRange": "Rekkevidde på drivstoff"
   },
   "charging": {
     "status": {

@@ -257,7 +257,10 @@
       "coolingTo": "Koelt tot {temp}",
       "preconditioningTo": "Voorconditionering op {temp}",
       "batteryHeater": "Batterijverwarming"
-    }
+    },
+    "fuel": "Brandstof",
+    "fuelLevel": "Brandstofniveau",
+    "fuelRange": "Actieradius op brandstof"
   },
   "charging": {
     "status": {

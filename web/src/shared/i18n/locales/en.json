@@ -257,7 +257,10 @@
       "coolingTo": "Cooling to {temp}",
       "preconditioningTo": "Preconditioning to {temp}",
       "batteryHeater": "Battery heating"
-    }
+    },
+    "fuel": "Fuel",
+    "fuelLevel": "Fuel level",
+    "fuelRange": "Range on fuel"
   },
   "charging": {
     "status": {
