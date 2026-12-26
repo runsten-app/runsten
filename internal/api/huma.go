@@ -142,6 +142,7 @@ const (
 	codeChargeHasCost        errorCode = "charge_has_cost"
 	codeDuplicateReceipt     errorCode = "duplicate_receipt"
 	codeImportedCharge       errorCode = "imported_charge"
+	codeRefuelHasCost        errorCode = "refuel_has_cost"
 	codeAPIKeyRefused        errorCode = "api_key_refused"
 	codeCredentialRefused    errorCode = "credential_refused" //nolint:gosec // an error code, not a credential
 	codeAPIClosed            errorCode = "api_closed"
@@ -182,7 +183,7 @@ const (
 func (errorCode) Schema(huma.Registry) *huma.Schema {
 	return enumSchema(codeInvalidParameter, codeInvalidBody, codeUnauthorized, codeInvalidCredentials,
 		codeCrossOrigin, codeNotFound, codeChargerRejected, codeMethodNotAllowed, codeUnsupportedMediaType, codeTooManyAttempts,
-		codeCurrencyInUse, codeCurrencyChanged, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
+		codeCurrencyInUse, codeCurrencyChanged, codeWithoutPositionTaken, codeTooManyPlaces, codeChargeHasCost, codeDuplicateReceipt, codeImportedCharge, codeRefuelHasCost, codeAPIKeyRefused, codeCredentialRefused, codeAPIClosed, codeNoVehicle, codeNotVolvo, codeInstanceKey, codeVolvoNotConfigured, codeTooManyVehicles, codeNotAdmitted, codeFeatureUnavailable,
 		codeBrokerRefused, codeTokenRefused, codeSourceUnavailable, codeAuthorizationExpired, codeImportActive, codeExportActive, codeInvalidFile, codeInsufficientScope, codeRateLimited,
 		codeNotTesla, codeNoMatchingCar, codeNoHistory, codeAuthorizationPending, codeScopeMissing, codeKeyExpired, codeVINNotCovered, codeWrongCode,
 		codeTooManyDevices, codeTooManyWebhooks, codeWebhookRefused, codeWebhookDisabled, codeReadingTaken, codeTooManyReadings, codeInternal)

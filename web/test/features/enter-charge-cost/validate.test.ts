@@ -52,7 +52,7 @@ describe('validate an entered cost', () => {
   })
 
   it('checks the limits it is given, not a copy of them', () => {
-    const narrow = { amount_minor_max: 1000, energy_kwh_max: 50, note_chars: 5 }
+    const narrow = { amount_minor_max: 1000, energy_kwh_max: 50, litres_max: 60, note_chars: 5 }
     expect(
       validate(draft({ amount: '10.01', energy: '51', note: 'Ionity' }), 2, narrow).issues,
     ).toEqual([

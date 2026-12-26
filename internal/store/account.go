@@ -54,6 +54,8 @@ var exportTables = []exportTable{
 	{name: "trips", orderBy: "vehicle_id, started_after, detected_at"},
 	{name: "charges", orderBy: "vehicle_id, started_after, detected_at"},
 	{name: "charge_costs", orderBy: "entered_at, id"},
+	{name: "refuels", orderBy: "vehicle_id, detected_at"},
+	{name: "refuel_costs", orderBy: "entered_at, id"},
 	{name: "trip_marks", orderBy: "marked_at, id"},
 	{name: "charge_places", orderBy: "set_at, id"},
 	{name: "charge_sessions", orderBy: "vehicle_id, source, started_at"},

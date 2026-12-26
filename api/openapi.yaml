@@ -132,7 +132,7 @@ components:
       additionalProperties: false
       properties:
         history_from:
-          description: "The trips and charges that ended before it are neither listed nor counted in the statistics: they are kept, and shown again once the limit is lifted. null: none is hidden."
+          description: "The trips, charges and refuels that ended before it are neither listed nor counted in the statistics: they are kept, and shown again once the limit is lifted. null: none is hidden."
           format: date-time
           pattern: Z$
           type:
@@ -230,6 +230,21 @@ components:
       required:
         - vehicle
         - charge
+      type: object
+    AttachRefuel:
+      additionalProperties: false
+      properties:
+        refuel:
+          description: The ID of the refuel, which takes the cost from now on.
+          examples:
+            - "2026-12-24T12:25:54.000000Z"
+          type: string
+        vehicle:
+          description: The ID of the vehicle of the refuel.
+          type: string
+      required:
+        - vehicle
+        - refuel
       type: object
     AximoteToken:
       additionalProperties: false
@@ -487,6 +502,8 @@ components:
           $ref: "#/components/schemas/OdometerStats"
         parked:
           $ref: "#/components/schemas/ParkedStatsFields"
+        refuels:
+          $ref: "#/components/schemas/RefuelStats"
         start:
           description: The start of the interval, in the requested time zone, written in UTC.
           format: date-time
@@ -501,6 +518,7 @@ components:
         - charges
         - parked
         - odometer
+        - refuels
       type: object
     CapacityChange:
       additionalProperties: false
@@ -2789,6 +2807,10 @@ components:
           description: The highest energy_kwh accepted; it must be above 0.
           format: double
           type: number
+        litres_max:
+          description: The highest litres of a refuel accepted; they must be above 0.
+          format: double
+          type: number
         note_chars:
           description: The characters of a note, at most.
           format: int64
@@ -2797,7 +2819,36 @@ components:
       required:
         - amount_minor_max
         - energy_kwh_max
+        - litres_max
         - note_chars
+      type: object
+    EnteredRefuelCost:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          description: "What was paid, in minor units of the account's currency (cents), taxes included. 0 is free: a true zero, not an unknown cost."
+          format: int64
+          maximum: 1000000000
+          minimum: 0
+          type: integer
+        litres:
+          description: The litres, as read on the receipt; null if not known.
+          exclusiveMinimum: 0
+          format: double
+          maximum: 500
+          type:
+            - number
+            - "null"
+        note:
+          description: Free text, such as the station, shown to the user only. null or empty for none.
+          maxLength: 500
+          type:
+            - string
+            - "null"
+      required:
+        - amount_minor
+        - litres
+        - note
       type: object
     Error:
       additionalProperties: false
@@ -2830,6 +2881,7 @@ components:
             - charge_has_cost
             - duplicate_receipt
             - imported_charge
+            - refuel_has_cost
             - api_key_refused
             - credential_refused
             - api_closed
@@ -3803,7 +3855,7 @@ components:
       properties:
         entered_cost:
           $ref: "#/components/schemas/EnteredCostLimits"
-          description: The bounds of the body of PUT /vehicles/{vehicle}/charges/{id}/cost.
+          description: The bounds of the bodies of PUT /vehicles/{vehicle}/charges/{id}/cost and PUT /vehicles/{vehicle}/refuels/{id}/cost.
         max_power_kw_max:
           description: The highest max_power_kw of a place accepted; it must be above 0.
           format: double
@@ -4733,6 +4785,22 @@ components:
         - items
         - next_cursor
       type: object
+    PageRefuel:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Refuel"
+          type: array
+        next_cursor:
+          description: The cursor of the next page; null on the last one.
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - next_cursor
+      type: object
     PageSoftwareVersion:
       additionalProperties: false
       properties:
@@ -5090,6 +5158,8 @@ components:
           $ref: "#/components/schemas/OdometerStats"
         parked:
           $ref: "#/components/schemas/ParkedStatsFields"
+        refuels:
+          $ref: "#/components/schemas/RefuelStats"
         trips:
           $ref: "#/components/schemas/TripStats"
       required:
@@ -5097,6 +5167,7 @@ components:
         - charges
         - parked
         - odometer
+        - refuels
       type: object
     Place:
       additionalProperties: false
@@ -6621,6 +6692,239 @@ components:
         - line
         - candidates
       type: object
+    Refuel:
+      additionalProperties: false
+      properties:
+        address:
+          description: The street and town of position, from the instance's reverse geocoder, outside every place, as a charge's.
+          type:
+            - string
+            - "null"
+        address_source:
+          description: The data the geocoder found address in, whose credit goes with it; null with address.
+          oneOf:
+            - $ref: "#/components/schemas/AddressSource"
+            - type: "null"
+        burned_l:
+          description: What the vehicle burned between those two levels, by its trip meter; null when it does not tell it.
+          format: double
+          minimum: 0
+          type:
+            - number
+            - "null"
+        cost:
+          description: What the user entered as paid for the refuel; null until then, and without the account's currency.
+          oneOf:
+            - $ref: "#/components/schemas/RefuelCost"
+            - type: "null"
+        detected_at:
+          description: The first reading of the risen level.
+          format: date-time
+          pattern: Z$
+          type: string
+        filled:
+          $ref: "#/components/schemas/Bounds"
+          description: "When the tank was filled: between two readings, never collapsed into a single time. Those the range on the fuel jumped between when they tell it, else those the level rose between, which may be several stops apart: the vehicle can tell its new level a drive late."
+        id:
+          description: "Identifies the refuel for its vehicle: its detection time, to the microsecond, which a rebuild of the derived data keeps as long as the same reading reveals it. Treat it as opaque."
+          examples:
+            - "2026-12-24T12:25:54.000000Z"
+          type: string
+        level_after_l:
+          description: The first level read after.
+          format: double
+          minimum: 0
+          type: number
+        level_before_l:
+          description: The tank's level before, in litres.
+          format: double
+          minimum: 0
+          type: number
+        litres:
+          description: "An estimate of what was put in: level_after_l − level_before_l + burned_l, good to a litre or two as the gauge is. The receipt's litres are in cost."
+          exclusiveMinimum: 0
+          format: double
+          type: number
+        odometer_km:
+          format: double
+          type:
+            - number
+            - "null"
+        place:
+          description: The account's nearest place whose circle holds position; null without a position, and outside every place.
+          oneOf:
+            - $ref: "#/components/schemas/PlaceRef"
+            - type: "null"
+        position:
+          description: "Where the tank was filled. null when the vehicle drove between the bounds of filled: nothing tells at which stop it was."
+          oneOf:
+            - $ref: "#/components/schemas/Position"
+            - type: "null"
+        sources:
+          description: Where the refuel comes from, as an event's.
+          examples:
+            - - volvo
+          items:
+            type: string
+          minItems: 1
+          type: array
+      required:
+        - id
+        - detected_at
+        - sources
+        - filled
+        - level_before_l
+        - level_after_l
+        - burned_l
+        - litres
+        - odometer_km
+        - position
+        - place
+        - address
+        - address_source
+        - cost
+      type: object
+    RefuelCost:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          description: What was paid, in minor units of the currency (cents).
+          format: int64
+          minimum: 0
+          type: integer
+        currency:
+          description: The account's currency, the unit of amount_minor.
+          enum:
+            - CHF
+            - CZK
+            - DKK
+            - EUR
+            - GBP
+            - ISK
+            - NOK
+            - PLN
+            - RON
+            - SEK
+            - USD
+          type: string
+        litres:
+          description: The litres entered with the cost, as read on the receipt; null if none were.
+          format: double
+          type:
+            - number
+            - "null"
+        note:
+          description: null without a note.
+          type:
+            - string
+            - "null"
+      required:
+        - currency
+        - amount_minor
+        - litres
+        - note
+      type: object
+    RefuelOrphan:
+      additionalProperties: false
+      properties:
+        amount_minor:
+          description: What was paid, in minor units of the account's currency.
+          format: int64
+          minimum: 0
+          type: integer
+        currency:
+          description: The account's currency; null until it is set.
+          oneOf:
+            - enum:
+                - CHF
+                - CZK
+                - DKK
+                - EUR
+                - GBP
+                - ISK
+                - NOK
+                - PLN
+                - RON
+                - SEK
+                - USD
+              type: string
+            - type: "null"
+        entered_at:
+          description: When the cost was entered, or last entered again.
+          format: date-time
+          pattern: Z$
+          type: string
+        id:
+          format: uuid
+          type: string
+        litres:
+          description: The litres entered with the cost; null if none were.
+          format: double
+          type:
+            - number
+            - "null"
+        note:
+          description: null without a note.
+          type:
+            - string
+            - "null"
+        vehicle_id:
+          format: uuid
+          type: string
+        window:
+          $ref: "#/components/schemas/Bounds"
+          description: "From filled.after to detected_at of its refuel when the cost was entered. Since then, a rebuild of the derived data changed the refuels: none is at its detection time, and none or several overlap this window."
+      required:
+        - id
+        - vehicle_id
+        - entered_at
+        - window
+        - amount_minor
+        - currency
+        - litres
+        - note
+      type: object
+    RefuelOrphanList:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/RefuelOrphan"
+          type: array
+      required:
+        - items
+      type: object
+    RefuelStats:
+      additionalProperties: false
+      properties:
+        cost:
+          $ref: "#/components/schemas/CostSum"
+          description: The sum of the costs entered for the refuels, apart from charges.cost. {0, 0} over no refuel, and without the account's currency.
+        cost_unknown:
+          description: "The refuels without an entered cost, left out of cost: all of them without the account's currency."
+          format: int64
+          minimum: 0
+          type: integer
+        count:
+          description: The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank.
+          format: int64
+          minimum: 0
+          type: integer
+        litres:
+          description: "What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."
+          format: double
+          minimum: 0
+          type: number
+        orphaned_costs:
+          $ref: "#/components/schemas/OrphanedCosts"
+          description: The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'.
+      required:
+        - count
+        - litres
+        - cost
+        - cost_unknown
+        - orphaned_costs
+      type: object
     Release:
       additionalProperties: false
       properties:
@@ -7305,6 +7609,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/ReadingEngine"
             - type: "null"
+        fuel_l:
+          description: "What the tank holds, in litres, by its gauge: it wavers by a litre or two, and may tell a refuel a drive late. null for a battery-electric vehicle, and for a source that does not tell it (only the Volvo Cars API does)."
+          oneOf:
+            - $ref: "#/components/schemas/ReadingFloat64"
+            - type: "null"
+        fuel_range_km:
+          description: Remaining range on the fuel, apart from range_km; null as fuel_l.
+          oneOf:
+            - $ref: "#/components/schemas/ReadingFloat64"
+            - type: "null"
         odometer_km:
           oneOf:
             - $ref: "#/components/schemas/ReadingFloat64"
@@ -7359,6 +7673,8 @@ components:
         - soc_pct
         - range_km
         - odometer_km
+        - fuel_l
+        - fuel_range_km
         - position
         - place
         - address
@@ -12625,6 +12941,173 @@ paths:
       summary: The place's charges without a price
       tags:
         - settings
+  /refuel-costs/orphans:
+    get:
+      description: "As `GET /charge-costs/orphans`, for the refuels: attach each to a refuel, or delete it. The statistics show them apart. Newest first, by `window.after`."
+      operationId: listOrphanedRefuelCosts
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefuelOrphanList"
+          description: Every orphaned refuel cost of the account.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session)."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: The entered costs no refuel takes
+      tags:
+        - costs
+  /refuel-costs/orphans/{id}:
+    delete:
+      description: An orphaned one most often; one that a refuel takes is deleted too.
+      operationId: deleteOrphanedRefuelCost
+      parameters:
+        - description: The entered cost's ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The entered cost's ID.
+            type: string
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such entered cost in the account."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Delete an entered refuel cost
+      tags:
+        - costs
+  /refuel-costs/orphans/{id}/refuel:
+    put:
+      description: The refuel, of any vehicle of the account, takes the cost.
+      operationId: attachOrphanedRefuelCost
+      parameters:
+        - description: The entered cost's ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The entered cost's ID.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttachRefuel"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refuel"
+          description: The refuel, with the cost.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such entered cost in the account, or no such vehicle or refuel."
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`refuel_has_cost`: the refuel already takes another entered cost; delete that one first."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Attach an entered cost to a refuel
+      tags:
+        - costs
   /session:
     delete:
       description: Deletes the session and clears its cookie.
@@ -15516,6 +15999,302 @@ paths:
       summary: Every value a vehicle reported, as CSV
       tags:
         - vehicles
+  /vehicles/{vehicle}/refuels:
+    get:
+      description: Each rise of the tank's level by a refuel, newest first by `filled.before`; [] for a vehicle without a tank. Derived from the readings, as the trips and charges. A refuel of less than 5 litres is not told from the gauge's own variations, and is missed. `from` and `to` select them by `filled`, as an event by its start and end.
+      operationId: listRefuels
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
+          explode: false
+          in: query
+          name: from
+          schema:
+            description: "Keeps the events that may have happened, at least partly, at or after this time: those with end.before after it, or start.before at or after it (a reconstructed event dated at it ended then). An event whose bounds straddle it is kept."
+            examples:
+              - "2026-09-28T00:00:00Z"
+            format: date-time
+            type: string
+        - description: "Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from."
+          explode: false
+          in: query
+          name: to
+          schema:
+            description: "Keeps the events that may have happened, at least partly, before this time: those with start.after before it. With from, it must come after from."
+            examples:
+              - "2026-09-29T00:00:00Z"
+            format: date-time
+            type: string
+        - description: The next_cursor of the previous page. It stays valid when from or to change.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: The next_cursor of the previous page. It stays valid when from or to change.
+            type: string
+        - description: The maximum number of events of the page.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: The maximum number of events of the page.
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageRefuel"
+          description: A page of refuels, newest first.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_parameter`: `from`, `to`, `limit` or `cursor`; the message names the parameter."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account. Another account's vehicle is not found either."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: The refuels of a plug-in hybrid
+      tags:
+        - events
+  /vehicles/{vehicle}/refuels/{id}:
+    get:
+      description: The same object as the item of the list.
+      operationId: getRefuel
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The event ID. For a derived event, any RFC 3339 form of the detection time is accepted too, such as 2026-09-28T07:01:00Z.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The event ID. For a derived event, any RFC 3339 form of the detection time is accepted too, such as 2026-09-28T07:01:00Z.
+            examples:
+              - "2026-09-28T07:01:00.000000Z"
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refuel"
+          description: The refuel.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+        "429":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`rate_limited`: too many requests with this access token."
+          headers:
+            Retry-After:
+              description: Seconds to wait before the next request.
+              required: true
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+        - accessToken: []
+      summary: A refuel
+      tags:
+        - events
+  /vehicles/{vehicle}/refuels/{id}/cost:
+    delete:
+      description: The refuel's cost is unknown again.
+      operationId: deleteRefuelCost
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The refuel ID.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The refuel ID.
+            examples:
+              - "2026-12-24T12:25:54.000000Z"
+            type: string
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, no such refuel for it, or the refuel has no entered cost."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Delete the entered cost of a refuel
+      tags:
+        - costs
+    put:
+      description: "What was paid for the refuel, as on a receipt. Entered again, it replaces the previous one. It is not derived data: a rebuild keeps it, and finds its refuel again as a charge's entered cost does its charge; when it cannot, the cost is listed in `GET /refuel-costs/orphans`. Accepted without a currency: the refuel's `cost` stays `null` until the account's currency is set."
+      operationId: putRefuelCost
+      parameters:
+        - description: The vehicle ID.
+          in: path
+          name: vehicle
+          required: true
+          schema:
+            description: The vehicle ID.
+            type: string
+        - description: The refuel ID. Any RFC 3339 form of its detection time is accepted too.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The refuel ID. Any RFC 3339 form of its detection time is accepted too.
+            examples:
+              - "2026-12-24T12:25:54.000000Z"
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnteredRefuelCost"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refuel"
+          description: The refuel, with its entered cost.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`invalid_body`: not a single JSON object of the schema, a value out of its bounds, an unknown field, or more than 1 MiB; the message names the field, never its value."
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unauthorized`: no valid session, or an invalid or expired access token (with a `WWW-Authenticate` header)."
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`cross_origin`: a request that changes state, from another origin. `feature_unavailable`: the account's offer does not include this function (`limits.unavailable` of the session). `insufficient_scope`: an access token only reads, but for the writes of its scopes; this operation requires a session."
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+        "415":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`unsupported_media_type`: the body is not `application/json`."
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: "`internal`: an internal failure, without detail; the cause is logged."
+      security:
+        - session: []
+        - sessionSecure: []
+      summary: Enter the cost of a refuel
+      tags:
+        - costs
   /vehicles/{vehicle}/series:
     get:
       description: "The state of charge, charging power and range as the vehicle gave them within `[from, to]`, both included: a charge's bounds are reading times. A stored response is two readings, when it was fetched and the latest time it was read again unchanged; nothing is known between two responses, and nothing is interpolated. The readings come in runs, a new one where more than 90 minutes separate two responses. How close they are follows how often the vehicle was read: every minute while it drives or charges, less often parked, or every hour for an account read so. At most 7 days, and 20,000 responses; the history the account does not see is left out, as from the lists. For a source that tells it (Tesla), whether the vehicle was awake, asleep or offline over the window: asleep, it is not read, so those stretches fall between the runs."

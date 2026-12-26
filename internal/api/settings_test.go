@@ -624,6 +624,9 @@ func TestLimitsMatchTheSpec(t *testing.T) {
 		{"EnteredCost.amount_minor maximum", num(prop("EnteredCost", "amount_minor").Maximum), float64(limits.EnteredCost.AmountMinorMax)},
 		{"EnteredCost.energy_kwh maximum", num(prop("EnteredCost", "energy_kwh").Maximum), limits.EnteredCost.EnergyKWhMax},
 		{"EnteredCost.note maxLength", count(prop("EnteredCost", "note").MaxLength), float64(limits.EnteredCost.NoteChars)},
+		{"EnteredRefuelCost.amount_minor maximum", num(prop("EnteredRefuelCost", "amount_minor").Maximum), float64(limits.EnteredCost.AmountMinorMax)},
+		{"EnteredRefuelCost.litres maximum", num(prop("EnteredRefuelCost", "litres").Maximum), limits.EnteredCost.LitresMax},
+		{"EnteredRefuelCost.note maxLength", count(prop("EnteredRefuelCost", "note").MaxLength), float64(limits.EnteredCost.NoteChars)},
 	} {
 		if tt.got != tt.want {
 			t.Errorf("%s = %v, want %v", tt.what, tt.got, tt.want)

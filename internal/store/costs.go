@@ -73,7 +73,8 @@ func (s *Store) SetCurrency(ctx context.Context, accountID string, c core.Curren
 		}
 		if code != "" && code != c.Code {
 			var inUse bool
-			err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT FROM place_tariffs) OR EXISTS (SELECT FROM charge_costs)").Scan(&inUse)
+			err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT FROM place_tariffs) OR EXISTS (SELECT FROM charge_costs)
+				OR EXISTS (SELECT FROM refuel_costs)`).Scan(&inUse)
 			if err != nil {
 				return fmt.Errorf("currency in use: %w", err)
 			}

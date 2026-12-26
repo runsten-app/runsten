@@ -96,6 +96,7 @@ type priceLimitsJSON struct {
 type enteredCostLimitsJSON struct {
 	AmountMinorMax int64   `json:"amount_minor_max" minimum:"0" doc:"The highest amount_minor accepted; the lowest is 0."`
 	EnergyKWhMax   float64 `json:"energy_kwh_max" doc:"The highest energy_kwh accepted; it must be above 0."`
+	LitresMax      float64 `json:"litres_max" doc:"The highest litres of a refuel accepted; they must be above 0."`
 	NoteChars      int     `json:"note_chars" minimum:"0" doc:"The characters of a note, at most."`
 }
 
@@ -111,7 +112,7 @@ type limitsJSON struct {
 	VersionsPerPlace  int                   `json:"versions_per_place" minimum:"0" doc:"Maximum number of dated prices per place."`
 	WindowsPerVersion int                   `json:"windows_per_version" minimum:"0" doc:"The windows of a version of a tariff, at most."`
 	PricePerKWh       priceLimitsJSON       `json:"price_per_kwh" doc:"The bounds of a price per kWh, of a version or a window."`
-	EnteredCost       enteredCostLimitsJSON `json:"entered_cost" doc:"The bounds of the body of PUT /vehicles/{vehicle}/charges/{id}/cost."`
+	EnteredCost       enteredCostLimitsJSON `json:"entered_cost" doc:"The bounds of the bodies of PUT /vehicles/{vehicle}/charges/{id}/cost and PUT /vehicles/{vehicle}/refuels/{id}/cost."`
 }
 
 type defaultEfficiencyJSON struct {
@@ -132,7 +133,7 @@ var limits = limitsJSON{
 	RadiusM:       radiusLimitsJSON{Min: minRadiusM, Max: maxRadiusM, Default: defaultRadiusM},
 	MaxPowerKWMax: maxPowerKW, VersionsPerPlace: maxTariffVersions, WindowsPerVersion: maxPriceWindows,
 	PricePerKWh: priceLimitsJSON{Max: maxPricePerKWh, Decimals: maxPriceDecimals},
-	EnteredCost: enteredCostLimitsJSON{AmountMinorMax: maxAmountMinor, EnergyKWhMax: maxEnergyKWh, NoteChars: maxNoteChars},
+	EnteredCost: enteredCostLimitsJSON{AmountMinorMax: maxAmountMinor, EnergyKWhMax: maxEnergyKWh, LitresMax: maxLitres, NoteChars: maxNoteChars},
 }
 
 type settingsUpdateJSON struct {

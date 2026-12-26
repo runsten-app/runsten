@@ -116,6 +116,19 @@
       "start_km": null,
       "end_km": null,
       "distance_km": null
+    },
+    "refuels": {
+      "count": 0,
+      "litres": 0,
+      "cost": {
+        "min_minor": 0,
+        "max_minor": 0
+      },
+      "cost_unknown": 0,
+      "orphaned_costs": {
+        "count": 0,
+        "amount_minor": 0
+      }
     }
   },
   "buckets": [
@@ -230,6 +243,19 @@
         "start_km": null,
         "end_km": null,
         "distance_km": null
+      },
+      "refuels": {
+        "count": 0,
+        "litres": 0,
+        "cost": {
+          "min_minor": 0,
+          "max_minor": 0
+        },
+        "cost_unknown": 0,
+        "orphaned_costs": {
+          "count": 0,
+          "amount_minor": 0
+        }
       }
     },
     {
@@ -343,6 +369,19 @@
         "start_km": null,
         "end_km": null,
         "distance_km": null
+      },
+      "refuels": {
+        "count": 0,
+        "litres": 0,
+        "cost": {
+          "min_minor": 0,
+          "max_minor": 0
+        },
+        "cost_unknown": 0,
+        "orphaned_costs": {
+          "count": 0,
+          "amount_minor": 0
+        }
       }
     },
     {
@@ -456,6 +495,19 @@
         "start_km": null,
         "end_km": null,
         "distance_km": null
+      },
+      "refuels": {
+        "count": 0,
+        "litres": 0,
+        "cost": {
+          "min_minor": 0,
+          "max_minor": 0
+        },
+        "cost_unknown": 0,
+        "orphaned_costs": {
+          "count": 0,
+          "amount_minor": 0
+        }
       }
     }
   ],
