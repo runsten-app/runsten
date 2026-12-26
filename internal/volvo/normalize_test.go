@@ -36,10 +36,13 @@ func TestNormalizeFixtures(t *testing.T) {
 			Position: core.Some(core.Position{Lat: 57.68877034998428, Lon: 11.968302141174869}, ts("2026-09-25T15:40:12.045762046Z")),
 		}},
 		{Statistics, "cv-statistics.json", core.Snapshot{
-			Covers:                 core.FieldTripMeter | core.FieldConsumption,
+			Covers:                 core.FieldTripMeter | core.FieldConsumption | core.FieldFuelUse,
 			TripMeterKm:            core.Some(420.0, ts("2026-09-25T15:37:22.226Z")),
 			ConsumptionKWhPer100km: core.Some(2.4732, ts("2026-09-25T15:37:22.226Z")),
+			ConsumptionLPer100km:   core.Some(7.4732, ts("2026-09-25T15:37:22.226Z")),
+			FuelRangeKm:            core.Some(1312.0, ts("2026-09-25T15:37:22.226Z")),
 		}},
+		{Fuel, "cv-fuel.json", core.Snapshot{Covers: core.FieldFuel, FuelL: core.Some(42.0, ts("2026-09-25T15:37:21.934450893Z"))}},
 		// The Demo car, a diesel V60 II: its capacity is read, but it is no battery
 		// electric vehicle, which keeps its variant from being recognized.
 		{Details, "cv-vehicle.json", core.Snapshot{
@@ -121,6 +124,15 @@ func TestNormalizeAbsences(t *testing.T) {
 			core.Snapshot{Covers: core.FieldOdometer},
 		},
 		{"missing key", Odometer, `{"data":{}}`, core.Snapshot{Covers: core.FieldOdometer}},
+		{"no tank", Fuel, `{"data":{}}`, core.Snapshot{Covers: core.FieldFuel}},
+		{
+			"an empty tank", Fuel, `{"data":{"fuelAmount":{"timestamp":"2026-09-28T06:00:00Z","unit":"l","value":0.0}}}`,
+			core.Snapshot{Covers: core.FieldFuel, FuelL: core.Some(0.0, ts("2026-09-28T06:00:00Z"))},
+		},
+		{
+			"a tank in an unknown unit", Fuel, `{"data":{"fuelAmount":{"timestamp":"x","unit":"gal","value":12.0}}}`,
+			core.Snapshot{Covers: core.FieldFuel},
+		},
 		{
 			"unknown unit", Odometer, `{"data":{"odometer":{"timestamp":"x","unit":"furlong","value":3}}}`,
 			core.Snapshot{Covers: core.FieldOdometer},
