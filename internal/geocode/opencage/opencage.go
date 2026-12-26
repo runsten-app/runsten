@@ -101,5 +101,5 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, er
 	}
 	// OpenCage's attribution guide asks for OpenStreetMap's credit, its main source; its
 	// own is not required.
-	return core.Address{Text: geocode.Address(components, r.Results[0].Formatted), Source: core.OpenStreetMap}, nil
+	return core.Address{Text: geocode.Address(components, r.Results[0].Formatted), Source: core.OpenStreetMap, Country: geocode.Country(components)}, nil
 }

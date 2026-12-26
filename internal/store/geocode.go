@@ -21,10 +21,7 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 	if len(cells) == 0 {
 		return out, nil
 	}
-	lats, lons := make([]int32, len(cells)), make([]int32, len(cells))
-	for i, c := range cells {
-		lats[i], lons[i] = c.LatE4, c.LonE4
-	}
+	lats, lons := latsLons(cells)
 	err := s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO geocoded_positions (account_id, lat_e4, lon_e4, requested_at)
@@ -34,7 +31,7 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT g.lat_e4, g.lon_e4, g.address, coalesce(g.source_name, ''),
-			  coalesce(g.source_attribution, ''), coalesce(g.source_url, '')
+			  coalesce(g.source_attribution, ''), coalesce(g.source_url, ''), coalesce(g.country, '')
 			FROM geocoded_positions g
 			JOIN unnest($1::integer[], $2::integer[]) AS c (lat, lon) ON (g.lat_e4, g.lon_e4) = (c.lat, c.lon)
 			WHERE g.address <> ''`, lats, lons)
@@ -44,7 +41,7 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 		var c core.GeoCell
 		var a core.Address
 		src := &a.Source
-		_, err = pgx.ForEachRow(rows, []any{&c.LatE4, &c.LonE4, &a.Text, &src.Name, &src.Attribution, &src.URL}, func() error {
+		_, err = pgx.ForEachRow(rows, []any{&c.LatE4, &c.LonE4, &a.Text, &src.Name, &src.Attribution, &src.URL, &a.Country}, func() error {
 			if a.Source.Attribution == "" {
 				a.Source = core.OpenStreetMap
 			}
@@ -57,6 +54,42 @@ func (s *Store) Addresses(ctx context.Context, accountID string, cells []core.Ge
 		return nil, fmt.Errorf("addresses: %w", err)
 	}
 	return out, nil
+}
+
+// AskCountries implements api.Addresses: the cells resolved before their country was kept
+// are unresolved again, their address kept until the worker's answer. One the worker gave
+// up on is no longer waited for.
+func (s *Store) AskCountries(ctx context.Context, accountID string, cells []core.GeoCell) (waiting []core.GeoCell, err error) {
+	lats, lons := latsLons(cells)
+	err = s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `
+			UPDATE geocoded_positions g SET resolved_at = NULL, claimed_at = NULL, attempts = 0, requested_at = now()
+			FROM unnest($1::integer[], $2::integer[]) AS c (lat, lon)
+			WHERE (g.lat_e4, g.lon_e4) = (c.lat, c.lon) AND g.resolved_at IS NOT NULL AND g.country IS NULL`, lats, lons); err != nil {
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}
+		rows, err := tx.Query(ctx, `
+			SELECT g.lat_e4, g.lon_e4 FROM geocoded_positions g
+			JOIN unnest($1::integer[], $2::integer[]) AS c (lat, lon) ON (g.lat_e4, g.lon_e4) = (c.lat, c.lon)
+			WHERE g.resolved_at IS NULL AND g.attempts < $3`, lats, lons, geocode.DefaultParams().MaxAttempts)
+		if err != nil {
+			return err //nolint:wrapcheck // wrapped by inAccount
+		}
+		waiting, err = pgx.CollectRows(rows, pgx.RowToStructByPos[core.GeoCell])
+		return err //nolint:wrapcheck // wrapped by inAccount
+	})
+	if err != nil {
+		return nil, fmt.Errorf("asking for the countries: %w", err)
+	}
+	return waiting, nil
+}
+
+func latsLons(cells []core.GeoCell) (lats, lons []int32) {
+	lats, lons = make([]int32, len(cells)), make([]int32, len(cells))
+	for i, c := range cells {
+		lats[i], lons[i] = c.LatE4, c.LonE4
+	}
+	return lats, lons
 }
 
 // ClaimGeocoding implements geocode.Store, across the accounts.
@@ -78,9 +111,10 @@ func (s *Store) ResolveAddress(ctx context.Context, c geocode.Claim, address cor
 	err := s.inAccount(ctx, c.AccountID, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE geocoded_positions SET address = $3, resolved_at = $4, claimed_at = NULL,
-			  source_name = nullif($5, ''), source_attribution = nullif($6, ''), source_url = nullif($7, '')
+			  source_name = nullif($5, ''), source_attribution = nullif($6, ''), source_url = nullif($7, ''),
+			  country = $8
 			WHERE account_id = runsten_current_account() AND lat_e4 = $1 AND lon_e4 = $2`,
-			c.Cell.LatE4, c.Cell.LonE4, address.Text, at, address.Source.Name, address.Source.Attribution, address.Source.URL)
+			c.Cell.LatE4, c.Cell.LonE4, address.Text, at, address.Source.Name, address.Source.Attribution, address.Source.URL, address.Country)
 		return err //nolint:wrapcheck // wrapped by inAccount
 	})
 	if err != nil {

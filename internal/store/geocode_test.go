@@ -1,8 +1,11 @@
 package store
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -69,7 +72,7 @@ func TestGeocoding(t *testing.T) {
 	// Each address keeps the data it comes from, which varies from one answer to the next.
 	lyon := core.Address{Text: "Rue de la République, Lyon", Source: core.AddressSource{
 		Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: "https://openaddresses.io",
-	}}
+	}, Country: "FR"}
 	if err := s.ResolveAddress(ctx, c1, lyon, at); err != nil {
 		t.Fatal(err)
 	}
@@ -136,5 +139,83 @@ func TestGeocoding(t *testing.T) {
 	}
 	if count(a) != 3 || count(b) != 1 {
 		t.Errorf("visible cells: A %d, B %d", count(a), count(b))
+	}
+}
+
+// An address resolved before its country was kept is asked for again, once, when its
+// country matters; one whose geocoder tells no country is not, nor one still unresolved.
+func TestAskCountries(t *testing.T) {
+	s, dbURL := testStore(t)
+	ctx := context.Background()
+	account, _ := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	other, _ := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	pump, office, sea := core.GeoCell{LatE4: 593326, LonE4: 180649}, core.GeoCell{LatE4: 594000, LonE4: 181000}, core.GeoCell{LatE4: 590000, LonE4: 190000}
+	cells := []core.GeoCell{pump, office, sea}
+	resolve := func(account string, c core.GeoCell, country string) {
+		t.Helper()
+		if err := s.ResolveAddress(ctx, geocode.Claim{AccountID: account, Cell: c},
+			core.Address{Text: "Sveavägen, Stockholm", Source: core.OpenStreetMap, Country: country}, t0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, a := range []string{account, other} {
+		if _, err := s.Addresses(ctx, a, cells); err != nil {
+			t.Fatal(err)
+		}
+		resolve(a, pump, "SE")
+		resolve(a, office, "")
+	}
+	conn, err := pgx.Connect(ctx, dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close(ctx) }()
+	if _, err := conn.Exec(ctx, "UPDATE geocoded_positions SET country = NULL WHERE lat_e4 = $1", pump.LatE4); err != nil { // as an earlier version kept it
+		t.Fatal(err)
+	}
+
+	ask := func(want map[core.GeoCell]string, waiting ...core.GeoCell) {
+		t.Helper()
+		got, err := s.Addresses(ctx, account, cells)
+		if err != nil {
+			t.Fatal(err)
+		}
+		still, err := s.AskCountries(ctx, account, cells)
+		if err != nil {
+			t.Fatal(err)
+		}
+		countries := map[core.GeoCell]string{}
+		for c, a := range got {
+			countries[c] = a.Country
+		}
+		slices.SortFunc(still, func(a, b core.GeoCell) int { return cmp.Compare(a.LatE4, b.LatE4) })
+		if !maps.Equal(countries, want) || !slices.Equal(still, waiting) {
+			t.Errorf("countries %v, waiting for %v; want %v, %v", countries, still, want, waiting)
+		}
+	}
+	// The pump's address stays while its country is asked for.
+	ask(map[core.GeoCell]string{pump: "", office: ""}, sea, pump)
+	ask(map[core.GeoCell]string{pump: "", office: ""}, sea, pump)
+	claimed := map[core.GeoCell]int{}
+	for at := t0; ; at = at.Add(time.Hour) {
+		c, ok, err := s.ClaimGeocoding(ctx, at, time.Minute, geocode.DefaultParams().MaxAttempts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			break
+		}
+		if c.AccountID == account {
+			claimed[c.Cell]++
+		}
+	}
+	if n := geocode.DefaultParams().MaxAttempts; claimed[pump] != n || claimed[sea] != n || claimed[office] != 0 {
+		t.Errorf("claims %v", claimed)
+	}
+	ask(map[core.GeoCell]string{pump: "", office: ""}) // given up on, its address still there
+	resolve(account, pump, "SE")
+	ask(map[core.GeoCell]string{pump: "SE", office: ""})
+	if got, err := s.Addresses(ctx, other, cells); err != nil || len(got) != 2 {
+		t.Errorf("another account's: %v, %v", got, err)
 	}
 }

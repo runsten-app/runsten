@@ -114,7 +114,7 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, er
 		components["road"] = components["street"]
 	}
 	full, _ := features[0].Properties["formatted"].(string)
-	return core.Address{Text: geocode.Address(components, full), Source: sourceOf(features[0].Properties)}, nil
+	return core.Address{Text: geocode.Address(components, full), Source: sourceOf(features[0].Properties), Country: geocode.Country(components)}, nil
 }
 
 // sourceOf is the data a feature comes from, as its datasource tells it, which varies

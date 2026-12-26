@@ -131,6 +131,17 @@ func Address(components map[string]string, full string) string {
 	return strings.Join(names[:min(2, len(names))], ", ")
 }
 
+// Country is the ISO 3166-1 alpha-2 code of a geocoder's address components, their
+// country_code (Nominatim's, OpenCage's and Geoapify's alike), in upper case: empty when it
+// is not one.
+func Country(components map[string]string) string {
+	c := strings.ToUpper(strings.TrimSpace(components["country_code"]))
+	if len(c) != 2 || strings.Trim(c, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != "" {
+		return ""
+	}
+	return c
+}
+
 // Worker resolves the cells.
 type Worker struct {
 	store    Store
