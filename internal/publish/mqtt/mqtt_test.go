@@ -420,8 +420,13 @@ func syncedWith(t *testing.T, p *Publisher, vehicles map[string][]string, withhe
 // connected syncs p until its connection to account's broker is told connected.
 func connected(t *testing.T, p *Publisher, st *memStore) {
 	t.Helper()
+	connectedWith(t, p, st, inAccount)
+}
+
+func connectedWith(t *testing.T, p *Publisher, st *memStore, vehicles map[string][]string) {
+	t.Helper()
 	eventually(t, "connected", func() bool {
-		synced(t, p, nil)
+		syncedWith(t, p, vehicles, nil)
 		s := st.statusOf()
 		return !s.ConnectedAt.IsZero() && !s.FailedAt.After(s.ConnectedAt)
 	})
@@ -441,7 +446,7 @@ func TestPublish(t *testing.T) {
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}
-	connected(t, p, st)
+	connectedWith(t, p, st, map[string][]string{account: {vehicle}})
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}
@@ -484,7 +489,7 @@ func TestPublish(t *testing.T) {
 	cl.Stop(errors.New("network down"))
 	var again []string
 	eventually(t, "reconnected", func() bool {
-		synced(t, p, nil)
+		syncedWith(t, p, map[string][]string{account: {vehicle}}, nil)
 		again = append(again, b.take()...)
 		return len(again) >= 49
 	})
@@ -542,6 +547,35 @@ func TestScheduledStart(t *testing.T) {
 	})
 }
 
+// A cancellation reached storage but not the broker before shutdown. The new
+// collector gets no vehicle reading, only the account's list and stored state.
+func TestRestoreCancelledSchedule(t *testing.T) {
+	b := startBroker(t, nil, nil)
+	cfg := brokerAt("mqtt://" + b.addr)
+	sts := &states{current: map[string]core.Current{}}
+	vehicles := map[string][]string{account: {vehicle}}
+	restart := func() *Publisher {
+		st := newStore(cfg)
+		p := New(st, sts, models{vehicle: ex30}, clock.NewManual(t0), false, quiet)
+		connectedWith(t, p, st, vehicles)
+		return p
+	}
+	snap := core.Snapshot{Covers: core.FieldScheduledStart, ScheduledStart: core.Some(t0.Add(time.Hour), t0)}
+	sts.current[vehicle] = core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: snap}})
+	before := restart()
+	eventually(t, "retained start", func() bool { return b.retained()[state+"scheduled_start_at"] != "" })
+	before.Close()
+
+	snap.ScheduledStart = core.Value[time.Time]{}
+	sts.current[vehicle] = core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: snap}})
+	after := restart()
+	defer after.Close()
+	eventually(t, "cleared without a new reading", func() bool {
+		_, retained := b.retained()[state+"scheduled_start_at"]
+		return !retained && b.retained()["runsten/status"] == "online"
+	})
+}
+
 // TestPublishDiscovery: each vehicle's entities are configured, under the discovery
 // prefix, two alike telling themselves apart; a vehicle gone from the account has its
 // entities and its values removed, and the other's name comes back.
@@ -551,7 +585,7 @@ func TestPublishDiscovery(t *testing.T) {
 	sts := &states{current: map[string]core.Current{vehicle: currentWith(80), second: currentWith(55)}}
 	p := New(st, sts, models{vehicle: ex30, second: ex30}, clock.NewManual(t0), false, quiet)
 	defer p.Close()
-	connected(t, p, st)
+	connectedWith(t, p, st, map[string][]string{account: {vehicle}})
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}
@@ -658,7 +692,7 @@ func TestPublishOpenings(t *testing.T) {
 	}
 	p := New(st, sts, models{vehicle: ex30}, clock.NewManual(t0), false, quiet)
 	defer p.Close()
-	connected(t, p, st)
+	connectedWith(t, p, st, map[string][]string{account: {vehicle}})
 	if err := p.Publish(context.Background(), account, vehicle); err != nil {
 		t.Fatal(err)
 	}

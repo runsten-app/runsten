@@ -235,6 +235,13 @@ func (p *Publisher) Sync(ctx context.Context, vehicles map[string][]string, with
 		c.forget(vehicles[account])
 		for _, vehicle := range vehicles[account] {
 			c.hideSettled(vehicle) // read or not: a refused credential stops the reads
+			// Restore retained state after a restart even if no new vehicle read
+			// follows. A cancellation may have been stored while the broker was down.
+			if _, ok := c.values[vehicle]; !ok {
+				if err := p.loadState(ctx, c, vehicle); err != nil && ctx.Err() == nil {
+					p.log.Warn("MQTT state not restored", "account", account, "err", err)
+				}
+			}
 		}
 		p.credentials(ctx, c, vehicles[account], now)
 		c.connect(now)
@@ -258,6 +265,18 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 	if !ok {
 		return nil
 	}
+	loadErr := p.loadState(ctx, c, vehicleID)
+	err := p.flush(c)
+	p.saveStatus(ctx, c)
+	if err != nil {
+		return fmt.Errorf("account %s: %w", accountID, err)
+	}
+	return loadErr
+}
+
+// loadState queues the latest stored readings without waiting for a broker connection.
+func (p *Publisher) loadState(ctx context.Context, c *conn, vehicleID string) error {
+	accountID := c.b.AccountID
 	cur, err := p.states.Current(ctx, accountID, vehicleID, p.clk.Now())
 	if err != nil {
 		return fmt.Errorf("state of vehicle %s: %w", vehicleID, err)
@@ -307,11 +326,6 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 	c.models[vehicleID] = m
 	c.values[vehicleID] = values
 	c.describe()
-	err = p.flush(c)
-	p.saveStatus(ctx, c)
-	if err != nil {
-		return fmt.Errorf("account %s: %w", accountID, err)
-	}
 	if openErr != nil {
 		return fmt.Errorf("doors of vehicle %s: %w", vehicleID, openErr)
 	}
