@@ -54,7 +54,13 @@ export {
   type Unit,
 } from './number-format'
 export { parsePeriod, type Period } from './period'
-export { currencyName, currencySymbol, formatPricePerKwh, type CurrencyUnit } from './price-format'
+export {
+  currencyName,
+  currencySymbol,
+  formatPricePerKwh,
+  formatPricePerLitre,
+  type CurrencyUnit,
+} from './price-format'
 export {
   allowedBuckets,
   autoBucket,

@@ -3408,5 +3408,22 @@
     "edit": "Voir ou modifier les relevés",
     "unavailable": "Pertes indisponibles",
     "estimated": "Estimation"
+  },
+  "energySwitch": {
+    "label": "Charges ou pleins",
+    "charges": "Charges",
+    "refuels": "Pleins"
+  },
+  "refuels": {
+    "title": "Pleins",
+    "loading": "Chargement des pleins",
+    "error": "Les pleins n'ont pas pu être chargés. Réessayez dans un instant.",
+    "empty": "Aucun plein enregistré pour l'instant.",
+    "emptyPeriod": "Aucun plein sur cette période.",
+    "loadMore": "Afficher plus",
+    "moreFailed": "La suite des pleins n'a pas pu être chargée. Réessayez.",
+    "end": "Il n'y a pas d'autre plein.",
+    "about": "environ {value}",
+    "levels": "Niveau de {from} à {to}"
   }
 }

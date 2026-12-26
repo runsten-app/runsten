@@ -40,7 +40,13 @@ import {
   formatSignedQuantity,
   type Unit,
 } from './number-format'
-import { currencyName, currencySymbol, formatPricePerKwh, type CurrencyUnit } from './price-format'
+import {
+  currencyName,
+  currencySymbol,
+  formatPricePerKwh,
+  formatPricePerLitre,
+  type CurrencyUnit,
+} from './price-format'
 import type { Bucket } from './stats-period'
 
 // Spoken is a text, and the words a screen reader is given for it when they differ: a
@@ -130,6 +136,7 @@ export function useFormat() {
     signedQuantity: (v: number, unit: Unit, withUnit?: boolean) =>
       formatSignedQuantity(v, unit, intl.value, withUnit),
     price: (v: number, c: CurrencyUnit | null) => formatPricePerKwh(v, c, intl.value),
+    pricePerLitre: (v: number, c: CurrencyUnit) => formatPricePerLitre(v, c, intl.value),
     // amount shows an amount in minor units; majorAmount one in major units (a chart's).
     amount: (minor: number, c: CurrencyUnit) => formatAmount(minor, c, intl.value),
     majorAmount: (major: number, c: CurrencyUnit) => formatMajor(major, c, intl.value),

@@ -3408,5 +3408,22 @@
     "edit": "Ver o editar lecturas",
     "unavailable": "Pérdidas no disponibles",
     "estimated": "Estimación"
+  },
+  "energySwitch": {
+    "label": "Cargas o repostajes",
+    "charges": "Cargas",
+    "refuels": "Repostajes"
+  },
+  "refuels": {
+    "title": "Repostajes",
+    "loading": "Obteniendo los repostajes",
+    "error": "No se pudieron obtener los repostajes. Inténtelo de nuevo en un momento.",
+    "empty": "Todavía no hay ningún repostaje registrado.",
+    "emptyPeriod": "Ningún repostaje en este período.",
+    "loadMore": "Mostrar más",
+    "moreFailed": "No se pudieron obtener más repostajes. Inténtelo de nuevo.",
+    "end": "No hay más repostajes.",
+    "about": "aproximadamente {value}",
+    "levels": "Nivel de {from} a {to}"
   }
 }

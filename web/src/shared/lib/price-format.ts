@@ -33,3 +33,15 @@ export function currencySymbol(code: string, locale: string): string {
 export function currencyName(code: string, locale: string): string {
   return new Intl.DisplayNames([locale], { type: 'currency' }).of(code) ?? code
 }
+
+// formatPricePerLitre shows what a litre of fuel cost, computed from a receipt's amount:
+// one decimal past the currency's at most ("€1.849/l"), as an average per kWh.
+export function formatPricePerLitre(price: number, currency: CurrencyUnit, locale: string): string {
+  const n = new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: currency.code,
+    minimumFractionDigits: currency.minor_digits,
+    maximumFractionDigits: currency.minor_digits + 1,
+  }).format(price)
+  return `${n}/l`
+}

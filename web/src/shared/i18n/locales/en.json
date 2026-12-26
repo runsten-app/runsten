@@ -3408,5 +3408,22 @@
     "edit": "Review or edit readings",
     "unavailable": "Losses unavailable",
     "estimated": "Estimated"
+  },
+  "energySwitch": {
+    "label": "Charges or refuels",
+    "charges": "Charges",
+    "refuels": "Refuels"
+  },
+  "refuels": {
+    "title": "Refuels",
+    "loading": "Loading the refuels",
+    "error": "The refuels could not be loaded. Try again in a moment.",
+    "empty": "No refuel recorded yet.",
+    "emptyPeriod": "No refuel in this period.",
+    "loadMore": "Load more",
+    "moreFailed": "More refuels could not be loaded. Try again.",
+    "end": "No more refuels.",
+    "about": "about {value}",
+    "levels": "Level from {from} to {to}"
   }
 }

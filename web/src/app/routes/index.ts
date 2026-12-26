@@ -64,6 +64,14 @@ export function createAppRouter(history: RouterHistory, queryClient: QueryClient
           { path: ':id', name: 'charge', component: ChargePage, props: true },
         ],
       },
+      // A plug-in hybrid's refuels, beside its charges, which its tab of the bar stands
+      // for.
+      {
+        path: '/vehicles/:vehicle/refuels',
+        name: 'refuels',
+        component: () => import('@/pages/refuels').then((m) => m.RefuelsPage),
+        props: true,
+      },
       // Loaded on demand: the charts' library weighs on this page only.
       {
         path: '/vehicles/:vehicle/stats',

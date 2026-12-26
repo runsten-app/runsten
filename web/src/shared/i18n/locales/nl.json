@@ -3408,5 +3408,22 @@
     "edit": "Metingen bekijken of bewerken",
     "unavailable": "Verlies onbekend",
     "estimated": "Schatting"
+  },
+  "energySwitch": {
+    "label": "Laadsessies of tankbeurten",
+    "charges": "Laadsessies",
+    "refuels": "Tankbeurten"
+  },
+  "refuels": {
+    "title": "Tankbeurten",
+    "loading": "Tankbeurten laden",
+    "error": "De tankbeurten konden niet worden geladen. Probeer het zo meteen opnieuw.",
+    "empty": "Nog geen tankbeurt geregistreerd.",
+    "emptyPeriod": "Geen tankbeurt in deze periode.",
+    "loadMore": "Meer laden",
+    "moreFailed": "Er konden geen tankbeurten meer worden geladen. Probeer het opnieuw.",
+    "end": "Geen tankbeurten meer.",
+    "about": "ongeveer {value}",
+    "levels": "Niveau van {from} naar {to}"
   }
 }

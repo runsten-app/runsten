@@ -4,14 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { CsvDownload, ExportActions, ReadingsDownload } from '@/features/export-events'
 import { PeriodPicker, usePeriod } from '@/features/filter-period'
 import { PlaceSelect, usePlaceFilter } from '@/features/filter-place'
+import { useVehicle } from '@/features/select-vehicle'
+import { EnergySwitch } from '@/features/switch-energy'
 import { HistoryLimitNotice, useLimits } from '@/features/view-limits'
 import { AppShell } from '@/widgets/app-shell'
 import { PeriodTotals } from '@/widgets/period-totals'
 import { ChargeList } from '@/widgets/charge-list'
 
-defineProps<{ vehicle: string }>()
+const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const { days, period } = usePeriod()
+// A plug-in hybrid also has its refuels.
+const { vehicle: details } = useVehicle(() => props.vehicle)
+const hybrid = computed(() => details.value?.model.powertrain === 'plugin_hybrid')
 const { place, chargeType } = usePlaceFilter()
 // The statement is of one place: the list's, unless it is a group outside every place.
 const statementQuery = computed(() =>
@@ -29,6 +34,7 @@ const { lacks } = useLimits()
 
 <template>
   <AppShell :vehicle="vehicle">
+    <EnergySwitch v-if="hybrid" :vehicle="vehicle" :query="days" />
     <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-4">
       <h1 class="text-headline-small">{{ t('charges.title') }}</h1>
       <!-- Every value the vehicle reported is no list of its own: its file sits with

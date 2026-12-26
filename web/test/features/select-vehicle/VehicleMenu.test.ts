@@ -112,6 +112,18 @@ describe('VehicleMenu', () => {
     expect(rows[1]?.getAttribute('href')).toBe(`/vehicles/${second.id}${to}`)
   })
 
+  // Only a plug-in hybrid has refuels: another car is led to its charges.
+  it.each([
+    ['plugin_hybrid', 'refuels'],
+    ['electric', 'charges'],
+  ])('leads from the refuels to a %s car at its %s', async (powertrain, section) => {
+    fetchVehicles.mockResolvedValue(
+      vehicles.items.map((v) => ({ ...v, model: { ...v.model, powertrain } })),
+    )
+    const { rows } = await opened(`/vehicles/${first.id}/refuels?from=2026-09-01`)
+    expect(rows[1]?.getAttribute('href')).toBe(`/vehicles/${second.id}/${section}?from=2026-09-01`)
+  })
+
   it("leads from the account's pages to the vehicles' state", async () => {
     const { rows } = await opened('/settings/integrations', third.id)
     expect(rows.map((a) => a.getAttribute('href'))).toEqual(

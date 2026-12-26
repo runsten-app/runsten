@@ -3408,5 +3408,22 @@
     "edit": "Vedi o modifica le letture",
     "unavailable": "Perdite non disponibili",
     "estimated": "Stima"
+  },
+  "energySwitch": {
+    "label": "Ricariche o rifornimenti",
+    "charges": "Ricariche",
+    "refuels": "Rifornimenti"
+  },
+  "refuels": {
+    "title": "Rifornimenti",
+    "loading": "Caricamento dei rifornimenti",
+    "error": "Impossibile caricare i rifornimenti. Riprovi tra qualche istante.",
+    "empty": "Ancora nessun rifornimento registrato.",
+    "emptyPeriod": "Nessun rifornimento in questo periodo.",
+    "loadMore": "Carica altri",
+    "moreFailed": "Impossibile caricare altri rifornimenti. Riprovi.",
+    "end": "Non ci sono altri rifornimenti.",
+    "about": "circa {value}",
+    "levels": "Livello da {from} a {to}"
   }
 }

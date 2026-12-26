@@ -3408,5 +3408,22 @@
     "edit": "Vis eller endre målinger",
     "unavailable": "Ukjent tap",
     "estimated": "Anslag"
+  },
+  "energySwitch": {
+    "label": "Ladinger eller tankinger",
+    "charges": "Ladinger",
+    "refuels": "Tankinger"
+  },
+  "refuels": {
+    "title": "Tankinger",
+    "loading": "Laster inn tankingene",
+    "error": "Tankingene kunne ikke lastes inn. Prøv igjen om litt.",
+    "empty": "Ingen tanking registrert ennå.",
+    "emptyPeriod": "Ingen tanking i denne perioden.",
+    "loadMore": "Last inn flere",
+    "moreFailed": "Flere tankinger kunne ikke lastes inn. Prøv igjen.",
+    "end": "Ingen flere tankinger.",
+    "about": "omtrent {value}",
+    "levels": "Nivå fra {from} til {to}"
   }
 }

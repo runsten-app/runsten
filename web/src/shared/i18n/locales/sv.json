@@ -3408,5 +3408,22 @@
     "edit": "Visa eller ändra mätvärden",
     "unavailable": "Okända förluster",
     "estimated": "Uppskattning"
+  },
+  "energySwitch": {
+    "label": "Laddningar eller tankningar",
+    "charges": "Laddningar",
+    "refuels": "Tankningar"
+  },
+  "refuels": {
+    "title": "Tankningar",
+    "loading": "Läser in tankningarna",
+    "error": "Tankningarna kunde inte läsas in. Försök igen om en stund.",
+    "empty": "Inga tankningar registrerade ännu.",
+    "emptyPeriod": "Inga tankningar under denna period.",
+    "loadMore": "Visa fler",
+    "moreFailed": "Fler tankningar kunde inte läsas in. Försök igen.",
+    "end": "Inga fler tankningar.",
+    "about": "ungefär {value}",
+    "levels": "Nivå från {from} till {to}"
   }
 }
