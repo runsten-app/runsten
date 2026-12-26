@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "För få resor under den här perioden för att säga något: {trips} på {distance}, där det behövs {needTrips} på {needDistance}.",
       "apart": "Längd: {tripLength}, hastighet: {speed}.",
       "history": "Uppskattat bara utifrån historiken som visas, från {day}."
+    },
+    "refuels": {
+      "title": "Tankningar",
+      "count": "{n} tankning | {n} tankningar",
+      "costUnknown": "ingen kostnad angiven för {n} tankning | ingen kostnad angiven för {n} tankningar",
+      "orphans": "{n} kostnad utan tankning: {amount}, inte i summan. | {n} kostnader utan tankning: {amount}, inte i summan."
     }
   },
   "battery": {

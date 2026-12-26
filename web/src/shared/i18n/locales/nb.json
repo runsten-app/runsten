@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "For få turer i denne perioden til å si noe: {trips} over {distance}, mens det trengs {needTrips} over {needDistance}.",
       "apart": "Lengde: {tripLength}, fart: {speed}.",
       "history": "Anslått bare ut fra historikken som vises, fra {day}."
+    },
+    "refuels": {
+      "title": "Tankinger",
+      "count": "{n} tanking | {n} tankinger",
+      "costUnknown": "ingen kostnad registrert for {n} tanking | ingen kostnad registrert for {n} tankinger",
+      "orphans": "{n} kostnad uten tanking: {amount}, ikke med i totalen. | {n} kostnader uten tanking: {amount}, ikke med i totalen."
     }
   },
   "battery": {

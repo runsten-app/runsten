@@ -4,6 +4,7 @@ import type { Stats } from '@/entities/stats'
 import { ApiError } from '@/shared/api'
 import { StatsTiles } from '@/widgets/stats-tiles'
 import stats from '@fixtures/stats.json'
+import hybrid from '@fixtures/stats-refuels.json'
 import { heard, mountWith, seen, testRouter } from '@test/utils'
 
 const { fetchStats } = vi.hoisted(() => ({ fetchStats: vi.fn() }))
@@ -228,5 +229,48 @@ describe('StatsTiles', () => {
     const w = await tiles()
     expect(w.find('.v-alert').text()).toContain(text)
     expect(w.find('dl').exists()).toBe(false)
+  })
+
+  it("tells a plug-in hybrid's refuels: what was paid, how much, and what lacks", async () => {
+    fetchStats.mockResolvedValue(hybrid)
+    const w = await tiles()
+    expect(tile(w, 'refuels')).toEqual({
+      label: 'Refuels',
+      value: '€987.50',
+      notes: [
+        '2 refuels · 68.6 l',
+        'no cost entered for 1 refuel',
+        '1 cost without a refuel: €0.77, not in the total.',
+      ],
+    })
+    expect(w.find('.tile.refuels a').attributes('href')).toBe('/settings')
+  })
+
+  it('says no cost lacks when none is told, for want of a currency', async () => {
+    fetchStats.mockResolvedValue({ ...hybrid, currency: null } as Stats)
+    expect(tile(await tiles(), 'refuels')).toMatchObject({ value: '68.6 l', notes: ['2 refuels'] })
+  })
+
+  it('tells the litres where no cost is known', async () => {
+    const s = structuredClone(hybrid) as Stats
+    s.totals.refuels = {
+      ...s.totals.refuels,
+      cost: { min_minor: 0, max_minor: 0 },
+      cost_unknown: 2,
+      orphaned_costs: { count: 0, amount_minor: 0 },
+    }
+    fetchStats.mockResolvedValue(s)
+    const w = await tiles()
+    expect(tile(w, 'refuels')).toMatchObject({
+      value: '68.6 l',
+      notes: ['2 refuels', 'no cost entered for 2 refuels'],
+    })
+    expect(w.find('.tile.refuels a').exists()).toBe(false)
+  })
+
+  it('has no refuels tile for an electric car', async () => {
+    fetchStats.mockResolvedValue(stats)
+    const w = await tiles()
+    expect(w.find('.tile.refuels').exists()).toBe(false)
   })
 })

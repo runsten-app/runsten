@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Too few trips in this period to tell: {trips} over {distance}, where it takes {needTrips} over {needDistance}.",
       "apart": "Length: {tripLength}, speed: {speed}.",
       "history": "Fitted on the history shown only, from {day}."
+    },
+    "refuels": {
+      "title": "Refuels",
+      "count": "{n} refuel | {n} refuels",
+      "costUnknown": "no cost entered for {n} refuel | no cost entered for {n} refuels",
+      "orphans": "{n} cost without a refuel: {amount}, not in the total. | {n} costs without a refuel: {amount}, not in the total."
     }
   },
   "battery": {

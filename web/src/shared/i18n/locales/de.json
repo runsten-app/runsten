@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Zu wenige Fahrten in diesem Zeitraum für eine Aussage: {trips} über {distance}, nötig sind {needTrips} über {needDistance}.",
       "apart": "Länge: {tripLength}, Geschwindigkeit: {speed}.",
       "history": "Nur aus dem angezeigten Verlauf geschätzt, ab {day}."
+    },
+    "refuels": {
+      "title": "Tankvorgänge",
+      "count": "{n} Tankvorgang | {n} Tankvorgänge",
+      "costUnknown": "ohne erfasste Kosten: {n} Tankvorgang | ohne erfasste Kosten: {n} Tankvorgänge",
+      "orphans": "{n} Kostenangabe ohne Tankvorgang: {amount}, nicht in der Summe. | {n} Kostenangaben ohne Tankvorgang: {amount}, nicht in der Summe."
     }
   },
   "battery": {

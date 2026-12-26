@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Trop peu de trajets sur cette période pour le dire : {trips} sur {distance}, alors qu'il faut {needTrips} sur {needDistance}.",
       "apart": "Longueur : {tripLength}, vitesse : {speed}.",
       "history": "Estimé sur l'historique affiché seulement, depuis le {day}."
+    },
+    "refuels": {
+      "title": "Pleins",
+      "count": "{n} plein | {n} pleins",
+      "costUnknown": "aucun coût saisi pour {n} plein | aucun coût saisi pour {n} pleins",
+      "orphans": "{n} coût sans plein : {amount}, hors du total. | {n} coûts sans plein : {amount}, hors du total."
     }
   },
   "battery": {

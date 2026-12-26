@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Te weinig ritten in deze periode om iets te zeggen: {trips} over {distance}, terwijl er {needTrips} over {needDistance} nodig zijn.",
       "apart": "Lengte: {tripLength}, snelheid: {speed}.",
       "history": "Alleen geschat op de getoonde geschiedenis, vanaf {day}."
+    },
+    "refuels": {
+      "title": "Tankbeurten",
+      "count": "{n} tankbeurt | {n} tankbeurten",
+      "costUnknown": "geen kosten ingevoerd voor {n} tankbeurt | geen kosten ingevoerd voor {n} tankbeurten",
+      "orphans": "{n} ingevoerd bedrag zonder tankbeurt: {amount}, niet in het totaal. | {n} ingevoerde bedragen zonder tankbeurt: {amount}, niet in het totaal."
     }
   },
   "battery": {

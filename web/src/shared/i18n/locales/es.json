@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Muy pocos viajes en este periodo para saberlo: {trips} en {distance}, cuando hacen falta {needTrips} en {needDistance}.",
       "apart": "Longitud: {tripLength}; velocidad: {speed}.",
       "history": "Estimado solo con el historial mostrado, desde el {day}."
+    },
+    "refuels": {
+      "title": "Repostajes",
+      "count": "{n} repostaje | {n} repostajes",
+      "costUnknown": "sin costo indicado en {n} repostaje | sin costo indicado en {n} repostajes",
+      "orphans": "{n} costo sin repostaje: {amount}, no incluido en el total. | {n} costos sin repostaje: {amount}, no incluidos en el total."
     }
   },
   "battery": {

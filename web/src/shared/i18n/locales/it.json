@@ -972,6 +972,12 @@
       "notEnoughTripsInPeriod": "Troppo pochi viaggi in questo periodo per dirlo: {trips} su {distance}, mentre servono {needTrips} su {needDistance}.",
       "apart": "Lunghezza: {tripLength}; velocità: {speed}.",
       "history": "Stimato solo sulla cronologia mostrata, da {day}."
+    },
+    "refuels": {
+      "title": "Rifornimenti",
+      "count": "{n} rifornimento | {n} rifornimenti",
+      "costUnknown": "nessun costo inserito per {n} rifornimento | nessun costo inserito per {n} rifornimenti",
+      "orphans": "{n} costo senza rifornimento: {amount}, non incluso nel totale. | {n} costi senza rifornimento: {amount}, non inclusi nel totale."
     }
   },
   "battery": {
