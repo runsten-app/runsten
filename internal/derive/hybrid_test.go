@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -172,5 +173,28 @@ func TestSimulatedPlugInHybrid(t *testing.T) {
 	}
 	if !made {
 		t.Errorf("read as an electric car's, no charge made up: the scenario misses its point: %+v", res.Charges)
+	}
+}
+
+// TestSimulatedRefuel: 40 l put in at the station, which the car tells a drive late, its
+// range at the next engine start and its level once parked at home. The refuel is at the
+// station, between the two drives, and makes no difference to them.
+func TestSimulatedRefuel(t *testing.T) {
+	t.Parallel()
+	st, d, _ := play(t, "v60-phev-refuel.yaml", 30*time.Hour)
+	checkRebuild(t, st, d)
+	v := st.vehicle("v")
+	if len(v.refuels) != 1 {
+		logEvents(t, st)
+		t.Fatalf("%d refuels, want one", len(v.refuels))
+	}
+	r := v.refuels[0]
+	if math.Abs(r.Litres()-40) > 1.5 || !at(r.Position, 45.7513, 4.8552) {
+		logEvents(t, st)
+		t.Errorf("refuel %+v, %.1f l: want 40 l at the station", r, r.Litres())
+	}
+	// The level is read after the drive home, which burned some of it.
+	if !r.BurnedL.OK || r.BurnedL.V < 1 {
+		t.Errorf("burned %+v before the level was told, want what the drive home took", r.BurnedL)
 	}
 }
