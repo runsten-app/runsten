@@ -3443,7 +3443,16 @@
     "moreFailed": "La suite des pleins n'a pas pu être chargée. Réessayez.",
     "end": "Il n'y a pas d'autre plein.",
     "about": "environ {value}",
-    "levels": "Niveau de {from} à {to}"
+    "levels": "Niveau de {from} à {to}",
+    "estimate": {
+      "petrol": "Estimé au prix moyen de l'essence ({country}), semaine du {week}",
+      "diesel": "Estimé au prix moyen du gazole ({country}), semaine du {week}",
+      "pending": "Le prix moyen pour ce plein n'est pas encore connu. L'estimation apparaîtra d'elle-même.",
+      "noCurrency": "Pas d'estimation : aucun prix moyen n'est connu dans la devise de votre compte.",
+      "noCountry": "Pas d'estimation : le pays n'est pas connu.",
+      "noPrice": "Pas d'estimation : aucun prix moyen n'est connu pour ce plein.",
+      "noPriceIn": "Pas d'estimation : aucun prix moyen n'est connu pour ce plein ({country})."
+    }
   },
   "refuelCost": {
     "help": "Ce qui a été payé, comme sur le reçu.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Plus de 0, au plus {max} l.",
     "deleteText": "Le coût de ce plein redevient inconnu.",
     "notFound": "Ce plein n'existe plus : les pleins ont été redétectés. Rechargez la page."
+  },
+  "refuelCountry": {
+    "change": "Changer le pays",
+    "choose": "Choisir le pays",
+    "label": "Pays du plein",
+    "withPrice": "Prix moyen connu",
+    "noPrice": "Sans prix moyen",
+    "save": "Enregistrer le pays",
+    "own": "Reprendre son propre pays",
+    "saved": "Pays enregistré.",
+    "restored": "Le plein a de nouveau son propre pays.",
+    "notSaved": "Le pays n'a pas pu être enregistré"
   },
   "refuelOrphans": {
     "title": "Coûts de carburant sans plein",

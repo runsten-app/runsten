@@ -3443,7 +3443,16 @@
     "moreFailed": "Impossibile caricare altri rifornimenti. Riprovi.",
     "end": "Non ci sono altri rifornimenti.",
     "about": "circa {value}",
-    "levels": "Livello da {from} a {to}"
+    "levels": "Livello da {from} a {to}",
+    "estimate": {
+      "petrol": "Stimato al prezzo medio della benzina ({country}), settimana del {week}",
+      "diesel": "Stimato al prezzo medio del gasolio ({country}), settimana del {week}",
+      "pending": "Il prezzo medio per questo rifornimento non è ancora noto. La stima comparirà da sola.",
+      "noCurrency": "Nessuna stima: non è noto un prezzo medio nella valuta del Suo account.",
+      "noCountry": "Nessuna stima: il paese non è noto.",
+      "noPrice": "Nessuna stima: non è noto un prezzo medio per questo rifornimento.",
+      "noPriceIn": "Nessuna stima: non è noto un prezzo medio per questo rifornimento ({country})."
+    }
   },
   "refuelCost": {
     "help": "Quanto è stato pagato, come sulla ricevuta.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Più di 0, al massimo {max} l.",
     "deleteText": "Il costo di questo rifornimento torna sconosciuto.",
     "notFound": "Questo rifornimento non esiste più: i rifornimenti sono stati rilevati di nuovo. Ricarichi la pagina."
+  },
+  "refuelCountry": {
+    "change": "Cambia il paese",
+    "choose": "Scegli il paese",
+    "label": "Paese del rifornimento",
+    "withPrice": "Con prezzo medio",
+    "noPrice": "Senza prezzo medio",
+    "save": "Salva il paese",
+    "own": "Usa il suo paese",
+    "saved": "Paese salvato.",
+    "restored": "Il rifornimento ha di nuovo il suo paese.",
+    "notSaved": "Impossibile salvare il paese"
   },
   "refuelOrphans": {
     "title": "Costi del carburante senza rifornimento",

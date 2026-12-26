@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RefuelSummary } from '@/entities/refuel'
+import { RefuelSummary, type Refuel } from '@/entities/refuel'
 import { useRefuels } from '@/features/browse-refuels'
+import { RefuelCountryEditor } from '@/features/correct-refuel-country'
 import { useAddressCredits } from '@/features/credit-addresses'
 import { useSettings } from '@/features/edit-settings'
 import { RefuelCostEditor } from '@/features/enter-refuel-cost'
 import { useLimits } from '@/features/view-limits'
 import { isApiError } from '@/shared/api'
 import { groupByDay, useFormat } from '@/shared/lib'
-import { AddressCredits, TileSkeleton } from '@/shared/ui'
+import { AddressCredits, FuelPriceCredits, TileSkeleton } from '@/shared/ui'
 
 // RefuelList is a plug-in hybrid's refuels: newest first, by day, a page at a time. A
-// refuel has no page of its own: its cost is entered in its row.
+// refuel has no page of its own: its cost and its country are entered in its row.
 const props = defineProps<{ vehicle: string; from?: string; to?: string }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -37,6 +38,16 @@ const entry = computed(() => {
   if (lacks('costs') || !s?.currency) return null
   return { currency: s.currency, limits: s.limits.entered_cost }
 })
+// The countries to choose from, to correct an estimate's: a write of the costs.
+const countries = computed(() =>
+  lacks('costs') ? null : (settings.value?.fuel_estimates.countries ?? null),
+)
+// The country matters to an estimate, made or lacking, but no country gives one in a
+// currency without average prices.
+const correctable = (r: Refuel) =>
+  !!r.estimate || (!!r.estimate_gap && r.estimate_gap !== 'no_currency')
+// The average prices are credited once under the list, when a row shows an estimate.
+const estimated = computed(() => refuels.value.some((r) => !r.cost && r.estimate))
 const filtered = computed(() => !!(props.from || props.to))
 
 const errorMessage = computed(() => {
@@ -66,6 +77,12 @@ const errorMessage = computed(() => {
           <li v-for="({ refuel }, i) in g.items" :key="refuel.id">
             <v-divider v-if="i > 0" />
             <RefuelSummary :refuel :day="g.day" class="row">
+              <RefuelCountryEditor
+                v-if="countries && correctable(refuel)"
+                :vehicle="vehicle"
+                :refuel
+                :countries
+              />
               <RefuelCostEditor
                 v-if="entry"
                 :vehicle="vehicle"
@@ -95,6 +112,7 @@ const errorMessage = computed(() => {
       <p v-else class="end text-body-medium text-medium-emphasis">{{ t('refuels.end') }}</p>
     </div>
   </div>
+  <FuelPriceCredits v-if="estimated" class="text-center" />
   <AddressCredits :credits class="text-center" />
 </template>
 

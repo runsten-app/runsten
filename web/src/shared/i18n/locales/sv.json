@@ -3443,7 +3443,16 @@
     "moreFailed": "Fler tankningar kunde inte läsas in. Försök igen.",
     "end": "Inga fler tankningar.",
     "about": "ungefär {value}",
-    "levels": "Nivå från {from} till {to}"
+    "levels": "Nivå från {from} till {to}",
+    "estimate": {
+      "petrol": "Uppskattat till det genomsnittliga bensinpriset i {country}, veckan från {week}",
+      "diesel": "Uppskattat till det genomsnittliga dieselpriset i {country}, veckan från {week}",
+      "pending": "Genomsnittspriset för den här tankningen är inte känt än. Uppskattningen visas av sig själv.",
+      "noCurrency": "Ingen uppskattning: det finns inget känt genomsnittspris i valutan för ditt konto.",
+      "noCountry": "Ingen uppskattning: landet är inte känt.",
+      "noPrice": "Ingen uppskattning: det finns inget känt genomsnittspris för den här tankningen.",
+      "noPriceIn": "Ingen uppskattning: det finns inget känt genomsnittspris för den här tankningen i {country}."
+    }
   },
   "refuelCost": {
     "help": "Det som betalades, som på kvittot.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Mer än 0, högst {max} l.",
     "deleteText": "Kostnaden för den här tankningen blir okänd igen.",
     "notFound": "Den här tankningen finns inte längre: tankningarna har identifierats på nytt. Ladda om sidan."
+  },
+  "refuelCountry": {
+    "change": "Ändra landet",
+    "choose": "Välj land",
+    "label": "Tankningens land",
+    "withPrice": "Med genomsnittspris",
+    "noPrice": "Utan genomsnittspris",
+    "save": "Spara landet",
+    "own": "Använd tankningens eget land",
+    "saved": "Landet har sparats.",
+    "restored": "Tankningen har sitt eget land igen.",
+    "notSaved": "Landet kunde inte sparas"
   },
   "refuelOrphans": {
     "title": "Bränslekostnader utan tankning",

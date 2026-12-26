@@ -3443,7 +3443,16 @@
     "moreFailed": "Flere tankinger kunne ikke lastes inn. Prøv igjen.",
     "end": "Ingen flere tankinger.",
     "about": "omtrent {value}",
-    "levels": "Nivå fra {from} til {to}"
+    "levels": "Nivå fra {from} til {to}",
+    "estimate": {
+      "petrol": "Anslått til gjennomsnittsprisen på bensin i {country}, uken fra {week}",
+      "diesel": "Anslått til gjennomsnittsprisen på diesel i {country}, uken fra {week}",
+      "pending": "Gjennomsnittsprisen for denne tankingen er ikke kjent ennå. Anslaget kommer av seg selv.",
+      "noCurrency": "Ingen anslag: det er ikke kjent noen gjennomsnittspris i valutaen til kontoen din.",
+      "noCountry": "Ingen anslag: landet er ikke kjent.",
+      "noPrice": "Ingen anslag: det er ikke kjent noen gjennomsnittspris for denne tankingen.",
+      "noPriceIn": "Ingen anslag: det er ikke kjent noen gjennomsnittspris for denne tankingen i {country}."
+    }
   },
   "refuelCost": {
     "help": "Det som ble betalt, slik det står på kvitteringen.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Mer enn 0, høyst {max} l.",
     "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
     "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
+  },
+  "refuelCountry": {
+    "change": "Endre landet",
+    "choose": "Velg landet",
+    "label": "Landet for tankingen",
+    "withPrice": "Med gjennomsnittspris",
+    "noPrice": "Uten gjennomsnittspris",
+    "save": "Lagre landet",
+    "own": "Bruk tankingens eget land",
+    "saved": "Landet er lagret.",
+    "restored": "Tankingen har sitt eget land igjen.",
+    "notSaved": "Landet kunne ikke lagres"
   },
   "refuelOrphans": {
     "title": "Drivstoffkostnader uten tanking",

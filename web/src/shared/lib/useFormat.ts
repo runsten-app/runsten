@@ -5,6 +5,7 @@ import {
   formatCalendarDay,
   formatCalendarMonth,
   formatCalendarRange,
+  formatWeek,
   countryName,
   countryOptions,
   monthName,
@@ -167,6 +168,7 @@ export function useFormat() {
       ]
       return { text: `${min} – ${max}`, spoken: t('cost.range', { min, max }) }
     },
+    week: (monday: string) => formatWeek(monday, intl.value),
     country: (code: string) => countryName(code, intl.value),
     countryOptions: (codes: readonly string[]) => countryOptions(codes, intl.value),
     currencyName: (code: string) => currencyName(code, intl.value),

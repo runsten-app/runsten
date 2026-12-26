@@ -51,6 +51,16 @@ export function formatCalendarRange(from: string, to: string, locale: string): s
   )
 }
 
+// formatWeek names a week by its Monday, given as an instant at midnight UTC: the same
+// date anywhere, without its year.
+export function formatWeek(monday: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(monday))
+}
+
 // countryName names a country (ISO 3166-1) in the language.
 export function countryName(code: string, locale: string): string {
   return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code

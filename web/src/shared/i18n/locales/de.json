@@ -3443,7 +3443,16 @@
     "moreFailed": "Weitere Tankvorgänge konnten nicht geladen werden. Versuchen Sie es erneut.",
     "end": "Keine weiteren Tankvorgänge.",
     "about": "etwa {value}",
-    "levels": "Füllstand von {from} auf {to}"
+    "levels": "Füllstand von {from} auf {to}",
+    "estimate": {
+      "petrol": "Geschätzt zum Durchschnittspreis für Benzin ({country}), Woche ab {week}",
+      "diesel": "Geschätzt zum Durchschnittspreis für Diesel ({country}), Woche ab {week}",
+      "pending": "Der Durchschnittspreis für diesen Tankvorgang ist noch nicht bekannt. Die Schätzung erscheint von selbst.",
+      "noCurrency": "Keine Schätzung: In der Währung Ihres Kontos ist kein Durchschnittspreis bekannt.",
+      "noCountry": "Keine Schätzung: Das Land ist nicht bekannt.",
+      "noPrice": "Keine Schätzung: Für diesen Tankvorgang ist kein Durchschnittspreis bekannt.",
+      "noPriceIn": "Keine Schätzung: Für diesen Tankvorgang ({country}) ist kein Durchschnittspreis bekannt."
+    }
   },
   "refuelCost": {
     "help": "Was Sie bezahlt haben, wie auf dem Beleg.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Mehr als 0, höchstens {max} l.",
     "deleteText": "Die Kosten dieses Tankvorgangs sind dann wieder unbekannt.",
     "notFound": "Diesen Tankvorgang gibt es nicht mehr: Die Tankvorgänge wurden neu erkannt. Laden Sie die Seite neu."
+  },
+  "refuelCountry": {
+    "change": "Land ändern",
+    "choose": "Land wählen",
+    "label": "Land des Tankvorgangs",
+    "withPrice": "Mit Durchschnittspreis",
+    "noPrice": "Ohne Durchschnittspreis",
+    "save": "Land speichern",
+    "own": "Eigenes Land verwenden",
+    "saved": "Land gespeichert.",
+    "restored": "Der Tankvorgang hat wieder sein eigenes Land.",
+    "notSaved": "Das Land konnte nicht gespeichert werden"
   },
   "refuelOrphans": {
     "title": "Kraftstoffkosten ohne Tankvorgang",

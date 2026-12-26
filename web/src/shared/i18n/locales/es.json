@@ -3443,7 +3443,16 @@
     "moreFailed": "No se pudieron obtener más repostajes. Inténtelo de nuevo.",
     "end": "No hay más repostajes.",
     "about": "aproximadamente {value}",
-    "levels": "Nivel de {from} a {to}"
+    "levels": "Nivel de {from} a {to}",
+    "estimate": {
+      "petrol": "Estimado al precio medio de la gasolina en {country}, semana del {week}",
+      "diesel": "Estimado al precio medio del diésel en {country}, semana del {week}",
+      "pending": "Aún no se conoce el precio medio de este repostaje. La estimación aparecerá sola.",
+      "noCurrency": "Sin estimación: no se conoce ningún precio medio en la moneda de su cuenta.",
+      "noCountry": "Sin estimación: no se conoce el país.",
+      "noPrice": "Sin estimación: no se conoce ningún precio medio para este repostaje.",
+      "noPriceIn": "Sin estimación: no se conoce ningún precio medio para este repostaje en {country}."
+    }
   },
   "refuelCost": {
     "help": "Lo que se pagó, como figura en el recibo.",
@@ -3454,6 +3463,18 @@
     "aboveZero": "Más de 0 y como máximo {max} l.",
     "deleteText": "El costo de este repostaje vuelve a quedar desconocido.",
     "notFound": "Este repostaje ya no existe: se volvieron a detectar los repostajes. Vuelva a cargar la página."
+  },
+  "refuelCountry": {
+    "change": "Cambiar el país",
+    "choose": "Elegir el país",
+    "label": "País del repostaje",
+    "withPrice": "Con precio medio",
+    "noPrice": "Sin precio medio",
+    "save": "Guardar el país",
+    "own": "Usar su propio país",
+    "saved": "País guardado.",
+    "restored": "El repostaje vuelve a tener su propio país.",
+    "notSaved": "No se pudo guardar el país"
   },
   "refuelOrphans": {
     "title": "Costos de combustible sin repostaje",
