@@ -1299,6 +1299,19 @@
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "error": "La devise n'a pas pu être enregistrée. Réessayez plus tard."
     },
+    "fuelEstimates": {
+      "title": "Coût estimé du carburant",
+      "help": "Runsten peut estimer ce qu'a coûté un plein sans coût saisi : les litres au prix moyen à la pompe de son pays sur sa semaine, d'après le Weekly Oil Bulletin de la Commission européenne. Runsten lit alors chaque semaine le fichier de la Commission et n'envoie rien sur votre voiture. Une moyenne n'est pas le prix de la station-service : un coût saisi remplace toujours l'estimation.",
+      "unsupported": "Aucune estimation n'existe en {currency}, la devise de votre compte.",
+      "enable": "Estimer le coût des pleins",
+      "country": "Pays par défaut (facultatif)",
+      "none": "Aucun",
+      "countryHelp": "Utilisé quand le pays du plein n'est pas connu.",
+      "save": "Enregistrer le réglage",
+      "saved": "Réglage enregistré.",
+      "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
+      "error": "Le réglage n'a pas pu être enregistré. Réessayez plus tard."
+    },
     "vehicles": {
       "title": "Véhicules",
       "help": "Chaque véhicule a ses propres réglages : sa variante et son chargeur embarqué.",
@@ -3467,5 +3480,8 @@
       "cancel": "Annuler",
       "confirm": "Rattacher"
     }
+  },
+  "fuelPrice": {
+    "credits": "Estimations de Runsten, à partir de prix moyens : Commission européenne, {bulletin} ({licence})"
   }
 }

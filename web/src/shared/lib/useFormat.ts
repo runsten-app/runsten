@@ -5,6 +5,8 @@ import {
   formatCalendarDay,
   formatCalendarMonth,
   formatCalendarRange,
+  countryName,
+  countryOptions,
   monthName,
   weekdayName,
 } from './calendar-names'
@@ -165,6 +167,8 @@ export function useFormat() {
       ]
       return { text: `${min} – ${max}`, spoken: t('cost.range', { min, max }) }
     },
+    country: (code: string) => countryName(code, intl.value),
+    countryOptions: (codes: readonly string[]) => countryOptions(codes, intl.value),
     currencyName: (code: string) => currencyName(code, intl.value),
     currencySymbol: (code: string) => currencySymbol(code, intl.value),
     // weekday names a day of the week, 0 for Monday; month a month, 1 to 12.

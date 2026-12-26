@@ -1299,6 +1299,19 @@
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "error": "The currency could not be saved. Try again later."
     },
+    "fuelEstimates": {
+      "title": "Estimated fuel costs",
+      "help": "Runsten can estimate what a refuel cost until you enter it: the litres at the average pump price of its country over its week, from the European Commission's Weekly Oil Bulletin. Runsten then reads the Commission's file every week and sends nothing about your car. An average is not the price of the station: an entered cost always replaces the estimate.",
+      "unsupported": "No estimate exists in {currency}, the currency of your account.",
+      "enable": "Estimate the cost of refuels",
+      "country": "Default country (optional)",
+      "none": "None",
+      "countryHelp": "Used when the refuel's own country is not known.",
+      "save": "Save the estimates setting",
+      "saved": "Setting saved.",
+      "unavailable": "Runsten cannot be reached. Try again in a moment.",
+      "error": "The setting could not be saved. Try again later."
+    },
     "vehicles": {
       "title": "Vehicles",
       "help": "Each vehicle has its own settings: its variant and its onboard charger.",
@@ -3467,5 +3480,8 @@
       "cancel": "Cancel",
       "confirm": "Attach"
     }
+  },
+  "fuelPrice": {
+    "credits": "Runsten's estimates, from average prices: European Commission, {bulletin} ({licence})"
   }
 }

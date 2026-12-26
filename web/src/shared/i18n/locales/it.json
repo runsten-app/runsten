@@ -1299,6 +1299,19 @@
       "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
       "error": "Impossibile salvare la valuta. Riprovi più tardi."
     },
+    "fuelEstimates": {
+      "title": "Costo stimato del carburante",
+      "help": "Runsten può stimare quanto è costato un rifornimento senza un costo inserito: i litri al prezzo medio alla pompa del suo paese nella sua settimana, dal Weekly Oil Bulletin della Commissione europea. Runsten legge allora ogni settimana il file della Commissione e non invia nulla sulla Sua auto. Una media non è il prezzo del distributore: un costo inserito sostituisce sempre la stima.",
+      "unsupported": "Non esiste una stima in {currency}, la valuta del Suo account.",
+      "enable": "Stima il costo dei rifornimenti",
+      "country": "Paese predefinito (facoltativo)",
+      "none": "Nessuno",
+      "countryHelp": "Usato quando il paese del rifornimento non è noto.",
+      "save": "Salva l'impostazione",
+      "saved": "Impostazione salvata.",
+      "unavailable": "Runsten non è raggiungibile. Riprovi tra qualche istante.",
+      "error": "Impossibile salvare l'impostazione. Riprovi più tardi."
+    },
     "vehicles": {
       "title": "Veicoli",
       "help": "Ogni veicolo ha le proprie impostazioni: la versione e il caricatore di bordo.",
@@ -3467,5 +3480,8 @@
       "cancel": "Annulla",
       "confirm": "Associa"
     }
+  },
+  "fuelPrice": {
+    "credits": "Stime di Runsten da prezzi medi: Commissione europea, {bulletin} ({licence})"
   }
 }

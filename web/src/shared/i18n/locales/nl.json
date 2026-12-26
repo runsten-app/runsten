@@ -1299,6 +1299,19 @@
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
       "error": "De valuta kon niet worden opgeslagen. Probeer het later opnieuw."
     },
+    "fuelEstimates": {
+      "title": "Geschatte brandstofkosten",
+      "help": "Runsten kan schatten wat een tankbeurt zonder ingevoerde kosten heeft gekost: de liters tegen de gemiddelde pompprijs van het land in die week, uit het Weekly Oil Bulletin van de Europese Commissie. Runsten leest dan elke week het bestand van de Commissie en verzendt niets over uw auto. Een gemiddelde is niet de prijs van het tankstation: ingevoerde kosten vervangen altijd de schatting.",
+      "unsupported": "In {currency}, de valuta van uw account, bestaat geen schatting.",
+      "enable": "Kosten van tankbeurten schatten",
+      "country": "Standaardland (optioneel)",
+      "none": "Geen",
+      "countryHelp": "Wordt gebruikt als het land van de tankbeurt niet bekend is.",
+      "save": "Instelling opslaan",
+      "saved": "Instelling opgeslagen.",
+      "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
+      "error": "De instelling kon niet worden opgeslagen. Probeer het later opnieuw."
+    },
     "vehicles": {
       "title": "Voertuigen",
       "help": "Elk voertuig heeft zijn eigen instellingen: zijn uitvoering en zijn boordlader.",
@@ -3467,5 +3480,8 @@
       "cancel": "Annuleren",
       "confirm": "Koppelen"
     }
+  },
+  "fuelPrice": {
+    "credits": "Schattingen van Runsten op basis van gemiddelde prijzen: Europese Commissie, {bulletin} ({licence})"
   }
 }

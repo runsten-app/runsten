@@ -50,3 +50,16 @@ export function formatCalendarRange(from: string, to: string, locale: string): s
     utcDay(to),
   )
 }
+
+// countryName names a country (ISO 3166-1) in the language.
+export function countryName(code: string, locale: string): string {
+  return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code
+}
+
+// countryOptions are countries as a select's items, sorted by name as the language sorts.
+export function countryOptions(codes: readonly string[], locale: string) {
+  const { compare } = new Intl.Collator(locale)
+  return codes
+    .map((code) => ({ value: code, title: countryName(code, locale) }))
+    .sort((a, b) => compare(a.title, b.title))
+}

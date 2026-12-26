@@ -1299,6 +1299,19 @@
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "error": "Die Währung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
     },
+    "fuelEstimates": {
+      "title": "Geschätzte Kraftstoffkosten",
+      "help": "Runsten kann schätzen, was ein Tankvorgang ohne erfasste Kosten gekostet hat: die Liter zum durchschnittlichen Zapfsäulenpreis seines Landes in seiner Woche, aus dem Weekly Oil Bulletin der Europäischen Kommission. Runsten liest dann jede Woche die Datei der Kommission und sendet nichts über Ihr Auto. Ein Durchschnitt ist nicht der Preis der Tankstelle: Erfasste Kosten ersetzen die Schätzung immer.",
+      "unsupported": "In {currency}, der Währung Ihres Kontos, gibt es keine Schätzung.",
+      "enable": "Kosten der Tankvorgänge schätzen",
+      "country": "Standardland (optional)",
+      "none": "Keins",
+      "countryHelp": "Gilt, wenn das Land des Tankvorgangs nicht bekannt ist.",
+      "save": "Einstellung speichern",
+      "saved": "Einstellung gespeichert.",
+      "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+      "error": "Die Einstellung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
+    },
     "vehicles": {
       "title": "Fahrzeuge",
       "help": "Jedes Fahrzeug hat eigene Einstellungen: seine Variante und sein Bordladegerät.",
@@ -3467,5 +3480,8 @@
       "cancel": "Abbrechen",
       "confirm": "Zuordnen"
     }
+  },
+  "fuelPrice": {
+    "credits": "Schätzungen von Runsten aus Durchschnittspreisen: Europäische Kommission, {bulletin} ({licence})"
   }
 }

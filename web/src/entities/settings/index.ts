@@ -1,8 +1,10 @@
-export { fetchSettings, setCurrency } from './api/settingsApi'
+export { fetchSettings, setCurrency, setFuelEstimates } from './api/settingsApi'
 export type {
   Currency,
   CurrencyCode,
   DefaultEfficiency,
+  FuelEstimates,
+  FuelEstimatesUpdate,
   EnteredCostLimits,
   Limits,
   Settings,
