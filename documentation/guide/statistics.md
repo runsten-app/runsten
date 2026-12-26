@@ -118,5 +118,5 @@ The temperature is the one the car measures where it stands, which in a garage o
 - **The odometer** is read from the trips (at their start and end) and the charges (at their end). It only moves while driving, so it holds over a day without a trip. The distance it tells over the period may differ from the sum of the trips: a trip whose distance is unknown is in the one, not in the other.
 - **Consumption and the loss while parked are estimates** from the state of charge; the page says so.
 - **A plug-in hybrid has no consumption**: its trips' energy is the battery's alone, whatever the engine drove ([Plug-in hybrids](./vehicle-models.md#plug-in-hybrids)).
-- **A refuel counts** in the interval it was dated in, with the litres of its receipt when you entered them, else the estimate. Its cost is counted apart from the charges', and the refuels without one are said.
+- **A refuel counts** in the interval it was dated in, with the litres of its receipt when you entered them, else the estimate. Its cost, entered or [estimated](./costs.md#estimating-it), is counted apart from the charges'; how much of the total is estimated is said, and how many refuels have no cost.
 - **Days, weeks and months** are those of your browser's time zone. Weeks start on Monday.
