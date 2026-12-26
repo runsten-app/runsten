@@ -414,8 +414,14 @@
       "similar": "Turer på {band} i {month}",
       "gap": "{pct} for denne turen",
       "note": "Anslag ut fra ladenivået, med begrenset presisjon: en kort tur kan ligge langt fra snittet.",
-      "hybrid": "Ikke anslått for en ladbar hybrid: ladenivået viser bare energien i batteriet, ikke hvor stor del av turen motoren kjørte.",
-      "statsLink": "Se statistikken for {month}"
+      "statsLink": "Se statistikken for {month}",
+      "fuel": "Drivstoff forbrukt",
+      "fuelPer100": "Drivstofforbruk",
+      "fuelNote": "Fra bilens trippteller, over hele distansen, uansett hvor stor del batteriet kjørte.",
+      "battery": "Kjørt bare på batteriet",
+      "fuelMeter": "Drivstoffet for denne turen er ukjent: bilens trippteller ble ikke lest rundt denne turen, eller dekker noe annet. Strømforbruket anslås heller ikke.",
+      "fuelImported": "Drivstoffet for denne turen er ukjent: programmet den ble importert fra, oppgir det ikke. Strømforbruket anslås heller ikke.",
+      "fuelSource": "Drivstoffet for denne turen er ukjent: kilden til dataene oppgir det ikke. Strømforbruket anslås heller ikke."
     },
     "energyImportedNote": "Energien er den appen oppga.",
     "energyCompletedNote": "Ladenivået er opptakets, og energien endringen i det ganger batterikapasiteten. Statistikken og kostnaden regner med verdiene Runsten leste.",

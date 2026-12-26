@@ -14,6 +14,7 @@ export type Unit =
   | 'ampere'
   | 'volt'
   | 'l'
+  | 'lPer100km'
 
 const intlUnits: Partial<Record<Unit, string>> = {
   km: 'kilometer',
@@ -25,6 +26,7 @@ const symbols: Partial<Record<Unit, string>> = {
   kWhPer100km: 'kWh/100\u00a0km',
   ampere: 'A',
   volt: 'V',
+  lPer100km: 'l/100\u00a0km',
 }
 const fractionDigits: Record<Unit, number> = {
   km: 0,
@@ -44,6 +46,13 @@ const fractionDigits: Record<Unit, number> = {
   volt: 0,
   // Fuel, by a gauge good to a litre or two.
   l: 1,
+  lPer100km: 1,
+}
+
+// burnedDigits are the decimals of the litres a trip or a period burned: two below a
+// litre, which a short trip stays under.
+export function burnedDigits(litres: number): number {
+  return litres < 1 ? 2 : 1
 }
 
 // formatDistance formats a trip's distance in kilometres, keeping up to one decimal
