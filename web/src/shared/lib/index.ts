@@ -6,6 +6,7 @@ export {
   monthName,
   weekdayName,
 } from './calendar-names'
+export { candidateMargin, candidatePeriod } from './candidate-period'
 export { formatCoordinate, formatCoordinates, openStreetMapUrl, type Position } from './coordinates'
 export { addressCredits, type AddressSource, type Credit } from './credits'
 export { formatAge, formatBucket, formatDateTime } from './date-format'
@@ -31,6 +32,7 @@ export { openedEvent, openEvent } from './opened-event'
 export { mapsShown, mapTiles, showMaps, useMapsOn, type MapTiles } from './maps'
 export {
   amountInput,
+  checkAmount,
   currencyUnit,
   formatAmount,
   formatAmounts,
@@ -39,6 +41,7 @@ export {
   minorDigits,
   nearAmounts,
   parseAmount,
+  type AmountIssue,
   type Amounts,
 } from './money-format'
 export {

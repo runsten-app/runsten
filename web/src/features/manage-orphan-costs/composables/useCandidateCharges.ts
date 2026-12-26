@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { chargeKeys, fetchCharges, type OrphanCost } from '@/entities/charge'
-import { candidatePeriod } from '../model/candidates'
+import { candidatePeriod } from '@/shared/lib'
 
 // useCandidateCharges reads the charges an orphaned cost may be attached to, while
 // enabled (its dialog is open): the first page of those around its window, newest first.
