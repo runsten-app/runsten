@@ -1156,6 +1156,7 @@ func incremental(t *testing.T, records []Record, p Params) Result {
 	var trips []Trip
 	var charges []Charge
 	var versions []SoftwareVersion
+	var refuels []Refuel
 	var cursor Cursor
 	var open Value[ChargeInProgress]
 	for _, now := range times {
@@ -1181,9 +1182,10 @@ func incremental(t *testing.T, records []Record, p Params) Result {
 		trips = append(keepTrips(trips, cursor.Settled), res.Trips...)
 		charges = append(keepCharges(charges, cursor.Settled), res.Charges...)
 		versions = append(slices.DeleteFunc(versions, func(v SoftwareVersion) bool { return v.DetectedAt.After(cursor.Settled) }), res.Versions...)
+		refuels = append(slices.DeleteFunc(refuels, func(r Refuel) bool { return r.DetectedAt.After(cursor.Settled) }), res.Refuels...)
 		cursor, open = res.Cursor, res.InProgress
 	}
-	return Result{Trips: trips, Charges: charges, Versions: versions, Cursor: cursor, InProgress: open}
+	return Result{Trips: trips, Charges: charges, Refuels: refuels, Versions: versions, Cursor: cursor, InProgress: open}
 }
 
 // read is one reading of a vehicle that tells its engine, odometer and position at once
@@ -3395,7 +3397,7 @@ func TestParkedCursorFromBounded(t *testing.T) {
 
 // derived returns Derive's result on records, and checks on the way that every event it
 // derives has a source when every reading has one: the store refuses an event without
-// (trips.sources, charges.sources), and fails the vehicle's whole derivation with it.
+// (trips.sources, charges.sources, refuels.sources), and fails the vehicle's whole derivation with it.
 // The check derives again a copy whose readings without a source get one, so that the
 // result returned, and what the tests expect of it, stay those of records.
 func derived(t *testing.T, records []Record, from Cursor, p Params, net NetCapacity) Result {
@@ -3415,6 +3417,11 @@ func derived(t *testing.T, records []Record, from Cursor, p Params, net NetCapac
 	for _, c := range res.Charges {
 		if len(c.Sources) == 0 {
 			t.Errorf("charge detected at %v has no source", c.DetectedAt)
+		}
+	}
+	for _, r := range res.Refuels {
+		if len(r.Sources) == 0 {
+			t.Errorf("refuel detected at %v has no source", r.DetectedAt)
 		}
 	}
 	return Derive(records, from, p, net)
