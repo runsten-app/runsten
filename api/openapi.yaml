@@ -1726,6 +1726,11 @@ components:
           oneOf:
             - $ref: "#/components/schemas/ReadingFloat64"
             - type: "null"
+        scheduled_start_at:
+          description: When the next scheduled charge starts, in UTC. Null when no start is pending or the vehicle does not report it.
+          oneOf:
+            - $ref: "#/components/schemas/ReadingTime"
+            - type: "null"
         status:
           description: A charge is in progress when it is charging.
           oneOf:
@@ -1761,6 +1766,7 @@ components:
         - voltage_v
         - phases
         - current_limit_a
+        - scheduled_start_at
         - time_left
         - charger
       type: object
@@ -6190,6 +6196,35 @@ components:
             - string
             - "null"
         value:
+          type: string
+      required:
+        - value
+        - reported_at
+        - fetched_at
+        - checked_at
+      type: object
+    ReadingTime:
+      additionalProperties: false
+      properties:
+        checked_at:
+          description: The last reading of the same value, unchanged.
+          format: date-time
+          pattern: Z$
+          type: string
+        fetched_at:
+          description: The first reading of this value. The value held at fetched_at and again at checked_at; nothing is known in between, nor after.
+          format: date-time
+          pattern: Z$
+          type: string
+        reported_at:
+          description: The vehicle's own timestamp of the value; null when the vehicle gives none.
+          format: date-time
+          pattern: Z$
+          type:
+            - string
+            - "null"
+        value:
+          format: date-time
           type: string
       required:
         - value

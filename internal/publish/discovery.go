@@ -32,6 +32,8 @@ type Model struct {
 	// Climate: the vehicle tells its temperatures and climate (a Tesla); their entities
 	// are configured only then.
 	Climate bool
+	// ScheduledStart stays true between schedules for a source that reports them.
+	ScheduledStart bool
 	// Software: the vehicle tells its software's version (a Tesla); its update entity is
 	// configured only then.
 	Software bool
@@ -100,7 +102,8 @@ type entity struct {
 	credential bool
 	// climate: an entity of the climate, configured only for a vehicle that tells it
 	// (Model.Climate).
-	climate bool
+	climate        bool
+	scheduledStart bool
 	// software: the entity of the software, configured only for a vehicle that tells it
 	// (Model.Software).
 	software bool
@@ -151,6 +154,8 @@ func entities() []entity {
 	problem := func(object, name, topic string) entity {
 		return binary(object, name, topic, "problem", "{{ 'None' if value == '' else ('OFF' if value == 'ok' else 'ON') }}")
 	}
+	scheduled := sensor("scheduled_start_at", "Scheduled charge start", "scheduled_start_at", "timestamp", "", "")
+	scheduled.scheduledStart = true
 	readAt := sensor("read_at", "Last read", "read_at", "timestamp", "", "")
 	readAt.config.EntityCategory = "diagnostic"
 	credential := binary("credential", "Credential", "credential_status", "problem", problemTemplate)
@@ -177,6 +182,7 @@ func entities() []entity {
 		enum("charge_type", "Charge type", "charge_type", values(core.AC, core.DC, core.NoCharge)...),
 		sensor("charging_power", "Charging power", "charging_power_kw", "power", "kW", "measurement"),
 		sensor("target_soc", "Charge limit", "target_soc", "", "%", ""),
+		scheduled,
 		sensor("odometer", "Odometer", "odometer_km", "distance", "km", "total_increasing"),
 		readAt,
 		binary("plug", "Plug", "plug", "plug", onOff(string(core.Connected), string(core.Disconnected))),
@@ -304,7 +310,7 @@ func Discovery(b Broker, vehicleID, label string, m Model, credential bool) []Me
 	for _, e := range es {
 		msg := Message{Topic: discoveryTopic(b, vehicleID, e), Retained: true}
 		if (e.component != "device_tracker" || b.PublishLocation) && (!e.credential || credential) && (!e.climate || m.Climate) && (!e.software || m.Software) &&
-			(e.opening == "" || m.Openings.Has(e.opening)) && (!e.openings || m.Openings != 0) {
+			(!e.scheduledStart || m.ScheduledStart) && (e.opening == "" || m.Openings.Has(e.opening)) && (!e.openings || m.Openings != 0) {
 			c := e.config
 			c.Name, c.UniqueID = e.name, "runsten_"+vehicleID+"_"+e.object
 			if e.component == "device_tracker" {

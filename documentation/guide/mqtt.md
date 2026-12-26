@@ -34,7 +34,7 @@ Runsten connects within a minute. The section then says since when it is connect
 
 ## When it publishes
 
-After each reading of a vehicle, at the pace its make's guide gives, which differs from one make to another: from every 15 seconds to every 5 minutes while it drives or charges, from every minute to every 20 minutes while it is parked. The health is read every hour. Only the values that changed are sent; nothing between two readings, since Runsten knows nothing more. At each connection, it publishes everything again.
+After each reading of a vehicle, at the pace its make's guide gives, which differs from one make to another: from every 15 seconds to every 5 minutes while it drives or charges, from every minute to every 20 minutes while it is parked. The health is read every hour. Only the values that changed are sent; nothing between two readings, since Runsten knows nothing more. At each connection, it publishes everything again. After a restart, the collector restores vehicle state from the database without waiting for the next vehicle reading.
 
 Every message of the state is retained, with QoS 1: a client that subscribes (Home Assistant after a restart) gets the latest values at once.
 
@@ -51,6 +51,7 @@ Under `<prefix>/vehicles/<vehicle id>/`, where the prefix is `runsten` by defaul
 | `charge_type` | `AC`, `DC`, or `none` when the car says no charge runs |
 | `charging_power_kw` | charging power, in kW |
 | `target_soc` | charge limit, in % |
+| `scheduled_start_at` | next scheduled charge start (Tesla), in UTC (RFC 3339), empty when none is pending |
 | `odometer_km` | odometer, in km |
 | `engine` | `running` or `stopped` |
 | `location` | `{"latitude": 45.764, "longitude": 4.8357}`, when the position is published |
@@ -123,6 +124,7 @@ With discovery on, each vehicle is a device named after its [alias](./vehicle-mo
 | Charge type | sensor, enum (AC, DC, none) | `charge_type` |
 | Charging power | sensor, power, kW | `charging_power_kw` |
 | Charge limit | sensor, % | `target_soc` |
+| Scheduled charge start (Tesla) | sensor, timestamp | `scheduled_start_at` |
 | Odometer | sensor, distance, km, total increasing | `odometer_km` |
 | Last read | sensor, timestamp, diagnostic | `read_at` |
 | Plug | binary sensor, plug | `plug` |
@@ -214,6 +216,15 @@ Runsten clears what it published, and Home Assistant removes the entities:
 - when the position is no longer published: the tracker and the position.
 
 This happens as the change is made, while Runsten is connected to the broker: what it could not clear then stays on the broker.
+
+### Rolling back to a version without scheduled charge times
+
+Stop the collector. For each vehicle, publish an empty retained message with QoS 1 to each of these topics, using your configured prefixes:
+
+- `<prefix>/vehicles/<vehicle id>/scheduled_start_at`
+- `<discovery prefix>/sensor/runsten_<vehicle id>/scheduled_start_at/config` if Home Assistant discovery was enabled
+
+Check with a fresh subscription that neither topic returns a retained message before starting the older collector. It cannot update or remove these entries.
 
 ## A broker on the Internet
 

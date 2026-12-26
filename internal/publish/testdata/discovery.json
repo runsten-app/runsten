@@ -156,6 +156,29 @@
       "support_url": "https://runsten.app"
     }
   },
+  "homeassistant/sensor/runsten_0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69/scheduled_start_at/config": {
+    "name": "Scheduled charge start",
+    "unique_id": "runsten_0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69_scheduled_start_at",
+    "state_topic": "runsten/vehicles/0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69/scheduled_start_at",
+    "value_template": "{{ value if value != '' else 'None' }}",
+    "device_class": "timestamp",
+    "availability_topic": "runsten/status",
+    "payload_available": "online",
+    "payload_not_available": "offline",
+    "qos": 1,
+    "device": {
+      "identifiers": [
+        "runsten_0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69"
+      ],
+      "name": "EX30 Single Motor Extended Range · 2025",
+      "manufacturer": "Volvo",
+      "model": "EX30 Single Motor Extended Range"
+    },
+    "origin": {
+      "name": "Runsten",
+      "support_url": "https://runsten.app"
+    }
+  },
   "homeassistant/sensor/runsten_0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69/odometer/config": {
     "name": "Odometer",
     "unique_id": "runsten_0b7e6a52-3f1d-4c8e-9a51-1f2d3c4b5a69_odometer",

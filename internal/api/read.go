@@ -391,9 +391,10 @@ type chargingJSON struct {
 	VoltageV     null[reading[float64]]               `json:"voltage_v" doc:"The charge's voltage, in V, as current_a."`
 	Phases       null[reading[int]]                   `json:"phases" doc:"The AC phases the charge draws on, for a vehicle that tells them (Tesla)."`
 	// The limit is a setting: it holds whether a charge runs or not.
-	CurrentLimitA null[reading[float64]]      `json:"current_limit_a" doc:"The current the owner lets the vehicle draw on AC, in A."`
-	TimeLeft      null[reading[timeLeftJSON]] `json:"time_left" doc:"How long the vehicle expects the charge to run, from reported_at (else fetched_at). null when it says none is left, or does not tell it. A Volvo may tell it while no charge runs: the time a charge would take."`
-	Charger       null[reading[chargerJSON]]  `json:"charger" doc:"The station and the cable, as the vehicle names them, for a vehicle that tells them (Tesla)."`
+	CurrentLimitA    null[reading[float64]]      `json:"current_limit_a" doc:"The current the owner lets the vehicle draw on AC, in A."`
+	ScheduledStartAt null[reading[time.Time]]    `json:"scheduled_start_at" doc:"When the next scheduled charge starts, in UTC. Null when no start is pending or the vehicle does not report it."`
+	TimeLeft         null[reading[timeLeftJSON]] `json:"time_left" doc:"How long the vehicle expects the charge to run, from reported_at (else fetched_at). null when it says none is left, or does not tell it. A Volvo may tell it while no charge runs: the time a charge would take."`
+	Charger          null[reading[chargerJSON]]  `json:"charger" doc:"The station and the cable, as the vehicle names them, for a vehicle that tells them (Tesla)."`
 }
 
 type chargeEndJSON string
@@ -519,17 +520,18 @@ func (s *Server) getState(ctx context.Context, in *vehicleInput) (*body[stateJSO
 		AddressSource:      source,
 		BatteryCapacityKWh: readingOf(c, core.FieldCapacity, n.CapacityKWh, same),
 		Charging: chargingJSON{
-			Status:        readingOf(c, core.FieldCharging, n.Charging, text[core.ChargingStatus, chargingStatusJSON]),
-			Cable:         readingOf(c, core.FieldConnection, n.Connection, text[core.Connection, cableJSON]),
-			Type:          readingOf(c, core.FieldChargeType, n.ChargeType, text[core.ChargeType, currentChargeTypeJSON]),
-			PowerW:        readingOf(c, core.FieldPower, n.PowerW, same),
-			TargetSoCPct:  readingOf(c, core.FieldTargetSoC, n.TargetSoC, same),
-			CurrentA:      readingOf(c, core.FieldChargeDetails, n.CurrentA, same),
-			VoltageV:      readingOf(c, core.FieldChargeDetails, n.VoltageV, same),
-			Phases:        readingOf(c, core.FieldChargeDetails, n.Phases, same),
-			CurrentLimitA: readingOf(c, core.FieldChargeDetails, n.CurrentLimitA, same),
-			TimeLeft:      readingOf(c, core.FieldChargeDetails, n.TimeLeft, timeLeftOf),
-			Charger:       readingOf(c, core.FieldChargeDetails, n.Charger, chargerOf),
+			Status:           readingOf(c, core.FieldCharging, n.Charging, text[core.ChargingStatus, chargingStatusJSON]),
+			Cable:            readingOf(c, core.FieldConnection, n.Connection, text[core.Connection, cableJSON]),
+			Type:             readingOf(c, core.FieldChargeType, n.ChargeType, text[core.ChargeType, currentChargeTypeJSON]),
+			PowerW:           readingOf(c, core.FieldPower, n.PowerW, same),
+			TargetSoCPct:     readingOf(c, core.FieldTargetSoC, n.TargetSoC, same),
+			CurrentA:         readingOf(c, core.FieldChargeDetails, n.CurrentA, same),
+			VoltageV:         readingOf(c, core.FieldChargeDetails, n.VoltageV, same),
+			Phases:           readingOf(c, core.FieldChargeDetails, n.Phases, same),
+			CurrentLimitA:    readingOf(c, core.FieldChargeDetails, n.CurrentLimitA, same),
+			ScheduledStartAt: readingOf(c, core.FieldScheduledStart, n.ScheduledStart, same),
+			TimeLeft:         readingOf(c, core.FieldChargeDetails, n.TimeLeft, timeLeftOf),
+			Charger:          readingOf(c, core.FieldChargeDetails, n.Charger, chargerOf),
 		},
 		Climate:        climateOf(c),
 		Doors:          readingOf(c, core.FieldDoors, n.Doors, doorsOf),
