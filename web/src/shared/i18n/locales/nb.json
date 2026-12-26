@@ -3435,5 +3435,31 @@
     "aboveZero": "Mer enn 0, høyst {max} l.",
     "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
     "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
+  },
+  "refuelOrphans": {
+    "title": "Drivstoffkostnader uten tanking",
+    "help": "En kostnad du har registrert, blir værende selv når tankingen gjenkjennes på nytt. Når ingen tanking, eller flere enn én, lenger passer med den, venter den her: knytt den til riktig tanking, eller slett den. Den legges aldri til i totalene, som da ville telt tankingen to ganger.",
+    "error": "Kostnadene uten tanking kunne ikke lastes inn. Prøv igjen om litt.",
+    "none": "Ingen kostnad uten tanking lenger.",
+    "window": "Tanking {window}",
+    "litres": "Liter",
+    "noLitres": "Ikke registrert",
+    "attached": "Kostnaden er knyttet til tankingen.",
+    "attach": {
+      "button": "Knytt til en tanking",
+      "label": "Knytt til en tanking, {cost}",
+      "title": "Knytt denne kostnaden til en tanking",
+      "help": "Bilens tankinger rundt {window}, da kostnaden ble registrert:",
+      "choose": "Tanking",
+      "loading": "Laster inn tankingene",
+      "loadError": "Tankingene kunne ikke lastes inn. Prøv igjen om litt.",
+      "none": "Ingen tanking rundt dette tidspunktet: slett kostnaden, eller behold den her.",
+      "entered": "{cost} registrert",
+      "hasCost": "Denne tankingen har allerede en registrert kostnad: slett den på tankingen først, eller velg en annen.",
+      "notFound": "Denne kostnaden eller denne tankingen finnes ikke lenger.",
+      "error": "Kostnaden kunne ikke knyttes til tankingen. Prøv igjen senere.",
+      "cancel": "Avbryt",
+      "confirm": "Knytt"
+    }
   }
 }

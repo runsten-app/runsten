@@ -3435,5 +3435,31 @@
     "aboveZero": "Más de 0 y como máximo {max} l.",
     "deleteText": "El costo de este repostaje vuelve a quedar desconocido.",
     "notFound": "Este repostaje ya no existe: se volvieron a detectar los repostajes. Vuelva a cargar la página."
+  },
+  "refuelOrphans": {
+    "title": "Costos de combustible sin repostaje",
+    "help": "Un costo que usted indicó se conserva aunque su repostaje se vuelva a detectar. Cuando ya no le corresponde ningún repostaje, o le corresponde más de uno, queda aquí en espera: asócielo al repostaje correcto o elimínelo. Nunca se suma a los totales, pues contaría el repostaje dos veces.",
+    "error": "No se pudieron obtener los costos sin repostaje. Inténtelo de nuevo en un momento.",
+    "none": "Ya no queda ningún costo sin repostaje.",
+    "window": "Repostaje de {window}",
+    "litres": "Litros",
+    "noLitres": "No indicados",
+    "attached": "Costo asociado al repostaje.",
+    "attach": {
+      "button": "Asociar a un repostaje",
+      "label": "Asociar a un repostaje, {cost}",
+      "title": "Asociar este costo a un repostaje",
+      "help": "Los repostajes del vehículo en torno a {window}, cuando se indicó el costo:",
+      "choose": "Repostaje",
+      "loading": "Obteniendo los repostajes",
+      "loadError": "No se pudieron obtener los repostajes. Inténtelo de nuevo en un momento.",
+      "none": "Ningún repostaje en torno a esa hora: elimine el costo o déjelo aquí.",
+      "entered": "{cost} indicado",
+      "hasCost": "Este repostaje ya tiene un costo indicado: elimínelo primero en el repostaje o elija otro.",
+      "notFound": "Este costo o este repostaje ya no existe.",
+      "error": "No se pudo asociar el costo. Inténtelo de nuevo más tarde.",
+      "cancel": "Cancelar",
+      "confirm": "Asociar"
+    }
   }
 }

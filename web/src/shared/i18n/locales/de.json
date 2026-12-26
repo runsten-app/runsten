@@ -3435,5 +3435,31 @@
     "aboveZero": "Mehr als 0, höchstens {max} l.",
     "deleteText": "Die Kosten dieses Tankvorgangs sind dann wieder unbekannt.",
     "notFound": "Diesen Tankvorgang gibt es nicht mehr: Die Tankvorgänge wurden neu erkannt. Laden Sie die Seite neu."
+  },
+  "refuelOrphans": {
+    "title": "Kraftstoffkosten ohne Tankvorgang",
+    "help": "Von Ihnen erfasste Kosten bleiben auch dann bestehen, wenn ihr Tankvorgang neu erkannt wird. Passt kein Tankvorgang mehr dazu, oder mehr als einer, warten sie hier: Ordnen Sie sie dem richtigen Tankvorgang zu oder löschen Sie sie. Sie fließen nie in die Summen ein, die den Tankvorgang sonst doppelt zählen würden.",
+    "error": "Die Kosten ohne Tankvorgang konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
+    "none": "Keine Kosten ohne Tankvorgang mehr.",
+    "window": "Tankvorgang: {window}",
+    "litres": "Liter",
+    "noLitres": "Nicht erfasst",
+    "attached": "Kosten dem Tankvorgang zugeordnet.",
+    "attach": {
+      "button": "Tankvorgang zuordnen",
+      "label": "Tankvorgang zuordnen, {cost}",
+      "title": "Diese Kosten einem Tankvorgang zuordnen",
+      "help": "Die Tankvorgänge des Fahrzeugs rund um {window}, als die Kosten erfasst wurden:",
+      "choose": "Tankvorgang",
+      "loading": "Tankvorgänge werden geladen",
+      "loadError": "Die Tankvorgänge konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
+      "none": "Kein Tankvorgang um diese Zeit: Löschen Sie die Kosten oder behalten Sie sie hier.",
+      "entered": "{cost} erfasst",
+      "hasCost": "Dieser Tankvorgang hat bereits erfasste Kosten: Löschen Sie sie zuerst beim Tankvorgang oder wählen Sie einen anderen.",
+      "notFound": "Diese Kosten oder diesen Tankvorgang gibt es nicht mehr.",
+      "error": "Die Kosten konnten nicht zugeordnet werden. Versuchen Sie es später erneut.",
+      "cancel": "Abbrechen",
+      "confirm": "Zuordnen"
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { api, unwrap } from '@/shared/api'
-import type { EnteredRefuelCost, Refuel, RefuelPage } from '../model/Refuel'
+import type { EnteredRefuelCost, OrphanRefuelCost, Refuel, RefuelPage } from '../model/Refuel'
 
 export type PageQuery = {
   from?: string
@@ -30,4 +30,26 @@ export async function deleteRefuelCost(vehicle: string, id: string): Promise<voi
   await unwrap(
     api.DELETE('/vehicles/{vehicle}/refuels/{id}/cost', { params: { path: { vehicle, id } } }),
   )
+}
+
+// fetchOrphanRefuelCosts lists the entered costs no refuel takes any more, newest first.
+export async function fetchOrphanRefuelCosts(): Promise<OrphanRefuelCost[]> {
+  return (await unwrap(api.GET('/refuel-costs/orphans'))).items
+}
+
+export function attachOrphanRefuelCost(
+  id: string,
+  vehicle: string,
+  refuel: string,
+): Promise<Refuel> {
+  return unwrap(
+    api.PUT('/refuel-costs/orphans/{id}/refuel', {
+      params: { path: { id } },
+      body: { vehicle, refuel },
+    }),
+  )
+}
+
+export async function deleteOrphanRefuelCost(id: string): Promise<void> {
+  await unwrap(api.DELETE('/refuel-costs/orphans/{id}', { params: { path: { id } } }))
 }

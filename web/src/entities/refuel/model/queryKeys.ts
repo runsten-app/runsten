@@ -5,4 +5,8 @@ export const refuelKeys = {
     ['refuels', vehicle, from ?? null, to ?? null] as const,
   // The entered costs no refuel takes.
   orphans: () => ['refuel-costs', 'orphans'] as const,
+  // The refuels an orphaned cost may be attached to: one page, apart from the lists.
+  allCandidates: () => ['refuel-candidates'] as const,
+  candidates: (vehicle: string, from: string, to: string) =>
+    ['refuel-candidates', vehicle, from, to] as const,
 }

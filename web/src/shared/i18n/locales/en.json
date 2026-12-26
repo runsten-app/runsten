@@ -3435,5 +3435,31 @@
     "aboveZero": "More than 0, at most {max} l.",
     "deleteText": "The cost of this refuel is unknown again.",
     "notFound": "This refuel no longer exists: the refuels were detected again. Reload the page."
+  },
+  "refuelOrphans": {
+    "title": "Fuel costs without a refuel",
+    "help": "A cost you entered stays even when its refuel is detected again. When no refuel, or more than one, matches it any more, it waits here: attach it to the right refuel, or delete it. It is never added to the totals, which would count the refuel twice.",
+    "error": "The costs without a refuel could not be loaded. Try again in a moment.",
+    "none": "No cost without a refuel any more.",
+    "window": "Refuel of {window}",
+    "litres": "Litres",
+    "noLitres": "Not entered",
+    "attached": "Cost attached to the refuel.",
+    "attach": {
+      "button": "Attach to a refuel",
+      "label": "Attach to a refuel, {cost}",
+      "title": "Attach this cost to a refuel",
+      "help": "The refuels of the vehicle around {window}, when the cost was entered:",
+      "choose": "Refuel",
+      "loading": "Loading the refuels",
+      "loadError": "The refuels could not be loaded. Try again in a moment.",
+      "none": "No refuel around this time: delete the cost, or keep it here.",
+      "entered": "{cost} entered",
+      "hasCost": "This refuel already has an entered cost: delete it on the refuel first, or choose another one.",
+      "notFound": "This cost or this refuel no longer exists.",
+      "error": "The cost could not be attached. Try again later.",
+      "cancel": "Cancel",
+      "confirm": "Attach"
+    }
   }
 }

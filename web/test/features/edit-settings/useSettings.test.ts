@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { chargeKeys } from '@/entities/charge'
+import { refuelKeys } from '@/entities/refuel'
 import { settingsKeys } from '@/entities/settings'
 import { statsKeys } from '@/entities/stats'
 import { useSetCurrency, useSettings } from '@/features/edit-settings'
@@ -42,7 +43,13 @@ describe('useSetCurrency', () => {
     expect(setCurrency).toHaveBeenCalledWith('EUR')
     expect(queryClient.getQueryData(settingsKeys.current())).toEqual(settings)
     const keys = invalidate.mock.calls.map(([f]) => (f as { queryKey?: unknown })?.queryKey)
-    expect(keys).toEqual([chargeKeys.all(), chargeKeys.details(), statsKeys.every()])
+    expect(keys).toEqual([
+      chargeKeys.all(),
+      chargeKeys.details(),
+      refuelKeys.all(),
+      refuelKeys.orphans(),
+      statsKeys.every(),
+    ])
   })
 
   it('keeps the settings when refused', async () => {

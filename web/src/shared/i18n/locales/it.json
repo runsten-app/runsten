@@ -3435,5 +3435,31 @@
     "aboveZero": "Più di 0, al massimo {max} l.",
     "deleteText": "Il costo di questo rifornimento torna sconosciuto.",
     "notFound": "Questo rifornimento non esiste più: i rifornimenti sono stati rilevati di nuovo. Ricarichi la pagina."
+  },
+  "refuelOrphans": {
+    "title": "Costi del carburante senza rifornimento",
+    "help": "Un costo inserito da Lei resta anche quando il suo rifornimento viene rilevato di nuovo. Quando non vi corrisponde più nessun rifornimento, o più di uno, attende qui: lo associ al rifornimento giusto, o lo elimini. Non viene mai aggiunto ai totali, che conterebbero il rifornimento due volte.",
+    "error": "Impossibile caricare i costi senza rifornimento. Riprovi tra qualche istante.",
+    "none": "Non ci sono più costi senza rifornimento.",
+    "window": "Rifornimento: {window}",
+    "litres": "Litri",
+    "noLitres": "Non inseriti",
+    "attached": "Costo associato al rifornimento.",
+    "attach": {
+      "button": "Associa a un rifornimento",
+      "label": "Associa a un rifornimento, {cost}",
+      "title": "Associare questo costo a un rifornimento",
+      "help": "Il costo era stato inserito per il rifornimento di {window}. I rifornimenti del veicolo in quel periodo:",
+      "choose": "Rifornimento",
+      "loading": "Caricamento dei rifornimenti",
+      "loadError": "Impossibile caricare i rifornimenti. Riprovi tra qualche istante.",
+      "none": "Nessun rifornimento intorno a questo momento: elimini il costo, o lo lasci qui.",
+      "entered": "{cost} inserito",
+      "hasCost": "Questo rifornimento ha già un costo inserito: lo elimini prima dal rifornimento, o ne scelga un altro.",
+      "notFound": "Questo costo o questo rifornimento non esiste più.",
+      "error": "Impossibile associare il costo. Riprovi più tardi.",
+      "cancel": "Annulla",
+      "confirm": "Associa"
+    }
   }
 }

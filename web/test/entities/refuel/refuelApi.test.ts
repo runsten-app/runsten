@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { deleteRefuelCost, fetchRefuels, setRefuelCost } from '@/entities/refuel'
+import {
+  attachOrphanRefuelCost,
+  deleteOrphanRefuelCost,
+  deleteRefuelCost,
+  fetchOrphanRefuelCosts,
+  fetchRefuels,
+  setRefuelCost,
+} from '@/entities/refuel'
 import cost from '@fixtures/refuel-cost.json'
+import orphans from '@fixtures/refuel-orphans.json'
 import refuels from '@fixtures/refuels.json'
 import { json, stubFetch } from '@test/http'
 
@@ -28,5 +36,18 @@ describe('refuelApi', () => {
     await expect(requests[0]?.json()).resolves.toEqual(body)
     await deleteRefuelCost('v1', cost.id)
     expect(requests[1]?.method).toBe('DELETE')
+  })
+
+  it('lists, attaches and deletes the orphaned costs', async () => {
+    const requests = stubFetch({
+      'GET /refuel-costs/orphans': () => json(orphans),
+      'PUT /refuel-costs/orphans/o1/refuel': () => json(cost),
+      'DELETE /refuel-costs/orphans/o1': () => json(undefined, 204),
+    })
+    await expect(fetchOrphanRefuelCosts()).resolves.toEqual(orphans.items)
+    await expect(attachOrphanRefuelCost('o1', 'v1', cost.id)).resolves.toEqual(cost)
+    await expect(requests[1]?.json()).resolves.toEqual({ vehicle: 'v1', refuel: cost.id })
+    await deleteOrphanRefuelCost('o1')
+    expect(requests[2]?.method).toBe('DELETE')
   })
 })
