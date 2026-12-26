@@ -3425,5 +3425,15 @@
     "end": "Geen tankbeurten meer.",
     "about": "ongeveer {value}",
     "levels": "Niveau van {from} naar {to}"
+  },
+  "refuelCost": {
+    "help": "Wat u hebt betaald, zoals op het betaalbewijs.",
+    "amountHelp": "Inclusief belastingen.",
+    "litres": "Liters (optioneel)",
+    "litresHelp": "Zoals op het betaalbewijs.",
+    "noteHelp": "Bijvoorbeeld het tankstation of het betaalmiddel.",
+    "aboveZero": "Meer dan 0, hoogstens {max} l.",
+    "deleteText": "De kosten van deze tankbeurt zijn dan weer onbekend.",
+    "notFound": "Deze tankbeurt bestaat niet meer: de tankbeurten zijn opnieuw gedetecteerd. Laad de pagina opnieuw."
   }
 }

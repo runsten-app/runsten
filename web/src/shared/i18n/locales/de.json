@@ -3425,5 +3425,15 @@
     "end": "Keine weiteren Tankvorgänge.",
     "about": "etwa {value}",
     "levels": "Füllstand von {from} auf {to}"
+  },
+  "refuelCost": {
+    "help": "Was Sie bezahlt haben, wie auf dem Beleg.",
+    "amountHelp": "Inklusive Steuern.",
+    "litres": "Getankte Liter (optional)",
+    "litresHelp": "Wie auf dem Beleg angegeben.",
+    "noteHelp": "Zum Beispiel die Tankstelle oder das Zahlungsmittel.",
+    "aboveZero": "Mehr als 0, höchstens {max} l.",
+    "deleteText": "Die Kosten dieses Tankvorgangs sind dann wieder unbekannt.",
+    "notFound": "Diesen Tankvorgang gibt es nicht mehr: Die Tankvorgänge wurden neu erkannt. Laden Sie die Seite neu."
   }
 }

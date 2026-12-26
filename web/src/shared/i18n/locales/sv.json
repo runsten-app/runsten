@@ -3425,5 +3425,15 @@
     "end": "Inga fler tankningar.",
     "about": "ungefär {value}",
     "levels": "Nivå från {from} till {to}"
+  },
+  "refuelCost": {
+    "help": "Det som betalades, som på kvittot.",
+    "amountHelp": "Inklusive moms.",
+    "litres": "Liter (valfritt)",
+    "litresHelp": "Som på kvittot.",
+    "noteHelp": "Macken eller betalsättet, till exempel.",
+    "aboveZero": "Mer än 0, högst {max} l.",
+    "deleteText": "Kostnaden för den här tankningen blir okänd igen.",
+    "notFound": "Den här tankningen finns inte längre: tankningarna har identifierats på nytt. Ladda om sidan."
   }
 }

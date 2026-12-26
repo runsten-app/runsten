@@ -3425,5 +3425,15 @@
     "end": "Il n'y a pas d'autre plein.",
     "about": "environ {value}",
     "levels": "Niveau de {from} à {to}"
+  },
+  "refuelCost": {
+    "help": "Ce qui a été payé, comme sur le reçu.",
+    "amountHelp": "Taxes comprises.",
+    "litres": "Litres (facultatif)",
+    "litresHelp": "Comme sur le reçu.",
+    "noteHelp": "La station-service ou le moyen de paiement, par exemple.",
+    "aboveZero": "Plus de 0, au plus {max} l.",
+    "deleteText": "Le coût de ce plein redevient inconnu.",
+    "notFound": "Ce plein n'existe plus : les pleins ont été redétectés. Rechargez la page."
   }
 }

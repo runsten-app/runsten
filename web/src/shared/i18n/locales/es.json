@@ -3425,5 +3425,15 @@
     "end": "No hay más repostajes.",
     "about": "aproximadamente {value}",
     "levels": "Nivel de {from} a {to}"
+  },
+  "refuelCost": {
+    "help": "Lo que se pagó, como figura en el recibo.",
+    "amountHelp": "Impuestos incluidos.",
+    "litres": "Litros (opcional)",
+    "litresHelp": "Tal como figura en el recibo.",
+    "noteHelp": "Por ejemplo, la estación de servicio o el medio de pago.",
+    "aboveZero": "Más de 0 y como máximo {max} l.",
+    "deleteText": "El costo de este repostaje vuelve a quedar desconocido.",
+    "notFound": "Este repostaje ya no existe: se volvieron a detectar los repostajes. Vuelva a cargar la página."
   }
 }

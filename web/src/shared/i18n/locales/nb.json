@@ -3425,5 +3425,15 @@
     "end": "Ingen flere tankinger.",
     "about": "omtrent {value}",
     "levels": "Nivå fra {from} til {to}"
+  },
+  "refuelCost": {
+    "help": "Det som ble betalt, slik det står på kvitteringen.",
+    "amountHelp": "Inkludert mva.",
+    "litres": "Liter (valgfritt)",
+    "litresHelp": "Slik det står på kvitteringen.",
+    "noteHelp": "For eksempel bensinstasjonen eller betalingsmåten.",
+    "aboveZero": "Mer enn 0, høyst {max} l.",
+    "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
+    "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
   }
 }

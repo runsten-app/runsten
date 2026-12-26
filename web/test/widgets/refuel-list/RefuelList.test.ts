@@ -5,9 +5,18 @@ import { i18n } from '@/shared/i18n'
 import { RefuelList } from '@/widgets/refuel-list'
 import cost from '@fixtures/refuel-cost.json'
 import refuels from '@fixtures/refuels.json'
-import { heard, mountWith, seen } from '@test/utils'
+import session from '@fixtures/session.json'
+import settings from '@fixtures/settings.json'
+import unset from '@fixtures/settings-unset.json'
+import { sessionKeys } from '@/entities/session'
+import { heard, mountWith, seen, testQueryClient } from '@test/utils'
 
 const api = vi.hoisted(() => ({ fetchRefuels: vi.fn() }))
+const fetchSettings = vi.hoisted(() => vi.fn())
+vi.mock('@/entities/settings', async (original) => ({
+  ...(await original<typeof import('@/entities/settings')>()),
+  fetchSettings,
+}))
 vi.mock('@/entities/refuel', async (original) => ({
   ...(await original<typeof import('@/entities/refuel')>()),
   ...api,
@@ -19,14 +28,16 @@ beforeEach(() => {
   api.fetchRefuels.mockReset()
   api.fetchRefuels.mockResolvedValue(refuels)
   i18n.global.locale.value = 'en'
+  fetchSettings.mockReset()
+  fetchSettings.mockResolvedValue(settings)
 })
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
 })
 
-async function list(props: Record<string, unknown> = {}) {
-  wrapper = mountWith(RefuelList, { props: { vehicle: 'v1', ...props } }).wrapper
+async function list(props: Record<string, unknown> = {}, queryClient = testQueryClient()) {
+  wrapper = mountWith(RefuelList, { queryClient, props: { vehicle: 'v1', ...props } }).wrapper
   await flushPromises()
   return wrapper
 }
@@ -110,5 +121,35 @@ describe('RefuelList', () => {
     expect(w.find('.v-alert').text()).toBe(
       'The refuels could not be loaded. Try again in a moment.',
     )
+  })
+
+  it("offers to enter each refuel's cost, its button told apart by when it happened", async () => {
+    const w = await list()
+    const buttons = w.findAll('.refuel-cost-editor .toggle')
+    expect(buttons).toHaveLength(2)
+    for (const [i, item] of refuels.items.entries()) {
+      expect(buttons[i]?.attributes('id')).toBe(`refuel-cost-toggle-${item.id}`)
+      expect(buttons[i]?.attributes('aria-describedby')).toBe(`refuel-when-${item.id}`)
+    }
+    expect(w.find('.no-currency').exists()).toBe(false)
+  })
+
+  it('leads to the currency rather than to a form without one', async () => {
+    fetchSettings.mockResolvedValue(unset)
+    const w = await list()
+    expect(w.find('.no-currency a').attributes('href')).toBe('/settings')
+    expect(w.find('.refuel-cost-editor').exists()).toBe(false)
+  })
+
+  it('says nothing of costs where the offer leaves them out', async () => {
+    fetchSettings.mockResolvedValue(unset)
+    const queryClient = testQueryClient()
+    queryClient.setQueryData(sessionKeys.current(), {
+      ...session,
+      limits: { history_from: null, unavailable: ['costs'], unread_vehicles: [] },
+    })
+    const w = await list({}, queryClient)
+    expect(w.find('.refuel-cost-editor').exists()).toBe(false)
+    expect(w.find('.no-currency').exists()).toBe(false)
   })
 })

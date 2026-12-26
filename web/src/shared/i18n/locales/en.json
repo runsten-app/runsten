@@ -3425,5 +3425,15 @@
     "end": "No more refuels.",
     "about": "about {value}",
     "levels": "Level from {from} to {to}"
+  },
+  "refuelCost": {
+    "help": "What was paid, as on the receipt.",
+    "amountHelp": "Taxes included.",
+    "litres": "Litres (optional)",
+    "litresHelp": "As on the receipt.",
+    "noteHelp": "The station or the means of payment, for instance.",
+    "aboveZero": "More than 0, at most {max} l.",
+    "deleteText": "The cost of this refuel is unknown again.",
+    "notFound": "This refuel no longer exists: the refuels were detected again. Reload the page."
   }
 }

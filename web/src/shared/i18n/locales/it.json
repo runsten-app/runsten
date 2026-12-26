@@ -3425,5 +3425,15 @@
     "end": "Non ci sono altri rifornimenti.",
     "about": "circa {value}",
     "levels": "Livello da {from} a {to}"
+  },
+  "refuelCost": {
+    "help": "Quanto è stato pagato, come sulla ricevuta.",
+    "amountHelp": "IVA inclusa.",
+    "litres": "Litri (facoltativi)",
+    "litresHelp": "Come indicati sulla ricevuta.",
+    "noteHelp": "Ad esempio il distributore o il mezzo di pagamento.",
+    "aboveZero": "Più di 0, al massimo {max} l.",
+    "deleteText": "Il costo di questo rifornimento torna sconosciuto.",
+    "notFound": "Questo rifornimento non esiste più: i rifornimenti sono stati rilevati di nuovo. Ricarichi la pagina."
   }
 }
