@@ -43,6 +43,19 @@ func (s *Store) Refuels(ctx context.Context, accountID, vehicleID string) (api.R
 		}
 		out.Refuels = refuels
 		out.Costs, out.Orphans = core.AttachRefuelCosts(refuels, refuelCostsOf(costs))
+		if out.Estimates, err = fuelEstimates(ctx, tx); err != nil || !out.Estimates.On {
+			return err
+		}
+		countries, _, err := refuelCountries(ctx, tx, vehicleID)
+		if err != nil {
+			return err
+		}
+		out.Countries = make([]string, len(refuels))
+		for i, j := range core.AttachRefuelCountries(refuels, countries) {
+			if j >= 0 {
+				out.Countries[i] = countries[j].Country
+			}
+		}
 		return nil
 	})
 	return out, err

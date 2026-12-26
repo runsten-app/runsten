@@ -164,7 +164,10 @@ func (b *Bulletin) read(ctx context.Context) error {
 // another week's would be no estimate of that one.
 func (b *Bulletin) Average(country string, kind core.FuelKind, currency string, at time.Time) (core.FuelAverage, core.EstimateGap) {
 	rate, known := rateOf[currency]
-	if !slices.Contains(core.FuelCountries(), country) || !known && currency != "EUR" {
+	switch {
+	case !known && currency != "EUR":
+		return core.FuelAverage{}, core.GapCurrency
+	case !slices.Contains(core.FuelCountries(), country):
 		return core.FuelAverage{}, core.GapPrice
 	}
 	monday := core.WeekOf(at)

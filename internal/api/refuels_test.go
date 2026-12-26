@@ -21,6 +21,8 @@ type memRefuels struct {
 	entered  []EnteredRefuelCost
 	next     int // of the entered costs' IDs
 	err      error
+
+	countries map[time.Time]string // corrected, by detection
 }
 
 func (m *memRefuels) costsOf(vehicle string) []core.RefuelCost {
@@ -38,6 +40,10 @@ func (m *memRefuels) Refuels(ctx context.Context, acc, vehicle string) (RefuelHi
 	h.Costs, h.Orphans = core.AttachRefuelCosts(h.Refuels, m.costsOf(vehicle))
 	h.Currency, _ = m.settings.Currency(ctx, acc)
 	h.Places, _ = m.settings.Places(ctx, acc)
+	h.Estimates, _ = m.settings.FuelEstimates(ctx, acc)
+	for _, r := range h.Refuels {
+		h.Countries = append(h.Countries, m.countries[r.DetectedAt.UTC()])
+	}
 	return h, m.err
 }
 

@@ -180,16 +180,23 @@ type periodStatsJSON struct {
 // refuelStatsJSON are the aggregates of the refuels, apart from the charges': what the
 // fuel of a plug-in hybrid cost.
 type refuelStatsJSON struct {
-	Count         int               `json:"count" minimum:"0" doc:"The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank."`
-	Litres        float64           `json:"litres" minimum:"0" doc:"What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."`
-	Cost          costSumJSON       `json:"cost" doc:"The sum of the costs entered for the refuels, apart from charges.cost. {0, 0} over no refuel, and without the account's currency."`
-	CostUnknown   int               `json:"cost_unknown" minimum:"0" doc:"The refuels without an entered cost, left out of cost: all of them without the account's currency."`
-	OrphanedCosts orphanedCostsJSON `json:"orphaned_costs" doc:"The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'."`
+	Count         int                `json:"count" minimum:"0" doc:"The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank."`
+	Litres        float64            `json:"litres" minimum:"0" doc:"What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."`
+	Cost          costSumJSON        `json:"cost" doc:"The sum of what the refuels cost, apart from charges.cost: what was entered (refuels.cost), else the estimate (refuels.estimate), whose part is in cost_estimated. {0, 0} over no refuel, and without the account's currency."`
+	CostEstimated estimatedCostsJSON `json:"cost_estimated" doc:"The estimates counted in cost: a total that holds any is one."`
+	CostUnknown   int                `json:"cost_unknown" minimum:"0" doc:"The refuels with neither an entered cost nor an estimate, left out of cost, which is then short of them: all of them without the account's currency."`
+	OrphanedCosts orphanedCostsJSON  `json:"orphaned_costs" doc:"The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'."`
+}
+
+type estimatedCostsJSON struct {
+	Count       int   `json:"count" minimum:"0"`
+	AmountMinor int64 `json:"amount_minor" minimum:"0" doc:"Their sum, in minor units of the account's currency."`
 }
 
 func refuelStatsOf(s core.RefuelStats) refuelStatsJSON {
 	return refuelStatsJSON{
 		Count: s.Count, Litres: s.Litres, Cost: costSumOf(s.Cost), CostUnknown: s.Cost.Unknown,
+		CostEstimated: estimatedCostsJSON{Count: s.Estimated.Count, AmountMinor: s.Estimated.AmountMinor},
 		OrphanedCosts: orphanedCostsJSON{Count: s.Orphaned.Count, AmountMinor: s.Orphaned.AmountMinor},
 	}
 }
@@ -600,10 +607,11 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if model.Powertrain.V == core.PlugInHybrid {
 		sum = sum.WithoutConsumption()
 	}
+	estimates := s.refuelEstimates(ctx, refuels, model.FuelKind, from, to)
 	if !refuels.Currency.OK { // as the charges': no cost without its unit
 		refuels.Costs, refuels.Orphans = nil, nil
 	}
-	sum.AddRefuels(refuels.Refuels, refuels.Costs, refuels.Orphans, from, to)
+	sum.AddRefuels(refuels.Refuels, refuels.Costs, estimates, refuels.Orphans, from, to)
 	out.Totals = periodStatsOf(sum.Totals)
 	out.TripsByDistance, out.ChargesBySoC = tripsByDistanceOf(sum.TripsByDistance), chargesBySoCOf(sum.ChargesBySoC)
 	out.TripsByTemperature = tripsByTemperatureOf(sum.TripsByTemperature)

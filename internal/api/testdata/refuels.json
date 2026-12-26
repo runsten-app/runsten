@@ -25,7 +25,10 @@
       },
       "address": null,
       "address_source": null,
-      "cost": null
+      "cost": null,
+      "country": null,
+      "estimate": null,
+      "estimate_gap": null
     },
     {
       "id": "2026-09-28T12:30:00.000000Z",
@@ -46,7 +49,10 @@
       "place": null,
       "address": null,
       "address_source": null,
-      "cost": null
+      "cost": null,
+      "country": null,
+      "estimate": null,
+      "estimate_gap": null
     }
   ],
   "next_cursor": null

@@ -18,6 +18,9 @@ type memAddresses struct {
 	mu    sync.Mutex
 	asked [][]core.GeoCell
 	err   error
+
+	countries []core.GeoCell // those AskCountries was given
+	waiting   []core.GeoCell // those it tells of
 }
 
 // villeurbanne is the address of work, from another source than OpenStreetMap.
@@ -26,6 +29,7 @@ var villeurbanne = core.Address{
 	Source: core.AddressSource{
 		Name: "openaddresses", Attribution: "© OpenAddresses contributors", URL: "https://openaddresses.io",
 	},
+	Country: "FR",
 }
 
 func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error) {
@@ -185,4 +189,9 @@ func TestStatePlace(t *testing.T) {
 	if st := read(); st.Address != nil {
 		t.Errorf("without a geocoder: %+v", st)
 	}
+}
+
+func (m *memAddresses) AskCountries(_ context.Context, _ string, cells []core.GeoCell) ([]core.GeoCell, error) {
+	m.countries = append(m.countries, cells...)
+	return m.waiting, m.err
 }

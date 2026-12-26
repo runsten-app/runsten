@@ -124,6 +124,10 @@
         "min_minor": 0,
         "max_minor": 0
       },
+      "cost_estimated": {
+        "count": 0,
+        "amount_minor": 0
+      },
       "cost_unknown": 0,
       "orphaned_costs": {
         "count": 0,
@@ -251,6 +255,10 @@
           "min_minor": 0,
           "max_minor": 0
         },
+        "cost_estimated": {
+          "count": 0,
+          "amount_minor": 0
+        },
         "cost_unknown": 0,
         "orphaned_costs": {
           "count": 0,
@@ -377,6 +385,10 @@
           "min_minor": 0,
           "max_minor": 0
         },
+        "cost_estimated": {
+          "count": 0,
+          "amount_minor": 0
+        },
         "cost_unknown": 0,
         "orphaned_costs": {
           "count": 0,
@@ -502,6 +514,10 @@
         "cost": {
           "min_minor": 0,
           "max_minor": 0
+        },
+        "cost_estimated": {
+          "count": 0,
+          "amount_minor": 0
         },
         "cost_unknown": 0,
         "orphaned_costs": {

@@ -30,3 +30,25 @@ func TestFuelLists(t *testing.T) {
 		}
 	}
 }
+
+func TestRefuelEstimate(t *testing.T) {
+	r := Refuel{LevelBeforeL: 10, LevelAfterL: 50, BurnedL: val(2.5)}
+	a := FuelAverage{PerLitre: 1.6789}
+	for currency, want := range map[string]int64{"EUR": 7135, "ISK": 71} {
+		c, _ := CurrencyOf(currency)
+		if got := r.Estimate(a, c); got != (RefuelEstimate{want, a}) {
+			t.Errorf("%s: %+v, want %d", currency, got, want)
+		}
+	}
+}
+
+// A corrected country follows its refuel as an entered cost does.
+func TestAttachRefuelCountries(t *testing.T) {
+	refuels := []Refuel{refuelAtMinute(0, 5, 60, 50), refuelAtMinute(500, 505, 560, 40), refuelAtMinute(900, 905, 960, 40)}
+	at := func(detected, after, before int) RefuelCountry {
+		return RefuelCountry{RefuelDetectedAt: m(detected), WindowAfter: m(after), WindowBefore: m(before), Country: "SE"}
+	}
+	if got := AttachRefuelCountries(refuels, []RefuelCountry{at(960, 0, 1), at(40, 0, 40), at(800, 700, 800)}); !slices.Equal(got, []int{1, -1, 0}) {
+		t.Errorf("attached %v", got)
+	}
+}

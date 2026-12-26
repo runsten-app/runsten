@@ -128,7 +128,7 @@ func TestAverage(t *testing.T) {
 		{"before the first week", "FR", core.Petrol, "EUR", "2026-11-01", "", 0, core.GapPrice},
 		{"a week not out yet", "FR", core.Petrol, "EUR", "2026-12-28", "", 0, core.GapPending},
 		{"not out yet, of a country outside the bulletin", "NO", core.Petrol, "EUR", "2026-12-28", "", 0, core.GapPrice},
-		{"a currency outside the bulletin", "SE", core.Petrol, "NOK", "2026-12-24", "", 0, core.GapPrice},
+		{"a currency outside the bulletin", "SE", core.Petrol, "NOK", "2026-12-24", "", 0, core.GapCurrency},
 		{"a currency the week has no rate of", "SE", core.Petrol, "DKK", "2026-12-24", "", 0, core.GapPrice},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

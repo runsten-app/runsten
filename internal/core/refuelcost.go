@@ -31,12 +31,9 @@ func (r Refuel) LitresPaid(cost Value[RefuelCost]) float64 {
 // AttachRefuelCosts finds the refuel of each entered cost, as AttachCosts a charge's:
 // attached[i] is the entered cost of refuels[i].
 func AttachRefuelCosts(refuels []Refuel, entered []RefuelCost) (attached []Value[RefuelCost], orphans []RefuelCost) {
-	of, left := attach(len(refuels), len(entered),
-		func(i, j int) bool { return refuels[i].DetectedAt.Equal(entered[j].RefuelDetectedAt) },
-		func(i, j int) bool {
-			w := refuels[i].Window()
-			return w.After.Before(entered[j].WindowBefore) && entered[j].WindowAfter.Before(w.Before)
-		})
+	of, left := attachToRefuels(refuels, len(entered), func(j int) (time.Time, Bounds) {
+		return entered[j].RefuelDetectedAt, Bounds{entered[j].WindowAfter, entered[j].WindowBefore}
+	})
 	attached = make([]Value[RefuelCost], len(refuels))
 	for i, j := range of {
 		if j >= 0 {
@@ -49,18 +46,41 @@ func AttachRefuelCosts(refuels []Refuel, entered []RefuelCost) (attached []Value
 	return attached, orphans
 }
 
+// attachToRefuels is attach for what was entered for refuels: detectedAt and window are
+// those of its refuel when the j-th was entered.
+func attachToRefuels(refuels []Refuel, entered int, of func(j int) (detectedAt time.Time, window Bounds)) (taken, orphans []int) {
+	return attach(len(refuels), entered,
+		func(i, j int) bool {
+			at, _ := of(j)
+			return refuels[i].DetectedAt.Equal(at)
+		},
+		func(i, j int) bool {
+			w := refuels[i].Window()
+			_, o := of(j)
+			return w.After.Before(o.Before) && o.After.Before(w.Before)
+		})
+}
+
 // RefuelStats sums the refuels of a period.
 type RefuelStats struct {
-	Count    int
-	Litres   float64 // Refuel.LitresPaid
-	Cost     CostSum
-	Orphaned OrphanedCosts
+	Count     int
+	Litres    float64 // Refuel.LitresPaid
+	Cost      CostSum // the entered costs and the estimates
+	Estimated EstimatedCosts
+	Orphaned  OrphanedCosts
+}
+
+// EstimatedCosts are the part of a CostSum that is estimated.
+type EstimatedCosts struct {
+	Count       int
+	AmountMinor int64
 }
 
 // AddRefuels counts the refuels dated in [from, to) (Refuel.Dated) in the totals and in
 // their interval, and apart the entered costs no refuel takes, by their window's start.
-// costs[i] is what refuels[i] cost, unknown past its end.
-func (s *Summary) AddRefuels(refuels []Refuel, costs []Value[RefuelCost], orphans []RefuelCost, from, to time.Time) {
+// costs[i] is what was entered for refuels[i], and estimates[i] what it cost by estimate,
+// which only counts without it; both are unknown past their ends.
+func (s *Summary) AddRefuels(refuels []Refuel, costs []Value[RefuelCost], estimates []Value[RefuelEstimate], orphans []RefuelCost, from, to time.Time) {
 	add := func(t time.Time, f func(*RefuelStats)) {
 		if !in(t, from, to) {
 			return
@@ -78,13 +98,19 @@ func (s *Summary) AddRefuels(refuels []Refuel, costs []Value[RefuelCost], orphan
 		add(r.Dated(), func(st *RefuelStats) {
 			st.Count++
 			st.Litres += r.LitresPaid(cost)
-			if !cost.OK {
+			amount := cost.V.AmountMinor
+			switch {
+			case cost.OK:
+				st.Cost.Entered++
+			case i < len(estimates) && estimates[i].OK:
+				amount = estimates[i].V.AmountMinor
+				st.Estimated.Count++
+				st.Estimated.AmountMinor += amount
+			default:
 				st.Cost.Unknown++
-				return
 			}
-			st.Cost.Entered++
-			st.Cost.Min += cost.V.AmountMinor
-			st.Cost.Max += cost.V.AmountMinor
+			st.Cost.Min += amount
+			st.Cost.Max += amount
 		})
 	}
 	for _, o := range orphans {

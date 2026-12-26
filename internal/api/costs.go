@@ -216,6 +216,9 @@ func placeRefOf(p core.Place) placeRefJSON { return placeRefJSON{ID: p.ID, Name:
 // read has them. A cell whose geocoder knew no address, or not resolved yet, is left out.
 type Addresses interface {
 	Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error)
+	// AskCountries asks again for the cells whose address was found before its country was
+	// kept, and gives those Addresses asked for whose answer is still to come.
+	AskCountries(ctx context.Context, accountID string, cells []core.GeoCell) (waiting []core.GeoCell, err error)
 }
 
 // addressBook holds the addresses of the positions of a response.
@@ -225,6 +228,21 @@ type addressBook map[core.GeoCell]core.Address
 // and the geocoder is not asked for it. Nil without a geocoder; an error of the store
 // leaves the response without addresses, never fails it.
 func (s *Server) addresses(ctx context.Context, places []core.Place, positions ...core.Value[core.Position]) addressBook {
+	cells := s.addressCells(places, positions...)
+	if len(cells) == 0 {
+		return nil
+	}
+	book, err := s.Addresses.Addresses(ctx, sessionFrom(ctx).AccountID, cells)
+	if err != nil {
+		s.Log.WarnContext(ctx, "addresses not read", "error", err)
+		return nil
+	}
+	return book
+}
+
+// addressCells are the cells of the positions outside every place, each once; none
+// without a geocoder.
+func (s *Server) addressCells(places []core.Place, positions ...core.Value[core.Position]) []core.GeoCell {
 	if s.Addresses == nil {
 		return nil
 	}
@@ -242,15 +260,7 @@ func (s *Server) addresses(ctx context.Context, places []core.Place, positions .
 			cells = append(cells, c)
 		}
 	}
-	if len(cells) == 0 {
-		return nil
-	}
-	book, err := s.Addresses.Addresses(ctx, sessionFrom(ctx).AccountID, cells)
-	if err != nil {
-		s.Log.WarnContext(ctx, "addresses not read", "error", err)
-		return nil
-	}
-	return book
+	return cells
 }
 
 // of is the address of a position, if it has one.

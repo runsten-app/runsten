@@ -124,6 +124,10 @@
         "min_minor": 98750,
         "max_minor": 98750
       },
+      "cost_estimated": {
+        "count": 0,
+        "amount_minor": 0
+      },
       "cost_unknown": 1,
       "orphaned_costs": {
         "count": 1,
@@ -250,6 +254,10 @@
         "cost": {
           "min_minor": 98750,
           "max_minor": 98750
+        },
+        "cost_estimated": {
+          "count": 0,
+          "amount_minor": 0
         },
         "cost_unknown": 1,
         "orphaned_costs": {

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math"
 	"slices"
 	"time"
 )
@@ -49,10 +50,42 @@ type EstimateGap string
 
 // Gaps of an estimate.
 const (
-	// GapPending: the average prices of its week are not out, or not read yet.
+	// GapPending: its country is still being asked for, or the average prices of its week
+	// are not out or not read yet.
 	GapPending EstimateGap = "pending"
 	// GapCountry: nothing tells the country.
 	GapCountry EstimateGap = "no_country"
-	// GapPrice: no average is known for its country, fuel, currency or week.
+	// GapCurrency: no average is known in the account's currency, whatever the refuel.
+	GapCurrency EstimateGap = "no_currency"
+	// GapPrice: no average is known for its country, fuel or week.
 	GapPrice EstimateGap = "no_price"
 )
+
+// RefuelEstimate is what a refuel cost by estimate.
+type RefuelEstimate struct {
+	AmountMinor int64
+	Average     FuelAverage // what a litre is taken to have cost
+}
+
+// Estimate is what r cost at the average price of a litre a, in c: its own litres, those
+// of a receipt being entered with what was paid.
+func (r Refuel) Estimate(a FuelAverage, c Currency) RefuelEstimate {
+	return RefuelEstimate{AmountMinor: int64(math.Round(a.PerLitre * r.Litres() * math.Pow10(c.MinorDigits))), Average: a}
+}
+
+// RefuelCountry is the country the user corrected for a refuel, named as a RefuelCost
+// names its own.
+type RefuelCountry struct {
+	RefuelDetectedAt          time.Time
+	WindowAfter, WindowBefore time.Time
+	Country                   string // ISO 3166-1 alpha-2
+}
+
+// AttachRefuelCountries finds the refuel of each corrected country, as AttachRefuelCosts
+// that of a cost: entered[of[i]] is that of refuels[i], -1 for none.
+func AttachRefuelCountries(refuels []Refuel, entered []RefuelCountry) (of []int) {
+	of, _ = attachToRefuels(refuels, len(entered), func(j int) (time.Time, Bounds) {
+		return entered[j].RefuelDetectedAt, Bounds{entered[j].WindowAfter, entered[j].WindowBefore}
+	})
+	return of
+}
