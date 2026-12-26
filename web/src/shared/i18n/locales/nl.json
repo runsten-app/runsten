@@ -752,7 +752,13 @@
       "costPer100kmNote": "Over de ritten met bekende kosten en afstand",
       "tripCostUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
       "drivingCost": "Rijkosten",
-      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit"
+      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "drivingCostElectricity": "Alleen de stroom van de ritten van de periode, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "fuel": "Verbruikte brandstof",
+      "fuelAverage": "gemiddeld {value}",
+      "fuelUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
+      "batteryAlone": "Alleen op de batterij",
+      "batteryTrips": "{n} rit | {n} ritten"
     },
     "chart": {
       "odometer": {

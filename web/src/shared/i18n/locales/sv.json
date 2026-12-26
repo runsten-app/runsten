@@ -752,7 +752,13 @@
       "costPer100kmNote": "Över resorna med känd kostnad och sträcka",
       "tripCostUnknown": "okänd för {n} resa | okänd för {n} resor",
       "drivingCost": "Körkostnad",
-      "drivingCostNote": "Det periodens resor använde, till kWh-priset de 30 dagarna före varje"
+      "drivingCostNote": "Det periodens resor använde, till kWh-priset de 30 dagarna före varje",
+      "drivingCostElectricity": "Bara elen till periodens resor, till kWh-priset de 30 dagarna före varje",
+      "fuel": "Förbrukat bränsle",
+      "fuelAverage": "{value} i genomsnitt",
+      "fuelUnknown": "okänd för {n} resa | okänd för {n} resor",
+      "batteryAlone": "Enbart på batteriet",
+      "batteryTrips": "{n} resa | {n} resor"
     },
     "chart": {
       "odometer": {

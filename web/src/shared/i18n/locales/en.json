@@ -752,7 +752,13 @@
       "costPer100kmNote": "Over the trips with a known cost and distance",
       "tripCostUnknown": "unknown for {n} trip | unknown for {n} trips",
       "drivingCost": "Driving cost",
-      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each"
+      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each",
+      "drivingCostElectricity": "The electricity only of the period's trips, at the price of the kWh of the 30 days before each",
+      "fuel": "Fuel burned",
+      "fuelAverage": "{value} on average",
+      "fuelUnknown": "unknown for {n} trip | unknown for {n} trips",
+      "batteryAlone": "On the battery alone",
+      "batteryTrips": "{n} trip | {n} trips"
     },
     "chart": {
       "odometer": {

@@ -752,7 +752,13 @@
       "costPer100kmNote": "Sobre los trayectos con coste y distancia conocidos",
       "tripCostUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
       "drivingCost": "Coste de conducción",
-      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno"
+      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "drivingCostElectricity": "Solo la electricidad de los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "fuel": "Combustible consumido",
+      "fuelAverage": "{value} de promedio",
+      "fuelUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
+      "batteryAlone": "Solo con la batería",
+      "batteryTrips": "{n} trayecto | {n} trayectos"
     },
     "chart": {
       "odometer": {

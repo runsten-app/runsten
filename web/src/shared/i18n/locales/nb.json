@@ -752,7 +752,13 @@
       "costPer100kmNote": "Over turene med kjent kostnad og distanse",
       "tripCostUnknown": "ukjent for {n} tur | ukjent for {n} turer",
       "drivingCost": "Kjørekostnad",
-      "drivingCostNote": "Det periodens turer brukte, til kWh-prisen de 30 dagene før hver"
+      "drivingCostNote": "Det periodens turer brukte, til kWh-prisen de 30 dagene før hver",
+      "drivingCostElectricity": "Bare strømmen til periodens turer, til kWh-prisen de 30 dagene før hver",
+      "fuel": "Drivstoff forbrukt",
+      "fuelAverage": "{value} i snitt",
+      "fuelUnknown": "ukjent for {n} tur | ukjent for {n} turer",
+      "batteryAlone": "Bare på batteriet",
+      "batteryTrips": "{n} tur | {n} turer"
     },
     "chart": {
       "odometer": {

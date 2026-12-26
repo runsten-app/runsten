@@ -5,7 +5,7 @@ import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { useSupply } from '@/entities/charge'
 import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { isApiError } from '@/shared/api'
-import { useFormat, type Bucket } from '@/shared/lib'
+import { burnedDigits, useFormat, type Bucket } from '@/shared/lib'
 import { TileFigure } from '@/shared/ui'
 
 // StatsTiles are the totals of the period, and the odometer at its end: each figure with what it lacks (unknown
@@ -76,12 +76,17 @@ const tiles = computed<Tile[]>(() => {
         t('stats.tile.withoutDuration', tr.driving_time_unknown),
       ),
     },
-    {
-      key: 'consumption',
-      label: t('stats.tile.consumption'),
-      value: f.quantity(tr.consumption_kwh_per_100km, 'kWhPer100km'),
-      notes: [t('stats.tile.consumptionNote')],
-    },
+    // A plug-in hybrid has two, told with its fuel (fuelTiles).
+    ...(tr.fuel
+      ? []
+      : [
+          {
+            key: 'consumption',
+            label: t('stats.tile.consumption'),
+            value: f.quantity(tr.consumption_kwh_per_100km, 'kWhPer100km'),
+            notes: [t('stats.tile.consumptionNote')],
+          },
+        ]),
     {
       key: 'energy',
       label: t('stats.chart.energy.title'),
@@ -109,6 +114,7 @@ const tiles = computed<Tile[]>(() => {
       : []),
     ...costTile(ch),
     ...drivingCostTiles(tr),
+    ...fuelTiles(tr),
     ...refuelTile(s.refuels),
     {
       key: 'parked',
@@ -176,7 +182,7 @@ function costTile(ch: NonNullable<typeof stats.value>['totals']['charges']): Til
 // drivingCostTiles are what the period's trips used, each at the price of the kWh of the
 // 30 days before it, and that over their distance: driving, as opposed to charging, which
 // differ when a month charges and the next drives. A plug-in hybrid has no cost per
-// 100 km, as it has no consumption.
+// 100 km, as it has no consumption, and its driving cost is its electricity's only.
 function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']): Tile[] {
   const currency = stats.value?.currency
   if (!currency) return []
@@ -192,25 +198,70 @@ function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']
           max: f.amount(tr.cost.max_minor, currency),
         }
       : undefined
+  const unknown = note(tr.cost_unknown, t('stats.tile.tripCostUnknown', tr.cost_unknown))
   return [
-    {
-      key: 'cost-per-100km',
-      label: t('stats.tile.costPer100km'),
-      value: per100.text,
-      spoken: per100.spoken,
-      notes: [
-        t('stats.tile.costPer100kmNote'),
-        ...note(tr.cost_unknown, t('stats.tile.tripCostUnknown', tr.cost_unknown)),
-      ],
-    },
+    ...(tr.fuel
+      ? []
+      : [
+          {
+            key: 'cost-per-100km',
+            label: t('stats.tile.costPer100km'),
+            value: per100.text,
+            spoken: per100.spoken,
+            notes: [t('stats.tile.costPer100kmNote'), ...unknown],
+          },
+        ]),
     {
       key: 'driving-cost',
       label: t('stats.tile.drivingCost'),
       value: total.text,
       spoken: total.spoken,
       range: bounds,
-      notes: [t('stats.tile.drivingCostNote')],
+      notes: tr.fuel
+        ? [t('stats.tile.drivingCostElectricity'), ...unknown]
+        : [t('stats.tile.drivingCostNote')],
     },
+  ]
+}
+
+// fuelTiles are what a plug-in hybrid's trips burned, apart from what was put in (the
+// refuels), and those driven on the battery alone, the only ones with a consumption in
+// kWh. Nothing for another vehicle.
+function fuelTiles(tr: NonNullable<typeof stats.value>['totals']['trips']): Tile[] {
+  const fuel = tr.fuel
+  if (!fuel) return []
+  // All unknown: no sum of nothing, which would read as no fuel burned. Said once, with no
+  // tile for the battery's trips: another make than Volvo never tells its fuel.
+  const none = tr.count > 0 && fuel.unknown === tr.count
+  const note = (cond: unknown, text: () => string) => (cond ? [text()] : [])
+  const { count, distance_km: km, consumption_kwh_per_100km: kwh } = fuel.electric
+  return [
+    {
+      key: 'fuel',
+      label: t('stats.tile.fuel'),
+      value: none ? f.unknown() : f.quantity(fuel.litres, 'l', burnedDigits(fuel.litres)),
+      notes: [
+        ...note(fuel.l_per_100km !== null, () =>
+          t('stats.tile.fuelAverage', { value: f.quantity(fuel.l_per_100km, 'lPer100km') }),
+        ),
+        ...note(fuel.unknown, () => t('stats.tile.fuelUnknown', fuel.unknown)),
+      ],
+    },
+    ...(none
+      ? []
+      : [
+          {
+            key: 'battery-alone',
+            label: t('stats.tile.batteryAlone'),
+            value: t('stats.tile.batteryTrips', count),
+            notes: [
+              ...note(km > 0, () => f.distance(km)),
+              ...note(kwh !== null, () =>
+                t('stats.trips.consumption', { value: f.quantity(kwh, 'kWhPer100km') }),
+              ),
+            ],
+          },
+        ]),
   ]
 }
 
