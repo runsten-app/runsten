@@ -66,6 +66,12 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 **Enter the cost** records what was paid, as on the receipt: the amount, and optionally the billed energy and a note. It replaces the tariff's estimate until it is deleted, and survives a rebuild. It fixes the amount only: when the charge is at the wrong place, set its place instead ([The place of a charge](#the-place-of-a-charge)), so that the statistics by place follow too.
 
+## The cost of a refuel
+
+For a plug-in hybrid whose refuels Runsten lists ([The fuel of a Volvo](./vehicle-models.md#the-fuel-of-a-volvo)), **Enter the cost** on a refuel records what was paid, as on the receipt: the amount, and optionally the litres and a note, such as the station. The litres entered replace the estimate in the statistics. A refuel without an entered cost has none: Runsten knows no fuel price.
+
+The statistics show what the refuels cost apart from what the charges cost.
+
 ## Importing receipts
 
 **Settings → Costs**, under **Charging receipts**, imports one or more charging receipts or monthly statements — **Runsten CSV** or **Factur-X / ZUGFeRD** (`.pdf` with embedded XML, or standalone `.xml`) — and matches each line against the derived charges of every vehicle in the account before anything is saved (up to 50 files, 32 MiB together, 2,000 rows; individual files up to 4 MiB for CSV/XML and 16 MiB for PDF).
@@ -134,4 +140,4 @@ A plug-in hybrid's trip costs the electricity it used only: the fuel is not coun
 
 ## Costs without a charge
 
-When the charges are worked out again (after an update or a rebuild), an entered cost may no longer match exactly one charge. It is never lost: **Settings → Costs**, under **Costs without a charge**, lists it, to attach to one of the charges around its time, or delete. Until then, the statistics show it apart, never in the total, where it would count its charge twice.
+When the charges are worked out again (after an update or a rebuild), an entered cost may no longer match exactly one charge. It is never lost: **Settings → Costs**, under **Costs without a charge**, lists it, to attach to one of the charges around its time, or delete. Until then, the statistics show it apart, never in the total, where it would count its charge twice. The cost of a refuel follows the same rule, under **Fuel costs without a refuel**.
