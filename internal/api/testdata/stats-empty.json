@@ -26,7 +26,8 @@
         "max_minor": 0
       },
       "cost_unknown": 0,
-      "cost_per_100km": null
+      "cost_per_100km": null,
+      "fuel": null
     },
     "charges": {
       "charger_kwh": 0,
@@ -153,7 +154,8 @@
           "max_minor": 0
         },
         "cost_unknown": 0,
-        "cost_per_100km": null
+        "cost_per_100km": null,
+        "fuel": null
       },
       "charges": {
         "charger_kwh": 0,
@@ -279,7 +281,8 @@
           "max_minor": 0
         },
         "cost_unknown": 0,
-        "cost_per_100km": null
+        "cost_per_100km": null,
+        "fuel": null
       },
       "charges": {
         "charger_kwh": 0,
@@ -405,7 +408,8 @@
           "max_minor": 0
         },
         "cost_unknown": 0,
-        "cost_per_100km": null
+        "cost_per_100km": null,
+        "fuel": null
       },
       "charges": {
         "charger_kwh": 0,

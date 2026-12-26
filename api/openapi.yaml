@@ -2767,6 +2767,29 @@ components:
         - sentry
         - alarm_triggered
       type: object
+    ElectricStats:
+      additionalProperties: false
+      properties:
+        consumption_kwh_per_100km:
+          description: "An estimate, as an electric car's: the energy over the distance of those where both are known and the distance positive. null without such a trip."
+          format: double
+          type:
+            - number
+            - "null"
+        count:
+          format: int64
+          minimum: 0
+          type: integer
+        distance_km:
+          description: The sum of their known distances.
+          format: double
+          minimum: 0
+          type: number
+      required:
+        - count
+        - distance_km
+        - consumption_kwh_per_100km
+      type: object
     EnteredCost:
       additionalProperties: false
       properties:
@@ -3434,6 +3457,34 @@ components:
       required:
         - state
         - callback
+      type: object
+    FuelStats:
+      additionalProperties: false
+      properties:
+        electric:
+          $ref: "#/components/schemas/ElectricStats"
+          description: The trips driven on the battery alone (trips.fuel.electric).
+        l_per_100km:
+          description: "The fuel over the distance of the trips where both are known and the distance positive, those on the battery alone included: what the car drank, however far the battery took it. null without such a trip."
+          format: double
+          type:
+            - number
+            - "null"
+        litres:
+          description: The sum of the known fuel of the trips. What was put in the tank is in refuels.litres.
+          format: double
+          minimum: 0
+          type: number
+        unknown:
+          description: "The trips whose fuel is unknown, left out of litres: every trip of a source that does not tell it."
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - litres
+        - unknown
+        - l_per_100km
+        - electric
       type: object
     Health:
       additionalProperties: false
@@ -8224,6 +8275,11 @@ components:
           type:
             - number
             - "null"
+        fuel:
+          description: "What the engine of a plug-in hybrid burned over the trip, from the vehicle's own trip meter. null for a vehicle without a tank, for a source that does not tell it (only the Volvo Cars API does), for an imported trip, and when the meter was not read before and after the trip, or its distance does not match the odometer's: it then covers more, or less, than this trip."
+          oneOf:
+            - $ref: "#/components/schemas/TripFuel"
+            - type: "null"
         id:
           description: "Identifies the event for its vehicle. A derived event's is its detection time, to the microsecond: unlike a row ID, it survives a rebuild of the derived data, as long as the same reading reveals the event. An imported event's is its source and its ID there, source:id. Treat it as opaque."
           examples:
@@ -8328,6 +8384,7 @@ components:
         - end_address
         - start_address_source
         - end_address_source
+        - fuel
         - outside_temp_c
         - vehicle_reported
         - completion
@@ -8387,6 +8444,27 @@ components:
         - max_minor
         - per_100km
         - price
+      type: object
+    TripFuel:
+      additionalProperties: false
+      properties:
+        electric:
+          description: "The engine did not run, as far as the vehicle tells: litres and error_l are 0.1 at most each. energy_kwh is then all the trip used, and tells its consumption."
+          type: boolean
+        error_l:
+          description: "What the rounding of the meter's average, to 0.1 l/100 km, may make of litres, either way: the longer since the meter started from zero, the larger."
+          format: double
+          minimum: 0
+          type: number
+        litres:
+          description: "An estimate: the meter's distance × its average consumption, after the trip less before it."
+          format: double
+          minimum: 0
+          type: number
+      required:
+        - litres
+        - error_l
+        - electric
       type: object
     TripMap:
       additionalProperties: false
@@ -8458,7 +8536,7 @@ components:
       additionalProperties: false
       properties:
         consumption_kwh_per_100km:
-          description: "An estimate: the energy over the distance of the trips where both are known and the distance positive, reconstructed ones included. null without such a trip, and for a plug-in hybrid (the vehicle's model.powertrain): its trips' energy is the battery's only, whatever the engine drove."
+          description: "An estimate: the energy over the distance of the trips where both are known and the distance positive, reconstructed ones included. null without such a trip, and for a plug-in hybrid (the vehicle's model.powertrain): its trips' energy is the battery's only, whatever the engine drove. Its trips on the battery alone have one, in fuel.electric."
           format: double
           type:
             - number
@@ -8507,6 +8585,11 @@ components:
           format: int64
           minimum: 0
           type: integer
+        fuel:
+          description: What the engine burned (trips.fuel), for a plug-in hybrid; null for any other vehicle.
+          oneOf:
+            - $ref: "#/components/schemas/FuelStats"
+            - type: "null"
         reconstructed:
           format: int64
           minimum: 0
@@ -8524,6 +8607,7 @@ components:
         - cost
         - cost_unknown
         - cost_per_100km
+        - fuel
       type: object
     TripsByDistance:
       additionalProperties: false
