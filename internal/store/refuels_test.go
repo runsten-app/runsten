@@ -215,9 +215,16 @@ func TestRefuelIsolation(t *testing.T) {
 	}
 }
 
-// The migration has the history of the vehicles whose tank ever held something derived
-// again, with its refuels: an electric Volvo tells an empty one.
-func TestRefuelsMigrationResetsCursors(t *testing.T) {
+// The migrations of the refuels and of the trips' fuel have the history of the vehicles
+// whose tank ever held something derived again: an electric Volvo tells an empty one.
+func TestFuelMigrationsResetCursors(t *testing.T) {
+	for _, migration := range []string{"0077_refuels.sql", "0078_trip_fuel.sql"} {
+		t.Run(migration, func(t *testing.T) { testResetsCursors(t, migration) })
+	}
+}
+
+func testResetsCursors(t *testing.T, migration string) {
+	t.Helper()
 	s, dbURL := testStore(t)
 	ctx := context.Background()
 	hybrid, vh := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
@@ -234,7 +241,7 @@ func TestRefuelsMigrationResetsCursors(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	sql, err := migrations.ReadFile("migrations/0077_refuels.sql")
+	sql, err := migrations.ReadFile("migrations/" + migration)
 	if err != nil {
 		t.Fatal(err)
 	}
