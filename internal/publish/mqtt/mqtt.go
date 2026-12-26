@@ -266,6 +266,7 @@ func (p *Publisher) Publish(ctx context.Context, accountID, vehicleID string) er
 	if err != nil {
 		return fmt.Errorf("model of vehicle %s: %w", vehicleID, err)
 	}
+	m.ScheduledStart = cur.Snapshot.Covers&core.FieldScheduledStart != 0
 	m.Climate = cur.Snapshot.Covers&core.FieldClimate != 0
 	// The software's entities need a version: the Polestar Data Portal reports an
 	// installation without a version, unlike Polestar ID.

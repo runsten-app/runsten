@@ -129,6 +129,7 @@ func State(b Broker, vehicleID string, c core.Current) []Message {
 		{"charge_type", text(n.ChargeType, str[core.ChargeType])},
 		{"charging_power_kw", text(n.PowerW, func(w float64) string { return number(w / 1000) })},
 		{"target_soc", text(n.TargetSoC, number)},
+		{"scheduled_start_at", text(n.ScheduledStart, func(t time.Time) string { return t.UTC().Format(time.RFC3339) })},
 		{"odometer_km", text(n.OdometerKm, number)},
 		{"engine", text(n.Engine, str[core.EngineState])},
 		{"location", location},

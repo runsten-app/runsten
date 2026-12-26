@@ -457,10 +457,10 @@ func TestPublish(t *testing.T) {
 	if w := cl.Properties.Will; w.TopicName != "runsten/status" || string(w.Payload) != "offline" || !w.Retain || w.Qos != 1 {
 		t.Errorf("testament = %+v", w)
 	}
-	// online, and the 40 values of the state, the doors' included, the 3 states of the
+	// online, and the 41 values of the state, the doors' included, the 3 states of the
 	// alerts, and the 15 of the health, the unknown ones empty
-	if n := len(b.takeAtLeast(t, 58)); n != 58 {
-		t.Errorf("%d messages on connection, want 58", n)
+	if n := len(b.takeAtLeast(t, 59)); n != 59 {
+		t.Errorf("%d messages on connection, want 59", n)
 	}
 
 	// Only the value that changed.
@@ -512,6 +512,34 @@ func deviceName(t *testing.T, payload string) string {
 		t.Fatalf("configuration %q: %v", payload, err)
 	}
 	return cfg.Device.Name
+}
+
+func TestScheduledStart(t *testing.T) {
+	b := startBroker(t, nil, nil)
+	st := newStore(brokerAt("mqtt://" + b.addr))
+	sts := &states{current: map[string]core.Current{}}
+	p := New(st, sts, models{vehicle: ex30}, clock.NewManual(t0), false, quiet)
+	defer p.Close()
+	connected(t, p, st)
+	const config = "homeassistant/sensor/runsten_" + vehicle + "/scheduled_start_at/config"
+	publishStart := func(start core.Value[time.Time]) {
+		t.Helper()
+		sts.current[vehicle] = core.Latest([]core.Record{{FetchedAt: t0, CheckedAt: t0, Snapshot: core.Snapshot{
+			Covers: core.FieldScheduledStart, ScheduledStart: start,
+		}}})
+		if err := p.Publish(context.Background(), account, vehicle); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publishStart(core.Some(t0.Add(time.Hour), t0))
+	eventually(t, "scheduled charge", func() bool {
+		return b.retainedUnder("homeassistant/#")[config] != "" && b.retained()[state+"scheduled_start_at"] == "2026-10-04T09:00:00Z"
+	})
+	publishStart(core.Value[time.Time]{})
+	eventually(t, "schedule cleared, sensor still configured", func() bool {
+		_, retained := b.retained()[state+"scheduled_start_at"]
+		return !retained && b.retainedUnder("homeassistant/#")[config] != ""
+	})
 }
 
 // TestPublishDiscovery: each vehicle's entities are configured, under the discovery

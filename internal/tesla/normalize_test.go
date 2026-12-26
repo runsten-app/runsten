@@ -18,7 +18,7 @@ func miles(v float64) float64 { return v * kmPerMile }
 func bar(v float64) float64 { return v * kPaPerBar }
 
 const chargeFields = core.FieldSoC | core.FieldRange | core.FieldCharging | core.FieldConnection |
-	core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldEnergyAdded | core.FieldChargeDetails
+	core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldEnergyAdded | core.FieldChargeDetails | core.FieldScheduledStart
 
 // TestNormalizeOpenings: any value but 0 is open, the driver's side is the left but on a
 // right-hand drive car, and a block without any of them covers them all the same.
@@ -197,6 +197,11 @@ func TestNormalizeCharge(t *testing.T) {
 		body string
 		want core.Snapshot
 	}{
+		{"scheduled", `{"scheduled_charging_pending":true,"scheduled_charging_start_time":1793048400}`, core.Snapshot{
+			ScheduledStart: core.Some(time.Unix(1793048400, 0).UTC(), at),
+		}},
+		{"past start", `{"scheduled_charging_start_time":1793000000}`, core.Snapshot{}},
+		{"milliseconds", `{"scheduled_charging_start_time":1793048400000}`, core.Snapshot{}},
 		{"DC", `{"charging_state": "Charging", "fast_charger_present": true, "fast_charger_type": "Supercharger",
 			"charger_power": 120, "battery_level": 30, "usable_battery_level": 29, "charge_limit_soc": 80, "charge_energy_added": 12.34}`, core.Snapshot{
 			Charging: core.Some(core.ChargingActive, at), Connection: core.Some(core.Connected, at),

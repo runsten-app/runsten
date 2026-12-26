@@ -30,6 +30,7 @@
     "voltage_v": null,
     "phases": null,
     "current_limit_a": null,
+    "scheduled_start_at": null,
     "time_left": null,
     "charger": null
   },

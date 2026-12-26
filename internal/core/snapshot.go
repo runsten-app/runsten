@@ -145,6 +145,8 @@ const (
 	FieldStateOfHealth
 	// FieldSoftwareUpdate is separate because a pending update can be read independently.
 	FieldSoftwareUpdate
+	// FieldScheduledStart covers a source that reports the next scheduled charge.
+	FieldScheduledStart
 
 	fieldCount = iota
 )
@@ -193,7 +195,8 @@ type Snapshot struct {
 	Phases        Value[int]
 	CurrentLimitA Value[float64]
 	// TimeLeft is how long the vehicle expects the charge to run, and to what.
-	TimeLeft Value[TimeLeft]
+	TimeLeft       Value[TimeLeft]
+	ScheduledStart Value[time.Time]
 	// Charger is the charging station and the cable, as the vehicle names them (Tesla).
 	Charger Value[Charger]
 
@@ -460,6 +463,9 @@ func (s *Snapshot) merge(o Snapshot) {
 	}
 	if set(FieldEnergyAdded) {
 		s.EnergyAddedKWh = o.EnergyAddedKWh
+	}
+	if set(FieldScheduledStart) {
+		s.ScheduledStart = o.ScheduledStart
 	}
 	if set(FieldChargeDetails) {
 		s.CurrentA, s.VoltageV, s.Phases, s.CurrentLimitA = o.CurrentA, o.VoltageV, o.Phases, o.CurrentLimitA

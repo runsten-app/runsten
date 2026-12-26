@@ -14,8 +14,9 @@ import (
 func TestStateChargeDetails(t *testing.T) {
 	e, c := readerEnv(t)
 	snap := core.Snapshot{
-		Covers:   core.FieldChargeDetails,
-		CurrentA: core.Some(16.0, h(4, 0)), VoltageV: core.Some(229.0, h(4, 0)), Phases: core.Some(3, h(4, 0)),
+		Covers:         core.FieldChargeDetails | core.FieldScheduledStart,
+		ScheduledStart: core.Some(h(9, 0), h(4, 0)),
+		CurrentA:       core.Some(16.0, h(4, 0)), VoltageV: core.Some(229.0, h(4, 0)), Phases: core.Some(3, h(4, 0)),
 		CurrentLimitA: core.Some(16.0, h(4, 0)),
 		TimeLeft:      core.Some(core.TimeLeft{Duration: 95 * time.Minute, To: core.ToTarget}, h(4, 0)),
 		Charger:       core.Some(core.Charger{Cable: "IEC"}, h(4, 0)),
@@ -34,8 +35,9 @@ func TestStateChargeDetails(t *testing.T) {
 	}
 	for k, want := range map[string]string{
 		"current_a": reading("16"), "voltage_v": reading("229"), "phases": reading("3"), "current_limit_a": reading("16"),
-		"time_left": reading(`{"duration_s":5700,"to":"target"}`),
-		"charger":   reading(`{"brand":null,"type":null,"cable":"IEC"}`),
+		"scheduled_start_at": reading(`"2026-09-28T09:00:00Z"`),
+		"time_left":          reading(`{"duration_s":5700,"to":"target"}`),
+		"charger":            reading(`{"brand":null,"type":null,"cable":"IEC"}`),
 	} {
 		if got := string(st.Charging[k]); got != want {
 			t.Errorf("%s = %s, want %s", k, got, want)
@@ -50,7 +52,7 @@ func TestStateChargeDetails(t *testing.T) {
 	if err := json.Unmarshal([]byte(body), &st); err != nil {
 		t.Fatal(err)
 	}
-	for _, k := range []string{"current_a", "voltage_v", "phases", "current_limit_a", "time_left", "charger"} {
+	for _, k := range []string{"current_a", "voltage_v", "phases", "current_limit_a", "scheduled_start_at", "time_left", "charger"} {
 		if v := string(st.Charging[k]); v != "null" {
 			t.Errorf("%s = %s, want null", k, v)
 		}

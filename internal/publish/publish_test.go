@@ -33,17 +33,18 @@ func TestState(t *testing.T) {
 	full := core.Snapshot{
 		Covers: core.FieldEngine | core.FieldSoC | core.FieldRange | core.FieldCharging | core.FieldConnection |
 			core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldOdometer | core.FieldPosition |
-			core.FieldClimate | core.FieldDoors | core.FieldWindows,
-		Engine:     core.Some(core.EngineStopped, t0),
-		SoC:        core.Some(80.0, t0),
-		RangeKm:    core.Some(312.5, t0),
-		Charging:   core.Some(core.ChargingActive, t0),
-		Connection: core.Some(core.Connected, t0),
-		ChargeType: core.Some(core.AC, t0),
-		PowerW:     core.Some(11040.0, t0),
-		TargetSoC:  core.Some(90.0, t0),
-		OdometerKm: core.Some(12345.0, t0),
-		Position:   core.Some(core.Position{Lat: 59.3293, Lon: 18.0686}, t0),
+			core.FieldScheduledStart | core.FieldClimate | core.FieldDoors | core.FieldWindows,
+		Engine:         core.Some(core.EngineStopped, t0),
+		SoC:            core.Some(80.0, t0),
+		RangeKm:        core.Some(312.5, t0),
+		Charging:       core.Some(core.ChargingActive, t0),
+		Connection:     core.Some(core.Connected, t0),
+		ChargeType:     core.Some(core.AC, t0),
+		PowerW:         core.Some(11040.0, t0),
+		ScheduledStart: core.Some(t0.Add(time.Hour), t0),
+		TargetSoC:      core.Some(90.0, t0),
+		OdometerKm:     core.Some(12345.0, t0),
+		Position:       core.Some(core.Position{Lat: 59.3293, Lon: 18.0686}, t0),
 		// A Tesla's, its preconditioning untold.
 		OutsideTempC: core.Some(-3.5, t0),
 		CabinTempC:   core.Some(19.0, t0),
@@ -96,7 +97,7 @@ func TestState(t *testing.T) {
 			b:       broker(true),
 			want: with(map[string]string{
 				"battery_level": "80", "range_km": "312.5", "charging_status": "charging", "plug": "connected",
-				"charge_type": "AC", "charging_power_kw": "11.04", "target_soc": "90", "odometer_km": "12345",
+				"charge_type": "AC", "charging_power_kw": "11.04", "target_soc": "90", "scheduled_start_at": "2026-10-04T09:00:00Z", "odometer_km": "12345",
 				"engine": "stopped", "location": `{"latitude":59.3293,"longitude":18.0686}`,
 				"read_at": "2026-10-04T08:05:00Z",
 			}, with(climate, openings("2026-10-04T08:05:00Z"))),
@@ -107,7 +108,7 @@ func TestState(t *testing.T) {
 			b:       broker(false),
 			want: with(map[string]string{
 				"battery_level": "80", "range_km": "312.5", "charging_status": "charging", "plug": "connected",
-				"charge_type": "AC", "charging_power_kw": "11.04", "target_soc": "90", "odometer_km": "12345",
+				"charge_type": "AC", "charging_power_kw": "11.04", "target_soc": "90", "scheduled_start_at": "2026-10-04T09:00:00Z", "odometer_km": "12345",
 				"engine": "stopped", "location": "", "read_at": "2026-10-04T08:00:00Z",
 			}, with(climate, openings("2026-10-04T08:00:00Z"))),
 		},
@@ -119,7 +120,7 @@ func TestState(t *testing.T) {
 			b: broker(true),
 			want: with(map[string]string{
 				"battery_level": "0", "range_km": "", "charging_status": "", "plug": "", "charge_type": "",
-				"charging_power_kw": "", "target_soc": "", "odometer_km": "", "engine": "", "location": "",
+				"charging_power_kw": "", "target_soc": "", "scheduled_start_at": "", "odometer_km": "", "engine": "", "location": "",
 				"read_at": "2026-10-04T08:00:00Z",
 			}, with(none, untold)),
 		},
@@ -128,7 +129,7 @@ func TestState(t *testing.T) {
 			b:    broker(true),
 			want: with(map[string]string{
 				"battery_level": "", "range_km": "", "charging_status": "", "plug": "", "charge_type": "",
-				"charging_power_kw": "", "target_soc": "", "odometer_km": "", "engine": "", "location": "", "read_at": "",
+				"charging_power_kw": "", "target_soc": "", "scheduled_start_at": "", "odometer_km": "", "engine": "", "location": "", "read_at": "",
 			}, with(none, untold)),
 		},
 	}
@@ -205,7 +206,7 @@ func TestStateOrder(t *testing.T) {
 	base := "home/cars/vehicles/" + vehicle + "/"
 	want := []string{
 		base + "battery_level", base + "range_km", base + "charging_status", base + "plug", base + "charge_type",
-		base + "charging_power_kw", base + "target_soc", base + "odometer_km", base + "engine", base + "location",
+		base + "charging_power_kw", base + "target_soc", base + "scheduled_start_at", base + "odometer_km", base + "engine", base + "location",
 		base + "read_at", base + "outside_temp_c", base + "cabin_temp_c", base + "climate", base + "preconditioning",
 		base + "battery_heater", base + "climate_setpoint_c", base + "software_version", base + "software_update_status",
 		base + "software_update_version", base + "software_update_download_pct", base + "software_update_install_pct",

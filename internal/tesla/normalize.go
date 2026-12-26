@@ -97,6 +97,8 @@ type chargeState struct {
 	BatteryLevel       *float64 `json:"battery_level"`
 	UsableLevel        *float64 `json:"usable_battery_level"`
 	BatteryRange       *float64 `json:"battery_range"` // mi, rated: a fixed conversion of the usable level
+	ScheduledStart     *int64   `json:"scheduled_charging_start_time"`
+	ScheduledPending   *bool    `json:"scheduled_charging_pending"`
 	ChargingState      *string  `json:"charging_state"`
 	FastChargerPresent *bool    `json:"fast_charger_present"`
 	ChargerPower       *float64 `json:"charger_power"` // kW, whole
@@ -385,7 +387,7 @@ var chargingStates = map[string]core.ChargingStatus{
 func normalizeCharge(c *chargeState, s *core.Snapshot) {
 	at := millis(c.Timestamp)
 	s.Covers |= core.FieldSoC | core.FieldRange | core.FieldCharging | core.FieldConnection |
-		core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldEnergyAdded
+		core.FieldChargeType | core.FieldPower | core.FieldTargetSoC | core.FieldEnergyAdded | core.FieldScheduledStart
 	chargeDetails(c, at, s)
 	s.SoC = number(c.BatteryLevel, at)
 	s.UsableSoC = number(c.UsableLevel, at)
@@ -393,6 +395,12 @@ func normalizeCharge(c *chargeState, s *core.Snapshot) {
 	s.RangeKm = scaled(c.BatteryRange, kmPerMile, at)
 	s.PowerW = scaled(c.ChargerPower, 1000, at)
 	s.TargetSoC = number(c.ChargeLimitSoC, at)
+	// Tesla can keep a start time even after the charge is complete. The start
+	// is in seconds, unlike the block timestamp in milliseconds.
+	if start := seconds(c.ScheduledStart); start.After(at) && start.Year() <= 9999 &&
+		(c.ScheduledPending == nil || *c.ScheduledPending) {
+		s.ScheduledStart = core.Some(start, at)
+	}
 	if c.ChargingState == nil {
 		return
 	}
