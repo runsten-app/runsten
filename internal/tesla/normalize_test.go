@@ -286,24 +286,40 @@ func TestPluggedInWithStaleGear(t *testing.T) {
 	}
 }
 
-func TestParkedWhenPluggedIn(t *testing.T) {
-	for _, tt := range []struct {
-		endpoint Endpoint
-		drive    string
-		want     int64
-	}{
-		{VehicleData, `"drive_state":{"shift_state":"P","timestamp":1793032000000},`, 1793032000000},
-		{VehicleDataCached, "", 1793032171549},
-	} {
-		raw := []byte(`{"response":{` + tt.drive + `"charge_state":{"charging_state":"Stopped","timestamp":1793032171549}}}`)
-		got, err := Normalize(tt.endpoint, raw)
-		if err != nil {
-			t.Fatal(err)
-		}
-		want := core.Some(core.EngineStopped, time.UnixMilli(tt.want).UTC())
-		if got.Covers&core.FieldEngine == 0 || got.Engine != want {
-			t.Errorf("%s: engine %+v, want %+v", tt.endpoint, got.Engine, want)
-		}
+func TestPluggingInPreservesParkTime(t *testing.T) {
+	raw := []byte(`{"response":{
+		"drive_state":{"shift_state":"P","timestamp":1793032000000},
+		"charge_state":{"charging_state":"Stopped","timestamp":1793032171549}}}`)
+	got, err := Normalize(VehicleData, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := core.Some(core.EngineStopped, time.UnixMilli(1793032000000).UTC())
+	if got.Covers&core.FieldEngine == 0 || got.Engine != want {
+		t.Errorf("engine %+v, want %+v", got.Engine, want)
+	}
+}
+
+func TestCachedConnectionPreservesLiveGear(t *testing.T) {
+	live, err := Normalize(VehicleData, []byte(`{"response":{"drive_state":{"shift_state":"D","timestamp":1793032171549}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cached, err := Normalize(VehicleDataCached, []byte(`{"response":{"charge_state":{"charging_state":"Stopped","timestamp":1793032000000}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.UnixMilli(1793032171549).UTC()
+	later := at.Add(time.Minute)
+	current := core.Latest([]core.Record{
+		{FetchedAt: at, CheckedAt: at, Snapshot: live},
+		{FetchedAt: later, CheckedAt: later, Snapshot: cached},
+	})
+	if got := current.Snapshot.Engine; got != core.Some(core.EngineRunning, at) {
+		t.Errorf("cached connection replaced live gear: %+v", got)
+	}
+	if got := current.Snapshot.Connection; !got.OK || got.V != core.Connected {
+		t.Errorf("missing cached connection: %+v", got)
 	}
 }
 
@@ -564,7 +580,7 @@ func TestNormalizeSoftware(t *testing.T) {
 }
 
 // TestNormalizeCached: vehicle_data_cached tells the values of its blocks, each dated by
-// the car's own timestamp. Without a connected cable it cannot tell the mode.
+// the car's own timestamp. Cached data cannot tell the current mode.
 // A car asleep gives no position, model or sheet.
 func TestNormalizeCached(t *testing.T) {
 	raw := []byte(`{"response": {"vin": "LRWYGCEK9MC000000", "state": "offline",
