@@ -200,15 +200,16 @@ func optionOf(o core.MeasurementOption) measurementOptionJSON {
 
 // MeasurementSource describes one observed reporting path without installation identifiers.
 type MeasurementSource struct {
-	Place    string     `json:"place"`
-	PlaceID  string     `json:"place_id"`
-	Number   int        `json:"number" doc:"Charger number within this place and response only."`
-	Charger  string     `json:"charger" enum:"Zappi,Wallbox,other"`
-	Via      string     `json:"via" enum:"Home Assistant,evcc,other"`
-	Vehicle  string     `json:"vehicle" doc:"Vehicle on the last session if specified."`
-	End      time.Time  `json:"ended_at"`
-	Received *time.Time `json:"received_at" nullable:"true" doc:"Last changed session received, unknown for older readings."`
-	Coverage string     `json:"coverage" enum:"complete,partial,unknown"`
+	Place           string     `json:"place"`
+	PlaceID         string     `json:"place_id"`
+	Number          int        `json:"number" doc:"Charger number within this place and response only."`
+	Charger         string     `json:"charger" enum:"Zappi,Wallbox,other"`
+	Via             string     `json:"via" enum:"Home Assistant,evcc,other"`
+	Vehicle         string     `json:"vehicle" doc:"Vehicle on the last session if specified."`
+	FirstObservedAt time.Time  `json:"first_observed_at" doc:"Earliest session start within visible history, clipped to its lower bound. This does not indicate installation."`
+	End             time.Time  `json:"ended_at" doc:"Latest visible session end, independent of retirement."`
+	Received        *time.Time `json:"received_at" nullable:"true" doc:"Last changed session received, unknown for older readings."`
+	Coverage        string     `json:"coverage" enum:"complete,partial,unknown"`
 }
 type measurementSourcesJSON struct {
 	Items []MeasurementSource `json:"items" nullable:"false"`

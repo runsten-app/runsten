@@ -698,3 +698,49 @@ func TestCorrectedDeliveryChoice(t *testing.T) {
 		t.Fatal("replacement kept old periods")
 	}
 }
+
+func TestMeasurementSourcePeriod(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := t.Context()
+	a, _ := newVehicle(t, s, "driver", "WBA00000000000001")
+	place, err := s.CreatePlace(ctx, a, home(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(m core.ChargingMeasurement) {
+		t.Helper()
+		if err := s.PutMeasurement(ctx, a, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	latest := core.ChargingMeasurement{
+		MeasurementKey: core.MeasurementKey{Source: "ha", Instance: "garage", ExternalKey: "2"},
+		PlaceID:        place, Start: t0, End: t0.Add(time.Hour), Coverage: "complete", Method: "session", ResolutionKWh: 0.1, KWh: 22,
+	}
+	early := latest
+	early.ExternalKey, early.Coverage = "1", "partial"
+	early.Start, early.End = t0.Add(-3*time.Hour), t0.Add(-2*time.Hour)
+	put(early)
+	put(latest)
+	check := func(from, first time.Time) time.Time {
+		t.Helper()
+		paths, err := s.MeasurementSources(ctx, a, from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(paths) != 1 || !paths[0].FirstObservedAt.Equal(first) || !paths[0].End.Equal(latest.End) ||
+			paths[0].Coverage != latest.Coverage || paths[0].Received == nil {
+			t.Fatalf("want first observation %v and latest session details, got %+v", first, paths)
+		}
+		return *paths[0].Received
+	}
+	before := check(time.Time{}, early.Start)
+	early.Start = early.Start.Add(15 * time.Minute)
+	put(early)
+	if !check(time.Time{}, early.Start).After(before) {
+		t.Fatal("late correction did not advance receipt time")
+	}
+	cutoff := early.Start.Add(time.Minute)
+	check(cutoff, cutoff)
+	check(early.End, latest.Start)
+}
