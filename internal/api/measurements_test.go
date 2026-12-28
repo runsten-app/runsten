@@ -175,7 +175,21 @@ func (m *memReader) EditMeasurement(_ context.Context, _, _ string, _ EventRef, 
 }
 
 func (m *memReader) MeasurementSources(context.Context, string, time.Time) ([]MeasurementSource, error) {
-	return nil, nil
+	return m.measurementPaths, nil
+}
+
+func TestMeasurementSourcesReadOnly(t *testing.T) {
+	e, c := readerEnv(t)
+	first := time.Date(2026, 9, 1, 10, 0, 0, 0, time.UTC)
+	e.reader.measurementPaths = []MeasurementSource{{
+		Place: "Home", PlaceID: placeID(1), Number: 1, Charger: "Wallbox", Via: "evcc",
+		FirstObservedAt: first, End: first.Add(time.Hour), Coverage: "complete",
+	}}
+	url := e.api.URL + "/api/v1/charging-measurements/sources"
+	r, b := withBearer(t, http.MethodGet, url, tokenWith(t, e, c), "", "")
+	if r.status != http.StatusOK || !strings.Contains(b, `"first_observed_at":"2026-09-01T10:00:00Z"`) {
+		t.Fatalf("sources %d %s", r.status, b)
+	}
 }
 
 func (m *memReader) UnassignedMeasurements(_ context.Context, _ string, _ time.Time, _ string) ([]UnassignedMeasurement, string, error) {

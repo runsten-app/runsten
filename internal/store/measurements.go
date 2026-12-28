@@ -379,15 +379,16 @@ func (s *Store) MeasurementSources(ctx context.Context, account string, from tim
  CASE lower(m.charger) WHEN 'zappi' THEN 'Zappi' WHEN 'wallbox' THEN 'Wallbox' ELSE 'other' END,
  CASE WHEN lower(m.source) IN ('ha','homeassistant','home-assistant','home_assistant') THEN 'Home Assistant'
  WHEN lower(m.source)='evcc' THEN 'evcc' ELSE 'other' END,
- coalesce(m.vehicle_id::text,''),m.ended_at,max(m.received_at) OVER (PARTITION BY p.id,m.charger,m.source,m.instance),m.coverage
+ coalesce(m.vehicle_id::text,''),greatest(min(m.started_at) OVER path,$1),m.ended_at,max(m.received_at) OVER path,m.coverage
  FROM charging_measurements m JOIN places p ON (p.account_id,p.id)=(m.account_id,m.place_id)
  WHERE m.ended_at>$1 AND m.method<>'manual'
+ WINDOW path AS (PARTITION BY p.id,m.charger,m.source,m.instance)
  ORDER BY p.id,m.charger,m.source,m.instance,m.ended_at DESC,m.received_at DESC NULLS LAST,m.id`, from)
 		if err != nil {
 			return fmt.Errorf("querying sources: %w", err)
 		}
 		var x api.MeasurementSource
-		_, err = pgx.ForEachRow(rows, []any{&x.Place, &x.PlaceID, &x.Number, &x.Charger, &x.Via, &x.Vehicle, &x.End, &x.Received, &x.Coverage}, func() error { out = append(out, x); return nil })
+		_, err = pgx.ForEachRow(rows, []any{&x.Place, &x.PlaceID, &x.Number, &x.Charger, &x.Via, &x.Vehicle, &x.FirstObservedAt, &x.End, &x.Received, &x.Coverage}, func() error { out = append(out, x); return nil })
 		if err != nil {
 			return fmt.Errorf("scanning sources: %w", err)
 		}
