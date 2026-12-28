@@ -199,8 +199,8 @@ func TestVariantsJSON(t *testing.T) {
 		},
 		{
 			"a Polestar of the Data Portal: the brand's, those of its year first", polestarVIN, polestarDetails(2024),
-			"ps2-sr-2024* ps2-lr-single-2024* ps2-lr-dual-2021* ps3-2024* ps4-2024* " +
-				"ps2-sr-2021 ps2-sr-2022 ps2-sr-2025 ps2-lr-single-2021 ps2-lr-dual-2025 ps3-rear-2026 ps3-dual-2026 ps5-2025",
+			"ps2-sr-2024* ps2-lr-single-2024* ps2-lr-dual-2021* ps2-lr-dual-2025* ps3-2024* ps4-2024* " +
+				"ps2-sr-2021 ps2-sr-2022 ps2-sr-2025 ps2-lr-single-2021 ps3-rear-2026 ps3-dual-2026 ps5-2025",
 		},
 		{"unknown family", "", details("EX-SIM", 2026, 80, true), ""},
 		{
