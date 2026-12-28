@@ -508,6 +508,29 @@ func TestCollectorDay(t *testing.T) {
 	t.Logf("calls: vehicle %d, vehicle_data %d", len(cc.at[tesla.VehicleState]), len(data))
 }
 
+func TestObservePluggingIn(t *testing.T) {
+	var src Source
+	var a collector.Activity
+	for _, step := range []struct {
+		status            string
+		driving, charging bool
+	}{
+		{"Disconnected", true, false},
+		{"Stopped", false, false},
+		{"Charging", false, true},
+		{"Complete", false, false},
+		{"Disconnected", true, false},
+	} {
+		raw := []byte(`{"response":{"drive_state":{"shift_state":"D"},"charge_state":{"charging_state":"` + step.status + `"}}}`)
+		if err := src.Observe(collector.Endpoint(tesla.VehicleData), raw, &a); err != nil {
+			t.Fatal(err)
+		}
+		if a.Driving != step.driving || a.Charges != step.charging {
+			t.Errorf("%s: activity %+v, want driving %v, charging %v", step.status, a, step.driving, step.charging)
+		}
+	}
+}
+
 func TestObserveBusy(t *testing.T) {
 	var src Source
 	data := collector.Endpoint(tesla.VehicleData)
