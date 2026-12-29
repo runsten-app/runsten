@@ -195,15 +195,25 @@ func refuelTime(id string) (time.Time, error) {
 	return ref.DetectedAt, nil
 }
 
-// refuelAt answers the vehicle's refuel detected at at.
-func (s *Server) refuelAt(ctx context.Context, v Vehicle, at time.Time) (*body[refuelJSON], error) {
-	h, l, err := s.refuelHistory(ctx, v.ID)
+// findRefuel finds the vehicle's refuel detected at at in its history, by its index there:
+// one that the account's history hides is not found, and is not to be written to either.
+func (s *Server) findRefuel(ctx context.Context, vehicleID string, at time.Time) (RefuelHistory, int, error) {
+	h, l, err := s.refuelHistory(ctx, vehicleID)
 	if err != nil {
-		return nil, err
+		return h, -1, err
 	}
 	i := slices.IndexFunc(h.Refuels, func(r core.Refuel) bool { return r.DetectedAt.Equal(at) })
 	if i < 0 || l.hides(h.Refuels[i].Filled, h.Refuels[i].Filled) {
-		return nil, apiError(http.StatusNotFound, codeNotFound, "no such refuel")
+		return h, -1, apiError(http.StatusNotFound, codeNotFound, "no such refuel")
+	}
+	return h, i, nil
+}
+
+// refuelAt answers the vehicle's refuel detected at at.
+func (s *Server) refuelAt(ctx context.Context, v Vehicle, at time.Time) (*body[refuelJSON], error) {
+	h, i, err := s.findRefuel(ctx, v.ID, at)
+	if err != nil {
+		return nil, err
 	}
 	out, err := s.refuelsOf(ctx, h, v, []int{i})
 	if err != nil {
@@ -246,6 +256,9 @@ func (s *Server) putRefuelCost(ctx context.Context, in *refuelCostInput) (*body[
 	if err != nil {
 		return nil, err
 	}
+	if _, _, err := s.findRefuel(ctx, v.ID, at); err != nil {
+		return nil, err
+	}
 	e := core.RefuelCost{RefuelDetectedAt: at, AmountMinor: in.Body.AmountMinor}
 	if in.Body.Litres != nil {
 		e.Litres = core.Value[float64]{V: *in.Body.Litres, OK: true}
@@ -271,6 +284,9 @@ func (s *Server) deleteRefuelCost(ctx context.Context, in *refuelCostDelete) (*s
 	}
 	at, err := refuelTime(in.ID)
 	if err != nil {
+		return nil, err
+	}
+	if _, _, err := s.findRefuel(ctx, v.ID, at); err != nil {
 		return nil, err
 	}
 	if err := s.Refuels.DeleteRefuelCost(ctx, sessionFrom(ctx).AccountID, v.ID, at); err != nil {
@@ -339,6 +355,9 @@ func (s *Server) attachRefuelOrphan(ctx context.Context, in *attachRefuelInput) 
 	if err != nil {
 		return nil, err
 	}
+	if _, _, err := s.findRefuel(ctx, v.ID, at); err != nil {
+		return nil, err
+	}
 	if err := s.Refuels.AttachRefuelCost(ctx, sessionFrom(ctx).AccountID, in.ID, v.ID, at); err != nil {
 		return nil, s.refuelCostError("refuel cost not attached", "no such entered cost or refuel", err)
 	}
@@ -369,8 +388,8 @@ func (s *Server) refuelCostError(msg, notFound string, err error) error {
 // registerRefuels registers the refuels and their entered costs.
 func (s *Server) registerRefuels(api huma.API) {
 	const (
-		errRefuel = "`not_found`: no such vehicle in the account, or no such refuel for it."
-		errOrphan = "`not_found`: no such entered cost in the account, or no such vehicle or refuel."
+		errRefuel = "`not_found`: no such vehicle in the account, or no such refuel for it (or one the account's history hides)."
+		errOrphan = "`not_found`: no such entered cost in the account, or no such vehicle or refuel (or one the account's history hides)."
 		forbidden = errCrossOrigin + " " + errFeature
 	)
 	costs := huma.Middlewares{s.requireCosts}
@@ -416,7 +435,7 @@ func (s *Server) registerRefuels(api huma.API) {
 		OperationID: "deleteRefuelCost", Method: http.MethodDelete, Path: "/vehicles/{vehicle}/refuels/{id}/cost", Tags: []string{"costs"},
 		Summary: "Delete the entered cost of a refuel", Description: "The refuel's cost is unknown again.",
 		DefaultStatus: http.StatusNoContent, Middlewares: costs,
-	}, "Deleted.", deleted("`not_found`: no such vehicle in the account, no such refuel for it, or the refuel has no entered cost.")),
+	}, "Deleted.", deleted("`not_found`: no such vehicle in the account, no such refuel for it (or one the account's history hides), or the refuel has no entered cost.")),
 		s.deleteRefuelCost)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "putRefuelCountry", Method: http.MethodPut, Path: "/vehicles/{vehicle}/refuels/{id}/country", Tags: []string{"costs"},

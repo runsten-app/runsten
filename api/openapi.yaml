@@ -13346,7 +13346,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such entered cost in the account, or no such vehicle or refuel."
+          description: "`not_found`: no such entered cost in the account, or no such vehicle or refuel (or one the account's history hides)."
         "409":
           content:
             application/json:
@@ -16455,7 +16455,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it (or one the account's history hides)."
         "429":
           content:
             application/json:
@@ -16523,7 +16523,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, no such refuel for it, or the refuel has no entered cost."
+          description: "`not_found`: no such vehicle in the account, no such refuel for it (or one the account's history hides), or the refuel has no entered cost."
         "500":
           content:
             application/json:
@@ -16592,7 +16592,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it (or one the account's history hides)."
         "415":
           content:
             application/json:

@@ -410,6 +410,55 @@ func TestRefuelOrphansJSON(t *testing.T) {
 	}
 }
 
+// A refuel the account's history hides is not found, and no request changes its cost.
+func TestRefuelCostHidden(t *testing.T) {
+	e, c := refuelEnv(t)
+	base := e.api.URL + "/api/v1"
+	lunch := base + "/vehicles/" + car + "/refuels/" + lunchRefuel + "/cost"
+	if resp, body := do(t, noFollow(), http.MethodPut, lunch, jsonType, refuelBody, c); resp.status != http.StatusOK {
+		t.Fatalf("put before the limit: %d %s", resp.status, body)
+	}
+	orphan := EnteredRefuelCost{ID: costID(9), VehicleID: car, EnteredAt: t0, RefuelCost: core.RefuelCost{
+		RefuelDetectedAt: h(20, 0), WindowAfter: h(19, 0), WindowBefore: h(20, 0), AmountMinor: 4200,
+	}}
+	attach := `{"vehicle":"` + car + `","refuel":"` + lunchRefuel + `"}`
+	e.server.Limits = &historyLimit{account: account, from: h(16, 0)}
+	entered := e.refuels.entered[0]
+	for _, tt := range []struct {
+		name, method, url, body string
+		entered                 []EnteredRefuelCost
+	}{
+		{"entered", http.MethodPut, lunch, refuelBody, nil},
+		{"replaced", http.MethodPut, lunch, `{"amount_minor":1,"litres":null,"note":null}`, []EnteredRefuelCost{entered}},
+		{"deleted", http.MethodDelete, lunch, "", []EnteredRefuelCost{entered}},
+		{"an orphan attached", http.MethodPut, base + "/refuel-costs/orphans/" + costID(9) + "/refuel", attach, []EnteredRefuelCost{orphan}},
+		{
+			"an orphan attached to one with a cost", http.MethodPut, base + "/refuel-costs/orphans/" + costID(9) + "/refuel", attach,
+			[]EnteredRefuelCost{entered, orphan},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e.refuels.entered = slices.Clone(tt.entered)
+			typ := ""
+			if tt.body != "" {
+				typ = jsonType
+			}
+			resp, body := do(t, noFollow(), tt.method, tt.url, typ, tt.body, c)
+			if resp.status != http.StatusNotFound {
+				t.Errorf("status %d %s", resp.status, body)
+			}
+			wantError(t, body, codeNotFound)
+			if !slices.Equal(e.refuels.entered, tt.entered) {
+				t.Errorf("costs %+v, want %+v", e.refuels.entered, tt.entered)
+			}
+		})
+	}
+	e.server.Limits = &historyLimit{account: account, from: h(12, 15)} // dated at the limit: shown
+	if resp, body := do(t, noFollow(), http.MethodPut, lunch, jsonType, refuelBody, c); resp.status != http.StatusOK {
+		t.Errorf("put on a refuel at the limit: %d %s", resp.status, body)
+	}
+}
+
 func TestRefuelErrors(t *testing.T) {
 	e, c := refuelEnv(t)
 	logs := logged(e)
