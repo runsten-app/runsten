@@ -402,6 +402,60 @@ func TestRefuels(t *testing.T) {
 			}},
 		},
 		{
+			// The trip meter tells no drive yet, the odometer does, and no range tells whether
+			// the tank was filled before it or on the way.
+			name: "no range, and read on the next drive",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 0, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, loc(home, m(0))), rec(0, 0, odoAt(1000, 0)),
+				rec(60, 60, useAt(14, 7, 0, 60)), rec(60, 60, tankAt(60, 60)), rec(60, 60, loc(work, m(60))), rec(60, 60, odoAt(1043, 60)),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(60)}, LevelBeforeL: 10, LevelAfterL: 60, OdometerKm: Some(1043.0, m(60)),
+			}},
+		},
+		{
+			name: "no range and no odometer, and read on the next drive",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 0, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, loc(home, m(0))),
+				rec(60, 60, useAt(14, 7, 0, 60)), rec(60, 60, tankAt(60, 60)), rec(60, 60, loc(work, m(60))),
+			},
+			want: []Refuel{{DetectedAt: m(60), Filled: Bounds{m(0), m(60)}, LevelBeforeL: 10, LevelAfterL: 60}},
+		},
+		{
+			// As above, but the range jumped: filled before the drive, whose fuel no meter tells yet.
+			name: "the jump and the level read on the next drive",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 100, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, loc(home, m(0))), rec(0, 0, odoAt(1000, 0)),
+				rec(60, 60, useAt(14, 7, 700, 60)), rec(60, 60, tankAt(60, 60)), rec(60, 60, loc(work, m(60))), rec(60, 60, odoAt(1043, 60)),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(60)}, LevelBeforeL: 10, LevelAfterL: 60,
+				Position: Some(home, m(0)), OdometerKm: Some(1000.0, m(0)),
+			}},
+		},
+		{
+			name: "the jump and the level read on the next drive, no odometer",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 100, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, loc(home, m(0))),
+				rec(60, 60, useAt(14, 7, 700, 60)), rec(60, 60, tankAt(60, 60)), rec(60, 60, loc(work, m(60))),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(60)}, LevelBeforeL: 10, LevelAfterL: 60, Position: Some(home, m(0)),
+			}},
+		},
+		{
+			// The range rose twice on one drive: filled before it, or on the way.
+			name: "two rises of the range on the next drive",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 100, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, loc(home, m(0))), rec(0, 0, odoAt(1000, 0)),
+				rec(30, 30, useAt(14, 7, 400, 30)), rec(30, 30, odoAt(1020, 30)), rec(30, 30, loc(station, m(30))),
+				rec(60, 60, useAt(14, 7, 700, 60)), rec(60, 60, tankAt(60, 60)), rec(60, 60, loc(work, m(60))), rec(60, 60, odoAt(1043, 60)),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(60)}, LevelBeforeL: 10, LevelAfterL: 60, OdometerKm: Some(1043.0, m(60)),
+			}},
+		},
+		{
 			name: "a trip meter started again more than once",
 			records: []Record{
 				rec(0, 0, useAt(0.2, 7, 0, 0)), rec(0, 0, tankAt(9, 0)), rec(0, 0, loc(station, m(0))), rec(0, 0, odoAt(1000, 0)),

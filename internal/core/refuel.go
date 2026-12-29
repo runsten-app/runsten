@@ -64,9 +64,11 @@ func stamp[T any](v Value[T], row time.Time, p Params) time.Time {
 // trip meter, and what was burned over it.
 type fuelUse struct {
 	rangeKm, meterKm, burnedL Value[float64]
-	// odometerKm is the odometer where the trip meter was last told (withOdometers), and
-	// driving that the vehicle has left since, on a drive the trip meter does not tell yet.
+	// odometerKm and position are the vehicle's where the trip meter was last told
+	// (withPlaces), and driving that it has left since, on a drive the trip meter does not
+	// tell yet.
 	odometerKm Value[float64]
+	position   Value[Position]
 	driving    bool
 }
 
@@ -176,7 +178,7 @@ func refuels(ps []point, settled time.Time, p Params) []Refuel {
 		}
 		if pt.at.After(settled) && pt.at.Sub(low.seen) <= p.MaxLevelAge && p.refueled(low.level, pt.snap.FuelL) {
 			until := settledBy(pt, uses, p)
-			r, stood := refuelAt(pt, low, fetchedBy(uses, until), fetchedBy(odometers, until), p)
+			r, stood := refuelAt(pt, low, fetchedBy(uses, until), fetchedBy(odometers, until), fetchedBy(positions, until), p)
 			// The vehicle may date a level before what was read earlier.
 			r.Filled.After = earlier(r.Filled.After, earlier(r.Filled.Before, r.DetectedAt))
 			by := r.Filled.Before // when it was filled at the latest, or drove off
@@ -230,12 +232,13 @@ func settledBy(high point, uses []told[fuelUse], p Params) time.Time {
 }
 
 // refuelAt describes the refuel that high reveals, the tank's level read before it being
-// low, from the fuel uses and the odometers. stood is until when the vehicle stayed where it
-// was filled (stoodUntil): zero when it drove between the bounds.
+// low, from the fuel uses, the odometers and the positions. stood is until when the vehicle
+// stayed where it was filled (stoodUntil): zero when it drove between the bounds, or may
+// have.
 //
 // The old level may be told late, read after the refuel already: the refuel happened
 // after the use before the one read with it.
-func refuelAt(high point, low lowLevel, uses []told[fuelUse], odometers []told[float64], p Params) (r Refuel, stood time.Time) {
+func refuelAt(high point, low lowLevel, uses []told[fuelUse], odometers []told[float64], positions []told[Position], p Params) (r Refuel, stood time.Time) {
 	lowAt, highAt := stamp(low.level, low.row, p), stamp(high.snap.FuelL, high.row, p)
 	r = Refuel{
 		DetectedAt: high.at, Filled: Bounds{After: lowAt, Before: highAt},
@@ -246,13 +249,13 @@ func refuelAt(high point, low lowLevel, uses []told[fuelUse], odometers []told[f
 	}
 	first := max(0, low.use-1)
 	from := low.use - first
-	uses = withOdometers(uses[first:], odometers, p)
+	uses = withPlaces(uses[first:], odometers, positions, p)
 	last := 0 // the latest use of an upload no later than the new level's
 	for last+1 < len(uses) && !uses[last+1].at.After(highAt.Add(p.MaxUploadSpan)) {
 		last++
 	}
 	r.Filled.After = uses[0].at
-	stood = stoodUntil(uses[:last+1], p)
+	stood = stoodUntil(uses[:last+1], false, p)
 	jump := p.MinRangePerL * (r.LevelAfterL - r.LevelBeforeL)
 	jumped := -1 // the use before the first jump
 	for i := 1; i < len(uses) && uses[i-1].at.Before(highAt.Add(-p.MaxUploadSpan)); i++ {
@@ -264,7 +267,7 @@ func refuelAt(high point, low lowLevel, uses []told[fuelUse], odometers []told[f
 			// After another jump, nothing tells which was the refuel's: it was filled at
 			// either, and its place is known only if the vehicle never drove between.
 			r.Filled = Bounds{After: uses[jumped].at, Before: earlier(b.at, highAt)}
-			stood = stoodUntil(uses[jumped:i+1], p)
+			stood = stoodUntil(uses[jumped:i+1], true, p)
 		}
 	}
 
@@ -276,50 +279,75 @@ func refuelAt(high point, low lowLevel, uses []told[fuelUse], odometers []told[f
 	return r, stood
 }
 
-// withOdometers returns uses with the odometer of the upload of each, when it was read. A
-// trip meter that has not changed tells that no drive ended since: where the odometer
-// moved all the same, one is in progress, and the odometer stays that of the trip meter.
-// Unless it moved by all the meter holds, which is another drive of the same distance.
-func withOdometers(uses []told[fuelUse], odometers []told[float64], p Params) []told[fuelUse] {
+// withPlaces returns uses with the odometer and the position of the upload of each, when
+// they were read. A trip meter that has not changed tells that no drive ended since: where
+// the odometer moved all the same, or the position when no odometer tells, one is in
+// progress, and both stay those of the trip meter. Unless the odometer moved by all the
+// meter holds, which is another drive of the same distance.
+func withPlaces(uses []told[fuelUse], odometers []told[float64], positions []told[Position], p Params) []told[fuelUse] {
 	uses = slices.Clone(uses)
 	for i, u := range uses {
-		if o, ok := latestTold(odometers, u.at.Add(p.MaxUploadSpan)); ok && !o.at.Before(u.at.Add(-p.MaxUploadSpan)) {
-			uses[i].v.odometerKm = known(o.v)
-		}
+		uses[i].v.odometerKm = toldWith(odometers, u.at.Add(p.MaxUploadSpan), 2*p.MaxUploadSpan)
+		uses[i].v.position = toldWith(positions, u.at, p.MaxUploadSpan) // where it is later may be driven to
 		if i == 0 {
 			continue
 		}
 		a, b := uses[i-1].v, &uses[i].v
-		drove, gained := diff(b.odometerKm, a.odometerKm), diff(b.meterKm, a.meterKm)
-		if drove.OK && drove.V > p.MaxMeterGapKm && gained.OK && gained.V == 0 && math.Abs(drove.V-b.meterKm.V) > p.MaxMeterGapKm {
-			b.odometerKm, b.driving = a.odometerKm, true
+		if gained := diff(b.meterKm, a.meterKm); !gained.OK || gained.V != 0 {
+			continue
+		}
+		drove := diff(b.odometerKm, a.odometerKm)
+		if drove.OK && math.Abs(drove.V-b.meterKm.V) <= p.MaxMeterGapKm {
+			continue
+		}
+		if !drove.OK && a.position.OK && b.position.OK {
+			drove = known(distanceM(a.position.V, b.position.V) / 1000)
+		}
+		if drove.OK && drove.V > p.MaxMeterGapKm {
+			b.odometerKm, b.position, b.driving = a.odometerKm, a.position, true
 		}
 	}
 	return uses
 }
 
+// toldWith returns the latest value of vs the vehicle dated within span before t.
+func toldWith[T any](vs []told[T], t time.Time, span time.Duration) Value[T] {
+	if v, ok := latestTold(vs, t); ok && !v.at.Before(t.Add(-span)) {
+		return known(v.v)
+	}
+	return Value[T]{}
+}
+
 // stoodUntil returns the latest of consecutive uses the vehicle had not driven by, by its
 // trip meter and, when it was read, its odometer: a meter that started again may tell too
-// little. Zero when it drove, or may have.
-func stoodUntil(uses []told[fuelUse], p Params) (at time.Time) {
+// little. Zero when it drove, or may have. On a drive in progress, it may have been filled
+// before or on the way: jumped tells that the range rose by the last of uses, and that a
+// drive in progress only then began at the refuel.
+func stoodUntil(uses []told[fuelUse], jumped bool, p Params) time.Time {
+	last := len(uses) - 1
 	meter := counted(uses, func(u fuelUse) Value[float64] { return u.meterKm }, p)
 	if !meter.OK || meter.V > p.MaxRefuelMoveKm {
 		return time.Time{}
 	}
-	if odometer := diff(uses[len(uses)-1].v.odometerKm, uses[0].v.odometerKm); odometer.OK && odometer.V > p.MaxRefuelMoveKm {
+	if odometer := diff(uses[last].v.odometerKm, uses[0].v.odometerKm); odometer.OK && odometer.V > p.MaxRefuelMoveKm {
 		return time.Time{}
 	}
-	for _, u := range uses {
-		if !u.v.driving {
-			at = u.at
-		}
+	switch i := slices.IndexFunc(uses, func(u told[fuelUse]) bool { return u.v.driving }); {
+	case i < 0:
+		return uses[last].at
+	case i == last && jumped:
+		return uses[last-1].at
 	}
-	return at
+	return time.Time{}
 }
 
-// burned sums the fuel burned over consecutive uses. The rounding of the average may take
-// a little of it back between two uses: never below zero.
+// burned sums the fuel burned over consecutive uses: unknown on a drive in progress, which
+// the trip meter does not tell yet. The rounding of the average may take a little of it
+// back between two uses: never below zero.
 func burned(uses []told[fuelUse], p Params) Value[float64] {
+	if uses[len(uses)-1].v.driving {
+		return Value[float64]{}
+	}
 	b := counted(uses, func(u fuelUse) Value[float64] { return u.burnedL }, p)
 	b.V = max(0, b.V)
 	return b
