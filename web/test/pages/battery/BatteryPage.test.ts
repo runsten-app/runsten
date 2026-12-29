@@ -25,7 +25,7 @@ beforeEach(() => {
 const vehicle = vehicles.items[0]?.id ?? ''
 
 describe('BatteryPage', () => {
-  it('shows the two sentences of honesty, the figures and the two charts', async () => {
+  it('shows the two sentences of honesty, the figures and the trend, details and range', async () => {
     const { wrapper } = mountWith(BatteryPage, { props: { vehicle } })
     await flushPromises()
     expect(wrapper.find('.v-main h1').text()).toBe('Battery')
@@ -33,7 +33,7 @@ describe('BatteryPage', () => {
     expect(wrapper.find('.intro').text()).toContain("Runsten estimates your battery's capacity")
     expect(wrapper.find('.intro').text()).toContain('A single estimate is approximate')
     expect(wrapper.find('.battery-tiles').exists()).toBe(true)
-    expect(wrapper.findAll('.chart-frame')).toHaveLength(2)
+    expect(wrapper.findAll('.chart-frame')).toHaveLength(3)
   })
 
   // An estimate among the health's figures: the health's tab is current.

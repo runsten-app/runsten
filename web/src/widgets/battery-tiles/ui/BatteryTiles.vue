@@ -43,31 +43,20 @@ const tiles = computed<Tile[]>(() => {
         : b.current
           ? f.quantity(b.current.capacity_kwh, 'kWh')
           : t('battery.tile.notEnough'),
-      notes: [
-        ...(b.current
-          ? [
-              ...(remaining.value
-                ? [t('battery.tile.estimated', { kwh: f.quantity(b.current.capacity_kwh, 'kWh') })]
-                : []),
-              t('battery.tile.between', {
-                q1: f.quantity(b.current.q1_kwh, 'kWh'),
-                q3: f.quantity(b.current.q3_kwh, 'kWh'),
-              }),
-              // The rated estimates alone, once they are enough: the reader sees why the
-              // other points do not move it.
-              ...(b.basis === 'rated' ? [t('battery.tile.ratedBasis')] : []),
-            ]
-          : [t('battery.tile.need', Math.max(1, minEstimates - b.estimates.length))]),
-        // A vehicle that tells a rated range: what a km of it holds, its estimates rest on.
-        ...(b.rated_efficiency
-          ? [
-              t('battery.tile.efficiency', {
-                value: f.quantity(b.rated_efficiency.kwh_per_km * 100, 'kWhPer100km'),
-                n: b.rated_efficiency.charges,
-              }),
-            ]
-          : []),
-      ],
+      notes: b.current
+        ? [
+            ...(b.reference
+              ? [
+                  t('battery.tile.estimated', {
+                    kwh: f.quantity(b.current.capacity_kwh, 'kWh'),
+                    ref: f.quantity(b.reference.capacity_kwh, 'kWh'),
+                  }),
+                ]
+              : []),
+            t('battery.tile.window', { n: b.current.estimates }),
+            ...(b.basis === 'rated' ? [t('battery.tile.ratedBasis')] : []),
+          ]
+        : [t('battery.tile.need', Math.max(1, minEstimates - b.estimates.length))],
     },
     {
       key: 'reference',
@@ -305,6 +294,13 @@ dd {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 24px;
+}
+.notes {
+  flex: 1 1 11rem;
+}
+.notes .note:first-child {
+  font-size: 1.15rem;
+  color: rgb(var(--v-theme-on-surface));
 }
 .notes .note {
   font-size: 0.875rem;

@@ -985,7 +985,8 @@
     "tile": {
       "remaining": "Capacità residua",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} stimati",
+      "estimated": "{kwh} su {ref}",
+      "window": "Mediana delle ultime {n} stime",
       "gaugeText": "Circa {pct}, tra {low} e {high}",
       "capacity": "Capacità stimata",
       "between": "tra {q1} e {q3}",
@@ -1043,7 +1044,13 @@
         "title": "Capacità stimata",
         "power": "Potenza di ricarica",
         "billed": "Energia fatturata",
-        "band": "Metà centrale delle stime (Q1–Q3)",
+        "trend": "Andamento della capacità",
+        "calculation": "Come viene stimata la capacità?",
+        "charges": "Stime per ricarica",
+        "allEstimates": "Tutte le stime",
+        "fromPower": "Dalla potenza di ricarica",
+        "fromBilled": "Dall’energia fatturata",
+        "fromRated": "Dall’autonomia nominale",
         "median": "Mediana mensile",
         "reference": "Riferimento",
         "summary": "Capacità stimata da {first} a {firstAt} a {last} a {lastAt}.",
@@ -1054,7 +1061,9 @@
         "noOdometer": "Nessuna stima ha un contachilometri.",
         "none": "Ancora nessuna stima: serve una ricarica di almeno il 20 %.",
         "hint": "Selezioni un punto per vederne la ricarica.",
-        "rated": "Autonomia nominale"
+        "rated": "Autonomia nominale",
+        "count": "{n} stima | {n} stime",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Autonomia al 100 % (stima dell’auto)",
