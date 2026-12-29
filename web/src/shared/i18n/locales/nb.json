@@ -985,7 +985,8 @@
     "tile": {
       "remaining": "Gjenværende kapasitet",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} anslått",
+      "estimated": "{kwh} av {ref}",
+      "window": "Median av de siste {n} estimatene",
       "gaugeText": "Omtrent {pct}, mellom {low} og {high}",
       "capacity": "Anslått kapasitet",
       "between": "mellom {q1} og {q3}",
@@ -1043,7 +1044,12 @@
         "title": "Anslått kapasitet",
         "power": "Ladeeffekt",
         "billed": "Fakturert energi",
-        "band": "Midterste halvdel av anslagene (Q1–Q3)",
+        "trend": "Kapasitet over tid",
+        "calculation": "Hvordan beregnes kapasiteten?",
+        "charges": "Estimater per lading",
+        "fromPower": "Fra ladeeffekt",
+        "fromBilled": "Fra fakturert energi",
+        "fromRated": "Fra nominell rekkevidde",
         "median": "Median per måned",
         "reference": "Referanse",
         "summary": "Anslått kapasitet fra {first} i {firstAt} til {last} i {lastAt}.",
@@ -1054,7 +1060,9 @@
         "noOdometer": "Ingen anslag har kilometerstand.",
         "none": "Ingen anslag ennå: det krever en lading på minst 20 %.",
         "hint": "Velg et punkt for å se ladingen.",
-        "rated": "Nominell rekkevidde"
+        "rated": "Nominell rekkevidde",
+        "count": "{n} estimat | {n} estimater",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Rekkevidde ved 100 % (bilens anslag)",

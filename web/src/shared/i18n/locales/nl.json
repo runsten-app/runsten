@@ -985,7 +985,8 @@
     "tile": {
       "remaining": "Resterende capaciteit",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} geschat",
+      "estimated": "{kwh} van {ref}",
+      "window": "Mediaan van de laatste {n} schattingen",
       "gaugeText": "Ongeveer {pct}, tussen {low} en {high}",
       "capacity": "Geschatte capaciteit",
       "between": "tussen {q1} en {q3}",
@@ -1043,7 +1044,12 @@
         "title": "Geschatte capaciteit",
         "power": "Laadvermogen",
         "billed": "Gefactureerde energie",
-        "band": "Middelste helft van de schattingen (Q1–Q3)",
+        "trend": "Capaciteitsverloop",
+        "calculation": "Hoe wordt de capaciteit geschat?",
+        "charges": "Schattingen per laadbeurt",
+        "fromPower": "Op basis van laadvermogen",
+        "fromBilled": "Op basis van gefactureerde energie",
+        "fromRated": "Op basis van nominaal bereik",
         "median": "Mediaan per maand",
         "reference": "Referentie",
         "summary": "Geschatte capaciteit van {first} in {firstAt} tot {last} in {lastAt}.",
@@ -1054,7 +1060,9 @@
         "noOdometer": "Geen enkele schatting heeft een kilometerstand.",
         "none": "Nog geen schatting: daarvoor is een laadsessie van minstens 20% nodig.",
         "hint": "Selecteer een punt om de laadsessie te zien.",
-        "rated": "Nominale actieradius"
+        "rated": "Nominale actieradius",
+        "count": "{n} schatting | {n} schattingen",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Actieradius bij 100% (schatting van de auto)",
