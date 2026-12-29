@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
@@ -175,6 +175,26 @@ const trend = computed(() => {
   }
 })
 
+const sourceLabels = computed(() => ({
+  power: t('battery.chart.capacity.fromPower'),
+  billed: t('battery.chart.capacity.fromBilled'),
+  rated: t('battery.chart.capacity.fromRated'),
+}))
+
+// The list also reaches charges without a mileage. Only render the full history on demand.
+const listId = useId()
+const showEstimates = ref(false)
+function toggleEstimates(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) showEstimates.value = event.target.open
+}
+const estimates = computed(() => battery.value?.estimates.toReversed() ?? [])
+function status(estimate: CapacityEstimate) {
+  return estimate.in_current ? t('battery.session.current') : t('battery.session.kept')
+}
+function chargeRoute(estimate: CapacityEstimate) {
+  return { name: 'charge', params: { vehicle: props.vehicle, id: estimate.charge } }
+}
+
 const capacity = computed(() => {
   const b = battery.value
   if (!b) return null
@@ -188,13 +208,13 @@ const capacity = computed(() => {
   const sources = [
     {
       ...power,
-      label: t('battery.chart.capacity.fromPower'),
+      label: sourceLabels.value.power,
       color: color(ratedBasis ? 'chart-5' : 'chart-1'),
     },
-    { ...billed, label: t('battery.chart.capacity.fromBilled'), color: color('chart-2') },
+    { ...billed, label: sourceLabels.value.billed, color: color('chart-2') },
     {
       ...rated,
-      label: t('battery.chart.capacity.fromRated'),
+      label: sourceLabels.value.rated,
       color: color(ratedBasis ? 'chart-1' : 'chart-5'),
     },
   ].filter((source) => source.points.length)
@@ -208,7 +228,7 @@ const capacity = computed(() => {
         byDate ? f.day(new Date(point.x).toISOString()) : f.quantity(point.x, 'km'),
         f.quantity(point.y, 'kWh'),
         label,
-        estimates[i]?.in_current ? t('battery.session.current') : t('battery.session.kept'),
+        ...(estimates[i] ? [status(estimates[i])] : []),
       ],
     })),
   }))
@@ -444,7 +464,7 @@ function openCharge(dataset: number, index: number) {
   if (!c) return
   const estimate = c.sources[dataset]?.estimates[index]
   if (!estimate) return
-  return router.push({ name: 'charge', params: { vehicle: props.vehicle, id: estimate.charge } })
+  return router.push(chargeRoute(estimate))
 }
 </script>
 
@@ -544,6 +564,23 @@ function openCharge(dataset: number, index: number) {
       >
         <template #actions><AxisToggle /></template>
       </ChartFrame>
+      <details class="estimates" @toggle="toggleEstimates">
+        <summary>
+          {{ t('battery.chart.capacity.allEstimates') }} · {{ f.number(battery.estimates.length) }}
+        </summary>
+        <ul v-if="showEstimates" class="px-5 pb-3">
+          <li v-for="(e, i) in estimates" :key="e.charge + e.source" class="py-3">
+            <RouterLink :to="chargeRoute(e)" :aria-describedby="listId + i" class="text-primary">
+              <time :datetime="e.at">{{ f.time(e.at) }}</time> ·
+              {{ f.quantity(e.capacity_kwh, 'kWh') }}
+            </RouterLink>
+            <div :id="listId + i" class="text-body-small">
+              {{ sourceLabels[e.source] }} · {{ status(e) }}
+              <span v-if="e.odometer_km !== null"> · {{ f.quantity(e.odometer_km, 'km') }}</span>
+            </div>
+          </li>
+        </ul>
+      </details>
     </details>
     <!-- The maker's own state of health, for a vehicle that reports it: apart from the
          estimates, which it neither confirms nor corrects. -->
@@ -607,6 +644,12 @@ summary {
   padding: 18px 20px;
   cursor: pointer;
   font-weight: 500;
+}
+.estimates ul {
+  list-style: none;
+}
+.estimates li {
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 .readout strong {
   font-size: 1.2rem;

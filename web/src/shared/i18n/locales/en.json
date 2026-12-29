@@ -1047,6 +1047,7 @@
         "trend": "Capacity over time",
         "calculation": "How is capacity estimated?",
         "charges": "Estimates by charge",
+        "allEstimates": "All estimates",
         "fromPower": "From charging power",
         "fromBilled": "From billed energy",
         "fromRated": "From rated range",

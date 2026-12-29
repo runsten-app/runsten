@@ -1047,6 +1047,7 @@
         "trend": "Andamento della capacità",
         "calculation": "Come viene stimata la capacità?",
         "charges": "Stime per ricarica",
+        "allEstimates": "Tutte le stime",
         "fromPower": "Dalla potenza di ricarica",
         "fromBilled": "Dall’energia fatturata",
         "fromRated": "Dall’autonomia nominale",

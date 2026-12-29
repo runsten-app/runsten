@@ -1047,6 +1047,7 @@
         "trend": "Kapazitätsverlauf",
         "calculation": "Wie wird die Kapazität geschätzt?",
         "charges": "Schätzungen je Ladevorgang",
+        "allEstimates": "Alle Schätzungen",
         "fromPower": "Aus der Ladeleistung",
         "fromBilled": "Aus der abgerechneten Energie",
         "fromRated": "Aus der Nennreichweite",

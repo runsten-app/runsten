@@ -1047,6 +1047,7 @@
         "trend": "Capaciteitsverloop",
         "calculation": "Hoe wordt de capaciteit geschat?",
         "charges": "Schattingen per laadbeurt",
+        "allEstimates": "Alle schattingen",
         "fromPower": "Op basis van laadvermogen",
         "fromBilled": "Op basis van gefactureerde energie",
         "fromRated": "Op basis van nominaal bereik",

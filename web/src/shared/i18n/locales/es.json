@@ -1047,6 +1047,7 @@
         "trend": "Evolución de la capacidad",
         "calculation": "¿Cómo se estima la capacidad?",
         "charges": "Estimaciones por carga",
+        "allEstimates": "Todas las estimaciones",
         "fromPower": "Según la potencia de carga",
         "fromBilled": "Según la energía facturada",
         "fromRated": "Según la autonomía nominal",

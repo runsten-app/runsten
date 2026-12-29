@@ -203,6 +203,27 @@ describe('BatteryCharts', () => {
     )
   })
 
+  it('links each estimate to its charge and names its source and status without hovering', async () => {
+    const { wrapper: w } = await charts(rated)
+    const details = w.get<HTMLDetailsElement>('details.estimates')
+    expect(details.find('ul').exists()).toBe(false)
+    details.element.open = true
+    await details.trigger('toggle')
+    const rows = details.findAll('li')
+    expect(rows).toHaveLength(rated.estimates.length)
+    const sameCharge = rows.filter(
+      (row) =>
+        row.get('a').attributes('href') === '/vehicles/v1/charges/2026-09-05T11:59:00.000000Z',
+    )
+    expect(sameCharge).toHaveLength(2)
+    expect(sameCharge.map((row) => plain(row.text()))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('From rated range · Used in the current estimate'),
+        expect.stringContaining('From charging power · Retained in the history only'),
+      ]),
+    )
+  })
+
   it('colors the rated estimates apart while they are too few to rest on', async () => {
     const b = structuredClone(rated) as Battery
     b.basis = 'all'

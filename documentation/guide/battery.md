@@ -9,8 +9,8 @@ The battery page estimates the remaining capacity of the battery, from its charg
 <Screen view="battery" alt="The battery page: the estimated capacity against the data sheet, and its estimates over time." />
 
 - **The gauge** compares the current estimate with the reference capacity.
-- **Capacity over time** shows each month’s median as a percentage of the reference capacity, or in kWh without a reference. Point to a month to see the capacity in kWh and the number of estimates. A gap means there were no estimates that month.
-- **How is capacity estimated?** shows individual estimates by date or mileage. Select a point to open its charge and see whether it contributes to the current estimate.
+- **Capacity over time** shows each month’s median as a percentage of the reference capacity, or in kWh without a reference. Point to a month to see the capacity in kWh and the number of estimates. A gap means no estimates met the calculation criteria that month. For example, when Runsten uses rated range alone, charges with only power or billed energy estimates still appear in the details but do not contribute to the monthly median.
+- **How is capacity estimated?** shows individual estimates by date or mileage. Select a point to open its charge, or expand **All estimates** to see each source, whether the estimate contributes to the current figure and a link to the charge.
 - **The maker's own figure**, for a car that reports its state of health ([A Volvo](#a-volvo)): its latest value with its date, and its monthly value beside the estimates.
 - **The evolution** over the months appears once there are 12 months of history and enough estimates.
 - **The range at 100 %** is the car's own forecast; it follows the season and the driving, never the battery alone. A Tesla's is its rated range, which follows the battery ([A Tesla](#a-tesla)).

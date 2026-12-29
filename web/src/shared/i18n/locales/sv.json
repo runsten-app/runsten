@@ -1047,6 +1047,7 @@
         "trend": "Kapacitet över tid",
         "calculation": "Hur uppskattas kapaciteten?",
         "charges": "Uppskattningar per laddning",
+        "allEstimates": "Alla uppskattningar",
         "fromPower": "Från laddeffekt",
         "fromBilled": "Från fakturerad energi",
         "fromRated": "Från nominell räckvidd",
