@@ -325,9 +325,12 @@ func burned(uses []told[fuelUse], p Params) Value[float64] {
 	return b
 }
 
-// counted sums what a figure of the trip meter counted over consecutive uses: unknown with
-// one use, or one that does not tell the meter. A meter lower than before, or that gained
-// less than the odometer, started again from zero: all of the new one was counted since.
+// counted sums what a figure of the trip meter counted over consecutive uses. Between two,
+// the meter went on, or it started again from zero and all it holds was counted since: the
+// odometer tells which, and what was counted is unknown when it fits neither. A meter that
+// gained more than the odometer went on: the odometer moves during a drive, which the meter
+// tells at its end. Without an odometer, a meter lower than before started again. Unknown
+// too with one use, or one that does not tell the meter.
 func counted(uses []told[fuelUse], of func(fuelUse) Value[float64], p Params) Value[float64] {
 	if len(uses) < 2 {
 		return Value[float64]{}
@@ -338,10 +341,19 @@ func counted(uses []told[fuelUse], of func(fuelUse) Value[float64], p Params) Va
 		if !a.meterKm.OK || !b.meterKm.OK || !of(a).OK || !of(b).OK {
 			return Value[float64]{}
 		}
-		sum += of(b).V
-		gained, drove := b.meterKm.V-a.meterKm.V, diff(b.odometerKm, a.odometerKm)
-		if gained >= 0 && (!drove.OK || drove.V-gained <= p.MaxMeterGapKm) {
-			sum -= of(a).V
+		gained := b.meterKm.V - a.meterKm.V
+		wentOn, again := gained >= 0, gained < 0
+		if drove := diff(b.odometerKm, a.odometerKm); drove.OK {
+			wentOn = wentOn && drove.V-gained <= p.MaxMeterGapKm
+			again = math.Abs(drove.V-b.meterKm.V) <= p.MaxMeterGapKm
+		}
+		switch {
+		case wentOn:
+			sum += of(b).V - of(a).V
+		case again:
+			sum += of(b).V
+		default:
+			return Value[float64]{}
 		}
 	}
 	return Value[float64]{V: sum, OK: true}

@@ -379,6 +379,29 @@ func TestRefuels(t *testing.T) {
 			}},
 		},
 		{
+			// 12 km by the odometer: neither the 10 the meter gained nor the 910 it holds.
+			name: "a trip meter the odometer does not bear out",
+			records: []Record{
+				rec(0, 0, useAt(900, 8, 0, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, odoAt(1000, 0)),
+				rec(60, 60, useAt(910, 8, 0, 59)), rec(60, 60, tankAt(60, 59)), rec(60, 60, odoAt(1012, 59)),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(59)}, LevelBeforeL: 10, LevelAfterL: 60, OdometerKm: Some(1012.0, m(59)),
+			}},
+		},
+		{
+			// The old level is read on a drive: the odometer is ahead of the trip meter then, which
+			// tells all of the drive at its end.
+			name: "a trip meter that gained more than the odometer",
+			records: []Record{
+				rec(0, 0, useAt(14, 7, 0, 0)), rec(0, 0, tankAt(10, 0)), rec(0, 0, odoAt(1043, 0)),
+				rec(60, 60, useAt(80, 6, 0, 59)), rec(60, 60, tankAt(56, 59)), rec(60, 60, odoAt(1080, 59)),
+			},
+			want: []Refuel{{
+				DetectedAt: m(60), Filled: Bounds{m(0), m(59)}, LevelBeforeL: 10, LevelAfterL: 56, BurnedL: val(3.82), OdometerKm: Some(1080.0, m(59)),
+			}},
+		},
+		{
 			name: "a trip meter started again more than once",
 			records: []Record{
 				rec(0, 0, useAt(0.2, 7, 0, 0)), rec(0, 0, tankAt(9, 0)), rec(0, 0, loc(station, m(0))), rec(0, 0, odoAt(1000, 0)),
@@ -387,7 +410,7 @@ func TestRefuels(t *testing.T) {
 			},
 			want: []Refuel{{
 				DetectedAt: m(600), Filled: Bounds{m(0), m(599)}, LevelBeforeL: 9, LevelAfterL: 61,
-				BurnedL: val(0.042), OdometerKm: Some(1040.0, m(599)),
+				OdometerKm: Some(1040.0, m(599)),
 			}},
 		},
 		{
