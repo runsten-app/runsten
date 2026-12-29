@@ -222,6 +222,9 @@ func (s *Server) setRefuelCountry(ctx context.Context, vehicle, id, country stri
 	if err != nil {
 		return v, at, err
 	}
+	if _, _, err := s.findRefuel(ctx, v.ID, at); err != nil {
+		return v, at, err
+	}
 	switch err := s.Refuels.SetRefuelCountry(ctx, sessionFrom(ctx).AccountID, v.ID, at, country); {
 	case errors.Is(err, ErrNotFound):
 		return v, at, apiError(http.StatusNotFound, codeNotFound, "no such refuel")

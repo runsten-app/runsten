@@ -232,6 +232,25 @@ func TestRefuelCountryRefusals(t *testing.T) {
 	}
 }
 
+// A refuel the account's history hides keeps its country.
+func TestRefuelCountryHidden(t *testing.T) {
+	e, c, _ := estimateEnv(t)
+	u := e.api.URL + "/api/v1/vehicles/" + car + "/refuels/" + lunchRefuel + "/country"
+	if resp, body := do(t, noFollow(), http.MethodPut, u, jsonType, `{"country":"LU"}`, c); resp.status != http.StatusOK {
+		t.Fatalf("put before the limit: %d %s", resp.status, body)
+	}
+	e.server.Limits = &historyLimit{account: account, from: h(16, 0)}
+	for method, body := range map[string]string{http.MethodPut: `{"country":"FR"}`, http.MethodDelete: ""} {
+		resp, got := do(t, noFollow(), method, u, jsonType, body, c)
+		if resp.status != http.StatusNotFound {
+			t.Errorf("%s: %d %s", method, resp.status, got)
+		}
+		if kept := e.refuels.countries[h(12, 30).UTC()]; kept != "LU" {
+			t.Errorf("%s: country %q, want LU", method, kept)
+		}
+	}
+}
+
 // The statistics add the estimates to the entered costs, tell their part, and count the
 // refuels that have neither.
 func TestStatsEstimates(t *testing.T) {

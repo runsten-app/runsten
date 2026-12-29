@@ -16652,7 +16652,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it (or one the account's history hides)."
         "500":
           content:
             application/json:
@@ -16721,7 +16721,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, or no such refuel for it."
+          description: "`not_found`: no such vehicle in the account, or no such refuel for it (or one the account's history hides)."
         "415":
           content:
             application/json:
