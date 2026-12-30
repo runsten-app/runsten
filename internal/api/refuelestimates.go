@@ -138,18 +138,19 @@ func (s *Server) refuelAddresses(ctx context.Context, h RefuelHistory, indexes [
 	for i, k := range indexes {
 		positions[i] = h.Refuels[k].Position
 	}
-	book := countryBook{addressBook: s.addresses(ctx, h.Places, positions...)}
+	if !h.Estimates.On {
+		return countryBook{addressBook: s.addresses(ctx, h.Places, positions...)}
+	}
 	cells := s.addressCells(h.Places, positions...)
-	if !h.Estimates.On || len(cells) == 0 {
-		return book
+	if len(cells) == 0 {
+		return countryBook{}
 	}
-	waiting, err := s.Addresses.AskCountries(ctx, sessionFrom(ctx).AccountID, cells)
+	book, waiting, err := s.Addresses.AddressCountries(ctx, sessionFrom(ctx).AccountID, cells)
 	if err != nil {
-		s.Log.WarnContext(ctx, "countries not asked for", "error", err)
-		waiting = cells // rather than the default country for a refuel that may have its own
+		s.Log.WarnContext(ctx, "addresses not read", "error", err)
+		return countryBook{waiting: cells} // rather than the default country for a refuel that may have its own
 	}
-	book.waiting = waiting
-	return book
+	return countryBook{addressBook: book, waiting: waiting}
 }
 
 // countryBook is an addressBook with the cells whose country is still being asked for.

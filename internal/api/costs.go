@@ -216,9 +216,10 @@ func placeRefOf(p core.Place) placeRefJSON { return placeRefJSON{ID: p.ID, Name:
 // read has them. A cell whose geocoder knew no address, or not resolved yet, is left out.
 type Addresses interface {
 	Addresses(ctx context.Context, accountID string, cells []core.GeoCell) (map[core.GeoCell]core.Address, error)
-	// AskCountries asks again for the cells whose address was found before its country was
-	// kept, and gives those Addresses asked for whose answer is still to come.
-	AskCountries(ctx context.Context, accountID string, cells []core.GeoCell) (waiting []core.GeoCell, err error)
+	// AddressCountries is Addresses where the countries matter: it asks again for the cells
+	// whose address was found before its country was kept, and gives those whose answer is
+	// still to come. Both are read at once: a cell in neither has no country to come.
+	AddressCountries(ctx context.Context, accountID string, cells []core.GeoCell) (book map[core.GeoCell]core.Address, waiting []core.GeoCell, err error)
 }
 
 // addressBook holds the addresses of the positions of a response.

@@ -144,7 +144,7 @@ func TestGeocoding(t *testing.T) {
 
 // An address resolved before its country was kept is asked for again, once, when its
 // country matters; one whose geocoder tells no country is not, nor one still unresolved.
-func TestAskCountries(t *testing.T) {
+func TestAddressCountries(t *testing.T) {
 	s, dbURL := testStore(t)
 	ctx := context.Background()
 	account, _ := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
@@ -176,11 +176,7 @@ func TestAskCountries(t *testing.T) {
 
 	ask := func(want map[core.GeoCell]string, waiting ...core.GeoCell) {
 		t.Helper()
-		got, err := s.Addresses(ctx, account, cells)
-		if err != nil {
-			t.Fatal(err)
-		}
-		still, err := s.AskCountries(ctx, account, cells)
+		got, still, err := s.AddressCountries(ctx, account, cells)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -213,6 +209,16 @@ func TestAskCountries(t *testing.T) {
 		t.Errorf("claims %v", claimed)
 	}
 	ask(map[core.GeoCell]string{pump: "", office: ""}) // given up on, its address still there
+	claimedAgo := func(age time.Duration) {
+		t.Helper()
+		if _, err := conn.Exec(ctx, "UPDATE geocoded_positions SET claimed_at = now() - $1::interval WHERE lat_e4 = $2", age, sea.LatE4); err != nil {
+			t.Fatal(err)
+		}
+	}
+	claimedAgo(0) // its last attempt under way: it may still answer
+	ask(map[core.GeoCell]string{pump: "", office: ""}, sea)
+	claimedAgo(geocode.DefaultParams().Lease + time.Minute)
+	ask(map[core.GeoCell]string{pump: "", office: ""})
 	resolve(account, pump, "SE")
 	ask(map[core.GeoCell]string{pump: "SE", office: ""})
 	if got, err := s.Addresses(ctx, other, cells); err != nil || len(got) != 2 {

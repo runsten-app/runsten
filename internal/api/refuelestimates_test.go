@@ -149,6 +149,12 @@ func TestRefuelEstimates(t *testing.T) {
 		book.err = errors.New("boom")
 		check(t, eveningRefuel, "-", -1, "pending")
 	})
+	t.Run("an address found right after the read is no reason for it either", func(t *testing.T) {
+		book := e.server.Addresses.(*memAddresses)
+		book.waiting, book.answered = []core.GeoCell{core.CellOf(work)}, true
+		check(t, eveningRefuel, "-", -1, "pending")
+		check(t, eveningRefuel, "address FR", 11350, "-")
+	})
 	t.Run("an entered cost, even free, leaves none", func(t *testing.T) {
 		for _, ready := range []bool{false, true} { // entered while waiting for the prices too
 			prices.out = ready

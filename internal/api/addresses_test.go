@@ -19,8 +19,17 @@ type memAddresses struct {
 	asked [][]core.GeoCell
 	err   error
 
-	countries []core.GeoCell // those AskCountries was given
-	waiting   []core.GeoCell // those it tells of
+	countries []core.GeoCell // those AddressCountries was given
+	waiting   []core.GeoCell // those it tells of, whose countries it does not know yet
+	// answered has the geocoder answer for those right after the next call.
+	answered bool
+}
+
+// answer ends a call: the geocoder's answers may come right after it.
+func (m *memAddresses) answer() {
+	if m.answered {
+		m.waiting, m.answered = nil, false
+	}
 }
 
 // villeurbanne is the address of work, from another source than OpenStreetMap.
@@ -39,14 +48,23 @@ func (m *memAddresses) Addresses(_ context.Context, accountID string, cells []co
 		return nil, errors.New("another account")
 	}
 	m.asked = append(m.asked, cells)
+	defer m.answer()
 	if m.err != nil {
 		return nil, m.err
 	}
+	return m.known(cells), nil
+}
+
+func (m *memAddresses) known(cells []core.GeoCell) map[core.GeoCell]core.Address {
 	out := map[core.GeoCell]core.Address{}
 	if c := core.CellOf(work); slices.Contains(cells, c) {
-		out[c] = villeurbanne
+		a := villeurbanne
+		if slices.Contains(m.waiting, c) {
+			a.Country = ""
+		}
+		out[c] = a
 	}
-	return out, nil
+	return out
 }
 
 func TestAddresses(t *testing.T) {
@@ -191,7 +209,13 @@ func TestStatePlace(t *testing.T) {
 	}
 }
 
-func (m *memAddresses) AskCountries(_ context.Context, _ string, cells []core.GeoCell) ([]core.GeoCell, error) {
+func (m *memAddresses) AddressCountries(_ context.Context, _ string, cells []core.GeoCell) (map[core.GeoCell]core.Address, []core.GeoCell, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.countries = append(m.countries, cells...)
-	return m.waiting, m.err
+	defer m.answer()
+	if m.err != nil {
+		return nil, nil, m.err
+	}
+	return m.known(cells), m.waiting, nil
 }
