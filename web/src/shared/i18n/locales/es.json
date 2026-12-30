@@ -1006,7 +1006,8 @@
     "tile": {
       "remaining": "Capacidad restante",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} estimados",
+      "estimated": "{kwh} de {ref}",
+      "window": "Mediana de las últimas {n} estimaciones",
       "gaugeText": "Alrededor de {pct}, entre {low} y {high}",
       "capacity": "Capacidad estimada",
       "between": "entre {q1} y {q3}",
@@ -1064,7 +1065,13 @@
         "title": "Capacidad estimada",
         "power": "Potencia de carga",
         "billed": "Energía facturada",
-        "band": "La mitad central de las estimaciones (Q1–Q3)",
+        "trend": "Evolución de la capacidad",
+        "calculation": "¿Cómo se estima la capacidad?",
+        "charges": "Estimaciones por carga",
+        "allEstimates": "Todas las estimaciones",
+        "fromPower": "Según la potencia de carga",
+        "fromBilled": "Según la energía facturada",
+        "fromRated": "Según la autonomía nominal",
         "median": "Mediana mensual",
         "reference": "Referencia",
         "summary": "Capacidad estimada de {first} en {firstAt} a {last} en {lastAt}.",
@@ -1075,7 +1082,9 @@
         "noOdometer": "Ninguna estimación tiene cuentakilómetros.",
         "none": "Aún no hay estimación: se necesita una carga de al menos el 20 %.",
         "hint": "Seleccione un punto para ver su carga.",
-        "rated": "Autonomía nominal"
+        "rated": "Autonomía nominal",
+        "count": "{n} estimación | {n} estimaciones",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Autonomía al 100 % (según el vehículo)",

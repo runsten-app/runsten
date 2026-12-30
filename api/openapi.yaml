@@ -4279,6 +4279,11 @@ components:
             - unknown
           type: string
         ended_at:
+          description: Latest visible session end, independent of retirement.
+          format: date-time
+          type: string
+        first_observed_at:
+          description: Earliest session start within visible history, clipped to its lower bound. This does not indicate installation.
           format: date-time
           type: string
         number:
@@ -4311,6 +4316,7 @@ components:
         - charger
         - via
         - vehicle
+        - first_observed_at
         - ended_at
         - received_at
         - coverage

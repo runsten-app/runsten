@@ -267,6 +267,13 @@ func Normalize(e Endpoint, raw []byte) (core.Snapshot, error) {
 	if d := r.DriveState; d != nil {
 		normalizeDrive(d, &s)
 	}
+	// The cable can be reported before Park. Keep an explicit stop's time.
+	// Cached data may predate the last live gear even when fetched later.
+	if e == VehicleData && s.Connection.OK && s.Connection.V == core.Connected &&
+		(!s.Engine.OK || s.Engine.V == core.EngineRunning) {
+		s.Covers |= core.FieldEngine
+		s.Engine = core.Some(core.EngineStopped, s.Connection.At)
+	}
 	if vs := r.VehicleState; vs != nil {
 		s.Covers |= core.FieldOdometer
 		if vs.Odometer != nil {

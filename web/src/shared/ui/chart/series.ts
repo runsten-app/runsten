@@ -17,6 +17,8 @@ export type Series = {
   color: string
   // A scatter draws points, not a line (the estimates behind each point).
   scatter?: boolean
+  // Mark each observed interval, including those joined by a line.
+  markers?: boolean
   // dashed: a reference to compare against, not data of its own.
   dashed?: boolean
   // wide: a line drawn wider and under the others, so that another one of the same values

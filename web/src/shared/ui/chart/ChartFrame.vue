@@ -15,7 +15,7 @@ import {
   type Plugin,
   type ChartOptions,
 } from 'chart.js'
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import { Bar, Line } from 'vue-chartjs'
 import { useDisplay, useTheme } from 'vuetify'
 import type { Band, Series } from './series'
@@ -211,11 +211,12 @@ const data = computed(() => ({
       // A line breaks where a value is unknown: a gap, never a zero.
       spanGaps: false,
       // A lone known value is a point, a band's bound too: no segment would show it.
-      pointRadius: s.scatter
-        ? 3
-        : line && !s.dashed
-          ? (c: { dataIndex: number }) => (isolated(s.data, c.dataIndex) ? 3 : 0)
-          : 0,
+      pointRadius:
+        s.scatter || s.markers
+          ? 3
+          : line && !s.dashed
+            ? (c: { dataIndex: number }) => (isolated(s.data, c.dataIndex) ? 3 : 0)
+            : 0,
       pointHoverRadius: thin || s.dashed ? 0 : 4,
       pointBackgroundColor: s.color,
       // A point is worth a press; the column of an interval is wide, a point is not.
@@ -390,6 +391,9 @@ const spans: Plugin<'line'> = {
 const barPlugins = [zeros, spans as unknown as Plugin<'bar'>]
 const linePlugins = [spans]
 
+// A persistent readout above the chart can replace the floating tooltip.
+const slots = useSlots()
+const hovered = ref<number>()
 const options = computed(() => {
   const secondary = token('text-secondary')
   const font = { family: String(theme.current.value.variables['font-body'] ?? ''), size: 11 }
@@ -417,7 +421,8 @@ const options = computed(() => {
       )
       if (hit) emit('select', hit.index, hit.datasetIndex)
     },
-    onHover: (event: { native?: { target?: unknown } }, elements: unknown[]) => {
+    onHover: (event: { native?: { target?: unknown } }, elements: { index: number }[]) => {
+      if (slots.readout) hovered.value = elements[0]?.index
       if (props.selectable === false) return
       const target = event.native?.target
       if (target instanceof HTMLElement) target.style.cursor = elements.length ? 'pointer' : ''
@@ -428,6 +433,7 @@ const options = computed(() => {
       legend: { display: false },
       // The text color's fill, the ground's letters: it reads over any series.
       tooltip: {
+        enabled: !slots.readout,
         backgroundColor: token('on-surface'),
         titleColor: inverted.color,
         bodyColor: inverted.color,
@@ -531,6 +537,7 @@ function pointTip(raw: unknown): string[] | undefined {
     <v-card-title v-else tag="h2">{{ title }}</v-card-title>
     <v-card-text>
       <slot />
+      <slot v-if="!empty" name="readout" :index="hovered" />
       <ul v-if="legend.length > 1 && !empty" class="legend">
         <li v-for="l in legend" :key="l.label">
           <span class="mark" :class="`mark--${l.mark}`" :style="{ '--mark': l.color }" />
@@ -540,7 +547,7 @@ function pointTip(raw: unknown): string[] | undefined {
       <!-- Nothing to draw: the sentence says why, and the title and the table below stay.
            An empty canvas would pretend the page has something to show. -->
       <p v-if="empty" class="empty text-body-medium mb-0">{{ empty }}</p>
-      <div v-else class="canvas">
+      <div v-else class="canvas" @mouseleave="hovered = undefined">
         <Bar
           v-if="kind === 'bar'"
           :data="data as ChartData<'bar'>"
