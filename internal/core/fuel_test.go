@@ -31,6 +31,9 @@ func TestTripFuel(t *testing.T) {
 		{"both fit, the closer", meter(1, 0), meter(4, 5), val(3), known(Fuel{0.2, 0.0025})},
 		{"both fit, all of a new meter the closer", meter(1, 9), meter(3, 5), val(3), known(Fuel{0.15, 0.0015})},
 		{"the average's rounding takes some back", meter(100, 7.5), meter(105, 7.1), val(5), known(Fuel{0, 0.1025})},
+		{"lost more than its rounding explains", meter(50, 8), meter(55, 6), val(5), Value[Fuel]{}},
+		// It started again, then: all of it fits the distance as well.
+		{"lost more, all of a new meter fits", meter(1, 50), meter(4, 5), val(3), known(Fuel{0.2, 0.002})},
 		{"no distance", meter(80, 7.5), meter(145, 7.8), Value[float64]{}, Value[Fuel]{}},
 		{"no average", meter(80, 7.5), fuelMeter{km: val(145)}, val(65), Value[Fuel]{}},
 		{"no average before", fuelMeter{km: val(80)}, meter(145, 7.8), val(65), Value[Fuel]{}},

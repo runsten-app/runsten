@@ -97,7 +97,7 @@ What does not, yet:
 
 A plug-in hybrid Volvo tells what its tank holds and its range on fuel: the vehicle's page shows both. Other makes' are not read.
 
-Each trip shows **the fuel it burned**, and its average in l/100 km. It comes from the car's own trip meter, read before and after the trip: its distance times its average consumption. When that distance is not the odometer's, the trip's fuel is unknown: the meter covers another drive too, started again on the way, or was not told again by the end of the trip. The statistics say how many trips lack it.
+Each trip shows **the fuel it burned**, and its average in l/100 km. It comes from the car's own trip meter, read before and after the trip: its distance times its average consumption. When that distance is not the odometer's, the trip's fuel is unknown: the meter covers another drive too, started again on the way, or was not told again by the end of the trip. It is unknown too when the meter tells clearly less fuel after the trip than before. The statistics say how many trips lack it.
 
 A trip that burned no more than 0.1 litre was driven **on the battery alone**. All the energy it used then came from the battery, so its consumption in kWh/100 km is shown, as an electric car's. The meter must be precise enough to tell: its average is rounded, and from about 100 km after it last started from zero, the rounding alone can hide more than 0.1 litre. A trip that late shows its fuel instead, 0 litres as it may be.
 

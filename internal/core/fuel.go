@@ -23,7 +23,8 @@ func fuelMeterOf(s Snapshot) fuelMeter {
 // tripFuel is the fuel burned over a trip of distance, its meter read before and after it:
 // what the meter gained, or all it holds when it started again from zero with the trip.
 // The odometer tells which, and that the two readings bound this trip and no other: with
-// neither, the fuel is unknown.
+// neither, the fuel is unknown. So it is when the meter holds less fuel than before by more
+// than its rounding explains, unless all of it fits the distance.
 func tripFuel(before, after fuelMeter, distance Value[float64], p Params) Value[Fuel] {
 	if !distance.OK || !after.km.OK || !after.litres.OK {
 		return Value[Fuel]{}
@@ -31,13 +32,14 @@ func tripFuel(before, after fuelMeter, distance Value[float64], p Params) Value[
 	best := Value[Fuel]{}
 	gap := p.MaxMeterGapKm
 	try := func(from fuelMeter) {
-		if g := math.Abs(after.km.V - from.km.V - distance.V); g <= gap {
-			best = known(Fuel{
-				Litres: max(0, after.litres.V-from.litres.V),
-				ErrorL: averageStepL / 2 * (after.km.V + from.km.V) / 100,
-			})
-			gap = g
+		g := math.Abs(after.km.V - from.km.V - distance.V)
+		burned := after.litres.V - from.litres.V
+		errorL := averageStepL / 2 * (after.km.V + from.km.V) / 100
+		// A meter that went on never loses fuel, but for what its rounding takes back.
+		if g > gap || burned < -errorL {
+			return
 		}
+		best, gap = known(Fuel{Litres: max(0, burned), ErrorL: errorL}), g
 	}
 	try(fuelMeter{})
 	if before.km.OK && before.litres.OK {
