@@ -414,8 +414,14 @@
       "similar": "Viajes de {band} en {month}",
       "gap": "{pct} en este viaje",
       "note": "Estimaciones a partir del nivel de carga, con cierto margen de error: un viaje corto puede quedar muy lejos del promedio.",
-      "hybrid": "No se estima en un híbrido enchufable: el nivel de carga indica solo la energía de la batería, no qué parte del viaje hizo el motor de combustión.",
-      "statsLink": "Ver las estadísticas de {month}"
+      "statsLink": "Ver las estadísticas de {month}",
+      "fuel": "Combustible consumido",
+      "fuelPer100": "Consumo de combustible",
+      "fuelNote": "Según el cuentakilómetros parcial del vehículo, sobre toda la distancia, sea cual sea la parte hecha con la batería.",
+      "battery": "Recorrido solo con la batería",
+      "fuelMeter": "El combustible de este viaje se desconoce: el cuentakilómetros parcial del vehículo no se leyó en torno a este viaje, o abarca algo distinto. Tampoco se estima su consumo eléctrico.",
+      "fuelImported": "El combustible de este viaje se desconoce: la aplicación de la que se importó no lo indica. Tampoco se estima su consumo eléctrico.",
+      "fuelSource": "El combustible de este viaje se desconoce: la fuente de sus datos no lo indica. Tampoco se estima su consumo eléctrico."
     },
     "energyImportedNote": "La energía es la que indicó la aplicación.",
     "energyCompletedNote": "El nivel de carga es el de la grabación, y la energía su variación multiplicada por la capacidad de la batería. Las estadísticas y el coste cuentan los valores leídos por Runsten.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Sobre los trayectos con coste y distancia conocidos",
       "tripCostUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
       "drivingCost": "Coste de conducción",
-      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno"
+      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "drivingCostElectricity": "Solo la electricidad de los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "fuel": "Combustible consumido",
+      "fuelAverage": "{value} de promedio",
+      "fuelUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
+      "batteryAlone": "Solo con la batería",
+      "batteryTrips": "{n} trayecto | {n} trayectos"
     },
     "chart": {
       "odometer": {

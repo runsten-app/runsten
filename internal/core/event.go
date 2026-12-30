@@ -55,6 +55,8 @@ type Trip struct {
 	// first one showing the trip over (for a reconstructed trip, revealing it). A reading
 	// that settles the trip later may be one an incremental derivation never replays.
 	Capacity Value[Capacity]
+	// Fuel is what the engine burned, for a vehicle with a tank (tripFuel).
+	Fuel     Value[Fuel]
 	From, To Value[Position]
 	// OutsideTempC is the mean of the outside temperatures the responses fetched while
 	// the trip ran tell (outsideTemp), else that of the latest fetched before it, in °C;

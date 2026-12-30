@@ -414,8 +414,14 @@
       "similar": "Trips {band} in {month}",
       "gap": "{pct} for this trip",
       "note": "Estimates from the state of charge, to a point: a short trip may read far from the average.",
-      "hybrid": "Not estimated for a plug-in hybrid: the state of charge tells the battery's energy only, and not which part of the trip the engine drove.",
-      "statsLink": "See the statistics of {month}"
+      "statsLink": "See the statistics of {month}",
+      "fuel": "Fuel burned",
+      "fuelPer100": "Fuel consumption",
+      "fuelNote": "From the car's trip meter, over the whole distance, whatever part the battery drove.",
+      "battery": "Driven on the battery alone",
+      "fuelMeter": "The trip's fuel is unknown: the car's trip meter was not read around this trip, or covers something else than it. No electric consumption is estimated for it either.",
+      "fuelImported": "The trip's fuel is unknown: the application it was imported from does not tell it. No electric consumption is estimated for it either.",
+      "fuelSource": "The trip's fuel is unknown: the source of its data does not tell it. No electric consumption is estimated for it either."
     },
     "energyImportedNote": "The energy is the one the app gave.",
     "energyCompletedNote": "The state of charge is the recording's, and the energy its change times the battery capacity. The statistics and the cost count Runsten's own readings.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Over the trips with a known cost and distance",
       "tripCostUnknown": "unknown for {n} trip | unknown for {n} trips",
       "drivingCost": "Driving cost",
-      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each"
+      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each",
+      "drivingCostElectricity": "The electricity only of the period's trips, at the price of the kWh of the 30 days before each",
+      "fuel": "Fuel burned",
+      "fuelAverage": "{value} on average",
+      "fuelUnknown": "unknown for {n} trip | unknown for {n} trips",
+      "batteryAlone": "On the battery alone",
+      "batteryTrips": "{n} trip | {n} trips"
     },
     "chart": {
       "odometer": {

@@ -414,8 +414,14 @@
       "similar": "Fahrten mit {band} im {month}",
       "gap": "{pct} bei dieser Fahrt",
       "note": "Schätzungen aus dem Ladezustand, nur bedingt genau: Eine kurze Fahrt kann weit vom Durchschnitt abweichen.",
-      "hybrid": "Bei einem Plug-in-Hybrid nicht geschätzt: Der Ladezustand gibt nur die Energie der Batterie an, nicht welchen Teil der Fahrt der Motor übernommen hat.",
-      "statsLink": "Statistik für {month} ansehen"
+      "statsLink": "Statistik für {month} ansehen",
+      "fuel": "Verbrannter Kraftstoff",
+      "fuelPer100": "Kraftstoffverbrauch",
+      "fuelNote": "Aus dem Tageskilometerzähler des Fahrzeugs, über die ganze Strecke, gleich welchen Teil die Batterie übernommen hat.",
+      "battery": "Nur mit der Batterie gefahren",
+      "fuelMeter": "Der Kraftstoff dieser Fahrt ist unbekannt: Der Tageskilometerzähler des Fahrzeugs wurde um diese Fahrt herum nicht gelesen oder erfasst etwas anderes. Auch ein Stromverbrauch wird für sie nicht geschätzt.",
+      "fuelImported": "Der Kraftstoff dieser Fahrt ist unbekannt: Die Anwendung, aus der sie importiert wurde, gibt ihn nicht an. Auch ein Stromverbrauch wird für sie nicht geschätzt.",
+      "fuelSource": "Der Kraftstoff dieser Fahrt ist unbekannt: Die Quelle ihrer Daten gibt ihn nicht an. Auch ein Stromverbrauch wird für sie nicht geschätzt."
     },
     "energyImportedNote": "Die Energie ist die von der App angegebene.",
     "energyCompletedNote": "Der Ladezustand ist der der Aufzeichnung, die Energie seine Änderung mal die Batteriekapazität. Statistiken und Kosten rechnen mit den von Runsten gelesenen Werten.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Über die Fahrten mit bekannten Kosten und Strecke",
       "tripCostUnknown": "unbekannt für {n} Fahrt | unbekannt für {n} Fahrten",
       "drivingCost": "Fahrkosten",
-      "drivingCostNote": "Was die Fahrten des Zeitraums verbraucht haben, zum kWh-Preis der jeweils 30 Tage davor"
+      "drivingCostNote": "Was die Fahrten des Zeitraums verbraucht haben, zum kWh-Preis der jeweils 30 Tage davor",
+      "drivingCostElectricity": "Nur der Strom der Fahrten des Zeitraums, zum kWh-Preis der jeweils 30 Tage davor",
+      "fuel": "Verbrannter Kraftstoff",
+      "fuelAverage": "{value} im Durchschnitt",
+      "fuelUnknown": "unbekannt für {n} Fahrt | unbekannt für {n} Fahrten",
+      "batteryAlone": "Nur mit der Batterie",
+      "batteryTrips": "{n} Fahrt | {n} Fahrten"
     },
     "chart": {
       "odometer": {

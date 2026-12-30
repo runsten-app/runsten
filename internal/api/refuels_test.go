@@ -537,6 +537,39 @@ func TestStatsRefuels(t *testing.T) {
 	}
 }
 
+// A plug-in hybrid's trips tell their fuel, and its statistics what they burned, by day
+// too; another vehicle's have none, whatever is stored.
+func TestTripFuelJSON(t *testing.T) {
+	e, c := readerEnv(t)
+	e.clk.Advance(18 * time.Hour)
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	e.reader.trips[car] = slices.Clone(e.reader.trips[car])
+	e.reader.trips[car][0].Fuel = some(core.Fuel{Litres: 0.04, ErrorL: 0.02})
+	stats := func() string {
+		t.Helper()
+		resp, body := get(t, noFollow(), base+"/stats?from=2026-09-28T00:00:00Z&bucket=day", c)
+		if resp.status != http.StatusOK {
+			t.Fatalf("stats: %d %s", resp.status, body)
+		}
+		return body
+	}
+	if body := stats(); strings.Count(body, `"fuel":null`) != 2 {
+		t.Errorf("an electric car's: %s", body)
+	}
+	e.reader.current[car] = append(slices.Clone(e.reader.current[car]), core.Record{
+		FetchedAt: h(7, 40), CheckedAt: h(7, 40), Snapshot: details("V60", 2027, 18.819, false),
+	})
+	golden(t, "stats-fuel.json", stats())
+	_, body := get(t, noFollow(), base+"/trips/"+e.reader.trips[car][0].DetectedAt.Format(time.RFC3339), c)
+	golden(t, "trip-fuel.json", body)
+
+	// Nothing in the period yet: a plug-in hybrid's all the same, not an electric car's.
+	e.reader.trips[car], e.reader.charges[car] = nil, nil
+	if _, body := get(t, noFollow(), base+"/stats", c); !strings.Contains(body, `"fuel":{"litres":0,"unknown":0,`) {
+		t.Errorf("without a trip: %s", body)
+	}
+}
+
 // The state tells the tank of a plug-in hybrid, and never an electric car's.
 func TestStateFuel(t *testing.T) {
 	e, c := readerEnv(t)
