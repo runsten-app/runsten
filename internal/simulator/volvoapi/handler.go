@@ -169,9 +169,13 @@ func renderDetails(vin string, r vehicle.Report) any {
 }
 
 func renderFuel(r vehicle.Report) any {
+	amount := 0.0 // electric vehicle: real value unknown
+	if r.Spec.PlugInHybrid {
+		amount = round1(r.Status.FuelGaugeL)
+	}
 	return map[string]cvValue{
 		"batteryChargeLevel": cv(r.EnergyAt, tsNano, "%", round1(r.Energy.SoC)),
-		"fuelAmount":         cv(r.StatusAt, tsNano, "l", 0.0), // electric vehicle: real value unknown
+		"fuelAmount":         cv(r.StatusAt, tsNano, "l", amount),
 	}
 }
 
@@ -195,16 +199,28 @@ func renderStatistics(r vehicle.Report) any {
 	}
 	// Combustion fields are null on an electric vehicle (community feedback reports the
 	// reverse: electric fields are null on a combustion car).
+	var fuelAverage, fuelTripAverage, fuelRange any
+	if r.Spec.PlugInHybrid {
+		litres := func(l, km float64) any {
+			if km <= 0 {
+				return nil
+			}
+			return round1(l / km * 100)
+		}
+		fuelAverage = litres(s.TotalFuelL, s.TotalDistanceKm)
+		fuelTripAverage = litres(s.LastTrip.FuelL, s.LastTrip.DistanceKm) // tripMeterAutomatic's
+		fuelRange = int(vehicle.FuelRangeKm(s.FuelRangeL)/10) * 10        // in tens, as the real one
+	}
 	return map[string]cvValue{
 		"averageEnergyConsumption":            cv(at, tsMillis, "kWh/100km", avg(s.TotalEnergyKWh, s.TotalDistanceKm)),
 		"averageEnergyConsumptionAutomatic":   cv(at, tsMillis, "kWh/100km", avg(s.LastTrip.EnergyKWh, s.LastTrip.DistanceKm)),
 		"averageEnergyConsumptionSinceCharge": cv(at, tsMillis, "kWh/100km", avg(s.EnergySinceChargeKWh, s.DistanceSinceChargeKm)),
-		"averageFuelConsumption":              cv(at, tsMillis, "l/100km", nil),
-		"averageFuelConsumptionAutomatic":     cv(at, tsMillis, "l/100km", nil),
+		"averageFuelConsumption":              cv(at, tsMillis, "l/100km", fuelAverage),
+		"averageFuelConsumptionAutomatic":     cv(at, tsMillis, "l/100km", fuelTripAverage),
 		"averageSpeed":                        cv(at, tsMillis, "km/h", speed(s.TotalDistanceKm, s.TotalDriveTime)),
 		"averageSpeedAutomatic":               cv(at, tsMillis, "km/h", speed(s.LastTrip.DistanceKm, s.LastTrip.Duration)),
 		"distanceToEmptyBattery":              cv(at, tsMillis, "km", electricRange(r.Spec, at, s.SoC)),
-		"distanceToEmptyTank":                 cv(at, tsMillis, "km", nil),
+		"distanceToEmptyTank":                 cv(at, tsMillis, "km", fuelRange),
 		"tripMeterAutomatic":                  cv(at, tsMillis, "km", round1(s.LastTrip.DistanceKm)),
 		"tripMeterManual":                     cv(at, tsMillis, "km", round1(s.TotalDistanceKm)),
 	}

@@ -466,6 +466,8 @@ type stateJSON struct {
 	SoCPct             null[reading[float64]]            `json:"soc_pct" doc:"State of charge, in %."`
 	RangeKm            null[reading[float64]]            `json:"range_km" doc:"Remaining electric range."`
 	OdometerKm         null[reading[float64]]            `json:"odometer_km"`
+	FuelL              null[reading[float64]]            `json:"fuel_l" doc:"What the tank holds, in litres, by its gauge: it wavers by a litre or two, and may tell a refuel a drive late. null for a battery-electric vehicle, and for a source that does not tell it (only the Volvo Cars API does)."`
+	FuelRangeKm        null[reading[float64]]            `json:"fuel_range_km" doc:"Remaining range on the fuel, apart from range_km; null as fuel_l."`
 	Position           null[reading[positionJSON]]       `json:"position"`
 	Place              null[placeRefJSON]                `json:"place" doc:"The place of position: the account's nearest place whose circle holds it, as a trip's start_place. null without a position, and outside every place."`
 	Address            *string                           `json:"address" doc:"The street and town of position, from the instance's reverse geocoder, outside every place, as a trip's start_address. null at a place, without a geocoder, when it knows none, and until it answered: a request made by this read is resolved for a later one. The reading of position tells how fresh both are."`
@@ -491,6 +493,9 @@ func (s *Server) getState(ctx context.Context, in *vehicleInput) (*body[stateJSO
 		return nil, s.internal("state not read", err)
 	}
 	n := c.Snapshot
+	if n.BatteryElectric() { // it may tell an empty tank all the same
+		n.FuelL, n.FuelRangeKm = core.Value[float64]{}, core.Value[float64]{}
+	}
 	// The position named as a trip's ends are: by a place, else by the address of its
 	// cell, which the geocoder is asked for once whatever the reads.
 	var place null[placeRefJSON]
@@ -514,6 +519,8 @@ func (s *Server) getState(ctx context.Context, in *vehicleInput) (*body[stateJSO
 		SoCPct:             readingOf(c, core.FieldSoC, n.SoC, same),
 		RangeKm:            readingOf(c, core.FieldRange, n.RangeKm, same),
 		OdometerKm:         readingOf(c, core.FieldOdometer, n.OdometerKm, same),
+		FuelL:              readingOf(c, core.FieldFuel, n.FuelL, same),
+		FuelRangeKm:        readingOf(c, core.FieldFuelUse, n.FuelRangeKm, same),
 		Position:           readingOf(c, core.FieldPosition, n.Position, positionOf),
 		Place:              place,
 		Address:            address,

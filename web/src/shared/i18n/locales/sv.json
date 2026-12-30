@@ -257,7 +257,10 @@
       "coolingTo": "Kyler till {temp}",
       "preconditioningTo": "Förkonditionering till {temp}",
       "batteryHeater": "Batteriet värms"
-    }
+    },
+    "fuel": "Bränsle",
+    "fuelLevel": "Bränslenivå",
+    "fuelRange": "Räckvidd på bränsle"
   },
   "charging": {
     "status": {
@@ -969,6 +972,12 @@
       "notEnoughTripsInPeriod": "För få resor under den här perioden för att säga något: {trips} på {distance}, där det behövs {needTrips} på {needDistance}.",
       "apart": "Längd: {tripLength}, hastighet: {speed}.",
       "history": "Uppskattat bara utifrån historiken som visas, från {day}."
+    },
+    "refuels": {
+      "title": "Tankningar",
+      "count": "{n} tankning | {n} tankningar",
+      "costUnknown": "ingen kostnad angiven för {n} tankning | ingen kostnad angiven för {n} tankningar",
+      "orphans": "{n} kostnad utan tankning: {amount}, inte i summan. | {n} kostnader utan tankning: {amount}, inte i summan."
     }
   },
   "battery": {
@@ -3414,5 +3423,58 @@
     "edit": "Visa eller ändra mätvärden",
     "unavailable": "Okända förluster",
     "estimated": "Uppskattning"
+  },
+  "energySwitch": {
+    "label": "Laddningar eller tankningar",
+    "charges": "Laddningar",
+    "refuels": "Tankningar"
+  },
+  "refuels": {
+    "title": "Tankningar",
+    "loading": "Läser in tankningarna",
+    "error": "Tankningarna kunde inte läsas in. Försök igen om en stund.",
+    "empty": "Inga tankningar registrerade ännu.",
+    "emptyPeriod": "Inga tankningar under denna period.",
+    "loadMore": "Visa fler",
+    "moreFailed": "Fler tankningar kunde inte läsas in. Försök igen.",
+    "end": "Inga fler tankningar.",
+    "about": "ungefär {value}",
+    "levels": "Nivå från {from} till {to}"
+  },
+  "refuelCost": {
+    "help": "Det som betalades, som på kvittot.",
+    "amountHelp": "Inklusive moms.",
+    "litres": "Liter (valfritt)",
+    "litresHelp": "Som på kvittot.",
+    "noteHelp": "Macken eller betalsättet, till exempel.",
+    "aboveZero": "Mer än 0, högst {max} l.",
+    "deleteText": "Kostnaden för den här tankningen blir okänd igen.",
+    "notFound": "Den här tankningen finns inte längre: tankningarna har identifierats på nytt. Ladda om sidan."
+  },
+  "refuelOrphans": {
+    "title": "Bränslekostnader utan tankning",
+    "help": "En angiven kostnad finns kvar även när dess tankning identifieras på nytt. När ingen tankning, eller fler än en, längre motsvarar den väntar den här: koppla den till rätt tankning, eller ta bort den. Den läggs aldrig till summorna, som då skulle räkna tankningen två gånger.",
+    "error": "Kostnaderna utan tankning kunde inte läsas in. Försök igen om en stund.",
+    "none": "Ingen kostnad utan tankning längre.",
+    "window": "Tankning {window}",
+    "litres": "Liter",
+    "noLitres": "Inte angivna",
+    "attached": "Kostnaden har kopplats till tankningen.",
+    "attach": {
+      "button": "Koppla till en tankning",
+      "label": "Koppla till en tankning, {cost}",
+      "title": "Koppla kostnaden till en tankning",
+      "help": "Fordonets tankningar runt {window}, när kostnaden angavs:",
+      "choose": "Tankning",
+      "loading": "Läser in tankningarna",
+      "loadError": "Tankningarna kunde inte läsas in. Försök igen om en stund.",
+      "none": "Ingen tankning vid den tiden: ta bort kostnaden, eller behåll den här.",
+      "entered": "{cost} angiven",
+      "hasCost": "Tankningen har redan en angiven kostnad: ta bort den på tankningen först, eller välj en annan.",
+      "notFound": "Kostnaden eller tankningen finns inte längre.",
+      "error": "Kostnaden kunde inte kopplas. Försök igen senare.",
+      "cancel": "Avbryt",
+      "confirm": "Koppla"
+    }
   }
 }

@@ -173,6 +173,7 @@ type Stats struct {
 	Charges  ChargeStats
 	Parked   ParkedStats
 	Odometer OdometerStats
+	Refuels  RefuelStats // Summary.AddRefuels
 }
 
 // BucketStats are the aggregates of an interval [Start, End).

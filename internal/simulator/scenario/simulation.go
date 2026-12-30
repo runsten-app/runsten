@@ -68,6 +68,7 @@ func newSimulation(sc *Scenario, policy vehicle.UploadPolicy, origin time.Time) 
 		Capabilities:           caps,
 		PlugInHybrid:           hybrid,
 		HoldSoC:                hold,
+		TankL:                  vc.tank(),
 	}
 	initial := vehicle.State{
 		SoC:        vc.SoC,
@@ -75,6 +76,7 @@ func newSimulation(sc *Scenario, policy vehicle.UploadPolicy, origin time.Time) 
 		OdometerKm: vc.OdometerKm,
 		Position:   sc.Places[vc.Place].position(),
 		Locked:     true,
+		FuelL:      vc.FuelL,
 	}
 	veh, err := vehicle.New(spec, initial, policy, origin)
 	if err != nil {
@@ -157,6 +159,8 @@ func (s *Simulation) advance(to time.Time) {
 			s.drive(st.Drive, to)
 		case st.Charge != nil:
 			s.charge(st.Charge, to)
+		case st.Refuel != nil:
+			s.refuel(st.Refuel, to)
 		}
 	}
 }
@@ -191,6 +195,19 @@ func (s *Simulation) park(p *Park, to time.Time) {
 	if !s.now.Before(end) {
 		s.next()
 	}
+}
+
+func (s *Simulation) refuel(r *Refuel, to time.Time) {
+	if !s.entered {
+		s.veh.Refuel(r.Litres)
+		s.entered = true
+	}
+	if end := s.stepStart.Add(r.Duration); !to.Before(end) {
+		s.now = end
+		s.next()
+		return
+	}
+	s.now = to
 }
 
 func (s *Simulation) drive(d *Drive, to time.Time) {

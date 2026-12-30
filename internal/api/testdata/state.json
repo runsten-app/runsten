@@ -35,6 +35,8 @@
     "fetched_at": "2026-09-28T17:30:00Z",
     "checked_at": "2026-09-28T19:00:00Z"
   },
+  "fuel_l": null,
+  "fuel_range_km": null,
   "position": {
     "value": {
       "lat": 45.764,

@@ -112,6 +112,8 @@ const reportedLate = computed(() => {
     s.soc_pct,
     s.range_km,
     s.odometer_km,
+    s.fuel_l,
+    s.fuel_range_km,
     s.position,
     s.engine,
     c.status,
@@ -268,6 +270,9 @@ const openCharge = computed(() =>
     ? { name: 'charge', params: { vehicle: props.vehicle, id: open.value.id } }
     : null,
 )
+
+// A plug-in hybrid's tank, which an electric car tells nothing of.
+const fuelTile = computed(() => state.value?.fuel_l ?? state.value?.fuel_range_km ?? null)
 
 // The reading whose times a tile shows once: its first known value shown.
 const chargingTile = computed(() => {
@@ -551,6 +556,30 @@ const vehicleCols = computed(() => (vehicleValues.value <= 2 ? 4 : 6))
               </span>
             </div>
           </div>
+        </section>
+
+        <section v-if="fuelTile" class="fuel mt-6" data-test="fuel" aria-labelledby="fuel-title">
+          <h2 id="fuel-title" class="d-sr-only">{{ t('state.fuel') }}</h2>
+          <dl class="hero-row">
+            <ReadingItem
+              :label="t('state.fuelLevel')"
+              :reading="state.fuel_l"
+              :value="quantity(state.fuel_l, 'l')"
+              :now="now"
+              :connection="connection"
+              :tile="fuelTile"
+              :headline="headline"
+            />
+            <ReadingItem
+              :label="t('state.fuelRange')"
+              :reading="state.fuel_range_km"
+              :value="quantity(state.fuel_range_km, 'km')"
+              :now="now"
+              :connection="connection"
+              :tile="fuelTile"
+              :headline="headline"
+            />
+          </dl>
         </section>
       </div>
       <div v-if="pictured && current" class="stage-car">

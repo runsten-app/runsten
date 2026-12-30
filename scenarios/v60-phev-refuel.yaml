@@ -1,0 +1,40 @@
+# scenarios/v60-phev.yaml with a refuel after it (a file of its own: the derivation's test
+# counts that one's trips). The car tells a refuel late, as two XC90 plug-in hybrids did:
+# at the next engine start its range on fuel has jumped, its level not before that
+# drive's end. The drives around the stop are long enough to be read while they last: the
+# one to the station ends seen, and the hourly statistics fall within the one home.
+#
+# The fuel burned is an assumption (vehicle.engineLPer100km and its neighbours).
+# Fictitious coordinates (Lyon).
+vin: YV1ZWH0000V60PHV2
+start: 2026-09-28T05:00:00Z
+vehicle:
+  profile: v60-phev-like
+  powertrain: plugin_hybrid
+  model: V60
+  modelYear: 2027
+  batteryKWh: 18.819
+  tankL: 60
+  fuelL: 12
+  consumptionKWhPer100km: 20
+  soc: 45
+  targetSoc: 100
+  odometerKm: 1547
+  place: home
+places:
+  home: { lat: 45.7640, lon: 4.8357 }
+  work: { lat: 45.7797, lon: 4.9270 }
+  station: { lat: 45.7513, lon: 4.8552 }
+steps:
+  - park: { duration: 2h }
+  - drive: { to: work, distanceKm: 50, duration: 55m }
+  - park: { duration: 8h12m }
+  - drive: { to: home, distanceKm: 6, duration: 7m, engineChargeKWhPer100km: 30 }
+  - park: { duration: 1h }
+  - charge: { type: AC, powerKW: 1.8, untilSoc: 60 }
+  - park: { duration: 2h }
+  - drive: { to: station, distanceKm: 14, duration: 20m }
+  - refuel: { litres: 40, duration: 5m }
+  - park: { duration: 15m }
+  - drive: { to: home, distanceKm: 80, duration: 75m }
+  - park: { duration: 3h }

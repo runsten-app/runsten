@@ -400,6 +400,7 @@ func run(args []string) error {
 		Sleep:            st,
 		Deletion:         st,
 		Costs:            st,
+		Refuels:          st,
 		Marks:            st,
 		Meters:           st,
 		ChargePlaces:     st,

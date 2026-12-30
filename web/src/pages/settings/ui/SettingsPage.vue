@@ -10,6 +10,7 @@ import { ReceiptImport } from '@/features/import-receipts'
 import { AccessTokens } from '@/features/manage-access-tokens'
 import { MqttBroker } from '@/features/manage-mqtt'
 import { OrphanCosts } from '@/features/manage-orphan-costs'
+import { OrphanRefuelCosts } from '@/features/manage-orphan-refuel-costs'
 import {
   ChargerInstallations,
   MeasurementSources,
@@ -134,6 +135,7 @@ const titleId = computed(() => `settings-area-${props.area}`)
           <MeasurementSources class="part" :labels />
           <UnassignedMeasurements class="part" :labels />
           <OrphanCosts v-if="!lacks('costs')" class="part" />
+          <OrphanRefuelCosts v-if="!lacks('costs')" class="part" />
         </template>
 
         <template v-else-if="area === 'vehicles'">

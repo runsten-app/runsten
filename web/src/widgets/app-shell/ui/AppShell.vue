@@ -75,6 +75,8 @@ const sections: Record<string, Section> = {
   trip: 'trips',
   charges: 'charges',
   charge: 'charges',
+  // A plug-in hybrid's, reached from the charges.
+  refuels: 'charges',
   stats: 'stats',
   // The stops behind the loss while parked are a detail of the statistics.
   parked: 'stats',

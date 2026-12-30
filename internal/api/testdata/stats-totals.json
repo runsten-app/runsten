@@ -116,6 +116,19 @@
       "start_km": 12400,
       "end_km": 12473,
       "distance_km": 73
+    },
+    "refuels": {
+      "count": 0,
+      "litres": 0,
+      "cost": {
+        "min_minor": 0,
+        "max_minor": 0
+      },
+      "cost_unknown": 0,
+      "orphaned_costs": {
+        "count": 0,
+        "amount_minor": 0
+      }
     }
   },
   "buckets": [],

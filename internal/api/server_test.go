@@ -228,6 +228,7 @@ type env struct {
 	clk      *clock.Manual
 	sessions *fakeSessions
 	tokens   *fakeTokens
+	refuels  *memRefuels
 	store    *enrollStore
 	polestar *memPolestar
 	tesla    *memTesla
@@ -325,8 +326,9 @@ func newEnvKeys(t *testing.T, maxFlows int, instanceKey string, accepted []strin
 	e.flows = oauth.NewFlows(e.clk, flowTTL, maxFlows)
 	e.sessions = newFakeSessions(e.clk)
 	e.tokens = newFakeTokens(e.clk)
+	e.refuels = &memRefuels{reader: e.reader, settings: e.settings, refuels: map[string][]core.Refuel{}}
 	e.server = New(Config{
-		Sessions: e.sessions, AccessTokens: e.tokens, Reader: e.reader, States: e.reader, Readings: e.reader, Health: e.reader, Charging: e.reader, Settings: e.settings, Meters: e.meters, Costs: e.reader, Marks: e.reader, ChargePlaces: e.reader, Measurements: e.reader, Notifications: e.notifications, Imports: e.reader, Models: e.reader, Aliases: e.reader, CustomPictures: e.reader, Capacities: e.reader, Sleep: e.reader, Deletion: e.reader,
+		Sessions: e.sessions, AccessTokens: e.tokens, Reader: e.reader, States: e.reader, Readings: e.reader, Health: e.reader, Charging: e.reader, Settings: e.settings, Meters: e.meters, Costs: e.reader, Refuels: e.refuels, Marks: e.reader, ChargePlaces: e.reader, Measurements: e.reader, Notifications: e.notifications, Imports: e.reader, Models: e.reader, Aliases: e.reader, CustomPictures: e.reader, Capacities: e.reader, Sleep: e.reader, Deletion: e.reader,
 		Authorizer: authz, Flows: e.flows, Enrollment: e.store, Locks: e.store, Vehicles: volvo.NewClient(e.sim.URL, instanceKey, e.sim.Client()),
 		Keys: e.store, Tokens: e.store, InstanceKey: instanceKey != "", ClientID: cfg.ClientID,
 		Polestar: e.polestar, PolestarVehicles: polestarSim(t, e.clk, polestarVIN),

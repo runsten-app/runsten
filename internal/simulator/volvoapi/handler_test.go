@@ -618,3 +618,49 @@ func TestDetailsFuelType(t *testing.T) {
 		}
 	}
 }
+
+// A plug-in hybrid tells its tank's told level, not what is in it; its range on fuel in
+// tens of km; its fuel averages those of the trip meter and of every km. An electric car
+// tells none of it, whatever its state holds.
+func TestFuelValues(t *testing.T) {
+	rep := report(allSupported())
+	rep.Status.FuelL, rep.Status.FuelGaugeL, rep.Status.FuelRangeL = 53.04, 14.04, 53.04
+	rep.Status.LastTrip.FuelL, rep.Status.TotalFuelL = 1.5, 2
+	hybrid := rep
+	hybrid.Spec.PlugInHybrid = true
+	idle := hybrid
+	idle.Status.LastTrip, idle.Status.TotalDistanceKm = vehicle.Trip{}, 0
+
+	tests := []struct {
+		name                          string
+		rep                           vehicle.Report
+		amount, rangeKm, trip, always any
+	}{
+		{"plug-in hybrid", hybrid, 14.0, 660.0, 4.7, 3.1},
+		{"before any trip", idle, 14.0, 660.0, nil, nil},
+		{"electric", rep, 0.0, nil, nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(NewHandler([]Source{fakeSource{tt.rep}}, clock.NewManual(t0), Limits{}, Faults{}, DefaultOAuth()))
+			defer srv.Close()
+			value := func(endpoint, field string) any {
+				_, body := get(t, srv, "/connected-vehicle/v2/vehicles/"+vin+"/"+endpoint, true)
+				return body["data"].(map[string]any)[field].(map[string]any)["value"]
+			}
+			for _, c := range []struct {
+				endpoint, field string
+				want            any
+			}{
+				{"fuel", "fuelAmount", tt.amount},
+				{"statistics", "distanceToEmptyTank", tt.rangeKm},
+				{"statistics", "averageFuelConsumptionAutomatic", tt.trip},
+				{"statistics", "averageFuelConsumption", tt.always},
+			} {
+				if got := value(c.endpoint, c.field); got != c.want {
+					t.Errorf("%s = %v, want %v", c.field, got, c.want)
+				}
+			}
+		})
+	}
+}

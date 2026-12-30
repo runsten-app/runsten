@@ -75,9 +75,12 @@ type VehicleConfig struct {
 	ConsumptionKWhPer100km float64 `yaml:"consumptionKWhPer100km"`
 	ChargingCurrentLimitA  float64 `yaml:"chargingCurrentLimitA"`
 	// Powertrain is electric (the default) or plugin_hybrid: a Volvo whose engine holds
-	// its empty battery at HoldSoC (default 2 %), and whose drives may charge it.
+	// its empty battery at HoldSoC (default 2 %), and whose drives may charge it. Its
+	// tank holds TankL litres (default 60), FuelL of them at the start (default none).
 	Powertrain string  `yaml:"powertrain"`
 	HoldSoC    float64 `yaml:"holdSoc"`
+	TankL      float64 `yaml:"tankL"`
+	FuelL      float64 `yaml:"fuelL"`
 	SoC        float64 `yaml:"soc"`
 	TargetSoC  float64 `yaml:"targetSoc"`
 	OdometerKm float64 `yaml:"odometerKm"`
@@ -95,6 +98,7 @@ type Step struct {
 	Park   *Park   `yaml:"park"`
 	Drive  *Drive  `yaml:"drive"`
 	Charge *Charge `yaml:"charge"`
+	Refuel *Refuel `yaml:"refuel"`
 }
 
 // Park keeps the vehicle parked for Duration. Unlocked leaves it unlocked, Open lists
@@ -126,6 +130,13 @@ type Charge struct {
 	UntilSoC float64 `yaml:"untilSoc"`
 }
 
+// Refuel fills a parked plug-in hybrid's tank with Litres, up to its capacity, the
+// vehicle staying put for Duration.
+type Refuel struct {
+	Litres   float64       `yaml:"litres"`
+	Duration time.Duration `yaml:"duration"`
+}
+
 // Powertrains of a scenario's vehicle.
 const (
 	PowertrainElectric     = "electric"
@@ -135,6 +146,20 @@ const (
 // defaultHoldSoC is the SoC a plug-in hybrid's engine holds its empty battery at, unless
 // the scenario says: a V60 of 2027 held 2 to 3 %.
 const defaultHoldSoC = 2
+
+// defaultTankL is a plug-in hybrid's tank, unless the scenario says: a V60's.
+const defaultTankL = 60
+
+// tank returns the capacity of a plug-in hybrid's tank, none for another vehicle.
+func (v VehicleConfig) tank() float64 {
+	switch {
+	case v.Powertrain != PowertrainPlugInHybrid:
+		return 0
+	case v.TankL == 0:
+		return defaultTankL
+	}
+	return v.TankL
+}
 
 // Brands of a scenario.
 const (
@@ -198,9 +223,15 @@ func (s *Scenario) Validate() error {
 		if s.Vehicle.HoldSoC != 0 {
 			errs = append(errs, errors.New("vehicle.holdSoc: a plug-in hybrid's"))
 		}
+		if s.Vehicle.TankL != 0 || s.Vehicle.FuelL != 0 {
+			errs = append(errs, errors.New("vehicle.tankL and vehicle.fuelL: a plug-in hybrid's"))
+		}
 	case PowertrainPlugInHybrid:
 		if s.Brand != "" && s.Brand != BrandVolvo {
 			errs = append(errs, fmt.Errorf("vehicle.powertrain: no plug-in hybrid of %s simulated", s.Brand))
+		}
+		if v := s.Vehicle; !(v.TankL >= 0) || !(v.FuelL >= 0 && v.FuelL <= v.tank()) {
+			errs = append(errs, errors.New("vehicle.tankL must be ≥ 0, and vehicle.fuelL between 0 and the tank's capacity"))
 		}
 	default:
 		errs = append(errs, fmt.Errorf("vehicle.powertrain %q: electric or plugin_hybrid expected", s.Vehicle.Powertrain))
@@ -252,13 +283,13 @@ func (a API) validate() error {
 
 func (s *Scenario) validateStep(st Step) error {
 	n := 0
-	for _, set := range []bool{st.Park != nil, st.Drive != nil, st.Charge != nil} {
+	for _, set := range []bool{st.Park != nil, st.Drive != nil, st.Charge != nil, st.Refuel != nil} {
 		if set {
 			n++
 		}
 	}
 	if n != 1 {
-		return errors.New("a step must contain exactly one of park, drive, charge")
+		return errors.New("a step must contain exactly one of park, drive, charge, refuel")
 	}
 	switch {
 	case st.Park != nil:
@@ -292,6 +323,17 @@ func (s *Scenario) validateStep(st Step) error {
 		}
 		if st.Charge.UntilSoC <= 0 || st.Charge.UntilSoC > 100 {
 			return errors.New("charge.untilSoc must be in ]0, 100]")
+		}
+	case st.Refuel != nil:
+		if s.Vehicle.Powertrain != PowertrainPlugInHybrid {
+			return errors.New("refuel: a plug-in hybrid's")
+		}
+		// The level it is filled from depends on the drives: the rest is cut at the brim.
+		if !(st.Refuel.Litres > 0 && st.Refuel.Litres <= s.Vehicle.tank()) {
+			return errors.New("refuel.litres must be > 0 and within the tank's capacity")
+		}
+		if st.Refuel.Duration <= 0 {
+			return errors.New("refuel.duration must be > 0")
 		}
 	}
 	return nil

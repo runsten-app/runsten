@@ -1,6 +1,6 @@
 import type { Cost, EnteredCost } from '@/entities/charge'
 import type { EnteredCostLimits } from '@/entities/settings'
-import { amountInput, decimalPlaces, majorUnits, parseAmount, parseDecimal } from '@/shared/lib'
+import { amountInput, checkAmount, parseDecimal } from '@/shared/lib'
 
 // Field names every issue by the element that shows it: the error summary leads there.
 export const field = {
@@ -31,20 +31,8 @@ export function draftOf(cost: Cost | null, digits: number): CostDraft {
 export function validate(d: CostDraft, digits: number, limits: EnteredCostLimits): Checked {
   const issues: Issue[] = []
 
-  let amount: number | null = null
-  const maxAmount = majorUnits(limits.amount_minor_max, digits)
-  const a = parseDecimal(d.amount)
-  if (!d.amount.trim()) issues.push({ field: field.amount, rule: 'required' })
-  else if (a === null) issues.push({ field: field.amount, rule: 'notNumber' })
-  else if (a < 0 || a > maxAmount)
-    issues.push({ field: field.amount, rule: 'range', params: { min: 0, max: maxAmount } })
-  else if (decimalPlaces(d.amount) > digits)
-    issues.push({ field: field.amount, rule: 'decimals', params: { max: digits } })
-  else {
-    // A sign or a bare fraction (".5") reads as a number, not as an amount.
-    amount = parseAmount(d.amount, digits)
-    if (amount === null) issues.push({ field: field.amount, rule: 'notNumber' })
-  }
+  const { amount, issue } = checkAmount(d.amount, digits, limits.amount_minor_max)
+  if (issue) issues.push({ field: field.amount, ...issue })
 
   let energy: number | null = null
   if (d.energy.trim()) {

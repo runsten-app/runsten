@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currencyName, currencySymbol, formatPricePerKwh } from '@/shared/lib'
+import { currencyName, currencySymbol, formatPricePerKwh, formatPricePerLitre } from '@/shared/lib'
 import settings from '@fixtures/settings.json'
 
 const plain = (s: string) => s.replace(/\s/g, ' ')
@@ -55,4 +55,14 @@ describe('currencies', () => {
     const digits = new Intl.NumberFormat('en', { style: 'currency', currency: c.code })
     expect(digits.resolvedOptions().maximumFractionDigits).toBe(c.minor_digits)
   })
+})
+
+describe('formatPricePerLitre', () => {
+  it.each([
+    ['en-GB', 1.8494, '€1.849/l'],
+    ['en-GB', 2, '€2.00/l'],
+    ['fr', 1.8494, '1,849 €/l'],
+  ])('in %s, %f', (locale, price, want) =>
+    expect(plain(formatPricePerLitre(price, eur, locale))).toBe(want),
+  )
 })

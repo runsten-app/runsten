@@ -7,15 +7,17 @@ import AttentionDot from './AttentionDot.vue'
 // tabindex would leave them to the arrow keys. A column beside the content from md up,
 // its active item a neutral pill; on a phone, one row under the title, which scrolls
 // sideways rather than the page. An item's attention puts a dot after its label, read
-// with it, as the menus' items do.
+// with it, as the menus' items do. row: one row at every width, for a switch between two
+// lists.
 defineProps<{
   label: string
   items: { to: RouteLocationRaw; label: string; attention?: string }[]
+  row?: boolean
 }>()
 </script>
 
 <template>
-  <nav class="sub-nav" :aria-label="label">
+  <nav class="sub-nav" :class="{ 'sub-nav--row': row }" :aria-label="label">
     <ul>
       <li v-for="item in items" :key="item.label">
         <router-link :to="item.to" class="item text-body-large"
@@ -42,6 +44,9 @@ ul {
   color: rgb(var(--v-theme-text-secondary));
   text-decoration: none;
   white-space: nowrap;
+}
+.sub-nav--row ul {
+  flex-direction: row;
 }
 .dot {
   margin-inline-start: 8px;

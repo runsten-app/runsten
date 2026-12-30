@@ -528,42 +528,73 @@ func allocate(segs []PriceSegment, energy float64, powerKW Value[float64]) (lo, 
 // otherwise are both orphaned, as are those that overlap no charge or several: the user
 // settles them, nothing is attached by guess.
 func AttachCosts(charges []Charge, entered []EnteredCost) (attached []Value[EnteredCost], orphans []EnteredCost) {
+	of, left := attach(len(charges), len(entered),
+		func(i, j int) bool {
+			return !charges[i].Import.OK && charges[i].DetectedAt.Equal(entered[j].ChargeDetectedAt)
+		},
+		func(i, j int) bool {
+			c, e := charges[i], entered[j]
+			return !c.Import.OK && c.Start.After.Before(e.WindowBefore) && e.WindowAfter.Before(c.End.Before)
+		})
 	attached = make([]Value[EnteredCost], len(charges))
-	var pending []EnteredCost
-	for _, e := range entered {
-		i := slices.IndexFunc(charges, func(c Charge) bool { return !c.Import.OK && c.DetectedAt.Equal(e.ChargeDetectedAt) })
-		if i >= 0 && !attached[i].OK {
-			attached[i] = known(e)
-			continue
-		}
-		pending = append(pending, e)
-	}
-
-	target := make([]int, len(pending)) // the charge each pending cost overlaps alone, or -1
-	claims := make([]int, len(charges))
-	for j, e := range pending {
-		target[j] = -1
-		for i, c := range charges {
-			overlaps := c.Start.After.Before(e.WindowBefore) && e.WindowAfter.Before(c.End.Before)
-			if attached[i].OK || c.Import.OK || !overlaps {
-				continue
-			}
-			if target[j] != -1 {
-				target[j] = -2 // several
-				break
-			}
-			target[j] = i
-		}
-		if target[j] >= 0 {
-			claims[target[j]]++
+	for i, j := range of {
+		if j >= 0 {
+			attached[i] = known(entered[j])
 		}
 	}
-	for j, e := range pending {
-		if i := target[j]; i >= 0 && claims[i] == 1 {
-			attached[i] = known(e)
-		} else {
-			orphans = append(orphans, e)
-		}
+	for _, j := range left {
+		orphans = append(orphans, entered[j])
 	}
 	return attached, orphans
+}
+
+// attach finds the event of each entered cost, by their indexes: the one exact tells,
+// first come first served; otherwise the only one left overlaps tells. of[i] is the cost
+// of event i, -1 without one; orphans are the costs no event takes, in their order.
+func attach(events, entered int, exact, overlaps func(event, cost int) bool) (of, orphans []int) {
+	of = make([]int, events)
+	for i := range of {
+		of[i] = -1
+	}
+	var pending []int
+costs:
+	for j := range entered {
+		for i := range of {
+			if exact(i, j) {
+				if of[i] >= 0 {
+					break
+				}
+				of[i] = j
+				continue costs
+			}
+		}
+		pending = append(pending, j)
+	}
+
+	target := make([]int, len(pending)) // the event each pending cost overlaps alone, or negative
+	claims := make([]int, events)
+	for k, j := range pending {
+		target[k] = -1
+		for i := range of {
+			if of[i] >= 0 || !overlaps(i, j) {
+				continue
+			}
+			if target[k] != -1 {
+				target[k] = -2 // several
+				break
+			}
+			target[k] = i
+		}
+		if target[k] >= 0 {
+			claims[target[k]]++
+		}
+	}
+	for k, j := range pending {
+		if i := target[k]; i >= 0 && claims[i] == 1 {
+			of[i] = j
+		} else {
+			orphans = append(orphans, j)
+		}
+	}
+	return of, orphans
 }

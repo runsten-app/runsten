@@ -174,6 +174,24 @@ type periodStatsJSON struct {
 	Charges  chargeStatsJSON   `json:"charges"`
 	Parked   ParkedStatsFields `json:"parked"`
 	Odometer odometerStatsJSON `json:"odometer"`
+	Refuels  refuelStatsJSON   `json:"refuels"`
+}
+
+// refuelStatsJSON are the aggregates of the refuels, apart from the charges': what the
+// fuel of a plug-in hybrid cost.
+type refuelStatsJSON struct {
+	Count         int               `json:"count" minimum:"0" doc:"The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank."`
+	Litres        float64           `json:"litres" minimum:"0" doc:"What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."`
+	Cost          costSumJSON       `json:"cost" doc:"The sum of the costs entered for the refuels, apart from charges.cost. {0, 0} over no refuel, and without the account's currency."`
+	CostUnknown   int               `json:"cost_unknown" minimum:"0" doc:"The refuels without an entered cost, left out of cost: all of them without the account's currency."`
+	OrphanedCosts orphanedCostsJSON `json:"orphaned_costs" doc:"The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'."`
+}
+
+func refuelStatsOf(s core.RefuelStats) refuelStatsJSON {
+	return refuelStatsJSON{
+		Count: s.Count, Litres: s.Litres, Cost: costSumOf(s.Cost), CostUnknown: s.Cost.Unknown,
+		OrphanedCosts: orphanedCostsJSON{Count: s.Orphaned.Count, AmountMinor: s.Orphaned.AmountMinor},
+	}
 }
 
 // bucketStatsJSON repeats the fields of periodStatsJSON: huma ignores the fields of an
@@ -185,6 +203,7 @@ type bucketStatsJSON struct {
 	Charges  chargeStatsJSON   `json:"charges"`
 	Parked   ParkedStatsFields `json:"parked"`
 	Odometer odometerStatsJSON `json:"odometer"`
+	Refuels  refuelStatsJSON   `json:"refuels"`
 }
 
 type distanceBandJSON struct {
@@ -457,7 +476,7 @@ func odometerStatsOf(s core.OdometerStats) odometerStatsJSON {
 func periodStatsOf(s core.Stats) periodStatsJSON {
 	return periodStatsJSON{
 		Trips: tripStatsOf(s.Trips), Charges: chargeStatsOf(s.Charges), Parked: parkedStatsOf(s.Parked),
-		Odometer: odometerStatsOf(s.Odometer),
+		Odometer: odometerStatsOf(s.Odometer), Refuels: refuelStatsOf(s.Refuels),
 	}
 }
 
@@ -517,8 +536,15 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 			return nil, s.internal("events not read", err)
 		}
 	}
+	refuels, _, err := s.refuelHistory(ctx, v.ID)
+	if err != nil {
+		return nil, err
+	}
 	if !fromSet {
 		from = firstStart(p.Trips, p.Charges, to)
+		for _, r := range refuels.Refuels {
+			from = minTime(from, r.Dated())
+		}
 	}
 	if l.NoCosts { // no currency: no cost, as before the account chose one
 		p.Currency, p.Orphans = core.Value[core.Currency]{}, nil
@@ -574,6 +600,10 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if model.Powertrain.V == core.PlugInHybrid {
 		sum = sum.WithoutConsumption()
 	}
+	if !refuels.Currency.OK { // as the charges': no cost without its unit
+		refuels.Costs, refuels.Orphans = nil, nil
+	}
+	sum.AddRefuels(refuels.Refuels, refuels.Costs, refuels.Orphans, from, to)
 	out.Totals = periodStatsOf(sum.Totals)
 	out.TripsByDistance, out.ChargesBySoC = tripsByDistanceOf(sum.TripsByDistance), chargesBySoCOf(sum.ChargesBySoC)
 	out.TripsByTemperature = tripsByTemperatureOf(sum.TripsByTemperature)
@@ -584,7 +614,7 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 		out.Buckets = append(out.Buckets, bucketStatsJSON{
 			Start: b.Start, End: b.End,
 			Trips: tripStatsOf(b.Trips), Charges: chargeStatsOf(b.Charges), Parked: parkedStatsOf(b.Parked),
-			Odometer: odometerStatsOf(b.Odometer),
+			Odometer: odometerStatsOf(b.Odometer), Refuels: refuelStatsOf(b.Refuels),
 		})
 	}
 	return respond(out), nil

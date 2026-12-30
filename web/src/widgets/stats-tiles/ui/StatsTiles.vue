@@ -109,6 +109,7 @@ const tiles = computed<Tile[]>(() => {
       : []),
     ...costTile(ch),
     ...drivingCostTiles(tr),
+    ...refuelTile(s.refuels),
     {
       key: 'parked',
       label: t('stats.tile.parked'),
@@ -209,6 +210,39 @@ function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']
       spoken: total.spoken,
       range: bounds,
       notes: [t('stats.tile.drivingCostNote')],
+    },
+  ]
+}
+
+// refuelTile is a plug-in hybrid's fuel: what was paid once entered, else what was put
+// in, with what lacks and the entered costs no refuel takes, never added to the sum.
+// Nothing for a vehicle without refuels.
+function refuelTile(r: NonNullable<typeof stats.value>['totals']['refuels']): Tile[] {
+  const currency = stats.value?.currency
+  const orphaned = currency && r.orphaned_costs.count ? r.orphaned_costs : null
+  if (!r.count && !orphaned) return []
+  const litres = f.quantity(r.litres, 'l')
+  const cost = currency && r.count > r.cost_unknown ? f.amounts(r.cost, currency) : null
+  const count = t('stats.refuels.count', r.count)
+  const notes = [cost ? `${count} · ${litres}` : count]
+  // Without a currency no cost is told: none is said to lack either.
+  if (currency && r.cost_unknown) notes.push(t('stats.refuels.costUnknown', r.cost_unknown))
+  if (currency && orphaned)
+    notes.push(
+      t(
+        'stats.refuels.orphans',
+        { n: orphaned.count, amount: f.amount(orphaned.amount_minor, currency) },
+        orphaned.count,
+      ),
+    )
+  return [
+    {
+      key: 'refuels',
+      label: t('stats.refuels.title'),
+      value: cost?.text ?? litres,
+      spoken: cost?.spoken,
+      notes,
+      link: orphaned ? { text: t('stats.orphansLink'), to: { name: 'settings' } } : undefined,
     },
   ]
 }

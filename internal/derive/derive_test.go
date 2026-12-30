@@ -45,6 +45,7 @@ type memVehicle struct {
 	hashes  map[core.Kind][]byte
 	trips   []core.Trip
 	charges []core.Charge
+	refuels []core.Refuel
 	cursor  core.Cursor
 	// sessions are the charging sessions recorded, by source and start.
 	sessions map[string]map[time.Time]core.ChargeSession
@@ -189,8 +190,15 @@ func (m *memStore) SaveDerivation(_ context.Context, _, vehicleID string, after 
 			charges = append(charges, c)
 		}
 	}
+	var refuels []core.Refuel
+	for _, r := range v.refuels {
+		if !r.DetectedAt.After(after) {
+			refuels = append(refuels, r)
+		}
+	}
 	trips = append(trips, res.Trips...)
 	charges = append(charges, res.Charges...)
+	refuels = append(refuels, res.Refuels...)
 	seen := map[time.Time]bool{}
 	for _, t := range trips {
 		if seen[t.DetectedAt] {
@@ -205,7 +213,14 @@ func (m *memStore) SaveDerivation(_ context.Context, _, vehicleID string, after 
 		}
 		seen[c.DetectedAt] = true
 	}
-	v.trips, v.charges, v.cursor = trips, charges, res.Cursor
+	clear(seen)
+	for _, r := range refuels {
+		if seen[r.DetectedAt] {
+			return fmt.Errorf("duplicate refuel detected at %v", r.DetectedAt)
+		}
+		seen[r.DetectedAt] = true
+	}
+	v.trips, v.charges, v.refuels, v.cursor = trips, charges, refuels, res.Cursor
 	return nil
 }
 
@@ -284,7 +299,7 @@ func checkRebuild(t *testing.T, st *memStore, d *Deriver) {
 func checkRebuildOf(t *testing.T, st *memStore, d *Deriver, id string) {
 	t.Helper()
 	v := st.vehicle(id)
-	trips, charges := v.trips, v.charges
+	trips, charges, refuels := v.trips, v.charges, v.refuels
 	for range 2 {
 		if _, err := d.Rebuild(context.Background(), "a", id); err != nil {
 			t.Fatal(err)
@@ -294,6 +309,9 @@ func checkRebuildOf(t *testing.T, st *memStore, d *Deriver, id string) {
 		}
 		if !reflect.DeepEqual(v.charges, charges) {
 			t.Errorf("rebuilt charges differ:\nincremental %+v\nrebuilt     %+v", charges, v.charges)
+		}
+		if !reflect.DeepEqual(v.refuels, refuels) {
+			t.Errorf("rebuilt refuels differ:\nincremental %+v\nrebuilt     %+v", refuels, v.refuels)
 		}
 	}
 }
@@ -319,6 +337,9 @@ func logEvents(t *testing.T, st *memStore) {
 	}
 	for _, c := range v.charges {
 		t.Logf("charge: %+v", c)
+	}
+	for _, r := range v.refuels {
+		t.Logf("refuel: %+v", r)
 	}
 }
 

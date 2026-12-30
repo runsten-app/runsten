@@ -74,6 +74,11 @@ func TestParseRejectsInvalidScenarios(t *testing.T) {
 		{"unknown powertrain", [2]string{"soc: 60", "soc: 60\n  powertrain: diesel"}, "vehicle.powertrain"},
 		{"hybrid tesla", [2]string{"vin: YV1SMLT0000DT0001\nstart: 2026-09-28T05:00:00Z\nvehicle:\n", "brand: tesla\nvin: YV1SMLT0000DT0001\nstart: 2026-09-28T05:00:00Z\nvehicle:\n  powertrain: plugin_hybrid\n"}, "vehicle.powertrain"},
 		{"hold SoC of an electric car", [2]string{"soc: 60", "soc: 60\n  holdSoc: 2"}, "vehicle.holdSoc"},
+		{"tank of an electric car", [2]string{"soc: 60", "soc: 60\n  tankL: 60"}, "vehicle.tankL"},
+		{"fuel of an electric car", [2]string{"soc: 60", "soc: 60\n  fuelL: 10"}, "vehicle.fuelL"},
+		{"fuel over the tank", [2]string{"soc: 60", "soc: 60\n  powertrain: plugin_hybrid\n  fuelL: 61"}, "vehicle.fuelL"},
+		{"negative tank", [2]string{"soc: 60", "soc: 60\n  powertrain: plugin_hybrid\n  tankL: -1"}, "vehicle.tankL"},
+		{"refuel of an electric car", [2]string{"- park: { duration: 1h }\n  - charge", "- refuel: { litres: 40, duration: 5m }\n  - charge"}, "refuel: a plug-in hybrid's"},
 		{"engine charge of an electric car", [2]string{"distanceKm: 40", "distanceKm: 40, engineChargeKWhPer100km: 30"}, "engineChargeKWhPer100km"},
 	}
 	for _, tt := range tests {
@@ -351,5 +356,57 @@ func TestPlugInHybridSpec(t *testing.T) {
 				t.Errorf("plug-in hybrid %v, hold %v; want %v, %v", spec.PlugInHybrid, spec.HoldSoC, tt.hybrid, tt.hold)
 			}
 		})
+	}
+}
+
+// hybridRefuel is the commute as a plug-in hybrid's, filled up instead of charged.
+func hybridRefuel(refuel string) string {
+	src := strings.Replace(commute, "soc: 60", "soc: 60\n  powertrain: plugin_hybrid\n  tankL: 55\n  fuelL: 14", 1)
+	return strings.Replace(src, "charge: { type: AC, powerKW: 8, untilSoc: 80 }", "refuel: { "+refuel+" }", 1)
+}
+
+func TestParseRejectsInvalidRefuels(t *testing.T) {
+	tests := []struct{ name, refuel, wantErr string }{
+		{"nothing", "litres: 0, duration: 5m", "refuel.litres"},
+		{"over the tank", "litres: 56, duration: 5m", "refuel.litres"},
+		{"not a number", "litres: .nan, duration: 5m", "refuel.litres"},
+		{"no duration", "litres: 40", "refuel.duration"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Parse([]byte(hybridRefuel(tt.refuel))); err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("err = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+}
+
+// The refuel step starts 2h40 in: the tank is filled then, and the step lasts its
+// duration however the simulation is read.
+func TestRefuelStep(t *testing.T) {
+	sim := mustSimulation(t, hybridRefuel("litres: 40, duration: 5m"))
+	at := start.Add(2*time.Hour + 40*time.Minute)
+	if l := sim.StateAt(at).FuelL; l != 14 {
+		t.Fatalf("tank %v l before the refuel, want 14", l)
+	}
+	if st := sim.StatusAt(at.Add(time.Minute)); st.Step != 3 || st.Finished {
+		t.Errorf("during the refuel: %+v", st)
+	}
+	if l := sim.State().FuelL; l != 54 {
+		t.Errorf("tank %v l, want 54", l)
+	}
+	if st := sim.StatusAt(at.Add(5 * time.Minute)); !st.Finished {
+		t.Errorf("after the refuel: %+v", st)
+	}
+	if r := sim.ReportAt(at.Add(time.Hour)); r.Status.FuelGaugeL != 14 {
+		t.Errorf("told %v l parked, want still 14", r.Status.FuelGaugeL)
+	}
+}
+
+// A plug-in hybrid's tank is of 60 l unless the scenario says.
+func TestDefaultTank(t *testing.T) {
+	sim := mustSimulation(t, strings.Replace(commute, "soc: 60", "soc: 60\n  powertrain: plugin_hybrid", 1))
+	if r := sim.ReportAt(start); r.Spec.TankL != 60 || r.Status.FuelL != 0 {
+		t.Errorf("tank of %v l holding %v, want 60 and none", r.Spec.TankL, r.Status.FuelL)
 	}
 }

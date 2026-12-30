@@ -58,7 +58,7 @@ func kinds(eps ...Endpoint) []core.Kind {
 // NormalizedEndpoints lists the endpoints the derivation reads; Normalize reads the
 // doors and the windows too (StateKinds), the others carry nothing the domain uses.
 func NormalizedEndpoints() []Endpoint {
-	return []Endpoint{EngineStatus, EnergyState, Odometer, Location, Statistics, Details}
+	return []Endpoint{EngineStatus, EnergyState, Odometer, Location, Statistics, Details, Fuel}
 }
 
 // Normalize converts a raw response of ep into a vendor-neutral snapshot. A value that
@@ -80,6 +80,8 @@ func Normalize(ep Endpoint, raw []byte) (core.Snapshot, error) {
 		err = normalizeStatistics(raw, &s)
 	case Details:
 		err = normalizeDetails(raw, &s)
+	case Fuel:
+		err = normalizeFuel(raw, &s)
 	case Doors:
 		err = normalizeDoors(raw, &s)
 	case Windows:
@@ -217,6 +219,12 @@ func minutes(v float64, unit string) (float64, bool) { return v, unit == "minute
 
 func kWhPer100km(v float64, unit string) (float64, bool) { return v, unit == "kWh/100km" }
 
+// Assumption: litres everywhere, the only unit seen; another one is unknown, never converted
+// by guess.
+func litres(v float64, unit string) (float64, bool) { return v, unit == "l" }
+
+func litresPer100km(v float64, unit string) (float64, bool) { return v, unit == "l/100km" }
+
 func normalizeEngine(raw []byte, s *core.Snapshot) error {
 	var v struct {
 		Data struct {
@@ -322,14 +330,32 @@ func normalizeStatistics(raw []byte, s *core.Snapshot) error {
 		Data struct {
 			TripMeterAutomatic                *cvValue `json:"tripMeterAutomatic"`
 			AverageEnergyConsumptionAutomatic *cvValue `json:"averageEnergyConsumptionAutomatic"`
+			AverageFuelConsumptionAutomatic   *cvValue `json:"averageFuelConsumptionAutomatic"`
+			DistanceToEmptyTank               *cvValue `json:"distanceToEmptyTank"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(raw, &v); err != nil {
 		return err //nolint:wrapcheck // wrapped by Normalize
 	}
-	s.Covers = core.FieldTripMeter | core.FieldConsumption
+	s.Covers = core.FieldTripMeter | core.FieldConsumption | core.FieldFuelUse
 	s.TripMeterKm = v.Data.TripMeterAutomatic.number(km)
 	s.ConsumptionKWhPer100km = v.Data.AverageEnergyConsumptionAutomatic.number(kWhPer100km)
+	s.ConsumptionLPer100km = v.Data.AverageFuelConsumptionAutomatic.number(litresPer100km)
+	s.FuelRangeKm = v.Data.DistanceToEmptyTank.number(km)
+	return nil
+}
+
+func normalizeFuel(raw []byte, s *core.Snapshot) error {
+	var v struct {
+		Data struct {
+			FuelAmount *cvValue `json:"fuelAmount"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return err //nolint:wrapcheck // wrapped by Normalize
+	}
+	s.Covers = core.FieldFuel
+	s.FuelL = v.Data.FuelAmount.number(litres)
 	return nil
 }
 

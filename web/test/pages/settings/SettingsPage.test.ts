@@ -5,6 +5,7 @@ import { SettingsPage } from '@/pages/settings'
 import { ApiError } from '@/shared/api'
 import { i18n } from '@/shared/i18n'
 import orphans from '@fixtures/orphans.json'
+import refuelOrphans from '@fixtures/refuel-orphans.json'
 import places from '@fixtures/places.json'
 import settings from '@fixtures/settings.json'
 import unset from '@fixtures/settings-unset.json'
@@ -23,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   setCurrency: vi.fn(),
   fetchPlaces: vi.fn(),
   fetchOrphanCosts: vi.fn(),
+  fetchOrphanRefuelCosts: vi.fn(),
   fetchVehicles: vi.fn(),
   fetchAccessTokens: vi.fn(),
   fetchMqtt: vi.fn(),
@@ -53,6 +55,10 @@ vi.mock('@/entities/settings', async (original) => ({
   ...(await original<typeof import('@/entities/settings')>()),
   fetchSettings: mocks.fetchSettings,
   setCurrency: mocks.setCurrency,
+}))
+vi.mock('@/entities/refuel', async (original) => ({
+  ...(await original<typeof import('@/entities/refuel')>()),
+  fetchOrphanRefuelCosts: mocks.fetchOrphanRefuelCosts,
 }))
 vi.mock('@/entities/charge', async (original) => ({
   ...(await original<typeof import('@/entities/charge')>()),
@@ -96,6 +102,7 @@ beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset())
   mocks.fetchPlaces.mockResolvedValue(places.items)
   mocks.fetchOrphanCosts.mockResolvedValue([])
+  mocks.fetchOrphanRefuelCosts.mockResolvedValue([])
   mocks.fetchVehicles.mockResolvedValue(vehicles.items)
   mocks.fetchAccessTokens.mockResolvedValue([])
   mocks.fetchMqtt.mockResolvedValue(mqttNone)
@@ -168,6 +175,17 @@ describe('SettingsPage', () => {
     expect(w.findAll('.orphan')).toHaveLength(1)
   })
 
+  it('has the fuel costs without a refuel under them, when there are some', async () => {
+    mocks.fetchSettings.mockResolvedValue(settings)
+    mocks.fetchOrphanCosts.mockResolvedValue(orphans.items)
+    mocks.fetchOrphanRefuelCosts.mockResolvedValue(refuelOrphans.items)
+    const w = await page()
+    expect(headings(w, 'h3').slice(-2)).toEqual([
+      'Costs without a charge',
+      'Fuel costs without a refuel',
+    ])
+  })
+
   it("leaves the costs without a charge out, where the account's offer leaves the costs out", async () => {
     mocks.fetchSettings.mockResolvedValue(settings)
     mocks.fetchOrphanCosts.mockResolvedValue(orphans.items)
@@ -178,6 +196,7 @@ describe('SettingsPage', () => {
       'Unassigned charger sessions',
     ])
     expect(mocks.fetchOrphanCosts).not.toHaveBeenCalled()
+    expect(mocks.fetchOrphanRefuelCosts).not.toHaveBeenCalled()
   })
 
   // An area reads only what it shows.

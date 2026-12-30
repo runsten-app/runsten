@@ -147,6 +147,10 @@ const (
 	FieldSoftwareUpdate
 	// FieldScheduledStart covers a source that reports the next scheduled charge.
 	FieldScheduledStart
+	// FieldFuel covers FuelL: a source may tell the tank's level apart from the rest.
+	FieldFuel
+	// FieldFuelUse covers FuelRangeKm and ConsumptionLPer100km, told with the trip meter.
+	FieldFuelUse
 
 	fieldCount = iota
 )
@@ -177,7 +181,13 @@ type Snapshot struct {
 	// ConsumptionKWhPer100km is the vehicle's average consumption for its trip meter,
 	// stored for comparison only.
 	ConsumptionKWhPer100km Value[float64]
-	CapacityKWh            Value[float64] // battery capacity
+	// FuelL is what the tank holds, in litres, as its gauge tells it: it wavers by a litre or
+	// two. FuelRangeKm is how far the vehicle expects to go on it.
+	FuelL, FuelRangeKm Value[float64]
+	// ConsumptionLPer100km is the vehicle's average fuel consumption for its trip meter:
+	// times the meter, the fuel burned since the meter started from zero.
+	ConsumptionLPer100km Value[float64]
+	CapacityKWh          Value[float64] // battery capacity
 	// StateOfHealthPct is the battery's state of health as the maker reports it, in % of
 	// its capacity when new (Volvo's batteryHealth): the maker's own figure, whose method
 	// Runsten does not know, kept apart from its capacity estimates.
@@ -489,6 +499,12 @@ func (s *Snapshot) merge(o Snapshot) {
 	}
 	if set(FieldSheet) {
 		s.Sheet = o.Sheet
+	}
+	if set(FieldFuel) {
+		s.FuelL = o.FuelL
+	}
+	if set(FieldFuelUse) {
+		s.FuelRangeKm, s.ConsumptionLPer100km = o.FuelRangeKm, o.ConsumptionLPer100km
 	}
 }
 

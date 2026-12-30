@@ -6,7 +6,7 @@ import type { Charge } from '@/entities/charge'
 import type { EnteredCostLimits } from '@/entities/settings'
 import { isApiError } from '@/shared/api'
 import { useFormat, type CurrencyUnit } from '@/shared/lib'
-import { ErrorSummary } from '@/shared/ui'
+import { ConfirmDialog, ErrorSummary } from '@/shared/ui'
 import { useDeleteChargeCost } from '../composables/useDeleteChargeCost'
 import { useSetChargeCost } from '../composables/useSetChargeCost'
 import { draftOf, field, validate, type CostDraft, type Issue, type Rule } from '../model/validate'
@@ -199,34 +199,17 @@ const suffix = computed(() => f.currencySymbol(props.currency.code))
       </v-btn>
     </div>
 
-    <v-dialog v-model="confirming" max-width="28rem" aria-labelledby="delete-charge-cost-title">
-      <v-card>
-        <v-card-title id="delete-charge-cost-title" tag="h2" class="text-title-large text-wrap">
-          {{ t('chargeCost.delete.title') }}
-        </v-card-title>
-        <v-card-text>
-          <p class="text-body-medium">{{ t('chargeCost.delete.text') }}</p>
-          <v-alert v-if="deleteError" type="error" variant="tonal" class="mt-4">
-            {{ t('chargeCost.delete.error') }}
-          </v-alert>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="confirming = false">
-            {{ t('chargeCost.delete.cancel') }}
-          </v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            :loading="deletePending"
-            class="confirm-delete"
-            @click="confirmDelete"
-          >
-            {{ t('chargeCost.delete.confirm') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ConfirmDialog
+      v-model="confirming"
+      title-id="delete-charge-cost-title"
+      :title="t('chargeCost.delete.title')"
+      :text="t('chargeCost.delete.text')"
+      :error="deleteError ? t('chargeCost.delete.error') : undefined"
+      :loading="deletePending"
+      :cancel="t('chargeCost.delete.cancel')"
+      :confirm="t('chargeCost.delete.confirm')"
+      @confirm="confirmDelete"
+    />
 
     <v-form
       v-if="open"

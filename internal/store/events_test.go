@@ -57,6 +57,11 @@ func sampleResult(at time.Time) core.Result {
 			Capacity: core.Value[core.Capacity]{V: core.Capacity{KWh: 80, Source: core.CapacityAPI}, OK: true},
 			Position: core.Value[core.Position]{V: core.Position{Lat: 45.7797, Lon: 4.927}, OK: true},
 		}},
+		Refuels: []core.Refuel{{
+			DetectedAt: at.Add(80 * time.Minute), Sources: fromVolvo,
+			Filled:       core.Bounds{After: at.Add(41 * time.Minute), Before: at.Add(44 * time.Minute)},
+			LevelBeforeL: 14, LevelAfterL: 65.6, BurnedL: some(5.2), OdometerKm: some(12432),
+		}},
 		Versions: []core.SoftwareVersion{{
 			DetectedAt: at.Add(90 * time.Minute), Version: "2026.38.3.2",
 			Installed: core.Bounds{After: at.Add(80 * time.Minute), Before: at.Add(90 * time.Minute)},
@@ -358,7 +363,7 @@ func TestEventIsolation(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	tables := []string{"trips", "charges", "software_versions", "derivation_cursors"}
+	tables := []string{"trips", "charges", "refuels", "software_versions", "derivation_cursors"}
 	count := func(account, table string) int {
 		t.Helper()
 		var n int

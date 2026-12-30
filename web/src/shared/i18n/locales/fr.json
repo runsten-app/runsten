@@ -257,7 +257,10 @@
       "coolingTo": "Refroidissement vers {temp}",
       "preconditioningTo": "Préconditionnement à {temp}",
       "batteryHeater": "Batterie en chauffe"
-    }
+    },
+    "fuel": "Carburant",
+    "fuelLevel": "Niveau de carburant",
+    "fuelRange": "Autonomie sur le carburant"
   },
   "charging": {
     "status": {
@@ -969,6 +972,12 @@
       "notEnoughTripsInPeriod": "Trop peu de trajets sur cette période pour le dire : {trips} sur {distance}, alors qu'il faut {needTrips} sur {needDistance}.",
       "apart": "Longueur : {tripLength}, vitesse : {speed}.",
       "history": "Estimé sur l'historique affiché seulement, depuis le {day}."
+    },
+    "refuels": {
+      "title": "Pleins",
+      "count": "{n} plein | {n} pleins",
+      "costUnknown": "aucun coût saisi pour {n} plein | aucun coût saisi pour {n} pleins",
+      "orphans": "{n} coût sans plein : {amount}, hors du total. | {n} coûts sans plein : {amount}, hors du total."
     }
   },
   "battery": {
@@ -3414,5 +3423,58 @@
     "edit": "Voir ou modifier les relevés",
     "unavailable": "Pertes indisponibles",
     "estimated": "Estimation"
+  },
+  "energySwitch": {
+    "label": "Charges ou pleins",
+    "charges": "Charges",
+    "refuels": "Pleins"
+  },
+  "refuels": {
+    "title": "Pleins",
+    "loading": "Chargement des pleins",
+    "error": "Les pleins n'ont pas pu être chargés. Réessayez dans un instant.",
+    "empty": "Aucun plein enregistré pour l'instant.",
+    "emptyPeriod": "Aucun plein sur cette période.",
+    "loadMore": "Afficher plus",
+    "moreFailed": "La suite des pleins n'a pas pu être chargée. Réessayez.",
+    "end": "Il n'y a pas d'autre plein.",
+    "about": "environ {value}",
+    "levels": "Niveau de {from} à {to}"
+  },
+  "refuelCost": {
+    "help": "Ce qui a été payé, comme sur le reçu.",
+    "amountHelp": "Taxes comprises.",
+    "litres": "Litres (facultatif)",
+    "litresHelp": "Comme sur le reçu.",
+    "noteHelp": "La station-service ou le moyen de paiement, par exemple.",
+    "aboveZero": "Plus de 0, au plus {max} l.",
+    "deleteText": "Le coût de ce plein redevient inconnu.",
+    "notFound": "Ce plein n'existe plus : les pleins ont été redétectés. Rechargez la page."
+  },
+  "refuelOrphans": {
+    "title": "Coûts de carburant sans plein",
+    "help": "Un coût saisi reste même quand son plein est redétecté. Quand aucun plein, ou plus d'un, ne lui correspond plus, il attend ici : rattachez-le au bon plein, ou supprimez-le. Il n'est jamais ajouté aux totaux, qui compteraient le plein deux fois.",
+    "error": "Les coûts sans plein n'ont pas pu être chargés. Réessayez dans un instant.",
+    "none": "Plus aucun coût sans plein.",
+    "window": "Plein du {window}",
+    "litres": "Litres",
+    "noLitres": "Non saisis",
+    "attached": "Coût rattaché au plein.",
+    "attach": {
+      "button": "Rattacher à un plein",
+      "label": "Rattacher à un plein, {cost}",
+      "title": "Rattacher ce coût à un plein",
+      "help": "Les pleins du véhicule autour du {window}, quand le coût a été saisi :",
+      "choose": "Plein",
+      "loading": "Chargement des pleins",
+      "loadError": "Les pleins n'ont pas pu être chargés. Réessayez dans un instant.",
+      "none": "Aucun plein à ce moment-là : supprimez le coût, ou gardez-le ici.",
+      "entered": "{cost} saisi",
+      "hasCost": "Ce plein a déjà un coût saisi : supprimez-le d'abord sur le plein, ou choisissez-en un autre.",
+      "notFound": "Ce coût ou ce plein n'existe plus.",
+      "error": "Le coût n'a pas pu être rattaché. Réessayez plus tard.",
+      "cancel": "Annuler",
+      "confirm": "Rattacher"
+    }
   }
 }

@@ -84,6 +84,32 @@ type Params struct {
 	// before the next one, which a stop of every day would otherwise lose. Assumption: a
 	// preconditioning lasts under an hour.
 	ParkedClimateMargin time.Duration
+	// MinRefuelL is the rise of the tank's level, in litres, between two readings, that
+	// reveals a refuel: its gauge alone moves by a litre or two (2.2 at most in two months of
+	// two XC90s), and a refuel smaller than this is missed.
+	MinRefuelL float64
+	// MinRangePerL is how many km the range on the fuel must gain, per litre the level rose,
+	// to tell at which stop the tank was filled. Assumption: 5, a car that burns 20 l per
+	// 100 km; the range also moves with the driving, by less (seen: 320 km for 50 l at most).
+	MinRangePerL float64
+	// MaxRefuelMoveKm is how far the vehicle may have moved between the two readings of a
+	// refuel and be said to have stood at one place: from the pump to a parking space.
+	MaxRefuelMoveKm float64
+	// SettleRefuel is how long after the level that reveals a refuel the trip meter as recent
+	// as that level is waited for. Assumption: the collector reads both every hour, so that
+	// two hours hold one of each.
+	SettleRefuel time.Duration
+	// MaxMeterGapKm is how far the distance of the vehicle's trip meter between two readings
+	// may be from the odometer's, whose readings are whole kilometres at both ends.
+	MaxMeterGapKm float64
+	// MaxLevelAge is how long ago the tank's level may have last been read and be compared
+	// to the next: past it, what happened between them is unknown, and a refuel among it is
+	// missed. It bounds what a derivation replays when the vehicle no longer tells its level.
+	MaxLevelAge time.Duration
+	// MaxUploadSpan is how far apart the vehicle may date the values of one upload: its
+	// position a moment before its trip meter. Assumption: under a minute (a tenth of a
+	// second to three seconds seen).
+	MaxUploadSpan time.Duration
 }
 
 // DefaultParams returns the parameters used without explicit configuration.
@@ -104,6 +130,13 @@ func DefaultParams() Params {
 		MinParkedForRate:    12 * time.Hour,
 		MinParkedStop:       6 * time.Hour,
 		ParkedClimateMargin: time.Hour,
+		MinRefuelL:          5,
+		MinRangePerL:        5,
+		MaxRefuelMoveKm:     1,
+		SettleRefuel:        2 * time.Hour,
+		MaxMeterGapKm:       1.5,
+		MaxLevelAge:         14 * 24 * time.Hour,
+		MaxUploadSpan:       time.Minute,
 	}
 }
 
@@ -151,6 +184,7 @@ type Cursor struct {
 type Result struct {
 	Trips   []Trip
 	Charges []Charge
+	Refuels []Refuel
 	// InProgress is the charge still open at the latest reading, as it stands: not an
 	// event, never saved, and gone from the next derivation once the charge ends, when
 	// Charges holds it under the same DetectedAt.
@@ -190,6 +224,7 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 		groupEnd := lastOfTime && i < len(ps)-1
 		// Nor while a cable read later may undo a charge.
 		if live && groupEnd && d.trip == nil && d.awaitingArrival.IsZero() && d.charge == nil && d.ended == nil && d.resumable == nil &&
+			d.fuel.awaited.IsZero() &&
 			(d.awaitingCable.IsZero() || pt.at.After(d.awaitingCable.Add(d.p.MaxCableDelay))) &&
 			!d.levels.dipping(d.st.snap.SoC, pt.at, d.p.MaxSoCDip) {
 			d.res.Cursor = Cursor{Settled: pt.at, From: d.cursorFrom()}
@@ -221,6 +256,7 @@ func Derive(records []Record, from Cursor, p Params, net NetCapacity) Result {
 			c.OutsideTempC = outsideTemp(ps, c.DetectedAt, c.End.Before)
 		}
 	}
+	d.res.Refuels = refuels(ps, from.Settled, p)
 	return d.res
 }
 
@@ -448,6 +484,8 @@ type detector struct {
 	// trip's when none is fetched while it runs (a temperature that holds).
 	outside Value[float64]
 
+	fuel fuelTracker
+
 	// software is the latest version of the software read, and seen when it was last
 	// read: the version a new one follows.
 	software     Value[string]
@@ -625,6 +663,7 @@ func (d *detector) track(p point) {
 	}
 	d.trackParked(p)
 	d.pruneSoCHistory()
+	d.fuel.observe(p, &d.st, d.p)
 }
 
 // recordSoC inserts r into socHistory sorted by SoC.At, updating an existing entry at
@@ -699,6 +738,8 @@ func (d *detector) cursorFrom() time.Time {
 	// Replay the baseline and installation even after trips and charges settle.
 	// An unavailable update service must not block their delivery.
 	from = earliestSet(from, d.installing.After)
+	// The next refuel rests on the trip meters read around the level it rises from.
+	from = earliestSet(from, d.fuel.from)
 	// Rebuild the paired uploads even when the cursor settled mid-stop.
 	return earliestSet(from, d.parked.previous.row, d.parked.latest.row, d.parked.plugRow)
 }

@@ -64,6 +64,7 @@
     "entered_cost": {
       "amount_minor_max": 1000000000,
       "energy_kwh_max": 500,
+      "litres_max": 500,
       "note_chars": 500
     }
   },

@@ -28,16 +28,20 @@ const sections: Record<string, string> = {
   trip: 'trips',
   charges: 'charges',
   charge: 'charges',
+  refuels: 'refuels',
   stats: 'stats',
   vehicleSettings: 'vehicleSettings',
   vehicleHistory: 'vehicleHistory',
 }
 // The period of a list or the statistics, and the charges' place, the account's;
 // nothing else of the query.
-const periodic = new Set(['trips', 'charges', 'stats'])
+const periodic = new Set(['trips', 'charges', 'refuels', 'stats'])
 
 function target(vehicle: string): RouteLocationRaw {
-  const name = sections[String(route.name)] ?? 'vehicle'
+  let name = sections[String(route.name)] ?? 'vehicle'
+  // Only a plug-in hybrid has refuels: another vehicle is led to its charges.
+  const powertrain = vehicles.value?.find((v) => v.id === vehicle)?.model.powertrain
+  if (name === 'refuels' && powertrain !== 'plugin_hybrid') name = 'charges'
   const { from, to, place } = route.query
   if (!periodic.has(name)) return { name, params: { vehicle }, query: {} }
   return {

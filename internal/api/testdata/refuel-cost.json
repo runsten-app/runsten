@@ -1,0 +1,32 @@
+{
+  "id": "2026-09-28T17:00:00.000000Z",
+  "detected_at": "2026-09-28T17:00:00Z",
+  "sources": [
+    "volvo"
+  ],
+  "filled": {
+    "after": "2026-09-28T15:00:00Z",
+    "before": "2026-09-28T15:05:00Z"
+  },
+  "level_before_l": 14,
+  "level_after_l": 65.5,
+  "burned_l": 5.25,
+  "litres": 56.75,
+  "odometer_km": 12432,
+  "position": {
+    "lat": 45.764,
+    "lon": 4.8357
+  },
+  "place": {
+    "id": "5e1f0000-0000-4000-8000-000000000001",
+    "name": "Maison de Tante Agathe"
+  },
+  "address": null,
+  "address_source": null,
+  "cost": {
+    "currency": "EUR",
+    "amount_minor": 98750,
+    "litres": 56.12,
+    "note": "OK, pump 3"
+  }
+}

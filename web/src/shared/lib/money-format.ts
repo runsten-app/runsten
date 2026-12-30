@@ -1,3 +1,4 @@
+import { decimalPlaces, parseDecimal } from './decimal'
 import type { CurrencyUnit } from './price-format'
 
 // Amounts are the bounds of a cost, in minor units of the account's currency (cents), as
@@ -89,4 +90,28 @@ export function amountInput(minor: number, digits: number): string {
   if (!digits) return String(minor)
   const s = String(minor).padStart(digits + 1, '0')
   return `${s.slice(0, -digits)}.${s.slice(-digits)}`
+}
+
+export type AmountIssue = {
+  rule: 'required' | 'notNumber' | 'range' | 'decimals'
+  params?: Record<string, number>
+}
+
+// checkAmount reads a required amount typed in a form, in a currency of digits decimals, up
+// to maxMinor: the amount in minor units, or the one rule it breaks.
+export function checkAmount(
+  s: string,
+  digits: number,
+  maxMinor: number,
+): { amount: number; issue: null } | { amount: null; issue: AmountIssue } {
+  const refused = (issue: AmountIssue) => ({ amount: null, issue })
+  const max = majorUnits(maxMinor, digits)
+  const a = parseDecimal(s)
+  if (!s.trim()) return refused({ rule: 'required' })
+  if (a === null) return refused({ rule: 'notNumber' })
+  if (a < 0 || a > max) return refused({ rule: 'range', params: { min: 0, max } })
+  if (decimalPlaces(s) > digits) return refused({ rule: 'decimals', params: { max: digits } })
+  // A sign or a bare fraction (".5") reads as a number, not as an amount.
+  const amount = parseAmount(s, digits)
+  return amount === null ? refused({ rule: 'notNumber' }) : { amount, issue: null }
 }

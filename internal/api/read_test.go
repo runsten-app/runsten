@@ -840,7 +840,7 @@ func TestVehiclesJSON(t *testing.T) {
 	golden(t, "vehicle-reauth-required.json", body)
 
 	for _, id := range []string{foreign, "0B5C6C3E-3F0E-4A57-9D3B-2F4F9E8D1A09", "not-a-uuid", "0b5c6c3e-3f0e-4a57-9d3b-2f4f9e8d1a0'"} {
-		for _, suffix := range []string{"", "/state", "/trips", "/charges", "/trips/2026-09-28T07:01:00Z", "/stats", "/battery"} {
+		for _, suffix := range []string{"", "/state", "/trips", "/charges", "/refuels", "/refuels/2026-09-28T07:01:00Z", "/trips/2026-09-28T07:01:00Z", "/stats", "/battery"} {
 			resp, body := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+id+suffix, c)
 			if resp.status != http.StatusNotFound {
 				t.Errorf("%s%s: %d", id, suffix, resp.status)

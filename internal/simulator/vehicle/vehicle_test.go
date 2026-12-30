@@ -60,6 +60,10 @@ func TestNewValidation(t *testing.T) {
 		{"negative SoC", testSpec(), State{SoC: -1}, DefaultUploadPolicy()},
 		{"hold SoC of an electric car", func() Spec { s := testSpec(); s.HoldSoC = 2; return s }(), State{SoC: 50}, DefaultUploadPolicy()},
 		{"hold SoC of 100", func() Spec { s := hybridSpec(); s.HoldSoC = 100; return s }(), State{SoC: 50}, DefaultUploadPolicy()},
+		{"hybrid without a tank", func() Spec { s := hybridSpec(); s.TankL = 0; return s }(), State{SoC: 50}, DefaultUploadPolicy()},
+		{"tank of an electric car", func() Spec { s := testSpec(); s.TankL = 60; return s }(), State{SoC: 50}, DefaultUploadPolicy()},
+		{"negative fuel", hybridSpec(), State{SoC: 50, FuelL: -1}, DefaultUploadPolicy()},
+		{"fuel over the tank", hybridSpec(), State{SoC: 50, FuelL: 61}, DefaultUploadPolicy()},
 		{"SoC > 100", testSpec(), State{SoC: 101}, DefaultUploadPolicy()},
 		{"zero interval", testSpec(), State{SoC: 50}, UploadPolicy{}},
 	}
@@ -410,12 +414,12 @@ func TestChargeAddedKWh(t *testing.T) {
 
 // hybridSpec is a plug-in hybrid of 20 kWh, its engine holding the battery at 2 %.
 func hybridSpec() Spec {
-	return Spec{Model: "V60", ModelYear: 2027, BatteryKWh: 20, ConsumptionKWhPer100km: 20, PlugInHybrid: true, HoldSoC: 2}
+	return Spec{Model: "V60", ModelYear: 2027, BatteryKWh: 20, ConsumptionKWhPer100km: 20, PlugInHybrid: true, HoldSoC: 2, TankL: 60}
 }
 
 func newHybrid(t *testing.T, soc float64) *Vehicle {
 	t.Helper()
-	v, err := New(hybridSpec(), State{SoC: soc, OdometerKm: 1000, Position: home, Locked: true}, DefaultUploadPolicy(), t0)
+	v, err := New(hybridSpec(), State{SoC: soc, FuelL: 14, OdometerKm: 1000, Position: home, Locked: true}, DefaultUploadPolicy(), t0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,5 +468,87 @@ func TestChargeWithEngine(t *testing.T) {
 	e.Drive(t0.Add(time.Minute), 4) // 0.8 kWh of 80
 	if s := e.State().SoC; !near(s, 49) {
 		t.Errorf("an electric car's SoC %v, want 49", s)
+	}
+}
+
+// The engine burns for the kilometres it drives and for what it puts into the battery:
+// nothing on the battery alone.
+func TestPlugInHybridBurnsFuel(t *testing.T) {
+	const perKWh = 1 / (8.9 * 0.3) // litres a kWh put into the battery
+	tests := []struct {
+		name        string
+		soc, charge float64
+		want        float64 // litres over 1 km
+	}{
+		{"on the battery", 50, 0, 0},
+		{"charge mode", 50, 30, 0.08 + 0.3*perKWh},
+		{"charge sustain", 2, 0, 0.08 + 0.2*perKWh},
+		{"charge mode, battery full", 100, 30, 0.08},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			v := newHybrid(t, tt.soc)
+			v.StartDrive(t0)
+			v.ChargeWithEngine(tt.charge)
+			v.Drive(t0.Add(time.Minute), 1)
+			v.EndDrive(t0.Add(time.Minute), work)
+			s := v.Report().Status
+			if !near(s.FuelL, 14-tt.want) || !near(s.FuelGaugeL, 14-tt.want) || !near(s.LastTrip.FuelL, tt.want) || !near(s.TotalFuelL, tt.want) {
+				t.Errorf("tank %v, told %v, trip %v, total %v; want %v burned of 14", s.FuelL, s.FuelGaugeL, s.LastTrip.FuelL, s.TotalFuelL, tt.want)
+			}
+		})
+	}
+}
+
+func TestEmptyTankStaysEmpty(t *testing.T) {
+	v := newHybrid(t, 2)
+	v.StartDrive(t0)
+	v.Drive(t0.Add(3*time.Hour), 300)
+	if s := v.State(); s.FuelL != 0 || s.OdometerKm != 1300 {
+		t.Errorf("tank %v l at %v km, want empty at 1300", s.FuelL, s.OdometerKm)
+	}
+}
+
+// After a refuel, the range on fuel is told at the next start, the level at that drive's
+// end only; the drive after it tells the level as it falls.
+func TestRefuelToldLate(t *testing.T) {
+	v := newHybrid(t, 50)
+	v.Refuel(40)
+	v.LeaveOpen(t0.Add(time.Minute), true, nil) // an upload before the start tells nothing of it
+	check := func(when string, level, rangeL float64) {
+		t.Helper()
+		if s := v.Report().Status; !near(s.FuelGaugeL, level) || !near(s.FuelRangeL, rangeL) {
+			t.Errorf("%s: level %v, range on %v l; want %v, %v", when, s.FuelGaugeL, s.FuelRangeL, level, rangeL)
+		}
+	}
+	check("parked", 14, 14)
+	at := t0.Add(time.Hour)
+	v.StartDrive(at)
+	check("at the start", 14, 54)
+	v.ChargeWithEngine(30)
+	v.Drive(at.Add(2*time.Minute), 1)
+	burned := v.State().TotalFuelL
+	check("on the way", 14, 54-burned)
+	v.Refuel(5) // not while driving
+	v.EndDrive(at.Add(3*time.Minute), work)
+	check("at the end", 54-burned, 54-burned)
+
+	v.StartDrive(at.Add(time.Hour))
+	v.ChargeWithEngine(30)
+	v.Drive(at.Add(time.Hour+2*time.Minute), 1)
+	check("on the next drive", 54-2*burned, 54-2*burned)
+}
+
+func TestRefuelStopsAtTheBrim(t *testing.T) {
+	v := newHybrid(t, 50)
+	v.Refuel(60)
+	v.Refuel(-10)
+	if l := v.State().FuelL; l != 60 {
+		t.Errorf("tank %v l, want its 60", l)
+	}
+	e := newVehicle(t, 50)
+	e.Refuel(40)
+	if l := e.State().FuelL; l != 0 {
+		t.Errorf("an electric car's tank %v l", l)
 	}
 }

@@ -1,5 +1,6 @@
 # A plug-in hybrid: a V60 of 2027, as two real ones answer (fuelType PETROL/ELECTRIC, its
-# charging power never reported, an 18.819 kWh battery). Its fuel is not simulated yet.
+# charging power never reported, an 18.819 kWh battery).
+# Its tank starts low, at 12 of 60 l; scenarios/v60-phev-refuel.yaml fills it.
 #
 # The morning's drive empties the battery: from 2 %, the engine holds it, a point up and
 # down (charge sustain). In the afternoon, a short drive in charge mode (16:07 to 16:14),
@@ -19,6 +20,8 @@ vehicle:
   model: V60
   modelYear: 2027
   batteryKWh: 18.819
+  tankL: 60
+  fuelL: 12
   consumptionKWhPer100km: 20
   soc: 45
   targetSoc: 100

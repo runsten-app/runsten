@@ -85,10 +85,25 @@ What works for a plug-in hybrid:
 - **Trips**, with their distance and the energy taken from the battery.
 - **The variant**, its net capacity and its onboard charger, as for an electric car.
 - **The health** (tyres, service, warnings) and the current state.
+- **The refuels**, for a Volvo: see below.
 
 What does not, yet:
 
 - **Consumption**: none is shown, for a trip or in the statistics. The state of charge tells the battery's energy only, not which part of a trip the engine drove: an energy over the whole distance would pass for a very low consumption.
-- **Fuel**: the fuel a trip burned, the refuels and their cost are not counted.
+- **The fuel a trip burned**: it is not counted.
+
+### The fuel of a Volvo
+
+A plug-in hybrid Volvo tells what its tank holds and its range on fuel: the vehicle's page shows both. Other makes' are not read.
+
+When the level rises by 5 litres or more, Runsten lists a **refuel**. A smaller one is missed: the gauge itself wavers by a litre or two. So is one mostly burned before the car told its new level, as a few litres before a long drive. **Charges → Refuels** lists them, with:
+
+- **the litres**, an estimate: the rise of the level, plus what the engine burned before the car told its new level. The car often tells it only at the end of the next drive. Expect a litre or two of difference with the receipt;
+- **when**: between two times, as for a trip or a charge;
+- **where**, when the car did not move between those two times. Otherwise the place is left out rather than guessed.
+
+Enter what you paid for each: [The cost of a refuel](./costs.md#the-cost-of-a-refuel).
+
+After the update that brings the refuels, those of the past appear by themselves, from the readings Runsten kept.
 
 A missing or wrong variant? [Contribute it](../contributing/variants.md).

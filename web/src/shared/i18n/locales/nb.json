@@ -257,7 +257,10 @@
       "coolingTo": "Kjøler til {temp}",
       "preconditioningTo": "Forhåndsklimatiserer til {temp}",
       "batteryHeater": "Batterioppvarming"
-    }
+    },
+    "fuel": "Drivstoff",
+    "fuelLevel": "Drivstoffnivå",
+    "fuelRange": "Rekkevidde på drivstoff"
   },
   "charging": {
     "status": {
@@ -969,6 +972,12 @@
       "notEnoughTripsInPeriod": "For få turer i denne perioden til å si noe: {trips} over {distance}, mens det trengs {needTrips} over {needDistance}.",
       "apart": "Lengde: {tripLength}, fart: {speed}.",
       "history": "Anslått bare ut fra historikken som vises, fra {day}."
+    },
+    "refuels": {
+      "title": "Tankinger",
+      "count": "{n} tanking | {n} tankinger",
+      "costUnknown": "ingen kostnad registrert for {n} tanking | ingen kostnad registrert for {n} tankinger",
+      "orphans": "{n} kostnad uten tanking: {amount}, ikke med i totalen. | {n} kostnader uten tanking: {amount}, ikke med i totalen."
     }
   },
   "battery": {
@@ -3414,5 +3423,58 @@
     "edit": "Vis eller endre målinger",
     "unavailable": "Ukjent tap",
     "estimated": "Anslag"
+  },
+  "energySwitch": {
+    "label": "Ladinger eller tankinger",
+    "charges": "Ladinger",
+    "refuels": "Tankinger"
+  },
+  "refuels": {
+    "title": "Tankinger",
+    "loading": "Laster inn tankingene",
+    "error": "Tankingene kunne ikke lastes inn. Prøv igjen om litt.",
+    "empty": "Ingen tanking registrert ennå.",
+    "emptyPeriod": "Ingen tanking i denne perioden.",
+    "loadMore": "Last inn flere",
+    "moreFailed": "Flere tankinger kunne ikke lastes inn. Prøv igjen.",
+    "end": "Ingen flere tankinger.",
+    "about": "omtrent {value}",
+    "levels": "Nivå fra {from} til {to}"
+  },
+  "refuelCost": {
+    "help": "Det som ble betalt, slik det står på kvitteringen.",
+    "amountHelp": "Inkludert mva.",
+    "litres": "Liter (valgfritt)",
+    "litresHelp": "Slik det står på kvitteringen.",
+    "noteHelp": "For eksempel bensinstasjonen eller betalingsmåten.",
+    "aboveZero": "Mer enn 0, høyst {max} l.",
+    "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
+    "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
+  },
+  "refuelOrphans": {
+    "title": "Drivstoffkostnader uten tanking",
+    "help": "En kostnad du har registrert, blir værende selv når tankingen gjenkjennes på nytt. Når ingen tanking, eller flere enn én, lenger passer med den, venter den her: knytt den til riktig tanking, eller slett den. Den legges aldri til i totalene, som da ville telt tankingen to ganger.",
+    "error": "Kostnadene uten tanking kunne ikke lastes inn. Prøv igjen om litt.",
+    "none": "Ingen kostnad uten tanking lenger.",
+    "window": "Tanking {window}",
+    "litres": "Liter",
+    "noLitres": "Ikke registrert",
+    "attached": "Kostnaden er knyttet til tankingen.",
+    "attach": {
+      "button": "Knytt til en tanking",
+      "label": "Knytt til en tanking, {cost}",
+      "title": "Knytt denne kostnaden til en tanking",
+      "help": "Bilens tankinger rundt {window}, da kostnaden ble registrert:",
+      "choose": "Tanking",
+      "loading": "Laster inn tankingene",
+      "loadError": "Tankingene kunne ikke lastes inn. Prøv igjen om litt.",
+      "none": "Ingen tanking rundt dette tidspunktet: slett kostnaden, eller behold den her.",
+      "entered": "{cost} registrert",
+      "hasCost": "Denne tankingen har allerede en registrert kostnad: slett den på tankingen først, eller velg en annen.",
+      "notFound": "Denne kostnaden eller denne tankingen finnes ikke lenger.",
+      "error": "Kostnaden kunne ikke knyttes til tankingen. Prøv igjen senere.",
+      "cancel": "Avbryt",
+      "confirm": "Knytt"
+    }
   }
 }

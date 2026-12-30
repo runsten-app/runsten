@@ -257,7 +257,10 @@
       "coolingTo": "Raffreddamento a {temp}",
       "preconditioningTo": "Precondizionamento a {temp}",
       "batteryHeater": "Riscaldamento della batteria"
-    }
+    },
+    "fuel": "Carburante",
+    "fuelLevel": "Livello del carburante",
+    "fuelRange": "Autonomia a carburante"
   },
   "charging": {
     "status": {
@@ -969,6 +972,12 @@
       "notEnoughTripsInPeriod": "Troppo pochi viaggi in questo periodo per dirlo: {trips} su {distance}, mentre servono {needTrips} su {needDistance}.",
       "apart": "Lunghezza: {tripLength}; velocità: {speed}.",
       "history": "Stimato solo sulla cronologia mostrata, da {day}."
+    },
+    "refuels": {
+      "title": "Rifornimenti",
+      "count": "{n} rifornimento | {n} rifornimenti",
+      "costUnknown": "nessun costo inserito per {n} rifornimento | nessun costo inserito per {n} rifornimenti",
+      "orphans": "{n} costo senza rifornimento: {amount}, non incluso nel totale. | {n} costi senza rifornimento: {amount}, non inclusi nel totale."
     }
   },
   "battery": {
@@ -3414,5 +3423,58 @@
     "edit": "Vedi o modifica le letture",
     "unavailable": "Perdite non disponibili",
     "estimated": "Stima"
+  },
+  "energySwitch": {
+    "label": "Ricariche o rifornimenti",
+    "charges": "Ricariche",
+    "refuels": "Rifornimenti"
+  },
+  "refuels": {
+    "title": "Rifornimenti",
+    "loading": "Caricamento dei rifornimenti",
+    "error": "Impossibile caricare i rifornimenti. Riprovi tra qualche istante.",
+    "empty": "Ancora nessun rifornimento registrato.",
+    "emptyPeriod": "Nessun rifornimento in questo periodo.",
+    "loadMore": "Carica altri",
+    "moreFailed": "Impossibile caricare altri rifornimenti. Riprovi.",
+    "end": "Non ci sono altri rifornimenti.",
+    "about": "circa {value}",
+    "levels": "Livello da {from} a {to}"
+  },
+  "refuelCost": {
+    "help": "Quanto è stato pagato, come sulla ricevuta.",
+    "amountHelp": "IVA inclusa.",
+    "litres": "Litri (facoltativi)",
+    "litresHelp": "Come indicati sulla ricevuta.",
+    "noteHelp": "Ad esempio il distributore o il mezzo di pagamento.",
+    "aboveZero": "Più di 0, al massimo {max} l.",
+    "deleteText": "Il costo di questo rifornimento torna sconosciuto.",
+    "notFound": "Questo rifornimento non esiste più: i rifornimenti sono stati rilevati di nuovo. Ricarichi la pagina."
+  },
+  "refuelOrphans": {
+    "title": "Costi del carburante senza rifornimento",
+    "help": "Un costo inserito da Lei resta anche quando il suo rifornimento viene rilevato di nuovo. Quando non vi corrisponde più nessun rifornimento, o più di uno, attende qui: lo associ al rifornimento giusto, o lo elimini. Non viene mai aggiunto ai totali, che conterebbero il rifornimento due volte.",
+    "error": "Impossibile caricare i costi senza rifornimento. Riprovi tra qualche istante.",
+    "none": "Non ci sono più costi senza rifornimento.",
+    "window": "Rifornimento: {window}",
+    "litres": "Litri",
+    "noLitres": "Non inseriti",
+    "attached": "Costo associato al rifornimento.",
+    "attach": {
+      "button": "Associa a un rifornimento",
+      "label": "Associa a un rifornimento, {cost}",
+      "title": "Associare questo costo a un rifornimento",
+      "help": "Il costo era stato inserito per il rifornimento di {window}. I rifornimenti del veicolo in quel periodo:",
+      "choose": "Rifornimento",
+      "loading": "Caricamento dei rifornimenti",
+      "loadError": "Impossibile caricare i rifornimenti. Riprovi tra qualche istante.",
+      "none": "Nessun rifornimento intorno a questo momento: elimini il costo, o lo lasci qui.",
+      "entered": "{cost} inserito",
+      "hasCost": "Questo rifornimento ha già un costo inserito: lo elimini prima dal rifornimento, o ne scelga un altro.",
+      "notFound": "Questo costo o questo rifornimento non esiste più.",
+      "error": "Impossibile associare il costo. Riprovi più tardi.",
+      "cancel": "Annulla",
+      "confirm": "Associa"
+    }
   }
 }

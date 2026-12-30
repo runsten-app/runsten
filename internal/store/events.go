@@ -232,7 +232,7 @@ func (s *Store) SaveChargeSessions(ctx context.Context, accountID, vehicleID, so
 // SaveDerivation implements derive.Store.
 func (s *Store) SaveDerivation(ctx context.Context, accountID, vehicleID string, after time.Time, res core.Result) error {
 	return s.inAccount(ctx, accountID, func(tx pgx.Tx) error {
-		for _, table := range []string{"trips", "charges", "software_versions"} {
+		for _, table := range []string{"trips", "charges", "refuels", "software_versions"} {
 			if _, err := tx.Exec(ctx, "DELETE FROM "+table+" WHERE vehicle_id = $1 AND detected_at > $2", vehicleID, after); err != nil {
 				return fmt.Errorf("delete %s: %w", table, err)
 			}
@@ -277,6 +277,11 @@ func (s *Store) SaveDerivation(ctx context.Context, accountID, vehicleID string,
 				opt(c.OutsideTempC))
 			if err != nil {
 				return fmt.Errorf("insert charge: %w", err)
+			}
+		}
+		for _, r := range res.Refuels {
+			if err := insertRefuel(ctx, tx, accountID, vehicleID, r); err != nil {
+				return err
 			}
 		}
 		for _, v := range res.Versions {

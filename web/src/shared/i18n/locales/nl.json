@@ -257,7 +257,10 @@
       "coolingTo": "Koelt tot {temp}",
       "preconditioningTo": "Voorconditionering op {temp}",
       "batteryHeater": "Batterijverwarming"
-    }
+    },
+    "fuel": "Brandstof",
+    "fuelLevel": "Brandstofniveau",
+    "fuelRange": "Actieradius op brandstof"
   },
   "charging": {
     "status": {
@@ -969,6 +972,12 @@
       "notEnoughTripsInPeriod": "Te weinig ritten in deze periode om iets te zeggen: {trips} over {distance}, terwijl er {needTrips} over {needDistance} nodig zijn.",
       "apart": "Lengte: {tripLength}, snelheid: {speed}.",
       "history": "Alleen geschat op de getoonde geschiedenis, vanaf {day}."
+    },
+    "refuels": {
+      "title": "Tankbeurten",
+      "count": "{n} tankbeurt | {n} tankbeurten",
+      "costUnknown": "geen kosten ingevoerd voor {n} tankbeurt | geen kosten ingevoerd voor {n} tankbeurten",
+      "orphans": "{n} ingevoerd bedrag zonder tankbeurt: {amount}, niet in het totaal. | {n} ingevoerde bedragen zonder tankbeurt: {amount}, niet in het totaal."
     }
   },
   "battery": {
@@ -3414,5 +3423,58 @@
     "edit": "Metingen bekijken of bewerken",
     "unavailable": "Verlies onbekend",
     "estimated": "Schatting"
+  },
+  "energySwitch": {
+    "label": "Laadsessies of tankbeurten",
+    "charges": "Laadsessies",
+    "refuels": "Tankbeurten"
+  },
+  "refuels": {
+    "title": "Tankbeurten",
+    "loading": "Tankbeurten laden",
+    "error": "De tankbeurten konden niet worden geladen. Probeer het zo meteen opnieuw.",
+    "empty": "Nog geen tankbeurt geregistreerd.",
+    "emptyPeriod": "Geen tankbeurt in deze periode.",
+    "loadMore": "Meer laden",
+    "moreFailed": "Er konden geen tankbeurten meer worden geladen. Probeer het opnieuw.",
+    "end": "Geen tankbeurten meer.",
+    "about": "ongeveer {value}",
+    "levels": "Niveau van {from} naar {to}"
+  },
+  "refuelCost": {
+    "help": "Wat u hebt betaald, zoals op het betaalbewijs.",
+    "amountHelp": "Inclusief belastingen.",
+    "litres": "Liters (optioneel)",
+    "litresHelp": "Zoals op het betaalbewijs.",
+    "noteHelp": "Bijvoorbeeld het tankstation of het betaalmiddel.",
+    "aboveZero": "Meer dan 0, hoogstens {max} l.",
+    "deleteText": "De kosten van deze tankbeurt zijn dan weer onbekend.",
+    "notFound": "Deze tankbeurt bestaat niet meer: de tankbeurten zijn opnieuw gedetecteerd. Laad de pagina opnieuw."
+  },
+  "refuelOrphans": {
+    "title": "Brandstofkosten zonder tankbeurt",
+    "help": "Kosten die u hebt ingevoerd, blijven bestaan, ook als de tankbeurt opnieuw wordt gedetecteerd. Past er geen enkele tankbeurt meer bij, of meer dan één, dan wachten ze hier: koppel ze aan de juiste tankbeurt, of verwijder ze. Ze tellen nooit mee in de totalen, anders zou de tankbeurt dubbel worden geteld.",
+    "error": "De kosten zonder tankbeurt konden niet worden geladen. Probeer het zo meteen opnieuw.",
+    "none": "Geen kosten zonder tankbeurt meer.",
+    "window": "Tankbeurt van {window}",
+    "litres": "Liters",
+    "noLitres": "Niet ingevoerd",
+    "attached": "Kosten aan de tankbeurt gekoppeld.",
+    "attach": {
+      "button": "Aan een tankbeurt koppelen",
+      "label": "Aan een tankbeurt koppelen, {cost}",
+      "title": "Deze kosten aan een tankbeurt koppelen",
+      "help": "De tankbeurten van het voertuig rond {window}, toen de kosten werden ingevoerd:",
+      "choose": "Tankbeurt",
+      "loading": "Tankbeurten laden",
+      "loadError": "De tankbeurten konden niet worden geladen. Probeer het zo meteen opnieuw.",
+      "none": "Geen tankbeurt rond dit tijdstip: verwijder de kosten, of laat ze hier staan.",
+      "entered": "{cost} ingevoerd",
+      "hasCost": "Voor deze tankbeurt zijn al kosten ingevoerd: verwijder die eerst bij de tankbeurt, of kies een andere.",
+      "notFound": "Deze kosten of deze tankbeurt bestaan niet meer.",
+      "error": "De kosten konden niet worden gekoppeld. Probeer het later opnieuw.",
+      "cancel": "Annuleren",
+      "confirm": "Koppelen"
+    }
   }
 }

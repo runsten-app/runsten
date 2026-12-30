@@ -299,11 +299,12 @@ func placeAt(pos core.Value[core.Position], places []core.Place) null[placeRefJS
 }
 
 // The limits of an entered cost, given by GET /settings (enteredCostLimitsJSON), and
-// repeated in the tags of enteredCostJSON: TestLimitsMatchTheSpec checks both agree.
+// repeated in the tags of enteredCostJSON and enteredRefuelCostJSON: TestLimitsMatchTheSpec checks both agree.
 // Safety caps, far above a real charge (see the limits of a place).
 const (
 	maxAmountMinor = 1_000_000_000 // in minor units: 10 million euros, 1 billion won
 	maxEnergyKWh   = 500           // more than the largest battery
+	maxLitres      = 500           // more than any tank
 	maxNoteChars   = 500
 )
 

@@ -96,7 +96,7 @@ type Flags interface {
 // AccountLimits are the limits of an account's reads; zero: none. They never delete
 // anything: what they hide comes back once they are lifted.
 type AccountLimits struct {
-	// HistoryFrom hides the trips and charges that ended before it; zero: none is.
+	// HistoryFrom hides the trips, charges and refuels that ended before it; zero: none is.
 	HistoryFrom time.Time
 	// NoCosts: the charges' costs are neither shown nor entered; the tariffs of the
 	// places stay, and apply again once it is lifted.
@@ -245,6 +245,7 @@ type Config struct {
 	Sleep          VehicleSleep
 	Deletion       VehicleDeletion
 	Costs          ChargeCosts
+	Refuels        Refuels
 	// ChargePlaces are the places the user set the charges at by hand.
 	ChargePlaces ChargePlaces
 	Measurements Measurements
@@ -461,6 +462,7 @@ func New(cfg Config) *Server {
 	s.registerCharging(s.api)
 	s.registerSettings(s.api)
 	s.registerCosts(s.api)
+	s.registerRefuels(s.api)
 	s.registerMarks(s.api)
 	s.registerChargePlaces(s.api)
 	s.registerNotifications(s.api)
