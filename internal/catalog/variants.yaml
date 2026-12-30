@@ -682,14 +682,17 @@
   brand: polestar
   family: Polestar 2
   name: Polestar 2 Long Range Dual Motor / Performance
-  years: [2021, 2024] # kept the 78 kWh battery one model year longer than the Single Motor
+  years: [2021, 2024] # still sold in the US for MY2024
   gross_kwh: 78
   net_kwh: 75
   chemistry: nmc
   ac_max_kw: 11
   dc_max_kw: 155
   sources:
-    - url: https://ev-database.org/car/1819/Polestar-2-Long-Range-Dual-Motor
+    - url: https://www.edmunds.com/polestar/2/2024/
+      level: secondary
+      for: [gross_kwh]
+    - url: https://ev-database.org/car/1488/Polestar-2-Long-Range-Dual-Motor
       level: secondary
       for: [gross_kwh, net_kwh, chemistry, ac_max_kw, dc_max_kw]
 
@@ -697,13 +700,19 @@
   brand: polestar
   family: Polestar 2
   name: Polestar 2 Long Range Dual Motor / Performance
-  years: [2025]
+  years: [2024] # Australia and Europe from MY2024, keep the original ID for saved choices
   gross_kwh: 82
   net_kwh: 79
   chemistry: nmc
   ac_max_kw: 11
   dc_max_kw: 205
   sources:
+    - url: https://www.carexpert.com.au/car-news/2024-polestar-2-price-and-specs
+      level: secondary
+      for: [gross_kwh, dc_max_kw]
+    - url: https://ev-database.org/car/1819/Polestar-2-Long-Range-Dual-Motor
+      level: secondary
+      for: [gross_kwh, net_kwh]
     - url: https://www.polestar.com/uk/polestar-2/specifications/
       level: manufacturer
       for: [gross_kwh, chemistry, ac_max_kw, dc_max_kw]

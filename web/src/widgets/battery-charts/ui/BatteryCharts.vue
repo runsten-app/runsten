@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useTheme } from 'vuetify'
@@ -13,12 +13,8 @@ import { AxisToggle, useBattery, useCapacityAxis } from '@/features/view-battery
 import { useFormat } from '@/shared/lib'
 import { ChartFrame, type Point, type Series } from '@/shared/ui/chart'
 
-// BatteryCharts draws the estimated capacity of each charge against the date or the
-// mileage, with the monthly median, its interquartile range and the reference capacity;
-// then the displayed range at a full charge, which the vehicle forecasts from its recent
-// consumption, or, for a vehicle that tells a rated range (a Tesla), converts from its
-// usable charge; and the maker's own state of health, for a vehicle that reports it. Pressing a point of the capacity leads to its charge: the raw data behind
-// the estimate.
+// Monthly medians follow the same basis as the gauge. Individual estimates stay
+// available separately, including those outside the current calculation.
 const props = defineProps<{ vehicle: string }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -26,6 +22,14 @@ const theme = useTheme()
 const router = useRouter()
 const { battery } = useBattery(() => props.vehicle)
 const { axis } = useCapacityAxis()
+// A bookmarked mileage view opens the details. Switching back to date keeps focus in them.
+const expanded = ref(axis.value === 'odometer')
+watch(axis, (value) => {
+  if (value === 'odometer') expanded.value = true
+})
+function toggleDetails(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) expanded.value = event.target.open
+}
 
 // The theme's colors are hex strings once computed.
 function color(name: string): string {
@@ -101,6 +105,96 @@ function plotted(source: CapacityEstimate['source']) {
   }
 }
 
+const referenceLabel = computed(() => {
+  const ref = battery.value?.reference
+  return ref ? [t('battery.tile.reference'), f.quantity(ref.capacity_kwh, 'kWh')].join(' · ') : ''
+})
+
+const trend = computed(() => {
+  const ms = months.value
+  const ref = battery.value?.reference?.capacity_kwh
+  const values = ms.map(({ capacity }) =>
+    capacity ? (ref ? (capacity.capacity_kwh / ref) * 100 : capacity.capacity_kwh) : null,
+  )
+  const format = (v: number | null) => (ref ? f.quantity(v, 'percent', 1) : f.quantity(v, 'kWh'))
+  const series: Series[] = [
+    {
+      label: ref ? t('battery.tile.remaining') : t('battery.chart.capacity.median'),
+      data: values,
+      markers: true,
+      color: color('chart-1'),
+    },
+  ]
+  if (ref)
+    series.push({
+      label: referenceLabel.value,
+      data: ms.map(() => 100),
+      color: color('chart-3'),
+      dashed: true,
+    })
+  const last = values.findLastIndex((v) => v !== null)
+  const tableSeries: Series[] = [
+    ...series.slice(0, 1),
+    ...(ref
+      ? [
+          {
+            label: t('battery.tile.capacity'),
+            data: ms.map((m) => m.capacity?.capacity_kwh ?? null),
+            color: color('chart-1'),
+            format: (v: number | null) => f.quantity(v, 'kWh'),
+          },
+        ]
+      : []),
+    {
+      label: t('battery.chart.header.estimates'),
+      data: ms.map((m) => m.capacity?.estimates ?? 0),
+      color: color('chart-3'),
+      format: (v: number | null) => (v === null ? f.unknown() : f.number(v)),
+    },
+  ]
+  const readout = ms.map(({ capacity: c }, i) => {
+    return {
+      month: labels.value[i],
+      value: format(values[i] ?? null),
+      extra: c
+        ? [
+            ...(ref ? [f.quantity(c.capacity_kwh, 'kWh')] : []),
+            t('battery.chart.capacity.count', { n: c.estimates }, c.estimates),
+          ].join(' · ')
+        : '',
+    }
+  })
+  return {
+    series,
+    format,
+    tableSeries,
+    readout,
+    unit: ref ? '%' : 'kWh',
+    y: yBounds(ref ? [...values, 100] : values, 1),
+    last,
+  }
+})
+
+const sourceLabels = computed(() => ({
+  power: t('battery.chart.capacity.fromPower'),
+  billed: t('battery.chart.capacity.fromBilled'),
+  rated: t('battery.chart.capacity.fromRated'),
+}))
+
+// The list also reaches charges without a mileage. Only render the full history on demand.
+const listId = useId()
+const showEstimates = ref(false)
+function toggleEstimates(event: Event) {
+  if (event.target instanceof HTMLDetailsElement) showEstimates.value = event.target.open
+}
+const estimates = computed(() => battery.value?.estimates.toReversed() ?? [])
+function status(estimate: CapacityEstimate) {
+  return estimate.in_current ? t('battery.session.current') : t('battery.session.kept')
+}
+function chargeRoute(estimate: CapacityEstimate) {
+  return { name: 'charge', params: { vehicle: props.vehicle, id: estimate.charge } }
+}
+
 const capacity = computed(() => {
   const b = battery.value
   if (!b) return null
@@ -111,61 +205,40 @@ const capacity = computed(() => {
   // The points the median rests on take its color: the rated ones once they are the
   // basis, the power ones otherwise.
   const ratedBasis = b.basis === 'rated'
-  const series: Series[] = [
+  const sources = [
     {
-      label: t('battery.chart.capacity.power'),
-      data: power.points,
+      ...power,
+      label: sourceLabels.value.power,
       color: color(ratedBasis ? 'chart-5' : 'chart-1'),
-      scatter: true,
     },
+    { ...billed, label: sourceLabels.value.billed, color: color('chart-2') },
     {
-      label: t('battery.chart.capacity.billed'),
-      data: billed.points,
-      color: color('chart-2'),
-      scatter: true,
-    },
-  ]
-  // Only a vehicle that tells a rated range has the series: no empty legend elsewhere.
-  if (rated.points.length) {
-    series.push({
-      label: t('battery.chart.capacity.rated'),
-      data: rated.points,
+      ...rated,
+      label: sourceLabels.value.rated,
       color: color(ratedBasis ? 'chart-1' : 'chart-5'),
-      scatter: true,
-    })
-  }
-  // The monthly median and its band exist by date only: the mileage axis has no months.
-  if (byDate) {
-    series.push(
-      {
-        label: t('battery.chart.capacity.band'),
-        data: b.months.map((m) => ({ x: monthX(m.start), y: m.capacity?.q1_kwh ?? null })),
-        color: color('chart-4'),
-        edge: true,
-      },
-      {
-        // Filled towards the previous series, the first quartile: the band between the
-        // two, not a plugin. Both series share their label, so the legend shows the band
-        // once; the table for screen readers keeps both quartiles.
-        label: t('battery.chart.capacity.band'),
-        data: b.months.map((m) => ({ x: monthX(m.start), y: m.capacity?.q3_kwh ?? null })),
-        color: color('chart-4'),
-        band: true,
-      },
-      {
-        label: t('battery.chart.capacity.median'),
-        data: b.months.map((m) => ({ x: monthX(m.start), y: m.capacity?.capacity_kwh ?? null })),
-        color: color('chart-1'),
-      },
-    )
-  }
+    },
+  ].filter((source) => source.points.length)
+  const series: Series[] = sources.map(({ label, color, points, estimates }) => ({
+    label,
+    color,
+    scatter: true,
+    data: points.map((point, i) => ({
+      ...point,
+      tip: [
+        byDate ? f.day(new Date(point.x).toISOString()) : f.quantity(point.x, 'km'),
+        f.quantity(point.y, 'kWh'),
+        label,
+        ...(estimates[i] ? [status(estimates[i])] : []),
+      ],
+    })),
+  }))
   // The reference spans what is drawn, on either axis: what the estimates are compared
   // with, dashed because it is not data of its own.
   const points = [...power.points, ...billed.points, ...rated.points]
   const xs = points.map((p) => p.x)
   if (b.reference && xs.length) {
     series.push({
-      label: t('battery.chart.capacity.reference'),
+      label: referenceLabel.value,
       data: [
         { x: Math.min(...xs), y: b.reference.capacity_kwh },
         { x: Math.max(...xs), y: b.reference.capacity_kwh },
@@ -199,23 +272,16 @@ const capacity = computed(() => {
     },
   ]
   const summary = byDate ? capacitySummary(b.months) : odometerSummary(b, [power, billed, rated])
-  // The y axis follows the estimates, the reference and the band: never zero, which
+  // The y axis follows the estimates and the reference, never zero, which
   // would flatten the very fall the page exists to show.
   const drawn = points.length > 0
   const values = points.map((p) => p.y)
-  if (byDate) {
-    for (const m of b.months) {
-      if (m.capacity) values.push(m.capacity.capacity_kwh, m.capacity.q1_kwh, m.capacity.q3_kwh)
-    }
-  }
   if (b.reference && xs.length) values.push(b.reference.capacity_kwh)
   return {
     series,
     tableSeries,
     summary,
-    power: power.estimates,
-    billed: billed.estimates,
-    rated: rated.estimates,
+    sources,
     drawn,
     y: yBounds(values, 1),
   }
@@ -396,44 +462,126 @@ const formatX = computed(() =>
 function openCharge(dataset: number, index: number) {
   const c = capacity.value
   if (!c) return
-  // The rated series is the third when there is one; the lines follow.
-  const drawn = [c.power, c.billed, c.rated.length ? c.rated : []][dataset] ?? []
-  const estimate = drawn[index]
+  const estimate = c.sources[dataset]?.estimates[index]
   if (!estimate) return
-  return router.push({ name: 'charge', params: { vehicle: props.vehicle, id: estimate.charge } })
+  return router.push(chargeRoute(estimate))
 }
 </script>
 
 <template>
   <div v-if="months.length" class="battery-charts d-flex flex-column ga-3">
-    <!-- No estimate at all: no axis to pick, the sentence under the title says why. -->
-    <div v-if="battery?.estimates.length" class="d-flex justify-end">
-      <AxisToggle />
-    </div>
     <ChartFrame
       v-if="capacity"
-      class="capacity"
+      class="trend"
       kind="line"
-      :hint="t('battery.chart.capacity.hint')"
-      :title="t('battery.chart.capacity.title')"
-      :summary="capacity.summary"
+      :title="t('battery.chart.capacity.trend')"
+      :summary="capacitySummary(months)"
       :labels
-      :series="capacity.series"
-      :table-series="capacity.tableSeries"
-      unit="kWh"
+      :series="trend.series"
+      :unit="trend.unit"
       :interval-header="t('battery.chart.header.month')"
-      :format="(v: number | null) => f.quantity(v, 'kWh')"
-      :format-x="formatX"
-      :x-min="axis === 'date' ? monthExtent?.min : undefined"
-      :x-max="axis === 'date' ? monthExtent?.max : undefined"
-      :x-ticks="axis === 'date' ? monthTicks : undefined"
-      :y-min="capacity.y?.min"
-      :y-max="capacity.y?.max"
+      :format="trend.format"
+      :table-series="trend.tableSeries"
+      :y-min="trend.y?.min"
+      :y-max="trend.y?.max"
       :begin-at-zero="false"
-      :empty="capacity.drawn ? undefined : capacity.summary"
-      nearest
-      @select="(index: number, dataset: number) => openCharge(dataset, index)"
-    />
+      :selectable="false"
+      :empty="trend.last >= 0 ? undefined : capacitySummary(months)"
+    >
+      <template #readout="{ index }">
+        <div class="readout mb-3 d-flex align-center flex-wrap ga-2">
+          <span
+            >{{ t('battery.chart.capacity.median') }} ·
+            {{ trend.readout[index ?? trend.last]?.month }}</span
+          >
+          <strong class="text-primary">{{ trend.readout[index ?? trend.last]?.value }}</strong>
+          <span class="text-medium-emphasis">{{ trend.readout[index ?? trend.last]?.extra }}</span>
+        </div>
+      </template>
+    </ChartFrame>
+    <details
+      v-if="battery?.estimates.length"
+      :key="vehicle"
+      :open="expanded"
+      @toggle="toggleDetails"
+    >
+      <summary>{{ t('battery.chart.capacity.calculation') }}</summary>
+      <div class="px-5 text-body-medium text-medium-emphasis">
+        <p v-if="battery.current && battery.reference" class="text-high-emphasis mb-2">
+          {{
+            t('battery.chart.capacity.formula', {
+              value: f.quantity(battery.current.capacity_kwh, 'kWh'),
+              ref: f.quantity(battery.reference.capacity_kwh, 'kWh'),
+              pct: f.quantity(
+                Math.round((battery.current.capacity_kwh / battery.reference.capacity_kwh) * 100),
+                'percent',
+              ),
+            })
+          }}
+        </p>
+        <p v-if="battery.current">
+          {{ t('battery.tile.window', { n: battery.current.estimates }) }} ·
+          {{ f.quantity(battery.current.capacity_kwh, 'kWh') }} ({{
+            t('battery.tile.between', {
+              q1: f.quantity(battery.current.q1_kwh, 'kWh'),
+              q3: f.quantity(battery.current.q3_kwh, 'kWh'),
+            })
+          }})
+        </p>
+        <p v-if="battery.basis === 'rated'">{{ t('battery.tile.ratedBasis') }}</p>
+        <p v-if="battery.rated_efficiency">
+          {{
+            t('battery.tile.efficiency', {
+              value: f.quantity(battery.rated_efficiency.kwh_per_km * 100, 'kWhPer100km'),
+              n: battery.rated_efficiency.charges,
+            })
+          }}
+        </p>
+      </div>
+      <ChartFrame
+        v-if="capacity"
+        class="capacity"
+        kind="line"
+        :hint="t('battery.chart.capacity.hint')"
+        :title="t('battery.chart.capacity.charges')"
+        :summary="capacity.summary"
+        :labels
+        :series="capacity.series"
+        :table-series="capacity.tableSeries"
+        unit="kWh"
+        :interval-header="t('battery.chart.header.month')"
+        :format="(v: number | null) => f.quantity(v, 'kWh')"
+        :format-x="formatX"
+        :x-min="axis === 'date' ? monthExtent?.min : undefined"
+        :x-max="axis === 'date' ? monthExtent?.max : undefined"
+        :x-ticks="axis === 'date' ? monthTicks : undefined"
+        :y-min="capacity.y?.min"
+        :y-max="capacity.y?.max"
+        :begin-at-zero="false"
+        :empty="capacity.drawn ? undefined : capacity.summary"
+        nearest
+        @select="(index: number, dataset: number) => openCharge(dataset, index)"
+      >
+        <template #actions><AxisToggle /></template>
+      </ChartFrame>
+      <details class="estimates" @toggle="toggleEstimates">
+        <summary>
+          {{ t('battery.chart.capacity.allEstimates') }} · {{ f.number(battery.estimates.length) }}
+        </summary>
+        <ul v-if="showEstimates" class="px-5 pb-3">
+          <li v-for="(e, i) in estimates" :key="e.charge + e.source" class="py-3">
+            <RouterLink :to="chargeRoute(e)" :aria-describedby="listId + i" class="text-primary">
+              <time :datetime="e.at">{{ f.time(e.at) }}</time> ·
+              {{ f.quantity(e.capacity_kwh, 'kWh') }}
+            </RouterLink>
+            <div :id="listId + i" class="text-body-small">
+              {{ sourceLabels[e.source] }} · {{ status(e) }}
+              <span v-if="e.odometer_km !== null"> · {{ f.quantity(e.odometer_km, 'km') }}</span>
+            </div>
+          </li>
+        </ul>
+      </details>
+    </details>
     <!-- The maker's own state of health, for a vehicle that reports it: apart from the
          estimates, which it neither confirms nor corrects. -->
     <ChartFrame
@@ -486,3 +634,27 @@ function openCharge(dataset: number, index: number) {
     />
   </div>
 </template>
+
+<style scoped>
+details {
+  background: rgb(var(--v-theme-surface));
+  border-radius: var(--v-tile-radius);
+}
+summary {
+  padding: 18px 20px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.estimates ul {
+  list-style: none;
+}
+.estimates li {
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.readout strong {
+  font-size: 1.2rem;
+}
+summary::marker {
+  color: rgb(var(--v-theme-primary));
+}
+</style>

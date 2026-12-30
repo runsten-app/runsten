@@ -270,6 +270,7 @@ it('loads observed paths on demand and distinguishes stale sessions from missing
     charger: 'Zappi',
     vehicle: 'v',
     ended_at: '2020-01-01T12:00:00Z',
+    first_observed_at: '2020-01-01T10:00:00Z',
     received_at: null,
     coverage: 'partial',
   }

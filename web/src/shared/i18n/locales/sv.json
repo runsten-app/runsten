@@ -996,7 +996,8 @@
     "tile": {
       "remaining": "Återstående kapacitet",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} uppskattat",
+      "estimated": "{kwh} av {ref}",
+      "window": "Median för de senaste {n} uppskattningarna",
       "gaugeText": "Ungefär {pct}, mellan {low} och {high}",
       "capacity": "Uppskattad batterikapacitet",
       "between": "mellan {q1} och {q3}",
@@ -1054,7 +1055,13 @@
         "title": "Uppskattad batterikapacitet",
         "power": "Ladeffekt",
         "billed": "Fakturerad energi",
-        "band": "Den mittersta hälften av uppskattningarna (Q1–Q3)",
+        "trend": "Kapacitet över tid",
+        "calculation": "Hur uppskattas kapaciteten?",
+        "charges": "Uppskattningar per laddning",
+        "allEstimates": "Alla uppskattningar",
+        "fromPower": "Från laddeffekt",
+        "fromBilled": "Från fakturerad energi",
+        "fromRated": "Från nominell räckvidd",
         "median": "Månadsmedian",
         "reference": "Referens",
         "summary": "Uppskattad kapacitet från {first} i {firstAt} till {last} i {lastAt}.",
@@ -1065,7 +1072,9 @@
         "noOdometer": "Ingen uppskattning har en mätarställning.",
         "none": "Ingen uppskattning ännu: det krävs en laddning på minst 20 %.",
         "hint": "Välj en punkt för att se dess laddning.",
-        "rated": "Nominell räckvidd"
+        "rated": "Nominell räckvidd",
+        "count": "{n} uppskattning | {n} uppskattningar",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Räckvidd vid 100 % (bilens uppskattning)",

@@ -996,7 +996,8 @@
     "tile": {
       "remaining": "Remaining capacity",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} estimated",
+      "estimated": "{kwh} out of {ref}",
+      "window": "Median of the last {n} estimates",
       "gaugeText": "About {pct}, between {low} and {high}",
       "capacity": "Estimated capacity",
       "between": "between {q1} and {q3}",
@@ -1054,7 +1055,13 @@
         "title": "Estimated capacity",
         "power": "Charging power",
         "billed": "Billed energy",
-        "band": "Middle half of the estimates (Q1–Q3)",
+        "trend": "Capacity over time",
+        "calculation": "How is capacity estimated?",
+        "charges": "Estimates by charge",
+        "allEstimates": "All estimates",
+        "fromPower": "From charging power",
+        "fromBilled": "From billed energy",
+        "fromRated": "From rated range",
         "median": "Monthly median",
         "reference": "Reference",
         "summary": "Estimated capacity from {first} in {firstAt} to {last} in {lastAt}.",
@@ -1065,7 +1072,9 @@
         "noOdometer": "No estimate has an odometer.",
         "none": "No estimate yet: it takes a charge of at least 20 %.",
         "hint": "Select a point to see its charge.",
-        "rated": "Rated range"
+        "rated": "Rated range",
+        "count": "{n} estimate | {n} estimates",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Range at 100 % (car's estimate)",

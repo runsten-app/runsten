@@ -996,7 +996,8 @@
     "tile": {
       "remaining": "Capacité restante",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} estimés",
+      "estimated": "{kwh} sur {ref}",
+      "window": "Médiane des {n} dernières estimations",
       "gaugeText": "Environ {pct}, entre {low} et {high}",
       "capacity": "Capacité estimée",
       "between": "entre {q1} et {q3}",
@@ -1054,7 +1055,13 @@
         "title": "Capacité estimée",
         "power": "Puissance de charge",
         "billed": "Énergie facturée",
-        "band": "La moitié centrale des estimations (Q1–Q3)",
+        "trend": "Évolution de la capacité",
+        "calculation": "Comment la capacité est-elle estimée ?",
+        "charges": "Estimations par charge",
+        "allEstimates": "Toutes les estimations",
+        "fromPower": "D’après la puissance",
+        "fromBilled": "D’après la facture",
+        "fromRated": "D’après l’autonomie nominale",
         "median": "Médiane mensuelle",
         "reference": "Référence",
         "summary": "Capacité estimée de {first} en {firstAt} à {last} en {lastAt}.",
@@ -1065,7 +1072,9 @@
         "noOdometer": "Aucune estimation n'a d'odomètre.",
         "none": "Pas encore d'estimation : il faut une charge d'au moins 20 %.",
         "hint": "Sélectionnez un point pour voir sa charge.",
-        "rated": "Autonomie nominale"
+        "rated": "Autonomie nominale",
+        "count": "{n} estimation | {n} estimations",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Autonomie à 100 % (estimation de la voiture)",

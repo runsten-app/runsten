@@ -53,7 +53,7 @@ describe('BatteryTiles', () => {
     expect(tile(w, 'capacity')).toEqual({
       label: 'Remaining capacity',
       value: '≈ 98%',
-      notes: ['73.5 kWh estimated', 'between 73 kWh and 73.8 kWh'],
+      notes: ['73.5 kWh out of 75 kWh', 'Median of the last 20 estimates'],
     })
     const meter = w.find('.tile.capacity [role="meter"]')
     expect(meter.attributes('aria-label')).toBe('Remaining capacity')
@@ -199,7 +199,7 @@ describe('BatteryTiles', () => {
     expect(tile(w, 'capacity')).toEqual({
       label: 'Estimated capacity',
       value: '73.5 kWh',
-      notes: ['between 73 kWh and 73.8 kWh'],
+      notes: ['Median of the last 20 estimates'],
     })
     expect(w.find('[role="meter"]').exists()).toBe(false)
     expect(tile(w, 'cycles').value).toBe('Unknown')
@@ -225,10 +225,9 @@ describe('BatteryTiles', () => {
   it('says a Tesla rests on its rated range, with its efficiency and reasons', async () => {
     const w = await tiles(rated)
     expect(tile(w, 'capacity').notes).toEqual([
-      '75 kWh estimated',
-      'between 75 kWh and 75 kWh',
+      '75 kWh out of 75 kWh',
+      'Median of the last 6 estimates',
       'From the rated range alone',
-      'Rated efficiency 15 kWh/100 km, measured on 7 charges',
     ])
     await w.find('.why').trigger('click')
     await flushPromises()

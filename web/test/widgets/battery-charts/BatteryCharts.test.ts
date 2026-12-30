@@ -48,27 +48,22 @@ function datasets(w: VueWrapper, chart: string): Dataset[] {
 }
 
 describe('BatteryCharts', () => {
-  it('draws the estimates of both sources, the monthly median, its band and the reference', async () => {
+  it('draws the estimates of both sources apart from the monthly trend', async () => {
     const { wrapper: w } = await charts()
     expect(w.findAll('h2').map((h) => h.text())).toEqual([
-      'Estimated capacity',
+      'Capacity over time',
+      'Estimates by charge',
       "Range at 100 % (car's estimate)",
     ])
     const d = datasets(w, 'capacity')
-    // The band is one series twice under one label: the legend shows it once, the table
-    // keeps both quartiles (ChartFrame keeps the first of a shared label).
-    const band = 'Middle half of the estimates (Q1–Q3)'
-    expect(d.map((s) => [s.label, s.type])).toEqual([
-      ['Charging power', 'scatter'],
-      ['Billed energy', 'scatter'],
-      [band, undefined],
-      [band, undefined],
-      ['Monthly median', undefined],
-      ['Reference', undefined],
+    expect(d.map((s) => [plain(s.label), s.type])).toEqual([
+      ['From charging power', 'scatter'],
+      ['From billed energy', 'scatter'],
+      ['Reference capacity · 75 kWh', undefined],
     ])
     // Each source keeps its points: the two estimates of one charge are two points,
     // never averaged. The charging power comes first, the billed energy second.
-    expect((d[0]?.data as unknown[]).slice(0, 3)).toEqual([
+    expect((d[0]?.data as unknown[]).slice(0, 3)).toMatchObject([
       { x: x('2025-08-05T12:00:00Z'), y: 76 },
       { x: x('2025-08-12T12:00:00Z'), y: 76 },
       { x: x('2025-08-20T12:00:00Z'), y: 76 },
@@ -77,30 +72,43 @@ describe('BatteryCharts', () => {
     expect((d[1]?.data as unknown[]).length).toBe(11)
     // The sources are told apart by their color too.
     expect(d[0]?.backgroundColor).not.toBe(d[1]?.backgroundColor)
-    // The band is filled towards the previous series, the first quartile.
-    expect(d[2]?.fill).toBe(false)
-    expect(d[3]?.fill).toBe('-1')
-    expect(d[3]?.backgroundColor).toBe(vuetify.theme.themes.value.light?.colors['chart-band'])
     // The reference is dashed, not data of its own, and spans what is drawn.
-    expect(d[5]?.borderDash).toEqual([6, 4])
-    expect(d[5]?.data).toEqual([
+    expect(d[2]?.borderDash).toEqual([6, 4])
+    expect(d[2]?.data).toEqual([
       { x: x('2025-08-05T12:00:00Z'), y: 75 },
       { x: x('2026-09-20T12:00:00Z'), y: 75 },
     ])
-    // A month without an estimate is a hole in the median, never a zero.
-    expect((d[4]?.data as { x: number; y: number | null }[]).slice(0, 5)).toEqual([
-      { x: x('2025-08-01T00:00:00Z'), y: 76 },
-      { x: x('2025-09-01T00:00:00Z'), y: 75.75 },
-      { x: x('2025-10-01T00:00:00Z'), y: null },
-      { x: x('2025-11-01T00:00:00Z'), y: null },
-      { x: x('2025-12-01T00:00:00Z'), y: 75 },
-    ])
+    const trend = datasets(w, 'trend')
+    expect(trend[0]?.data).toEqual(
+      battery.months.map((m) => (m.capacity ? (m.capacity.capacity_kwh / 75) * 100 : null)),
+    )
+    expect(trend[1]?.data).toEqual(battery.months.map(() => 100))
+    expect(w.find('details').attributes('open')).toBeUndefined()
+    const frame = w.findComponent(ChartFrame)
+    expect(frame.props('unit')).toBe('%')
+    expect(plain(w.find('.readout').text())).toContain('Sept 2026')
+    expect(
+      w
+        .find('.trend tbody tr')
+        .findAll('td')
+        .map((cell) => plain(cell.text())),
+    ).toEqual(['101.3%', '76 kWh', '4'])
+  })
+
+  it('keeps the monthly medians in kWh without a reference', async () => {
+    const { wrapper: w } = await charts({ ...battery, reference: null })
+    expect(w.findComponent(ChartFrame).props('unit')).toBe('kWh')
+    expect(datasets(w, 'trend')).toHaveLength(1)
+    expect(datasets(w, 'trend')[0]?.data).toEqual(
+      battery.months.map((m) => m.capacity?.capacity_kwh ?? null),
+    )
   })
 
   it("draws the maker's state of health apart, month by month, with a hole where it told none", async () => {
     const { wrapper: w } = await charts(vendorHealth)
     expect(w.findAll('h2').map((h) => h.text())).toEqual([
-      'Estimated capacity',
+      'Capacity over time',
+      'Estimates by charge',
       "State of health (car's own figure)",
       "Range at 100 % (car's estimate)",
     ])
@@ -115,7 +123,7 @@ describe('BatteryCharts', () => {
       'State of health from 97% in Jun 2026 to 96% in Aug 2026.',
     )
     // The axis hugs the values, and never goes past 100 %.
-    const frame = w.findAllComponents(ChartFrame)[1]
+    const frame = w.findAllComponents(ChartFrame)[2]
     expect(frame?.props('yMin')).toBe(95)
     expect(frame?.props('yMax')).toBe(98)
   })
@@ -149,7 +157,7 @@ describe('BatteryCharts', () => {
 
   it('leads from a point to its charge, and only from a point', async () => {
     const { wrapper: w, router } = await charts()
-    const frames = w.findAllComponents(ChartFrame)
+    const frames = w.findAllComponents(ChartFrame).slice(1)
     expect(frames.map((f) => f.props('nearest'))).toEqual([true, false])
     expect(frames.map((f) => f.props('hint'))).toEqual([
       'Select a point to see its charge.',
@@ -177,20 +185,42 @@ describe('BatteryCharts', () => {
     const { wrapper: w, router } = await charts(rated)
     const colors: Record<string, unknown> = vuetify.theme.themes.value.light?.colors ?? {}
     const d = datasets(w, 'capacity')
-    expect(d.slice(0, 3).map((s) => [s.label, s.type, s.backgroundColor])).toEqual([
-      ['Charging power', 'scatter', colors['chart-5']],
-      ['Billed energy', 'scatter', colors['chart-2']],
-      ['Rated range', 'scatter', colors['chart-1']],
+    expect(d.slice(0, 2).map((s) => [s.label, s.type, s.backgroundColor])).toEqual([
+      ['From charging power', 'scatter', colors['chart-5']],
+      ['From rated range', 'scatter', colors['chart-1']],
     ])
-    expect(d.find((s) => s.label === 'Monthly median')?.borderColor).toBe(colors['chart-1'])
-    expect((d[2]?.data as unknown[]).length).toBe(6)
+    expect(datasets(w, 'trend')[0]?.borderColor).toBe(colors['chart-1'])
+    expect((d[1]?.data as unknown[]).length).toBe(6)
+    expect(w.find('details').text()).toContain('Rated efficiency')
+    expect((d[1]?.data as { tip: string[] }[])[0]?.tip).toContain('Used in the current estimate')
     // A rated point leads to its charge.
-    w.findAllComponents(ChartFrame)[0]?.vm.$emit('select', 0, 2)
+    w.findAllComponents(ChartFrame)[1]?.vm.$emit('select', 0, 1)
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/vehicles/v1/charges/2026-09-05T11:59:00.000000Z')
     // Its range at a full charge follows the battery, not the season.
-    expect(w.findAllComponents(ChartFrame)[1]?.props('hint')).toBe(
+    expect(w.findAllComponents(ChartFrame)[2]?.props('hint')).toBe(
       "The car's rated range, a fixed conversion of its usable charge: it follows the battery, not the season.",
+    )
+  })
+
+  it('links each estimate to its charge and names its source and status without hovering', async () => {
+    const { wrapper: w } = await charts(rated)
+    const details = w.get<HTMLDetailsElement>('details.estimates')
+    expect(details.find('ul').exists()).toBe(false)
+    details.element.open = true
+    await details.trigger('toggle')
+    const rows = details.findAll('li')
+    expect(rows).toHaveLength(rated.estimates.length)
+    const sameCharge = rows.filter(
+      (row) =>
+        row.get('a').attributes('href') === '/vehicles/v1/charges/2026-09-05T11:59:00.000000Z',
+    )
+    expect(sameCharge).toHaveLength(2)
+    expect(sameCharge.map((row) => plain(row.text()))).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('From rated range · Used in the current estimate'),
+        expect.stringContaining('From charging power · Retained in the history only'),
+      ]),
     )
   })
 
@@ -201,12 +231,12 @@ describe('BatteryCharts', () => {
     const colors: Record<string, unknown> = vuetify.theme.themes.value.light?.colors ?? {}
     const d = datasets(w, 'capacity')
     expect(d[0]?.backgroundColor).toBe(colors['chart-1'])
-    expect(d[2]?.backgroundColor).toBe(colors['chart-5'])
+    expect(d[1]?.backgroundColor).toBe(colors['chart-5'])
   })
 
   it('follows what it draws on the y axis, and ticks the months once each', async () => {
     const { wrapper: w } = await charts()
-    const [capacity, range] = w.findAllComponents(ChartFrame)
+    const [, capacity, range] = w.findAllComponents(ChartFrame)
     // A level near 75 on an axis from zero would read flat: the axis hugs the values,
     // the reference included, rounded to the axis's step and outwards, so the extreme
     // labels read as round numbers. The statistics keep their zero.
@@ -233,13 +263,13 @@ describe('BatteryCharts', () => {
     const { wrapper: w } = await charts(b)
     // No canvas pretending to show something, no axis running to the years around
     // nothing: the sentence says what an estimate takes.
-    expect(w.find('.capacity canvas').exists()).toBe(false)
-    expect(w.find('.capacity .empty').text()).toBe(
+    expect(w.find('.trend canvas').exists()).toBe(false)
+    expect(w.find('.trend .empty').text()).toBe(
       'No estimate yet: it takes a charge of at least 20 %.',
     )
-    expect(w.find('.capacity h2').text()).toBe('Estimated capacity')
-    expect(w.find('.capacity thead th').text()).toBe('Month')
-    expect(w.findAll('.capacity tbody tr')).toHaveLength(14)
+    expect(w.find('.trend h2').text()).toBe('Capacity over time')
+    expect(w.find('.trend thead th').text()).toBe('Month')
+    expect(w.findAll('.trend tbody tr')).toHaveLength(14)
     // No estimate at all: no axis to pick either.
     expect(w.find('.axis-toggle').exists()).toBe(false)
     // The range chart has values: its canvas stays.
@@ -262,16 +292,20 @@ describe('BatteryCharts', () => {
     const d = datasets(w, 'capacity')
     // The mileage axis has no months: no median, no band. The reference stays, against
     // the capacity it compares with.
-    expect(d.map((s) => s.label)).toEqual(['Charging power', 'Billed energy', 'Reference'])
+    expect(d.map((s) => plain(s.label))).toEqual([
+      'From charging power',
+      'From billed energy',
+      'Reference capacity · 75 kWh',
+    ])
     // Only the estimates an odometer can place: 24 of the 35 power ones, the 11 billed.
     expect((d[0]?.data as unknown[]).length).toBe(24)
-    expect((d[0]?.data as unknown[]).slice(0, 2)).toEqual([
+    expect((d[0]?.data as unknown[]).slice(0, 2)).toMatchObject([
       { x: 20040, y: 76 },
       { x: 20160, y: 76 },
     ])
     expect((d[1]?.data as unknown[]).length).toBe(11)
     // The ticks are kilometers, not raw numbers.
-    const frame = w.findAllComponents(ChartFrame)[0]
+    const frame = w.findAllComponents(ChartFrame)[1]
     expect(frame?.props('formatX')?.(20040)).toBe('20,040 km')
     // The summary says what the axis left out, and the table still gives the months.
     expect(plain(w.find('.capacity canvas').attributes('aria-label'))).toBe(
@@ -293,7 +327,7 @@ describe('BatteryCharts', () => {
     // No empty frame: the sentence, with the title and the table kept.
     expect(w.find('.capacity canvas').exists()).toBe(false)
     expect(plain(w.find('.capacity .empty').text())).toBe('No estimate has an odometer.')
-    expect(w.find('.capacity h2').text()).toBe('Estimated capacity')
+    expect(w.find('.capacity h2').text()).toBe('Estimates by charge')
     // The axis can still be changed back: the toggle stays.
     expect(w.find('.axis-toggle').exists()).toBe(true)
   })
@@ -319,7 +353,7 @@ describe('BatteryCharts', () => {
     expect(rows[0]).toEqual(['Aug 2025', '402 km', '2'])
     expect(rows[3]).toEqual(['Nov 2025', 'Unknown', '0'])
     // Nothing to press on this chart: no cursor of selection.
-    expect(w.findAllComponents(ChartFrame)[1]?.props('selectable')).toBe(false)
+    expect(w.findAllComponents(ChartFrame)[2]?.props('selectable')).toBe(false)
   })
 
   it('says one month of estimate only, for a screen reader', async () => {
@@ -334,7 +368,7 @@ describe('BatteryCharts', () => {
       'Range at 100 % of 402 km in Aug 2025.',
     )
     // One month: one tick, and the axis of the month alone.
-    const [capacity] = one.findAllComponents(ChartFrame)
+    const [, capacity] = one.findAllComponents(ChartFrame)
     expect(capacity?.props('xTicks')).toEqual([x('2025-08-01T00:00:00Z')])
     expect(capacity?.props('xMin')).toBe(x('2025-08-01T00:00:00Z'))
     expect(capacity?.props('xMax')).toBe(x('2025-09-01T00:00:00Z'))

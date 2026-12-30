@@ -130,6 +130,9 @@ test('Battery: the capacity chart by date or by mileage', async ({ page }, testI
     route.fulfill({ json: full }),
   )
   await page.goto(`/vehicles/${vehicle}/battery`)
+  await expect(page.locator('.chart-frame.trend')).toBeVisible()
+  await expect(page.locator('.chart-frame.capacity')).toBeHidden()
+  await page.getByText('How is capacity estimated?').click()
   await expect(page.locator('.chart-frame.capacity')).toBeVisible()
   const group = page.getByRole('group', { name: 'Axis' })
   await expect(group.getByRole('button', { name: 'Date' })).toHaveAttribute('aria-pressed', 'true')
@@ -149,6 +152,8 @@ test('Battery: the capacity chart by date or by mileage', async ({ page }, testI
     'Estimated capacity from 76\u00a0kWh at 20,040 km to 75.8\u00a0kWh at 20,604 km. 1 estimate without an odometer is not shown.',
   )
   await checkView(page, testInfo, 'battery-axis')
+  await group.getByRole('button', { name: 'Date' }).click()
+  await expect(group).toBeVisible()
 })
 
 // The battery's estimated capacity is a figure of the health: its tab, then its tile.

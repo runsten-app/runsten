@@ -29,6 +29,8 @@ func TestMatch(t *testing.T) {
 		want       []string
 		recognized bool
 	}{
+		{"Polestar 2 2024, 78 kWh", "Polestar 2", 2024, 78, "", []string{"ps2-lr-dual-2021"}, true},
+		{"Polestar 2 2024, 82 kWh shared by both motors", "Polestar 2", 2024, 82, "", []string{"ps2-lr-single-2024", "ps2-lr-dual-2025"}, false},
 		{"XC40 2021 at its gross capacity", "XC40", 2021, 78.012, "", []string{"xc40-twin-2021"}, true},
 		{"XC40 2024 at 81.608: two motors share it", "XC40", 2024, 81.608, "", []string{"xc40-er-2024", "xc40-twin-2024"}, false},
 		{"XC40 2024, VIN of the Single Motor", "XC40", 2024, 81.608, vin("EH"), []string{"xc40-er-2024"}, true},

@@ -996,7 +996,8 @@
     "tile": {
       "remaining": "Verbleibende Kapazität",
       "remainingValue": "≈ {pct}",
-      "estimated": "{kwh} geschätzt",
+      "estimated": "{kwh} von {ref}",
+      "window": "Median der letzten {n} Schätzungen",
       "gaugeText": "Etwa {pct}, zwischen {low} und {high}",
       "capacity": "Geschätzte Kapazität",
       "between": "zwischen {q1} und {q3}",
@@ -1054,7 +1055,13 @@
         "title": "Geschätzte Kapazität",
         "power": "Ladeleistung",
         "billed": "Abgerechnete Energie",
-        "band": "Mittlere Hälfte der Schätzungen (Q1–Q3)",
+        "trend": "Kapazitätsverlauf",
+        "calculation": "Wie wird die Kapazität geschätzt?",
+        "charges": "Schätzungen je Ladevorgang",
+        "allEstimates": "Alle Schätzungen",
+        "fromPower": "Aus der Ladeleistung",
+        "fromBilled": "Aus der abgerechneten Energie",
+        "fromRated": "Aus der Nennreichweite",
         "median": "Monatlicher Median",
         "reference": "Referenz",
         "summary": "Geschätzte Kapazität von {first} im {firstAt} bis {last} im {lastAt}.",
@@ -1065,7 +1072,9 @@
         "noOdometer": "Keine Schätzung hat einen Kilometerstand.",
         "none": "Noch keine Schätzung: Dafür ist ein Ladevorgang von mindestens 20 % nötig.",
         "hint": "Wählen Sie einen Punkt, um seinen Ladevorgang zu sehen.",
-        "rated": "Nennreichweite"
+        "rated": "Nennreichweite",
+        "count": "{n} Schätzung | {n} Schätzungen",
+        "formula": "{value} ÷ {ref} ≈ {pct}"
       },
       "range": {
         "title": "Reichweite bei 100 % (Schätzung des Autos)",
