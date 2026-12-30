@@ -9864,7 +9864,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such entered cost in the account, or no such vehicle or charge."
+          description: "`not_found`: no such entered cost in the account, or no such vehicle or charge (or one the account's history hides)."
         "409":
           content:
             application/json:
@@ -14351,7 +14351,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, no such charge for it, or the charge has no entered cost."
+          description: "`not_found`: no such vehicle in the account, no such charge for it (or one the account's history hides), or the charge has no entered cost."
         "500":
           content:
             application/json:
@@ -14420,7 +14420,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-          description: "`not_found`: no such vehicle in the account, or no such charge for it."
+          description: "`not_found`: no such vehicle in the account, or no such charge for it (or one the account's history hides)."
         "409":
           content:
             application/json:

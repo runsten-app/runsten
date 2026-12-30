@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -386,6 +387,69 @@ func TestOrphansJSON(t *testing.T) {
 	}
 }
 
+// A charge the account's history hides is not found, and no request changes its cost.
+func TestChargeCostHidden(t *testing.T) {
+	e, c := readerEnv(t)
+	base := e.api.URL + apiPrefix
+	cost := base + "/vehicles/" + car + "/charges/" + night + "/cost"
+	if resp, body := do(t, noFollow(), http.MethodPut, cost, jsonType, costBody, c); resp.status != http.StatusOK {
+		t.Fatalf("put before the limit: %d %s", resp.status, body)
+	}
+	entered, orphan := e.reader.entered[0], ionity()
+	orphans := base + "/charge-costs/orphans/" + costID(9) + "/charge"
+	attach := `{"vehicle":"` + car + `","charge":"` + night + `"}`
+	e.server.Limits = &historyLimit{account: account, from: h(12, 0)}
+	for _, tt := range []struct {
+		name, method, url, body string
+		entered                 []EnteredCost
+	}{
+		{"entered", http.MethodPut, cost, costBody, nil},
+		{"replaced", http.MethodPut, cost, `{"amount_minor":1,"energy_kwh":null,"note":null}`, []EnteredCost{entered}},
+		{"deleted", http.MethodDelete, cost, "", []EnteredCost{entered}},
+		{"an orphan attached", http.MethodPut, orphans, attach, []EnteredCost{orphan}},
+		{"an orphan attached to one with a cost", http.MethodPut, orphans, attach, []EnteredCost{entered, orphan}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e.reader.entered = slices.Clone(tt.entered)
+			typ := ""
+			if tt.body != "" {
+				typ = jsonType
+			}
+			resp, body := do(t, noFollow(), tt.method, tt.url, typ, tt.body, c)
+			if resp.status != http.StatusNotFound {
+				t.Errorf("status %d %s", resp.status, body)
+			}
+			wantError(t, body, codeNotFound)
+			if !slices.Equal(e.reader.entered, tt.entered) {
+				t.Errorf("costs %+v, want %+v", e.reader.entered, tt.entered)
+			}
+		})
+	}
+
+	// The charges the history shows stay editable.
+	shown := base + "/vehicles/" + car + "/charges/" + evening + "/cost"
+	e.reader.entered = []EnteredCost{orphan}
+	for _, tt := range []struct {
+		name, method, url, body string
+		status                  int
+	}{
+		{"an orphan attached", http.MethodPut, orphans, `{"vehicle":"` + car + `","charge":"` + evening + `"}`, http.StatusOK},
+		{"replaced", http.MethodPut, shown, costBody, http.StatusOK},
+		{"deleted", http.MethodDelete, shown, "", http.StatusNoContent},
+	} {
+		typ := ""
+		if tt.body != "" {
+			typ = jsonType
+		}
+		if resp, body := do(t, noFollow(), tt.method, tt.url, typ, tt.body, c); resp.status != tt.status {
+			t.Errorf("a shown charge, %s: %d %s", tt.name, resp.status, body)
+		}
+	}
+	if len(e.reader.entered) != 0 {
+		t.Errorf("costs left: %+v", e.reader.entered)
+	}
+}
+
 func TestCostErrors(t *testing.T) {
 	e, c := readerEnv(t)
 	logs := logged(e)
@@ -414,10 +478,11 @@ func TestCostErrors(t *testing.T) {
 		t.Errorf("orphans, currency not read: %d", resp.status)
 	}
 	e.settings.err = nil
-	// Entered, then the charge cannot be read back.
+	// The charge cannot be read: nothing is entered.
 	e.server.Reader = &failingEvents{memReader: e.reader}
-	if resp, _ := do(t, noFollow(), http.MethodPut, e.api.URL+apiPrefix+"/vehicles/"+car+"/charges/"+night+"/cost", jsonType, costBody, c); resp.status != http.StatusInternalServerError {
-		t.Errorf("charge not read back: %d", resp.status)
+	e.reader.writes = 0
+	if resp, _ := do(t, noFollow(), http.MethodPut, e.api.URL+apiPrefix+"/vehicles/"+car+"/charges/"+night+"/cost", jsonType, costBody, c); resp.status != http.StatusInternalServerError || e.reader.writes != 0 {
+		t.Errorf("charge not read: %d, %d writes", resp.status, e.reader.writes)
 	}
 	if !strings.Contains(logs.String(), "boom") || strings.Contains(logs.String(), "Chargemap") {
 		t.Errorf("log:\n%s", logs)

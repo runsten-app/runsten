@@ -395,6 +395,15 @@ func enteredChargeTime(id string) (time.Time, error) {
 	return ref.DetectedAt, nil
 }
 
+// enteredCharge finds the vehicle's charge that is to take an entered cost: one that the
+// account's history hides is not found, and is not to be written to either.
+func (s *Server) enteredCharge(ctx context.Context, v Vehicle, id string) (EventRef, error) {
+	if _, err := enteredChargeTime(id); err != nil {
+		return EventRef{}, err
+	}
+	return s.chargeRef(ctx, v, id)
+}
+
 // chargeAt answers the vehicle's charge ref names, with its cost.
 func (s *Server) chargeAt(ctx context.Context, v Vehicle, ref EventRef) (*body[chargeJSON], error) {
 	charger, err := s.chargerOf(ctx, v)
@@ -423,11 +432,11 @@ func (s *Server) putChargeCost(ctx context.Context, in *chargeCostInput) (*body[
 	if err != nil {
 		return nil, err
 	}
-	at, err := enteredChargeTime(in.ID)
+	ref, err := s.enteredCharge(ctx, v, in.ID)
 	if err != nil {
 		return nil, err
 	}
-	e := core.EnteredCost{ChargeDetectedAt: at, AmountMinor: in.Body.AmountMinor}
+	e := core.EnteredCost{ChargeDetectedAt: ref.DetectedAt, AmountMinor: in.Body.AmountMinor}
 	if in.Body.EnergyKWh != nil {
 		e.EnergyKWh = core.Value[float64]{V: *in.Body.EnergyKWh, OK: true}
 	}
@@ -437,7 +446,7 @@ func (s *Server) putChargeCost(ctx context.Context, in *chargeCostInput) (*body[
 	if err := s.Costs.SetChargeCost(ctx, sessionFrom(ctx).AccountID, v.ID, e); err != nil {
 		return nil, s.costError("cost not entered", "no such charge", err)
 	}
-	return s.chargeAt(ctx, v, EventRef{DetectedAt: at})
+	return s.chargeAt(ctx, v, ref)
 }
 
 func (s *Server) deleteChargeCost(ctx context.Context, in *chargeCostDelete) (*struct{}, error) {
@@ -449,8 +458,10 @@ func (s *Server) deleteChargeCost(ctx context.Context, in *chargeCostDelete) (*s
 	if err != nil || ref.Source != "" {
 		return nil, apiError(http.StatusNotFound, codeNotFound, "no such charge, or it has no entered cost")
 	}
-	at := ref.DetectedAt
-	if err := s.Costs.DeleteChargeCost(ctx, sessionFrom(ctx).AccountID, v.ID, at); err != nil {
+	if ref, err = s.chargeRef(ctx, v, in.ID); err != nil {
+		return nil, err
+	}
+	if err := s.Costs.DeleteChargeCost(ctx, sessionFrom(ctx).AccountID, v.ID, ref.DetectedAt); err != nil {
 		return nil, s.costError("cost not deleted", "no such charge, or it has no entered cost", err)
 	}
 	return &struct{}{}, nil
@@ -482,14 +493,14 @@ func (s *Server) attachOrphan(ctx context.Context, in *attachInput) (*body[charg
 	if err != nil {
 		return nil, err
 	}
-	at, err := enteredChargeTime(in.Body.Charge)
+	ref, err := s.enteredCharge(ctx, v, in.Body.Charge)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.Costs.AttachEnteredCost(ctx, sessionFrom(ctx).AccountID, in.ID, v.ID, at); err != nil {
+	if err := s.Costs.AttachEnteredCost(ctx, sessionFrom(ctx).AccountID, in.ID, v.ID, ref.DetectedAt); err != nil {
 		return nil, s.costError("cost not attached", "no such entered cost or charge", err)
 	}
-	return s.chargeAt(ctx, v, EventRef{DetectedAt: at})
+	return s.chargeAt(ctx, v, ref)
 }
 
 func (s *Server) deleteOrphan(ctx context.Context, in *orphanInput) (*struct{}, error) {
@@ -505,8 +516,8 @@ func (s *Server) deleteOrphan(ctx context.Context, in *orphanInput) (*struct{}, 
 // registerCosts registers the entered costs of the charges.
 func (s *Server) registerCosts(api huma.API) {
 	const (
-		errCharge = "`not_found`: no such vehicle in the account, or no such charge for it."
-		errOrphan = "`not_found`: no such entered cost in the account, or no such vehicle or charge."
+		errCharge = "`not_found`: no such vehicle in the account, or no such charge for it (or one the account's history hides)."
+		errOrphan = "`not_found`: no such entered cost in the account, or no such vehicle or charge (or one the account's history hides)."
 		// The application an imported charge comes from may give its cost; else its tariff does.
 		errImported = "`imported_charge`: the charge was imported, and takes no entered cost."
 	)
@@ -544,7 +555,7 @@ func (s *Server) registerCosts(api huma.API) {
 		OperationID: "deleteChargeCost", Method: http.MethodDelete, Path: "/vehicles/{vehicle}/charges/{id}/cost", Tags: []string{"costs"},
 		Summary: "Delete the entered cost of a charge", Description: "The charge's cost is that of its tariff again, if any.",
 		DefaultStatus: http.StatusNoContent, Middlewares: costs,
-	}, "Deleted.", deleted("`not_found`: no such vehicle in the account, no such charge for it, or the charge has no entered cost.")),
+	}, "Deleted.", deleted("`not_found`: no such vehicle in the account, no such charge for it (or one the account's history hides), or the charge has no entered cost.")),
 		s.deleteChargeCost)
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "listOrphanedCosts", Method: http.MethodGet, Path: "/charge-costs/orphans", Tags: []string{"costs"},
