@@ -414,8 +414,14 @@
       "similar": "Ritten {band} in {month}",
       "gap": "{pct} voor deze rit",
       "note": "Schattingen op basis van het laadniveau, met beperkte precisie: een korte rit kan ver van het gemiddelde afwijken.",
-      "hybrid": "Niet geschat voor een plug-inhybride: het laadniveau zegt alleen iets over de energie van de batterij, niet welk deel van de rit de verbrandingsmotor reed.",
-      "statsLink": "Bekijk de statistieken van {month}"
+      "statsLink": "Bekijk de statistieken van {month}",
+      "fuel": "Verbruikte brandstof",
+      "fuelPer100": "Brandstofverbruik",
+      "fuelNote": "Van de dagteller van de auto, over de hele afstand, welk deel de batterij ook reed.",
+      "battery": "Alleen op de batterij gereden",
+      "fuelMeter": "De brandstof van deze rit is onbekend: de dagteller van de auto is rond deze rit niet gelezen, of omvat iets anders. Ook het stroomverbruik wordt niet geschat.",
+      "fuelImported": "De brandstof van deze rit is onbekend: de app waaruit hij is geïmporteerd, geeft die niet. Ook het stroomverbruik wordt niet geschat.",
+      "fuelSource": "De brandstof van deze rit is onbekend: de bron van de gegevens geeft die niet. Ook het stroomverbruik wordt niet geschat."
     },
     "energyImportedNote": "De energie is die van de app.",
     "energyCompletedNote": "Het laadniveau is dat van de opname, en de energie de verandering ervan maal de batterijcapaciteit. De statistieken en de kosten rekenen met de waarden die Runsten uitlas.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Over de ritten met bekende kosten en afstand",
       "tripCostUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
       "drivingCost": "Rijkosten",
-      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit"
+      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "drivingCostElectricity": "Alleen de stroom van de ritten van de periode, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "fuel": "Verbruikte brandstof",
+      "fuelAverage": "gemiddeld {value}",
+      "fuelUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
+      "batteryAlone": "Alleen op de batterij",
+      "batteryTrips": "{n} rit | {n} ritten"
     },
     "chart": {
       "odometer": {

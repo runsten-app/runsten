@@ -279,16 +279,75 @@ describe('TripDetails', () => {
     expect(link.attributes('href')).toBe('/vehicles/v1/stats?from=2026-09-01&to=2026-09-30')
   })
 
-  it("gives a plug-in hybrid's trip no consumption, and says why", async () => {
+  function hybridCar() {
     fetchVehicle.mockResolvedValue({
       ...vehicle,
       model: { ...vehicle.model, powertrain: 'plugin_hybrid' },
     })
-    const w = await mounted(trip)
+    const s = month()
+    s.totals.trips.consumption_kwh_per_100km = null
+    s.totals.trips.fuel = {
+      litres: 40,
+      unknown: 0,
+      l_per_100km: 5,
+      electric: { count: 2, distance_km: 40, consumption_kwh_per_100km: 20 },
+    }
+    fetchStats.mockResolvedValue(s)
+  }
+
+  it("tells a plug-in hybrid's trip the fuel it burned, and its month's average", async () => {
+    hybridCar()
+    const w = await mounted({ ...trip, fuel: { litres: 1.92, error_l: 0.2, electric: false } })
+    expect(facts(w, 'consumption')).toEqual({
+      'Fuel burned': '1.9 l',
+      'Fuel consumption': '6 l/100 km',
+      'Average of September': '5 l/100 km',
+    })
+    // The month's counts the battery's kilometres: no gap is made of it.
+    expect(w.find('.consumption .gap').exists()).toBe(false)
+    expect(w.find('.consumption .note').text()).toBe(
+      "From the car's trip meter, over the whole distance, whatever part the battery drove.",
+    )
+    expect(w.find('.consumption .stats-link').exists()).toBe(true)
+  })
+
+  it('keeps two decimals below a litre, and no average over no distance', async () => {
+    hybridCar()
+    const w = await mounted({
+      ...trip,
+      distance_km: null,
+      fuel: { litres: 0.45, error_l: 0.2, electric: false },
+    })
+    expect(facts(w, 'consumption')).toEqual({ 'Fuel burned': '0.45 l' })
+  })
+
+  it('tells a trip on the battery alone as an electric one, without its fuel', async () => {
+    hybridCar()
+    const w = await mounted({ ...trip, fuel: { litres: 0.04, error_l: 0.02, electric: true } })
+    expect(w.find('.battery-alone').text()).toBe('Driven on the battery alone')
+    expect(facts(w, 'consumption')).toEqual({
+      'This trip (estimated)': '18.8 kWh/100 km',
+      'Average of September': '20 kWh/100 km',
+    })
+    expect(w.find('.consumption .gap').text()).toBe('-6% for this trip')
+  })
+
+  it.each([
+    [
+      'volvo',
+      false,
+      "the car's trip meter was not read around this trip, or covers something else than it",
+    ],
+    ['volvo', true, 'the application it was imported from does not tell it'],
+    ['tesla', false, 'the source of its data does not tell it'],
+  ])('says why a fuel is unknown (%s, imported %s)', async (source, isImported, why) => {
+    hybridCar()
+    const w = await mounted({ ...trip, sources: [source], imported: isImported, fuel: null })
     const card = w.find('.consumption')
-    expect(card.find('.v-card-title').text()).toBe('Consumption')
+    expect(card.find('.fuel-unknown').text()).toBe(
+      `The trip's fuel is unknown: ${why}. No electric consumption is estimated for it either.`,
+    )
     expect(card.find('dl').exists()).toBe(false)
-    expect(card.find('.hybrid-note').text()).toContain('plug-in hybrid')
     expect(card.find('.stats-link').exists()).toBe(false)
   })
 

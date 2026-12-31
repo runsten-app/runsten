@@ -624,6 +624,16 @@ type vehicleTripJSON struct {
 	ConsumptionKWhPer100km *float64 `json:"consumption_kwh_per_100km"`
 }
 
+type tripFuelJSON struct {
+	Litres   float64 `json:"litres" minimum:"0" doc:"An estimate: the meter's distance × its average consumption, after the trip less before it."`
+	ErrorL   float64 `json:"error_l" minimum:"0" doc:"What the rounding of the meter's average, to 0.1 l/100 km, may make of litres, either way: the longer since the meter started from zero, the larger."`
+	Electric bool    `json:"electric" doc:"The engine did not run, as far as the vehicle tells: litres and error_l are 0.1 at most each. energy_kwh is then all the trip used, and tells its consumption."`
+}
+
+func tripFuelOf(f core.Fuel) tripFuelJSON {
+	return tripFuelJSON{Litres: f.Litres, ErrorL: f.ErrorL, Electric: f.Electric()}
+}
+
 type tripJSON struct {
 	EventFields
 	DistanceKm      *float64 `json:"distance_km" doc:"Odometer difference."`
@@ -644,6 +654,7 @@ type tripJSON struct {
 	// The sources of the addresses, whose credits go with them.
 	StartAddressSource null[addressSourceJSON] `json:"start_address_source" doc:"The data the instance's reverse geocoder found start_address in, whose credit goes with it; null with start_address, and for the name an imported trip's application gave."`
 	EndAddressSource   null[addressSourceJSON] `json:"end_address_source" doc:"The data of end_address, as for start_address_source."`
+	Fuel               null[tripFuelJSON]      `json:"fuel" doc:"What the engine of a plug-in hybrid burned over the trip, from the vehicle's own trip meter. null for a vehicle without a tank, for a source that does not tell it (only the Volvo Cars API does), for an imported trip, and when the meter was not read before and after the trip, or its distance does not match the odometer's: it then covers more, or less, than this trip."`
 	OutsideTempC       *float64                `json:"outside_temp_c" doc:"The mean outside temperature, in °C, of the responses Runsten fetched while the trip ran, else of the latest one before it (a temperature that held), for a vehicle that tells it (Tesla). null for the others, a reconstructed or imported trip, and a trip derived before Runsten kept it: a rebuild of the derived data gives it."`
 	VehicleReported    vehicleTripJSON         `json:"vehicle_reported" doc:"The vehicle's own trip figures, for comparison only: their exact semantics are unknown, and a reconstructed trip has none."`
 	Completion         null[completionJSON]    `json:"completion" doc:"What trips imported from another application over the same period tell of this derived trip: its exact times, its track (GET …/track) and the levels the car measured. The trip keeps its own bounds, distance, state of charge and energy, read from the vehicle, which the statistics count. An imported trip completes the derived trip whose bounds, from start.after up to but not including end.before, hold its middle, and hold it within 5 minutes; several when the car stopped between two readings. A reconstructed trip is completed only by a single drive (one trip of each application, overlapping, each with a distance close to the odometer's): its bounds may hold several. null for an imported trip, and when none completes it."`
@@ -694,6 +705,7 @@ func tripOf(t core.Trip, places []core.Place, book addressBook, cost core.Value[
 		StartPlace: start, EndPlace: end,
 		StartAddress: startAddress, EndAddress: endAddress,
 		StartAddressSource: book.sourceOf(t.From, startAddress), EndAddressSource: book.sourceOf(t.To, endAddress),
+		Fuel:         nullOf(t.Fuel, tripFuelOf),
 		OutsideTempC: opt(t.OutsideTempC, same),
 		Completion:   nullOf(t.Completion, completionOf),
 		VehicleReported: vehicleTripJSON{

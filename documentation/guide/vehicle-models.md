@@ -87,14 +87,19 @@ What works for a plug-in hybrid:
 - **The health** (tyres, service, warnings) and the current state.
 - **The refuels**, for a Volvo: see below.
 
+- **The fuel of each trip**, for a Volvo: see below.
+
 What does not, yet:
 
-- **Consumption**: none is shown, for a trip or in the statistics. The state of charge tells the battery's energy only, not which part of a trip the engine drove: an energy over the whole distance would pass for a very low consumption.
-- **The fuel a trip burned**: it is not counted.
+- **Electric consumption, when the engine ran**: none is shown, for a trip or in the statistics. The state of charge tells the battery's energy only, not which part of a trip the engine drove: an energy over the whole distance would pass for a very low consumption. A Volvo's trips on the battery alone have one.
 
 ### The fuel of a Volvo
 
 A plug-in hybrid Volvo tells what its tank holds and its range on fuel: the vehicle's page shows both. Other makes' are not read.
+
+Each trip shows **the fuel it burned**, and its average in l/100 km. It comes from the car's own trip meter, read before and after the trip: its distance times its average consumption. When that distance is not the odometer's, the trip's fuel is unknown: the meter covers another drive too, started again on the way, or was not told again by the end of the trip. It is unknown too when the meter tells clearly less fuel after the trip than before. The statistics say how many trips lack it.
+
+A trip that burned no more than 0.1 litre was driven **on the battery alone**. All the energy it used then came from the battery, so its consumption in kWh/100 km is shown, as an electric car's. The meter must be precise enough to tell: its average is rounded, and from about 100 km after it last started from zero, the rounding alone can hide more than 0.1 litre. A trip that late shows its fuel instead, 0 litres as it may be.
 
 When the level rises by 5 litres or more, Runsten lists a **refuel**. A smaller one is missed: the gauge itself wavers by a litre or two. So is one mostly burned before the car told its new level, as a few litres before a long drive. **Charges → Refuels** lists them, with:
 
@@ -104,6 +109,6 @@ When the level rises by 5 litres or more, Runsten lists a **refuel**. A smaller 
 
 Enter what you paid for each, or have Runsten estimate it: [The cost of a refuel](./costs.md#the-cost-of-a-refuel).
 
-After the update that brings the refuels, those of the past appear by themselves, from the readings Runsten kept.
+After the update that brings them, the fuel of past trips and the past refuels appear by themselves, from the readings Runsten kept.
 
 A missing or wrong variant? [Contribute it](../contributing/variants.md).

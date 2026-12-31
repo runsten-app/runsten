@@ -22,6 +22,7 @@ type tripBuilder struct {
 	endLimit     time.Time   // End.Before from polling alone
 	hints        []time.Time // vehicle timestamps that may narrow End.Before
 	departureRow time.Time   // FetchedAt of the departure position
+	fuel         fuelMeter   // as last read before the trip
 	arrived      bool
 	run          energyRun
 	// reachRun is the run as of outOfReach: the SoC read after it, the vehicle found not
@@ -179,6 +180,7 @@ func (d *detector) startTrip(p point, prev state) {
 		lastRunning:  p.at,
 		runningOdo:   d.st.snap.OdometerKm,
 		departureRow: prev.rowAt(FieldPosition),
+		fuel:         d.meterIn(&prev),
 	}
 	tb.run.reset(prev.snap)
 	d.trip = tb
@@ -241,6 +243,7 @@ func (d *detector) reconstructTrip(p point, prev state) {
 		endLimit:     p.at,
 		hints:        hints,
 		departureRow: m.rowAt(FieldPosition),
+		fuel:         d.meterIn(&prev), // often read after the odometer m is at
 		run:          run,
 	}
 }
@@ -364,11 +367,22 @@ func (d *detector) buildTrip(tb *tripBuilder, st *state) Trip {
 		t.EndSoC, t.EndRangeKm = Value[float64]{}, Value[float64]{}
 	}
 	t.EnergyKWh = energy(t.StartSoC, t.EndSoC, t.Capacity)
+	t.Fuel = tripFuel(tb.fuel, d.meterIn(st), t.DistanceKm, d.p)
 	// The trip statistics of a reconstructed trip may describe another one.
 	if !t.Reconstructed && !st.rowAt(FieldTripMeter).Before(tb.stopAt) {
 		t.TripMeterKm, t.ConsumptionKWhPer100km = s.TripMeterKm, s.ConsumptionKWhPer100km
 	}
 	return t
+}
+
+// meterIn is the trip meter st tells at its odometer: none when the vehicle dated the meter
+// before the odometer, for it may miss a drive made since.
+func (d *detector) meterIn(st *state) fuelMeter {
+	odometer := stamp(st.snap.OdometerKm, st.rowAt(FieldOdometer), d.p)
+	if stamp(st.snap.TripMeterKm, st.rowAt(FieldTripMeter), d.p).Before(odometer.Add(-d.p.MaxUploadSpan)) {
+		return fuelMeter{}
+	}
+	return fuelMeterOf(st.snap)
 }
 
 // stayedM is how far apart a trip's ends may be read and the trip be none: a fix
