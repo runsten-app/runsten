@@ -1323,6 +1323,7 @@
       "error": "Valutan kunde inte sparas. Försök igen senare."
     },
     "fuelEstimates": {
+      "summary": "Inställningen sparades inte",
       "title": "Uppskattade bränslekostnader",
       "help": "Runsten kan uppskatta vad en tankning utan angiven kostnad kostade: litrarna till det genomsnittliga pumppriset i landet den veckan, från Europeiska kommissionens Weekly Oil Bulletin. Runsten läser då kommissionens fil varje vecka och skickar ingenting om din bil. Ett genomsnitt är inte mackens pris: en angiven kostnad ersätter alltid uppskattningen.",
       "unsupported": "Det finns ingen uppskattning i {currency}, valutan för ditt konto.",

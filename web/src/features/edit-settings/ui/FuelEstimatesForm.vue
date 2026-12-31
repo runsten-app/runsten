@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FuelEstimates, Settings } from '@/entities/settings'
 import { isApiError } from '@/shared/api'
 import { useFormat } from '@/shared/lib'
-import { FuelPriceCredits } from '@/shared/ui'
+import { ErrorSummary, FuelPriceCredits } from '@/shared/ui'
 import { useSetFuelEstimates } from '../composables/useSetFuelEstimates'
 
 // FuelEstimatesForm turns the estimated costs of the refuels on or off, with the country
@@ -44,15 +44,24 @@ const message = computed(() => {
   return t('settings.fuelEstimates.error')
 })
 
-watch([enabled, country], () => {
+const summary = ref<InstanceType<typeof ErrorSummary> | null>(null)
+
+// A settings refresh can clear the country after saving. Only edits dismiss feedback.
+function edited() {
   status.value = ''
   reset()
-})
+}
+
+function toggle(value: boolean | null) {
+  enabled.value = value === true
+  edited()
+}
 
 // The fields wait for a save: changed meanwhile, they would go back to what it gives, or
 // hide its failure.
 async function submit() {
   if (isPending.value) return
+  status.value = ''
   try {
     await setFuelEstimates({
       enabled: enabled.value,
@@ -61,13 +70,20 @@ async function submit() {
     })
     status.value = t('settings.fuelEstimates.saved')
   } catch {
-    // Shown from error.
+    await nextTick()
+    summary.value?.focus()
   }
 }
 </script>
 
 <template>
   <v-form class="fuel-estimates-form" @submit.prevent="submit">
+    <ErrorSummary
+      v-if="message"
+      ref="summary"
+      :title="t('settings.fuelEstimates.summary')"
+      :items="[{ text: message }]"
+    />
     <p class="help text-body-medium text-medium-emphasis mb-3">
       {{ t('settings.fuelEstimates.help') }}
     </p>
@@ -82,7 +98,7 @@ async function submit() {
       color="primary"
       hide-details
       inset
-      @update:model-value="enabled = $event === true"
+      @update:model-value="toggle"
     />
     <v-select
       v-if="enabled"
@@ -94,11 +110,11 @@ async function submit() {
       :readonly="isPending"
       persistent-hint
       class="country my-3"
+      @update:model-value="edited"
     />
     <v-btn type="submit" color="primary" size="large" :loading="isPending" class="save mt-2">
       {{ t('settings.fuelEstimates.save') }}
     </v-btn>
-    <v-alert v-if="message" type="error" variant="tonal" class="mt-4">{{ message }}</v-alert>
     <p role="status" class="status text-body-medium mt-2">{{ status }}</p>
     <FuelPriceCredits />
   </v-form>

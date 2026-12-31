@@ -89,6 +89,21 @@ describe('FuelEstimatesForm', () => {
     wrapper.unmount()
   })
 
+  it('keeps the confirmation when the server clears the country, until the next edit', async () => {
+    setFuelEstimates.mockResolvedValue(off)
+    const props = reactive({ settings: on('SE') })
+    const { wrapper } = mountWith(FuelEstimatesForm, { props })
+    await turn(wrapper, false)
+    await submit(wrapper)
+    props.settings = off
+    await flushPromises()
+    expect(wrapper.get('.status').text()).toBe('Setting saved.')
+    await turn(wrapper, true)
+    expect(wrapper.get('.status').text()).toBe('')
+    expect(select(wrapper).props('modelValue')).toBe('')
+    wrapper.unmount()
+  })
+
   it('takes the country back, and sends none once off', async () => {
     setFuelEstimates.mockResolvedValue(on())
     const { wrapper } = form(on('SE'))
@@ -119,7 +134,8 @@ describe('FuelEstimatesForm', () => {
     const { wrapper } = form(off)
     await turn(wrapper, true)
     await submit(wrapper)
-    expect(wrapper.find('.v-alert').text()).toBe(text)
+    expect(wrapper.get('.error-summary li').text()).toBe(text)
+    expect(document.activeElement).toBe(wrapper.get('.error-summary').element)
     expect(wrapper.find('[role="status"]').text()).toBe('')
     await turn(wrapper, false)
     expect(wrapper.find('.v-alert').exists()).toBe(false)

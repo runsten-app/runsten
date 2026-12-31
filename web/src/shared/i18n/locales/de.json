@@ -1323,6 +1323,7 @@
       "error": "Die Währung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
     },
     "fuelEstimates": {
+      "summary": "Die Einstellung wurde nicht gespeichert",
       "title": "Geschätzte Kraftstoffkosten",
       "help": "Runsten kann schätzen, was ein Tankvorgang ohne erfasste Kosten gekostet hat: die Liter zum durchschnittlichen Zapfsäulenpreis seines Landes in seiner Woche, aus dem Weekly Oil Bulletin der Europäischen Kommission. Runsten liest dann jede Woche die Datei der Kommission und sendet nichts über Ihr Auto. Ein Durchschnitt ist nicht der Preis der Tankstelle: Erfasste Kosten ersetzen die Schätzung immer.",
       "unsupported": "In {currency}, der Währung Ihres Kontos, gibt es keine Schätzung.",

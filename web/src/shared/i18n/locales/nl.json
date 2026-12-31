@@ -1323,6 +1323,7 @@
       "error": "De valuta kon niet worden opgeslagen. Probeer het later opnieuw."
     },
     "fuelEstimates": {
+      "summary": "De instelling is niet opgeslagen",
       "title": "Geschatte brandstofkosten",
       "help": "Runsten kan schatten wat een tankbeurt zonder ingevoerde kosten heeft gekost: de liters tegen de gemiddelde pompprijs van het land in die week, uit het Weekly Oil Bulletin van de Europese Commissie. Runsten leest dan elke week het bestand van de Commissie en verzendt niets over uw auto. Een gemiddelde is niet de prijs van het tankstation: ingevoerde kosten vervangen altijd de schatting.",
       "unsupported": "In {currency}, de valuta van uw account, bestaat geen schatting.",

@@ -1323,6 +1323,7 @@
       "error": "No se pudo guardar la moneda. Inténtelo de nuevo más tarde."
     },
     "fuelEstimates": {
+      "summary": "No se ha guardado el ajuste",
       "title": "Costo estimado del combustible",
       "help": "Runsten puede estimar lo que costó un repostaje sin costo indicado: los litros al precio medio en surtidor de su país en su semana, según el Weekly Oil Bulletin de la Comisión Europea. Runsten lee entonces cada semana el archivo de la Comisión y no envía nada sobre su auto. Un promedio no es el precio de la estación de servicio: un costo indicado sustituye siempre a la estimación.",
       "unsupported": "No hay estimación en {currency}, la moneda de su cuenta.",

@@ -1323,6 +1323,7 @@
       "error": "La devise n'a pas pu être enregistrée. Réessayez plus tard."
     },
     "fuelEstimates": {
+      "summary": "Le réglage n’a pas été enregistré",
       "title": "Coût estimé du carburant",
       "help": "Runsten peut estimer ce qu'a coûté un plein sans coût saisi : les litres au prix moyen à la pompe de son pays sur sa semaine, d'après le Weekly Oil Bulletin de la Commission européenne. Runsten lit alors chaque semaine le fichier de la Commission et n'envoie rien sur votre voiture. Une moyenne n'est pas le prix de la station-service : un coût saisi remplace toujours l'estimation.",
       "unsupported": "Aucune estimation n'existe en {currency}, la devise de votre compte.",

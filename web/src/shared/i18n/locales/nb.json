@@ -1323,6 +1323,7 @@
       "error": "Valutaen kunne ikke lagres. Prøv igjen senere."
     },
     "fuelEstimates": {
+      "summary": "Innstillingen ble ikke lagret",
       "title": "Anslåtte drivstoffkostnader",
       "help": "Runsten kan anslå hva en tanking uten registrert kostnad kostet: literne til gjennomsnittlig pumpepris i landet den uken, fra EU-kommisjonens Weekly Oil Bulletin. Runsten leser da kommisjonens fil hver uke og sender ingenting om bilen din. Et gjennomsnitt er ikke prisen på bensinstasjonen: en registrert kostnad erstatter alltid anslaget.",
       "unsupported": "Det finnes ingen anslag i {currency}, valutaen til kontoen din.",
