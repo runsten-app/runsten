@@ -68,9 +68,24 @@ The power bounds how much energy each price can take, and narrows the range: the
 
 ## The cost of a refuel
 
-For a plug-in hybrid whose refuels Runsten lists ([The fuel of a Volvo](./vehicle-models.md#the-fuel-of-a-volvo)), **Enter the cost** on a refuel records what was paid, as on the receipt: the amount, and optionally the litres and a note, such as the station. The litres entered replace the estimate in the statistics. A refuel without an entered cost has none: Runsten knows no fuel price.
+For a plug-in hybrid whose refuels Runsten lists ([The fuel of a Volvo](./vehicle-models.md#the-fuel-of-a-volvo)), **Enter the cost** on a refuel records what was paid, as on the receipt: the amount, and optionally the litres and a note, such as the station. The litres entered replace the estimate in the statistics.
 
-The statistics show what the refuels cost apart from what the charges cost.
+The statistics show what the refuels cost apart from what the charges cost, and count the refuels without a cost, which the total leaves out.
+
+### Estimating it
+
+Runsten can estimate what a refuel cost until you enter it. This is off until you turn it on, in **Settings → Costs → Estimated fuel costs**, which shows once a car of the account is a plug-in hybrid. The estimate is the refuel's litres at the average pump price of its country, the week it was made. It is not your station's price, which depends on the station, the grade and any discount. An entered cost always replaces it, and nothing replaces an entered cost.
+
+- **The country** is that of the refuel's address, when the instance names the addresses ([Addresses](../self-hosting/addresses.md)). While that address is still being asked for, the refuel says it waits. When it is not known (no address, a stop in one of your places, or a place Runsten could not tell), the default country of the settings stands for it, if you chose one. **Change the country** on a refuel corrects either, as after filling up across a border.
+- **The price** is the average of Euro-super 95, or of diesel for a car that burns it, taxes included. No other grade is known.
+- **The week** has its own price or none. The prices of a week come out within it, by the Thursday most often: until then the refuel says it waits, and its estimate then comes by itself. A week without a price has no estimate.
+- **The currency** is the account's, at the exchange rate of the same week: euros, Czech korunas, Danish kroner, Polish zlotys, Romanian lei or Swedish kronor. No estimate exists in another.
+
+The countries are those of the European Union. A refuel in another, such as Norway or Switzerland, has no estimate, nor has one whose country nothing tells.
+
+An estimate is marked ≈, and the statistics say how much of their total is estimated.
+
+The prices are the European Commission's, from its [Weekly Oil Bulletin](https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); Runsten computes the estimates from them. Once an account of the instance turns the estimates on, `runsten-api` reads the bulletin's file, about 5 MB, at each start and then as each week comes out, for every account. It asks for the whole file: nothing about the car, its refuels or where they were made is sent.
 
 ## Importing receipts
 

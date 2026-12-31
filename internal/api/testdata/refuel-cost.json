@@ -28,5 +28,8 @@
     "amount_minor": 98750,
     "litres": 56.12,
     "note": "OK, pump 3"
-  }
+  },
+  "country": null,
+  "estimate": null,
+  "estimate_gap": null
 }

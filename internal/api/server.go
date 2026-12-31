@@ -270,6 +270,8 @@ type Config struct {
 	// Addresses name the positions outside the places; nil without a geocoder: no
 	// address, and nothing asked of a third party.
 	Addresses Addresses
+	// FuelPrices are the average pump prices; nil for none, every estimate then pending.
+	FuelPrices FuelPrices
 	// GeocoderCredit is the geocoder's own credit, which its terms require near its
 	// addresses besides their sources' (Geoapify's); nil: it requires none, or there is
 	// no geocoder.

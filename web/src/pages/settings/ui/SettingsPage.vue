@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { vehicleLabels } from '@/entities/vehicle'
 import { PlaceList } from '@/features/edit-place'
-import { CurrencyForm, useSettings } from '@/features/edit-settings'
+import { CurrencyForm, FuelEstimatesForm, useSettings } from '@/features/edit-settings'
 import { AccountData } from '@/features/export-account'
 import { ReceiptImport } from '@/features/import-receipts'
 import { AccessTokens } from '@/features/manage-access-tokens'
@@ -48,6 +48,14 @@ const { vehicles, isPending: vehiclesPending, error: vehiclesError } = useVehicl
 const labels = computed(() => vehicleLabels(vehicles.value ?? []))
 const placeRoute = (place: string) => ({ name: 'place', params: { place } })
 const { lacks } = useLimits()
+// Only a plug-in hybrid has refuels to estimate the cost of; once it is gone, the
+// estimates can still be turned off.
+const estimatesFuel = computed(
+  () =>
+    !lacks('costs') &&
+    (settings.value?.fuel_estimates.enabled ||
+      !!vehicles.value?.some((v) => v.model.powertrain === 'plugin_hybrid')),
+)
 // A newer release: a dot on the account's area, which tells it in About Runsten (unless
 // the build leaves it out), as the menu's settings do.
 const releaseAttention = useReleaseAttention(releaseSection)
@@ -98,6 +106,17 @@ const titleId = computed(() => `settings-area-${props.area}`)
               :aria-label="t('settings.loading')"
             />
             <CurrencyForm v-else-if="settings" :settings />
+          </section>
+
+          <section
+            v-if="estimatesFuel && settings"
+            class="part"
+            aria-labelledby="settings-fuel-estimates-title"
+          >
+            <h3 id="settings-fuel-estimates-title" class="text-title-medium mb-1">
+              {{ t('settings.fuelEstimates.title') }}
+            </h3>
+            <FuelEstimatesForm :settings />
           </section>
 
           <section class="part" aria-labelledby="settings-places-title">

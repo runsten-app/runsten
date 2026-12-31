@@ -296,6 +296,7 @@ var goldenRequests = map[string]string{
 	"charge-cost.json":                  "PUT /api/v1/vehicles/" + car + "/charges/2026-09-28T04:00:00.000000Z/cost",
 	"orphans.json":                      "GET /api/v1/charge-costs/orphans",
 	"refuels.json":                      "GET /api/v1/vehicles/" + car + "/refuels",
+	"refuels-estimates.json":            "GET /api/v1/vehicles/" + car + "/refuels",
 	"refuel-cost.json":                  "PUT /api/v1/vehicles/" + car + "/refuels/2026-09-28T17:00:00.000000Z/cost",
 	"refuel-orphans.json":               "GET /api/v1/refuel-costs/orphans",
 	"stats-fuel.json":                   "GET /api/v1/vehicles/" + car + "/stats",

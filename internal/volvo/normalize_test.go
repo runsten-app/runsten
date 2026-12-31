@@ -51,6 +51,7 @@ func TestNormalizeFixtures(t *testing.T) {
 			Family:      core.Some("V60 II", time.Time{}),
 			ModelYear:   core.Some(2019, time.Time{}),
 			Powertrain:  core.Some(core.OtherPowertrain, time.Time{}),
+			FuelKind:    core.Some(core.Diesel, time.Time{}),
 			// The demo car's response had no specifications: theirs are a real V60 Cross
 			// Country's, of the same year and engine, but its displacement, which the
 			// simulator's electric cars do not tell (TestShapeMatchesRealAPI).
@@ -234,10 +235,11 @@ func TestNormalizeDetails(t *testing.T) {
 			"electric", `"modelYear":2024,"fuelType":"ELECTRIC","descriptions":{"model":"XC40"}`,
 			core.Snapshot{Family: core.Some("XC40", none), ModelYear: core.Some(2024, none), Powertrain: core.Some(core.Electric, none)},
 		},
-		{"plug-in hybrid", `"fuelType":"PETROL/ELECTRIC"`, core.Snapshot{Powertrain: core.Some(core.PlugInHybrid, none)}},
-		{"diesel plug-in hybrid", `"fuelType":"DIESEL/ELECTRIC"`, core.Snapshot{Powertrain: core.Some(core.PlugInHybrid, none)}},
-		{"two fuels, no electricity", `"fuelType":"PETROL/CNG"`, core.Snapshot{Powertrain: core.Some(core.OtherPowertrain, none)}},
-		{"diesel", `"fuelType":"DIESEL"`, core.Snapshot{Powertrain: core.Some(core.OtherPowertrain, none)}},
+		{"plug-in hybrid", `"fuelType":"PETROL/ELECTRIC"`, core.Snapshot{Powertrain: core.Some(core.PlugInHybrid, none), FuelKind: core.Some(core.Petrol, none)}},
+		{"diesel plug-in hybrid", `"fuelType":"DIESEL/ELECTRIC"`, core.Snapshot{Powertrain: core.Some(core.PlugInHybrid, none), FuelKind: core.Some(core.Diesel, none)}},
+		{"two fuels, no electricity", `"fuelType":"PETROL/CNG"`, core.Snapshot{Powertrain: core.Some(core.OtherPowertrain, none), FuelKind: core.Some(core.Petrol, none)}},
+		{"diesel", `"fuelType":"DIESEL"`, core.Snapshot{Powertrain: core.Some(core.OtherPowertrain, none), FuelKind: core.Some(core.Diesel, none)}},
+		{"petrol and diesel", `"fuelType":"PETROL/DIESEL/ELECTRIC"`, core.Snapshot{Powertrain: core.Some(core.PlugInHybrid, none)}},
 		{"unknown fuel", `"fuelType":"HYDROGEN"`, core.Snapshot{Powertrain: core.Some(core.OtherPowertrain, none)}},
 		{"combustion capacity", `"batteryCapacityKWH":0.0`, core.Snapshot{}},
 		{"missing", ``, core.Snapshot{}},

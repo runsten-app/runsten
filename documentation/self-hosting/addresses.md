@@ -6,7 +6,7 @@ description: "Name the positions outside your places with a street and a town: c
 
 Runsten names a position outside your places (a trip's start and end, a charge's position) with its street and town, once the instance names a reverse geocoder. Without one, the position stays its coordinates, and no position leaves the instance.
 
-With one, `runsten-api` sends the geocoder each position to name, rounded to about ten meters, one request per `RUNSTEN_GEOCODER_INTERVAL` (one second by default), and keeps each answer within the account: a position is asked for once. Neither the account nor the vehicle is sent.
+With one, `runsten-api` sends the geocoder each position to name, rounded to about ten meters, one request per `RUNSTEN_GEOCODER_INTERVAL` (one second by default), and keeps each answer within the account: a position is asked for once. Neither the account nor the vehicle is sent. An account that has its [refuels estimated](../guide/costs.md#estimating-it) also takes their countries from there: the address of a refuel found before then is asked for once more, and stays shown meanwhile.
 
 ## Turning them on
 

@@ -74,6 +74,7 @@ type vehicleModel struct {
 	Family     core.Value[string]
 	ModelYear  core.Value[int]
 	Powertrain core.Value[core.Powertrain]
+	FuelKind   core.Value[core.FuelKind]
 	// Match is the recognition from the details, whatever the user chose. Empty for a
 	// vehicle the catalog does not offer variants for.
 	Match catalog.Result
@@ -94,7 +95,7 @@ type vehicleModel struct {
 // variant the catalog still has, of the family read. The charger stated holds while it is
 // one of the variant's in effect. Pure: it reads nothing else.
 func effectiveModel(c *catalog.Catalog, n core.Snapshot, v Vehicle) vehicleModel {
-	m := vehicleModel{Family: n.Family, ModelYear: n.ModelYear, Powertrain: n.Powertrain}
+	m := vehicleModel{Family: n.Family, ModelYear: n.ModelYear, Powertrain: n.Powertrain, FuelKind: n.FuelKind}
 	r := catalogReading(c, n, v)
 	if !r.Offered() {
 		return m

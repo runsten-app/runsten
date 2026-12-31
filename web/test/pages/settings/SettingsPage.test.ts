@@ -199,6 +199,30 @@ describe('SettingsPage', () => {
     expect(mocks.fetchOrphanRefuelCosts).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['a plug-in hybrid', 'plugin_hybrid', false, [], true],
+    ['no plug-in hybrid', 'electric', false, [], false],
+    ['no plug-in hybrid any more', 'electric', true, [], true],
+    ['the costs left out', 'plugin_hybrid', true, ['costs'], false],
+  ])(
+    'has the estimated fuel costs after the currency: %s',
+    async (_, powertrain, enabled, unavailable, shown) => {
+      mocks.fetchSettings.mockResolvedValue({
+        ...settings,
+        fuel_estimates: { ...settings.fuel_estimates, enabled },
+      })
+      mocks.fetchVehicles.mockResolvedValue(
+        vehicles.items.map((v) => ({ ...v, model: { ...v.model, powertrain } })),
+      )
+      const w = await page('costs', unavailable)
+      expect(headings(w, 'h3').slice(0, 2)).toEqual([
+        'Currency',
+        shown ? 'Estimated fuel costs' : 'Places and tariffs',
+      ])
+      expect(w.find('.fuel-estimates-form').exists()).toBe(shown)
+    },
+  )
+
   // An area reads only what it shows.
   it('reads neither the tokens nor the broker in the costs', async () => {
     mocks.fetchSettings.mockResolvedValue(settings)

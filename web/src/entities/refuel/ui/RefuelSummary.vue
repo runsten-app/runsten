@@ -6,9 +6,10 @@ import { SpokenText } from '@/shared/ui'
 import type { Refuel } from '../model/Refuel'
 
 // RefuelSummary is a refuel in a list: when, where when a place or an address names it,
-// how much went in, the tank's levels, and what was paid once entered. The litres are the
-// receipt's when entered, else an estimate, marked as such, as is the price per litre
-// computed from it. The slot holds what the list lets one do with it.
+// how much went in, the tank's levels, and what was paid once entered. Without it, what
+// the refuel cost by estimate, when the account asks for estimates, or why there is none.
+// The litres are the receipt's when entered, else an estimate, marked as such, as is the
+// price per litre computed from it. The slot holds what the list lets one do with it.
 const props = defineProps<{ refuel: Refuel; day?: string }>()
 const { t } = useI18n()
 const f = useFormat()
@@ -65,6 +66,42 @@ const price = computed<Spoken | null>(() => {
   )
   return c.litres === null ? estimated(v) : { text: v, spoken: v }
 })
+// An entered cost always replaces the estimate, and leaves nothing to say of its lack.
+const estimate = computed(() => {
+  const { cost, estimate: e, country } = props.refuel
+  if (cost || !e) return null
+  const unit = currencyUnit(e.currency)
+  const { text, spoken } = f.amounts({ min_minor: e.amount_minor, max_minor: e.amount_minor }, unit)
+  let basis: string | null = null
+  if (country) {
+    const at = { country: f.country(country.code), week: f.week(e.week) }
+    basis =
+      e.fuel === 'diesel' ? t('refuels.estimate.diesel', at) : t('refuels.estimate.petrol', at)
+  }
+  return {
+    amount: { text: `≈ ${text}`, spoken: t('refuels.about', { value: spoken }) },
+    price: f.pricePerLitre(e.price_per_litre, unit),
+    basis,
+  }
+})
+const gap = computed(() => {
+  const { cost, estimate_gap: why, country } = props.refuel
+  if (cost) return null
+  switch (why) {
+    case 'pending':
+      return t('refuels.estimate.pending')
+    case 'no_currency':
+      return t('refuels.estimate.noCurrency')
+    case 'no_country':
+      return t('refuels.estimate.noCountry')
+    case 'no_price':
+      return country
+        ? t('refuels.estimate.noPriceIn', { country: f.country(country.code) })
+        : t('refuels.estimate.noPrice')
+    default:
+      return null
+  }
+})
 </script>
 
 <template>
@@ -87,7 +124,21 @@ const price = computed<Spoken | null>(() => {
           <SpokenText class="price" :text="price.text" :spoken="price.spoken" />
         </p>
       </div>
+      <div v-else-if="estimate" class="estimate text-end">
+        <p>
+          <SpokenText
+            class="cost text-body-large"
+            :text="estimate.amount.text"
+            :spoken="estimate.amount.spoken"
+          />
+        </p>
+        <p class="price text-body-medium text-medium-emphasis">{{ estimate.price }}</p>
+      </div>
     </div>
+    <p v-if="estimate?.basis" class="basis text-body-small text-medium-emphasis mt-1">
+      {{ estimate.basis }}
+    </p>
+    <p v-else-if="gap" class="gap text-body-small text-medium-emphasis mt-1">{{ gap }}</p>
     <slot />
   </div>
 </template>
@@ -101,7 +152,8 @@ p {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.paid {
+.paid,
+.estimate {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

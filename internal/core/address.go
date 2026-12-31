@@ -39,6 +39,8 @@ var OpenStreetMap = AddressSource{
 type Address struct {
 	Text   string
 	Source AddressSource
+	// Country is the position's, by its ISO 3166-1 alpha-2 code; empty when not told.
+	Country string
 }
 
 // Credit is a geocoder's own credit, which its terms require near its addresses besides

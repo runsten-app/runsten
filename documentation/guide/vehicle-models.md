@@ -107,7 +107,7 @@ When the level rises by 5 litres or more, Runsten lists a **refuel**. A smaller 
 - **when**: between two times, as for a trip or a charge;
 - **where**, when the car did not move between those two times. Otherwise the place is left out rather than guessed.
 
-Enter what you paid for each: [The cost of a refuel](./costs.md#the-cost-of-a-refuel).
+Enter what you paid for each, or have Runsten estimate it: [The cost of a refuel](./costs.md#the-cost-of-a-refuel).
 
 After the update that brings them, the fuel of past trips and the past refuels appear by themselves, from the readings Runsten kept.
 

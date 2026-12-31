@@ -988,7 +988,9 @@
     "refuels": {
       "title": "Pleins",
       "count": "{n} plein | {n} pleins",
-      "costUnknown": "aucun coût saisi pour {n} plein | aucun coût saisi pour {n} pleins",
+      "estimated": "dont {amount} estimés",
+      "costUnknown": "{n} plein sans prix, hors du total | {n} pleins sans prix, hors du total",
+      "unpriced": "{n} plein sans prix | {n} pleins sans prix",
       "orphans": "{n} coût sans plein : {amount}, hors du total. | {n} coûts sans plein : {amount}, hors du total."
     }
   },
@@ -1319,6 +1321,20 @@
       "inUse": "Des prix ou des coûts existent déjà dans une autre devise : la devise ne peut plus changer.",
       "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
       "error": "La devise n'a pas pu être enregistrée. Réessayez plus tard."
+    },
+    "fuelEstimates": {
+      "summary": "Le réglage n’a pas été enregistré",
+      "title": "Coût estimé du carburant",
+      "help": "Runsten peut estimer ce qu'a coûté un plein sans coût saisi : les litres au prix moyen à la pompe de son pays sur sa semaine, d'après le Weekly Oil Bulletin de la Commission européenne. Runsten lit alors chaque semaine le fichier de la Commission et n'envoie rien sur votre voiture. Une moyenne n'est pas le prix de la station-service : un coût saisi remplace toujours l'estimation.",
+      "unsupported": "Aucune estimation n'existe en {currency}, la devise de votre compte.",
+      "enable": "Estimer le coût des pleins",
+      "country": "Pays par défaut (facultatif)",
+      "none": "Aucun",
+      "countryHelp": "Utilisé quand le pays du plein n'est pas connu.",
+      "save": "Enregistrer le réglage",
+      "saved": "Réglage enregistré.",
+      "unavailable": "Runsten est injoignable. Réessayez dans un instant.",
+      "error": "Le réglage n'a pas pu être enregistré. Réessayez plus tard."
     },
     "vehicles": {
       "title": "Véhicules",
@@ -3451,7 +3467,16 @@
     "moreFailed": "La suite des pleins n'a pas pu être chargée. Réessayez.",
     "end": "Il n'y a pas d'autre plein.",
     "about": "environ {value}",
-    "levels": "Niveau de {from} à {to}"
+    "levels": "Niveau de {from} à {to}",
+    "estimate": {
+      "petrol": "Estimé au prix moyen de l'essence ({country}), semaine du {week}",
+      "diesel": "Estimé au prix moyen du gazole ({country}), semaine du {week}",
+      "pending": "Le prix moyen pour ce plein n'est pas encore connu. L'estimation apparaîtra d'elle-même.",
+      "noCurrency": "Pas d'estimation : aucun prix moyen n'est connu dans la devise de votre compte.",
+      "noCountry": "Pas d'estimation : le pays n'est pas connu.",
+      "noPrice": "Pas d'estimation : aucun prix moyen n'est connu pour ce plein.",
+      "noPriceIn": "Pas d'estimation : aucun prix moyen n'est connu pour ce plein ({country})."
+    }
   },
   "refuelCost": {
     "help": "Ce qui a été payé, comme sur le reçu.",
@@ -3460,8 +3485,20 @@
     "litresHelp": "Comme sur le reçu.",
     "noteHelp": "La station-service ou le moyen de paiement, par exemple.",
     "aboveZero": "Plus de 0, au plus {max} l.",
-    "deleteText": "Le coût de ce plein redevient inconnu.",
+    "deleteText": "Le coût saisi pour ce plein est supprimé.",
     "notFound": "Ce plein n'existe plus : les pleins ont été redétectés. Rechargez la page."
+  },
+  "refuelCountry": {
+    "change": "Changer le pays",
+    "choose": "Choisir le pays",
+    "label": "Pays du plein",
+    "withPrice": "Prix moyen connu",
+    "noPrice": "Sans prix moyen",
+    "save": "Enregistrer le pays",
+    "own": "Reprendre son propre pays",
+    "saved": "Pays enregistré.",
+    "restored": "Le plein a de nouveau son propre pays.",
+    "notSaved": "Le pays n'a pas pu être enregistré"
   },
   "refuelOrphans": {
     "title": "Coûts de carburant sans plein",
@@ -3488,5 +3525,8 @@
       "cancel": "Annuler",
       "confirm": "Rattacher"
     }
+  },
+  "fuelPrice": {
+    "credits": "Estimations de Runsten, à partir de prix moyens : Commission européenne, {bulletin} ({licence})"
   }
 }
