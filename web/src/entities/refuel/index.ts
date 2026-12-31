@@ -2,9 +2,11 @@ export {
   attachOrphanRefuelCost,
   deleteOrphanRefuelCost,
   deleteRefuelCost,
+  deleteRefuelCountry,
   fetchOrphanRefuelCosts,
   fetchRefuels,
   setRefuelCost,
+  setRefuelCountry,
   type PageQuery,
 } from './api/refuelApi'
 export type {
@@ -12,6 +14,7 @@ export type {
   OrphanRefuelCost,
   Refuel,
   RefuelCost,
+  RefuelCountry,
   RefuelPage,
 } from './model/Refuel'
 export { refuelKeys } from './model/queryKeys'

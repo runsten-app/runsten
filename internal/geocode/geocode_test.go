@@ -247,3 +247,11 @@ func TestRunStops(t *testing.T) {
 	cancel()
 	<-done
 }
+
+func TestCountry(t *testing.T) {
+	for code, want := range map[string]string{"se": "SE", "FR": "FR", "": "", "s": "", "swe": "", "s1": "", "é": ""} {
+		if got := Country(map[string]string{"country_code": code, "country": "Sweden"}); got != want {
+			t.Errorf("%q: %q, want %q", code, got, want)
+		}
+	}
+}

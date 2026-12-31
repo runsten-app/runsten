@@ -52,19 +52,21 @@ func TestSummaryAddRefuels(t *testing.T) {
 		return Refuel{DetectedAt: day(n).Add(12 * time.Hour), Filled: Bounds{day(n).Add(-time.Hour), day(n)}, LevelAfterL: litres}
 	}
 	// Dated by Filled.Before: the first at the period's start, the last at its end, out.
-	refuels := []Refuel{at(0, 50), at(1, 40), at(1, 30), at(2, 20)}
+	refuels := []Refuel{at(0, 50), at(1, 40), at(1, 30), at(2, 20), at(1, 10)}
+	// The first has an entered cost, which its estimate never replaces.
+	estimates := []Value[RefuelEstimate]{known(RefuelEstimate{AmountMinor: 1}), {}, known(RefuelEstimate{AmountMinor: 250}), known(RefuelEstimate{AmountMinor: 4})}
 	costs := []Value[RefuelCost]{known(RefuelCost{AmountMinor: 1000, Litres: val(48.5)}), known(RefuelCost{AmountMinor: 500})}
 	orphans := []RefuelCost{{WindowAfter: day(1), AmountMinor: 70}, {WindowAfter: day(3), AmountMinor: 9}}
 	s := Summary{Buckets: []BucketStats{{Start: day(0), End: day(1)}, {Start: day(1), End: day(2)}}}
-	s.AddRefuels(refuels, costs, orphans, day(0), day(2))
+	s.AddRefuels(refuels, costs, estimates, orphans, day(0), day(2))
 	first := RefuelStats{Count: 1, Litres: 48.5, Cost: CostSum{Min: 1000, Max: 1000, Entered: 1}}
-	second := RefuelStats{Count: 2, Litres: 70, Cost: CostSum{Min: 500, Max: 500, Entered: 1, Unknown: 1}, Orphaned: OrphanedCosts{Count: 1, AmountMinor: 70}}
-	total := RefuelStats{Count: 3, Litres: 118.5, Cost: CostSum{Min: 1500, Max: 1500, Entered: 2, Unknown: 1}, Orphaned: second.Orphaned}
+	second := RefuelStats{Count: 3, Litres: 80, Cost: CostSum{Min: 750, Max: 750, Entered: 1, Unknown: 1}, Estimated: EstimatedCosts{1, 250}, Orphaned: OrphanedCosts{Count: 1, AmountMinor: 70}}
+	total := RefuelStats{Count: 4, Litres: 128.5, Cost: CostSum{Min: 1750, Max: 1750, Entered: 2, Unknown: 1}, Estimated: second.Estimated, Orphaned: second.Orphaned}
 	if s.Totals.Refuels != total || s.Buckets[0].Refuels != first || s.Buckets[1].Refuels != second {
 		t.Errorf("totals %+v\nbuckets %+v", s.Totals.Refuels, s.Buckets)
 	}
 	var whole Summary // without a split
-	whole.AddRefuels(refuels, costs, orphans, day(0), day(2))
+	whole.AddRefuels(refuels, costs, estimates, orphans, day(0), day(2))
 	if whole.Totals.Refuels != total {
 		t.Errorf("without a split: %+v", whole.Totals.Refuels)
 	}

@@ -414,8 +414,14 @@
       "similar": "Fahrten mit {band} im {month}",
       "gap": "{pct} bei dieser Fahrt",
       "note": "Schätzungen aus dem Ladezustand, nur bedingt genau: Eine kurze Fahrt kann weit vom Durchschnitt abweichen.",
-      "hybrid": "Bei einem Plug-in-Hybrid nicht geschätzt: Der Ladezustand gibt nur die Energie der Batterie an, nicht welchen Teil der Fahrt der Motor übernommen hat.",
-      "statsLink": "Statistik für {month} ansehen"
+      "statsLink": "Statistik für {month} ansehen",
+      "fuel": "Verbrannter Kraftstoff",
+      "fuelPer100": "Kraftstoffverbrauch",
+      "fuelNote": "Aus dem Tageskilometerzähler des Fahrzeugs, über die ganze Strecke, gleich welchen Teil die Batterie übernommen hat.",
+      "battery": "Nur mit der Batterie gefahren",
+      "fuelMeter": "Der Kraftstoff dieser Fahrt ist unbekannt: Der Tageskilometerzähler des Fahrzeugs wurde um diese Fahrt herum nicht gelesen oder erfasst etwas anderes. Auch ein Stromverbrauch wird für sie nicht geschätzt.",
+      "fuelImported": "Der Kraftstoff dieser Fahrt ist unbekannt: Die Anwendung, aus der sie importiert wurde, gibt ihn nicht an. Auch ein Stromverbrauch wird für sie nicht geschätzt.",
+      "fuelSource": "Der Kraftstoff dieser Fahrt ist unbekannt: Die Quelle ihrer Daten gibt ihn nicht an. Auch ein Stromverbrauch wird für sie nicht geschätzt."
     },
     "energyImportedNote": "Die Energie ist die von der App angegebene.",
     "energyCompletedNote": "Der Ladezustand ist der der Aufzeichnung, die Energie seine Änderung mal die Batteriekapazität. Statistiken und Kosten rechnen mit den von Runsten gelesenen Werten.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Über die Fahrten mit bekannten Kosten und Strecke",
       "tripCostUnknown": "unbekannt für {n} Fahrt | unbekannt für {n} Fahrten",
       "drivingCost": "Fahrkosten",
-      "drivingCostNote": "Was die Fahrten des Zeitraums verbraucht haben, zum kWh-Preis der jeweils 30 Tage davor"
+      "drivingCostNote": "Was die Fahrten des Zeitraums verbraucht haben, zum kWh-Preis der jeweils 30 Tage davor",
+      "drivingCostElectricity": "Nur der Strom der Fahrten des Zeitraums, zum kWh-Preis der jeweils 30 Tage davor",
+      "fuel": "Verbrannter Kraftstoff",
+      "fuelAverage": "{value} im Durchschnitt",
+      "fuelUnknown": "unbekannt für {n} Fahrt | unbekannt für {n} Fahrten",
+      "batteryAlone": "Nur mit der Batterie",
+      "batteryTrips": "{n} Fahrt | {n} Fahrten"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Tankvorgänge",
       "count": "{n} Tankvorgang | {n} Tankvorgänge",
-      "costUnknown": "ohne erfasste Kosten: {n} Tankvorgang | ohne erfasste Kosten: {n} Tankvorgänge",
+      "estimated": "davon {amount} geschätzt",
+      "costUnknown": "{n} Tankvorgang ohne Preis, nicht in der Summe | {n} Tankvorgänge ohne Preis, nicht in der Summe",
+      "unpriced": "{n} Tankvorgang ohne Preis | {n} Tankvorgänge ohne Preis",
       "orphans": "{n} Kostenangabe ohne Tankvorgang: {amount}, nicht in der Summe. | {n} Kostenangaben ohne Tankvorgang: {amount}, nicht in der Summe."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Es gibt bereits Preise oder Kosten in einer anderen Währung: Die Währung lässt sich nicht mehr ändern.",
       "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
       "error": "Die Währung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
+    },
+    "fuelEstimates": {
+      "summary": "Die Einstellung wurde nicht gespeichert",
+      "title": "Geschätzte Kraftstoffkosten",
+      "help": "Runsten kann schätzen, was ein Tankvorgang ohne erfasste Kosten gekostet hat: die Liter zum durchschnittlichen Zapfsäulenpreis seines Landes in seiner Woche, aus dem Weekly Oil Bulletin der Europäischen Kommission. Runsten liest dann jede Woche die Datei der Kommission und sendet nichts über Ihr Auto. Ein Durchschnitt ist nicht der Preis der Tankstelle: Erfasste Kosten ersetzen die Schätzung immer.",
+      "unsupported": "In {currency}, der Währung Ihres Kontos, gibt es keine Schätzung.",
+      "enable": "Kosten der Tankvorgänge schätzen",
+      "country": "Standardland (optional)",
+      "none": "Keins",
+      "countryHelp": "Gilt, wenn das Land des Tankvorgangs nicht bekannt ist.",
+      "save": "Einstellung speichern",
+      "saved": "Einstellung gespeichert.",
+      "unavailable": "Runsten ist nicht erreichbar. Versuchen Sie es gleich noch einmal.",
+      "error": "Die Einstellung konnte nicht gespeichert werden. Versuchen Sie es später erneut."
     },
     "vehicles": {
       "title": "Fahrzeuge",
@@ -3439,7 +3467,16 @@
     "moreFailed": "Weitere Tankvorgänge konnten nicht geladen werden. Versuchen Sie es erneut.",
     "end": "Keine weiteren Tankvorgänge.",
     "about": "etwa {value}",
-    "levels": "Füllstand von {from} auf {to}"
+    "levels": "Füllstand von {from} auf {to}",
+    "estimate": {
+      "petrol": "Geschätzt zum Durchschnittspreis für Benzin ({country}), Woche ab {week}",
+      "diesel": "Geschätzt zum Durchschnittspreis für Diesel ({country}), Woche ab {week}",
+      "pending": "Der Durchschnittspreis für diesen Tankvorgang ist noch nicht bekannt. Die Schätzung erscheint von selbst.",
+      "noCurrency": "Keine Schätzung: In der Währung Ihres Kontos ist kein Durchschnittspreis bekannt.",
+      "noCountry": "Keine Schätzung: Das Land ist nicht bekannt.",
+      "noPrice": "Keine Schätzung: Für diesen Tankvorgang ist kein Durchschnittspreis bekannt.",
+      "noPriceIn": "Keine Schätzung: Für diesen Tankvorgang ({country}) ist kein Durchschnittspreis bekannt."
+    }
   },
   "refuelCost": {
     "help": "Was Sie bezahlt haben, wie auf dem Beleg.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "Wie auf dem Beleg angegeben.",
     "noteHelp": "Zum Beispiel die Tankstelle oder das Zahlungsmittel.",
     "aboveZero": "Mehr als 0, höchstens {max} l.",
-    "deleteText": "Die Kosten dieses Tankvorgangs sind dann wieder unbekannt.",
+    "deleteText": "Die für diesen Tankvorgang erfassten Kosten werden entfernt.",
     "notFound": "Diesen Tankvorgang gibt es nicht mehr: Die Tankvorgänge wurden neu erkannt. Laden Sie die Seite neu."
+  },
+  "refuelCountry": {
+    "change": "Land ändern",
+    "choose": "Land wählen",
+    "label": "Land des Tankvorgangs",
+    "withPrice": "Mit Durchschnittspreis",
+    "noPrice": "Ohne Durchschnittspreis",
+    "save": "Land speichern",
+    "own": "Eigenes Land verwenden",
+    "saved": "Land gespeichert.",
+    "restored": "Der Tankvorgang hat wieder sein eigenes Land.",
+    "notSaved": "Das Land konnte nicht gespeichert werden"
   },
   "refuelOrphans": {
     "title": "Kraftstoffkosten ohne Tankvorgang",
@@ -3476,5 +3525,8 @@
       "cancel": "Abbrechen",
       "confirm": "Zuordnen"
     }
+  },
+  "fuelPrice": {
+    "credits": "Schätzungen von Runsten aus Durchschnittspreisen: Europäische Kommission, {bulletin} ({licence})"
   }
 }

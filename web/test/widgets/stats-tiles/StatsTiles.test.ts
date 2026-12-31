@@ -4,6 +4,7 @@ import type { Stats } from '@/entities/stats'
 import { ApiError } from '@/shared/api'
 import { StatsTiles } from '@/widgets/stats-tiles'
 import stats from '@fixtures/stats.json'
+import fuelled from '@fixtures/stats-fuel.json'
 import hybrid from '@fixtures/stats-refuels.json'
 import { heard, mountWith, seen, testRouter } from '@test/utils'
 
@@ -239,11 +240,37 @@ describe('StatsTiles', () => {
       value: '€987.50',
       notes: [
         '2 refuels · 68.6 l',
-        'no cost entered for 1 refuel',
+        '1 refuel without a price, not in the total',
         '1 cost without a refuel: €0.77, not in the total.',
       ],
     })
     expect(w.find('.tile.refuels a').attributes('href')).toBe('/settings')
+  })
+
+  it('marks a total with an estimate in it, says how much, and credits the prices', async () => {
+    const s = structuredClone(hybrid) as Stats
+    s.totals.refuels = {
+      ...s.totals.refuels,
+      cost: { min_minor: 14800, max_minor: 14800 },
+      cost_estimated: { count: 1, amount_minor: 6800 },
+      cost_unknown: 0,
+      orphaned_costs: { count: 0, amount_minor: 0 },
+    }
+    fetchStats.mockResolvedValue(s)
+    const w = await tiles()
+    expect(tile(w, 'refuels')).toMatchObject({
+      value: '≈ €148.00',
+      notes: ['2 refuels · 68.6 l', 'including €68.00 estimated'],
+    })
+    expect(heard(w.find('.tile.refuels .value').element)).toContain('about €148.00')
+    expect(w.find('.fuel-price-credits').text()).toContain('European Commission')
+  })
+
+  it('credits no prices without an estimate in the total', async () => {
+    fetchStats.mockResolvedValue(hybrid)
+    const w = await tiles()
+    expect(tile(w, 'refuels').value).toBe('€987.50')
+    expect(w.find('.fuel-price-credits').exists()).toBe(false)
   })
 
   it('says no cost lacks when none is told, for want of a currency', async () => {
@@ -263,9 +290,51 @@ describe('StatsTiles', () => {
     const w = await tiles()
     expect(tile(w, 'refuels')).toMatchObject({
       value: '68.6 l',
-      notes: ['2 refuels', 'no cost entered for 2 refuels'],
+      notes: ['2 refuels', '2 refuels without a price'],
     })
     expect(w.find('.tile.refuels a').exists()).toBe(false)
+  })
+
+  it("tells what a plug-in hybrid's trips burned, and those on the battery alone", async () => {
+    fetchStats.mockResolvedValue(fuelled)
+    const w = await tiles()
+    expect(tile(w, 'fuel')).toEqual({
+      label: 'Fuel burned',
+      value: '0.04 l',
+      notes: ['0.1 l/100 km on average', 'unknown for 2 trips'],
+    })
+    expect(tile(w, 'battery-alone')).toEqual({
+      label: 'On the battery alone',
+      value: '1 trip',
+      notes: ['32 km', '18.8 kWh/100 km (estimated)'],
+    })
+    // Neither of the two an electric car has, which could only be unknown here.
+    expect(w.find('.tile.consumption').exists()).toBe(false)
+    expect(w.find('.tile.cost-per-100km').exists()).toBe(false)
+    expect(tile(w, 'driving-cost').notes[0]).toBe(
+      "The electricity only of the period's trips, at the price of the kWh of the 30 days before each",
+    )
+  })
+
+  it('says unknown, never 0, when no trip tells its fuel', async () => {
+    const s = structuredClone(fuelled) as Stats
+    s.totals.trips.fuel = {
+      litres: 0,
+      unknown: 3,
+      l_per_100km: null,
+      electric: { count: 0, distance_km: 0, consumption_kwh_per_100km: null },
+    }
+    fetchStats.mockResolvedValue(s)
+    const w = await tiles()
+    expect(tile(w, 'fuel')).toMatchObject({ value: 'Unknown', notes: ['unknown for 3 trips'] })
+    expect(w.find('.tile.battery-alone').exists()).toBe(false)
+  })
+
+  it('has no fuel tiles for an electric car', async () => {
+    fetchStats.mockResolvedValue(stats)
+    const w = await tiles()
+    expect(w.find('.tile.fuel').exists()).toBe(false)
+    expect(w.find('.tile.battery-alone').exists()).toBe(false)
   })
 
   it('has no refuels tile for an electric car', async () => {

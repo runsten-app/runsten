@@ -38,6 +38,7 @@
   "end_address": "Rue de la République, Lyon",
   "start_address_source": null,
   "end_address_source": null,
+  "fuel": null,
   "outside_temp_c": null,
   "vehicle_reported": {
     "trip_meter_km": null,

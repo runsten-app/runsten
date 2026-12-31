@@ -87,5 +87,5 @@ func (c *Client) Reverse(ctx context.Context, p core.Position) (core.Address, er
 		return core.Address{}, nil // "Unable to geocode": nothing there
 	}
 	// Nominatim's data is OpenStreetMap's, a Nominatim of one's own or LocationIQ's alike.
-	return core.Address{Text: geocode.Address(r.Address, r.DisplayName), Source: core.OpenStreetMap}, nil
+	return core.Address{Text: geocode.Address(r.Address, r.DisplayName), Source: core.OpenStreetMap, Country: geocode.Country(r.Address)}, nil
 }

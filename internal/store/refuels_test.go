@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -215,9 +216,16 @@ func TestRefuelIsolation(t *testing.T) {
 	}
 }
 
-// The migration has the history of the vehicles whose tank ever held something derived
-// again, with its refuels: an electric Volvo tells an empty one.
-func TestRefuelsMigrationResetsCursors(t *testing.T) {
+// The migrations of the refuels and of the trips' fuel have the history of the vehicles
+// whose tank ever held something derived again: an electric Volvo tells an empty one.
+func TestFuelMigrationsResetCursors(t *testing.T) {
+	for _, migration := range []string{"0077_refuels.sql", "0078_trip_fuel.sql"} {
+		t.Run(migration, func(t *testing.T) { testResetsCursors(t, migration) })
+	}
+}
+
+func testResetsCursors(t *testing.T, migration string) {
+	t.Helper()
 	s, dbURL := testStore(t)
 	ctx := context.Background()
 	hybrid, vh := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
@@ -234,7 +242,7 @@ func TestRefuelsMigrationResetsCursors(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	sql, err := migrations.ReadFile("migrations/0077_refuels.sql")
+	sql, err := migrations.ReadFile("migrations/" + migration)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,5 +263,67 @@ func TestRefuelsMigrationResetsCursors(t *testing.T) {
 	}
 	if c, err := s.DerivationCursor(ctx, electric, ve); err != nil || !c.Settled.Equal(t0) {
 		t.Errorf("electric car's cursor reset: %+v, %v", c, err)
+	}
+}
+
+// A corrected country is read with the estimates on, follows its refuel through a rebuild,
+// and is replaced or deleted wherever it is.
+func TestRefuelCountries(t *testing.T) {
+	s, _ := testStore(t)
+	ctx := context.Background()
+	a, v := newVehicle(t, s, "token-a", "YV1AAAAAAAAAAAAA1")
+	b, _ := newVehicle(t, s, "token-b", "YV1BBBBBBBBBBBBB1")
+	save := func(rs ...core.Refuel) {
+		t.Helper()
+		if err := s.SaveDerivation(ctx, a, v, time.Time{}, core.Result{Refuels: rs}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := func(at time.Time, country string) {
+		t.Helper()
+		if err := s.SetRefuelCountry(ctx, a, v, at, country); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(name string, rows int, want ...string) {
+		t.Helper()
+		h, err := s.Refuels(ctx, a, v)
+		if err != nil || !slices.Equal(h.Countries, want) || count(ctx, t, s, a, "refuel_countries") != rows {
+			t.Errorf("%s: %q, %v, want %q in %d rows", name, h.Countries, err, want, rows)
+		}
+	}
+	refuels := refuelsAt(0, 100)
+	save(refuels...)
+	set(refuels[1].DetectedAt, "NO")
+	check("the estimates off", 1)
+	on := core.FuelEstimates{On: true, Country: "SE"}
+	if err := s.SetFuelEstimates(ctx, a, on); err != nil {
+		t.Fatal(err)
+	}
+	if h, err := s.Refuels(ctx, a, v); err != nil || h.Estimates != on {
+		t.Errorf("estimates %+v, %v", h.Estimates, err)
+	}
+	check("on", 1, "", "NO")
+	refuels[1].DetectedAt = refuels[1].DetectedAt.Add(-10 * time.Minute)
+	save(refuels...)
+	check("moved", 1, "", "NO")
+	set(refuels[1].DetectedAt, "DK")
+	check("replaced", 1, "", "DK")
+	set(refuels[1].DetectedAt, "")
+	set(refuels[1].DetectedAt, "")
+	check("deleted", 0, "", "")
+
+	if err := s.SetRefuelCountry(ctx, a, v, hours(50), "SE"); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("an unknown refuel: %v", err)
+	}
+	if err := s.SetRefuelCountry(ctx, b, v, refuels[0].DetectedAt, "SE"); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("another account's: %v", err)
+	}
+	if err := s.SetRefuelCountry(ctx, a, v, refuels[0].DetectedAt, "Sweden"); err == nil {
+		t.Error("a country that is no code stored")
+	}
+	set(refuels[0].DetectedAt, "SE")
+	if n := count(ctx, t, s, b, "refuel_countries"); n != 0 {
+		t.Errorf("another account reads %d", n)
 	}
 }

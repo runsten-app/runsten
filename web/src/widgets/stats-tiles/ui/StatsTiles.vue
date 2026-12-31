@@ -5,8 +5,8 @@ import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { useSupply } from '@/entities/charge'
 import { useChargerEnergy, useStats } from '@/features/view-stats'
 import { isApiError } from '@/shared/api'
-import { useFormat, type Bucket } from '@/shared/lib'
-import { TileFigure } from '@/shared/ui'
+import { burnedDigits, useFormat, type Bucket } from '@/shared/lib'
+import { FuelPriceCredits, TileFigure } from '@/shared/ui'
 
 // StatsTiles are the totals of the period, and the odometer at its end: each figure with what it lacks (unknown
 // values, reconstructed events) and whether it is an estimate. The cost of the charges
@@ -76,12 +76,17 @@ const tiles = computed<Tile[]>(() => {
         t('stats.tile.withoutDuration', tr.driving_time_unknown),
       ),
     },
-    {
-      key: 'consumption',
-      label: t('stats.tile.consumption'),
-      value: f.quantity(tr.consumption_kwh_per_100km, 'kWhPer100km'),
-      notes: [t('stats.tile.consumptionNote')],
-    },
+    // A plug-in hybrid has two, told with its fuel (fuelTiles).
+    ...(tr.fuel
+      ? []
+      : [
+          {
+            key: 'consumption',
+            label: t('stats.tile.consumption'),
+            value: f.quantity(tr.consumption_kwh_per_100km, 'kWhPer100km'),
+            notes: [t('stats.tile.consumptionNote')],
+          },
+        ]),
     {
       key: 'energy',
       label: t('stats.chart.energy.title'),
@@ -109,6 +114,7 @@ const tiles = computed<Tile[]>(() => {
       : []),
     ...costTile(ch),
     ...drivingCostTiles(tr),
+    ...fuelTiles(tr),
     ...refuelTile(s.refuels),
     {
       key: 'parked',
@@ -176,7 +182,7 @@ function costTile(ch: NonNullable<typeof stats.value>['totals']['charges']): Til
 // drivingCostTiles are what the period's trips used, each at the price of the kWh of the
 // 30 days before it, and that over their distance: driving, as opposed to charging, which
 // differ when a month charges and the next drives. A plug-in hybrid has no cost per
-// 100 km, as it has no consumption.
+// 100 km, as it has no consumption, and its driving cost is its electricity's only.
 function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']): Tile[] {
   const currency = stats.value?.currency
   if (!currency) return []
@@ -192,41 +198,100 @@ function drivingCostTiles(tr: NonNullable<typeof stats.value>['totals']['trips']
           max: f.amount(tr.cost.max_minor, currency),
         }
       : undefined
+  const unknown = note(tr.cost_unknown, t('stats.tile.tripCostUnknown', tr.cost_unknown))
   return [
-    {
-      key: 'cost-per-100km',
-      label: t('stats.tile.costPer100km'),
-      value: per100.text,
-      spoken: per100.spoken,
-      notes: [
-        t('stats.tile.costPer100kmNote'),
-        ...note(tr.cost_unknown, t('stats.tile.tripCostUnknown', tr.cost_unknown)),
-      ],
-    },
+    ...(tr.fuel
+      ? []
+      : [
+          {
+            key: 'cost-per-100km',
+            label: t('stats.tile.costPer100km'),
+            value: per100.text,
+            spoken: per100.spoken,
+            notes: [t('stats.tile.costPer100kmNote'), ...unknown],
+          },
+        ]),
     {
       key: 'driving-cost',
       label: t('stats.tile.drivingCost'),
       value: total.text,
       spoken: total.spoken,
       range: bounds,
-      notes: [t('stats.tile.drivingCostNote')],
+      notes: tr.fuel
+        ? [t('stats.tile.drivingCostElectricity'), ...unknown]
+        : [t('stats.tile.drivingCostNote')],
     },
   ]
 }
 
-// refuelTile is a plug-in hybrid's fuel: what was paid once entered, else what was put
-// in, with what lacks and the entered costs no refuel takes, never added to the sum.
-// Nothing for a vehicle without refuels.
+// fuelTiles are what a plug-in hybrid's trips burned, apart from what was put in (the
+// refuels), and those driven on the battery alone, the only ones with a consumption in
+// kWh. Nothing for another vehicle.
+function fuelTiles(tr: NonNullable<typeof stats.value>['totals']['trips']): Tile[] {
+  const fuel = tr.fuel
+  if (!fuel) return []
+  // All unknown: no sum of nothing, which would read as no fuel burned. Said once, with no
+  // tile for the battery's trips: another make than Volvo never tells its fuel.
+  const none = tr.count > 0 && fuel.unknown === tr.count
+  const note = (cond: unknown, text: () => string) => (cond ? [text()] : [])
+  const { count, distance_km: km, consumption_kwh_per_100km: kwh } = fuel.electric
+  return [
+    {
+      key: 'fuel',
+      label: t('stats.tile.fuel'),
+      value: none ? f.unknown() : f.quantity(fuel.litres, 'l', burnedDigits(fuel.litres)),
+      notes: [
+        ...note(fuel.l_per_100km !== null, () =>
+          t('stats.tile.fuelAverage', { value: f.quantity(fuel.l_per_100km, 'lPer100km') }),
+        ),
+        ...note(fuel.unknown, () => t('stats.tile.fuelUnknown', fuel.unknown)),
+      ],
+    },
+    ...(none
+      ? []
+      : [
+          {
+            key: 'battery-alone',
+            label: t('stats.tile.batteryAlone'),
+            value: t('stats.tile.batteryTrips', count),
+            notes: [
+              ...note(km > 0, () => f.distance(km)),
+              ...note(kwh !== null, () =>
+                t('stats.trips.consumption', { value: f.quantity(kwh, 'kWhPer100km') }),
+              ),
+            ],
+          },
+        ]),
+  ]
+}
+
+// refuelTile is a plug-in hybrid's fuel: what it cost, as entered or estimated, else what
+// was put in, with what of the total is estimated, the refuels it lacks and the entered
+// costs no refuel takes, never added to the sum. A total with an estimate in it is marked
+// as one. Nothing for a vehicle without refuels.
 function refuelTile(r: NonNullable<typeof stats.value>['totals']['refuels']): Tile[] {
   const currency = stats.value?.currency
   const orphaned = currency && r.orphaned_costs.count ? r.orphaned_costs : null
   if (!r.count && !orphaned) return []
   const litres = f.quantity(r.litres, 'l')
   const cost = currency && r.count > r.cost_unknown ? f.amounts(r.cost, currency) : null
+  const estimated = currency && cost && r.cost_estimated.count ? r.cost_estimated : null
+  const total =
+    cost && estimated
+      ? { text: `≈ ${cost.text}`, spoken: t('refuels.about', { value: cost.spoken }) }
+      : cost
   const count = t('stats.refuels.count', r.count)
   const notes = [cost ? `${count} · ${litres}` : count]
-  // Without a currency no cost is told: none is said to lack either.
-  if (currency && r.cost_unknown) notes.push(t('stats.refuels.costUnknown', r.cost_unknown))
+  if (currency && estimated)
+    notes.push(t('stats.refuels.estimated', { amount: f.amount(estimated.amount_minor, currency) }))
+  // Without a currency no cost is told: none is said to lack either. The litres, told
+  // when no cost is known, leave no refuel out.
+  if (currency && r.cost_unknown)
+    notes.push(
+      cost
+        ? t('stats.refuels.costUnknown', r.cost_unknown)
+        : t('stats.refuels.unpriced', r.cost_unknown),
+    )
   if (currency && orphaned)
     notes.push(
       t(
@@ -239,13 +304,18 @@ function refuelTile(r: NonNullable<typeof stats.value>['totals']['refuels']): Ti
     {
       key: 'refuels',
       label: t('stats.refuels.title'),
-      value: cost?.text ?? litres,
-      spoken: cost?.spoken,
+      value: total?.text ?? litres,
+      spoken: total?.spoken,
       notes,
       link: orphaned ? { text: t('stats.orphansLink'), to: { name: 'settings' } } : undefined,
     },
   ]
 }
+
+// The average prices are credited when the refuels' total holds an estimate.
+const estimatedFuel = computed(
+  () => !!stats.value?.currency && stats.value.totals.refuels.cost_estimated.count > 0,
+)
 
 // orphans are the entered costs without a charge whose window starts in the period.
 const orphans = computed(() => {
@@ -305,6 +375,7 @@ const errorMessage = computed(() => {
       </dd>
     </div>
   </dl>
+  <FuelPriceCredits v-if="tiles.length && estimatedFuel" />
   <p v-if="tiles.length && orphans" class="orphans text-body-medium mb-4">
     {{ orphans }}
     <router-link :to="{ name: 'settings' }" class="text-primary">{{

@@ -50,10 +50,33 @@ type tripStatsJSON struct {
 	EnergyKWh          float64  `json:"energy_kwh" doc:"The sum of the known energy estimates (ΔSoC × battery capacity)."`
 	EnergyUnknown      int      `json:"energy_unknown" minimum:"0"`
 	// An average: null over nothing, never 0.
-	ConsumptionKWhPer100km *float64          `json:"consumption_kwh_per_100km" doc:"An estimate: the energy over the distance of the trips where both are known and the distance positive, reconstructed ones included. null without such a trip, and for a plug-in hybrid (the vehicle's model.powertrain): its trips' energy is the battery's only, whatever the engine drove."`
-	Cost                   costSumJSON       `json:"cost" doc:"The sum of the known costs of the trips (trips.cost), each at the price of the kWh of the 30 days before it: what driving cost, as opposed to what the charges of the period cost. {0, 0} over no trip, and without the account's currency."`
-	CostUnknown            int               `json:"cost_unknown" minimum:"0" doc:"The trips whose cost is unknown, left out of cost: all of them without the account's currency."`
-	CostPer100km           null[costSumJSON] `json:"cost_per_100km" doc:"The cost of the trips whose cost and positive distance are both known, over that distance, for 100 km, in minor units: the lowest rounded down, the highest up. null without such a trip, and for a plug-in hybrid, as consumption_kwh_per_100km."`
+	ConsumptionKWhPer100km *float64            `json:"consumption_kwh_per_100km" doc:"An estimate: the energy over the distance of the trips where both are known and the distance positive, reconstructed ones included. null without such a trip, and for a plug-in hybrid (the vehicle's model.powertrain): its trips' energy is the battery's only, whatever the engine drove. Its trips on the battery alone have one, in fuel.electric."`
+	Cost                   costSumJSON         `json:"cost" doc:"The sum of the known costs of the trips (trips.cost), each at the price of the kWh of the 30 days before it: what driving cost, as opposed to what the charges of the period cost. {0, 0} over no trip, and without the account's currency."`
+	CostUnknown            int                 `json:"cost_unknown" minimum:"0" doc:"The trips whose cost is unknown, left out of cost: all of them without the account's currency."`
+	CostPer100km           null[costSumJSON]   `json:"cost_per_100km" doc:"The cost of the trips whose cost and positive distance are both known, over that distance, for 100 km, in minor units: the lowest rounded down, the highest up. null without such a trip, and for a plug-in hybrid, as consumption_kwh_per_100km."`
+	Fuel                   null[fuelStatsJSON] `json:"fuel" doc:"What the engine burned (trips.fuel), for a plug-in hybrid; null for any other vehicle."`
+}
+
+type fuelStatsJSON struct {
+	Litres    float64           `json:"litres" minimum:"0" doc:"The sum of the known fuel of the trips. What was put in the tank is in refuels.litres."`
+	Unknown   int               `json:"unknown" minimum:"0" doc:"The trips whose fuel is unknown, left out of litres: every trip of a source that does not tell it."`
+	LPer100km *float64          `json:"l_per_100km" doc:"The fuel over the distance of the trips where both are known and the distance positive, those on the battery alone included: what the car drank, however far the battery took it. null without such a trip."`
+	Electric  electricStatsJSON `json:"electric" doc:"The trips driven on the battery alone (trips.fuel.electric)."`
+}
+
+type electricStatsJSON struct {
+	Count                  int      `json:"count" minimum:"0"`
+	DistanceKm             float64  `json:"distance_km" minimum:"0" doc:"The sum of their known distances."`
+	ConsumptionKWhPer100km *float64 `json:"consumption_kwh_per_100km" doc:"An estimate, as an electric car's: the energy over the distance of those where both are known and the distance positive. null without such a trip."`
+}
+
+func fuelStatsOf(s core.FuelStats) null[fuelStatsJSON] {
+	return known(fuelStatsJSON{
+		Litres: s.Litres, Unknown: s.Unknown, LPer100km: opt(s.LPer100km, same),
+		Electric: electricStatsJSON{
+			Count: s.Electric.Count, DistanceKm: s.Electric.DistanceKm, ConsumptionKWhPer100km: opt(s.Electric.KWhPer100km, same),
+		},
+	})
 }
 
 // purposeTotalsJSON are the trips of one purpose.
@@ -180,16 +203,23 @@ type periodStatsJSON struct {
 // refuelStatsJSON are the aggregates of the refuels, apart from the charges': what the
 // fuel of a plug-in hybrid cost.
 type refuelStatsJSON struct {
-	Count         int               `json:"count" minimum:"0" doc:"The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank."`
-	Litres        float64           `json:"litres" minimum:"0" doc:"What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."`
-	Cost          costSumJSON       `json:"cost" doc:"The sum of the costs entered for the refuels, apart from charges.cost. {0, 0} over no refuel, and without the account's currency."`
-	CostUnknown   int               `json:"cost_unknown" minimum:"0" doc:"The refuels without an entered cost, left out of cost: all of them without the account's currency."`
-	OrphanedCosts orphanedCostsJSON `json:"orphaned_costs" doc:"The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'."`
+	Count         int                `json:"count" minimum:"0" doc:"The refuels dated in the period or interval (filled.before); 0 for a vehicle without a tank."`
+	Litres        float64            `json:"litres" minimum:"0" doc:"What was put in: the litres entered with a refuel's cost when there are, else its estimate (refuels.litres)."`
+	Cost          costSumJSON        `json:"cost" doc:"The sum of what the refuels cost, apart from charges.cost: what was entered (refuels.cost), else the estimate (refuels.estimate), whose part is in cost_estimated. {0, 0} over no refuel, and without the account's currency."`
+	CostEstimated estimatedCostsJSON `json:"cost_estimated" doc:"The estimates counted in cost: a total that holds any is one."`
+	CostUnknown   int                `json:"cost_unknown" minimum:"0" doc:"The refuels with neither an entered cost nor an estimate, left out of cost, which is then short of them: all of them without the account's currency."`
+	OrphanedCosts orphanedCostsJSON  `json:"orphaned_costs" doc:"The entered costs that no refuel takes (GET /refuel-costs/orphans) whose window starts in the period or interval, apart, as the charges'."`
+}
+
+type estimatedCostsJSON struct {
+	Count       int   `json:"count" minimum:"0"`
+	AmountMinor int64 `json:"amount_minor" minimum:"0" doc:"Their sum, in minor units of the account's currency."`
 }
 
 func refuelStatsOf(s core.RefuelStats) refuelStatsJSON {
 	return refuelStatsJSON{
 		Count: s.Count, Litres: s.Litres, Cost: costSumOf(s.Cost), CostUnknown: s.Cost.Unknown,
+		CostEstimated: estimatedCostsJSON{Count: s.Estimated.Count, AmountMinor: s.Estimated.AmountMinor},
 		OrphanedCosts: orphanedCostsJSON{Count: s.Orphaned.Count, AmountMinor: s.Orphaned.AmountMinor},
 	}
 }
@@ -555,8 +585,16 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	if in.Bucket != "" {
 		out.Bucket = known(bucketName(in.Bucket))
 	}
+	model, err := s.modelNow(ctx, v)
+	if err != nil {
+		return nil, s.internal("vehicle model not read", err)
+	}
+	hybrid := model.Powertrain.V == core.PlugInHybrid
 	if !from.Before(to) { // no event, and no from
 		out.Totals = periodStatsOf(core.Stats{})
+		if hybrid {
+			out.Totals.Trips.Fuel = fuelStatsOf(core.FuelStats{})
+		}
 		out.TripsByDistance = tripsByDistanceOf(core.NoTripsByDistance())
 		out.TripsByTemperature = tripsByTemperatureOf(core.TripsByTemperature{})
 		out.ParkedByTemperature = parkedByTemperatureOf(core.ParkedByTemperature{})
@@ -565,10 +603,6 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 		out.ChargesByPlace = chargesByPlaceOf(core.NoChargesByPlace())
 		out.TripsByPurpose = tripsByPurposeOf(core.TripsByPurpose{})
 		return respond(out), nil
-	}
-	model, err := s.modelNow(ctx, v)
-	if err != nil {
-		return nil, s.internal("vehicle model not read", err)
 	}
 	costs := core.Costs{Params: s.CostParams, Charges: make([]core.Value[core.Cost], len(p.Charges)), Orphans: p.Orphans}
 	if !l.NoCosts {
@@ -597,25 +631,32 @@ func (s *Server) getStats(ctx context.Context, in *statsInput) (*body[statsJSON]
 	case err != nil:
 		return nil, s.internal("stats not computed", err)
 	}
-	if model.Powertrain.V == core.PlugInHybrid {
+	if hybrid {
 		sum = sum.WithoutConsumption()
 	}
+	estimates := s.refuelEstimates(ctx, refuels, model.FuelKind, from, to)
 	if !refuels.Currency.OK { // as the charges': no cost without its unit
 		refuels.Costs, refuels.Orphans = nil, nil
 	}
-	sum.AddRefuels(refuels.Refuels, refuels.Costs, refuels.Orphans, from, to)
+	sum.AddRefuels(refuels.Refuels, refuels.Costs, estimates, refuels.Orphans, from, to)
 	out.Totals = periodStatsOf(sum.Totals)
+	if hybrid {
+		out.Totals.Trips.Fuel = fuelStatsOf(sum.Totals.Trips.Fuel)
+	}
 	out.TripsByDistance, out.ChargesBySoC = tripsByDistanceOf(sum.TripsByDistance), chargesBySoCOf(sum.ChargesBySoC)
 	out.TripsByTemperature = tripsByTemperatureOf(sum.TripsByTemperature)
 	out.ParkedByTemperature = parkedByTemperatureOf(sum.ParkedByTemperature)
 	out.ChargesByTemperature = chargesByTemperatureOf(sum.ChargesByTemperature)
 	out.ChargesByPlace = chargesByPlaceOf(sum.ChargesByPlace)
-	for _, b := range sum.Buckets {
+	for i, b := range sum.Buckets {
 		out.Buckets = append(out.Buckets, bucketStatsJSON{
 			Start: b.Start, End: b.End,
 			Trips: tripStatsOf(b.Trips), Charges: chargeStatsOf(b.Charges), Parked: parkedStatsOf(b.Parked),
 			Odometer: odometerStatsOf(b.Odometer), Refuels: refuelStatsOf(b.Refuels),
 		})
+		if hybrid {
+			out.Buckets[i].Trips.Fuel = fuelStatsOf(b.Trips.Fuel)
+		}
 	}
 	return respond(out), nil
 }

@@ -1,3 +1,5 @@
 export { useSetCurrency } from './composables/useSetCurrency'
+export { useSetFuelEstimates } from './composables/useSetFuelEstimates'
 export { useSettings } from './composables/useSettings'
 export { default as CurrencyForm } from './ui/CurrencyForm.vue'
+export { default as FuelEstimatesForm } from './ui/FuelEstimatesForm.vue'

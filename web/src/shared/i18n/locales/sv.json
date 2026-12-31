@@ -414,8 +414,14 @@
       "similar": "Resor {band} i {month}",
       "gap": "{pct} för den här resan",
       "note": "Uppskattningar från laddningsnivån, på en procentenhet när: en kort resa kan avvika mycket från genomsnittet.",
-      "hybrid": "Uppskattas inte för en laddhybrid: laddnivån visar bara batteriets energi, inte hur stor del av resan motorn körde.",
-      "statsLink": "Se statistiken för {month}"
+      "statsLink": "Se statistiken för {month}",
+      "fuel": "Förbrukat bränsle",
+      "fuelPer100": "Bränsleförbrukning",
+      "fuelNote": "Från bilens trippmätare, över hela sträckan, oavsett hur stor del batteriet körde.",
+      "battery": "Kört enbart på batteriet",
+      "fuelMeter": "Resans bränsle är okänt: bilens trippmätare lästes inte kring den här resan, eller omfattar något annat. Någon elförbrukning uppskattas inte heller.",
+      "fuelImported": "Resans bränsle är okänt: appen den importerades från anger det inte. Någon elförbrukning uppskattas inte heller.",
+      "fuelSource": "Resans bränsle är okänt: källan till dess data anger det inte. Någon elförbrukning uppskattas inte heller."
     },
     "energyImportedNote": "Energin är den som appen gav.",
     "energyCompletedNote": "Laddningsnivån är inspelningens, och energin dess ändring gånger batteriets kapacitet. Statistiken och kostnaden räknar med de värden Runsten läste.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Över resorna med känd kostnad och sträcka",
       "tripCostUnknown": "okänd för {n} resa | okänd för {n} resor",
       "drivingCost": "Körkostnad",
-      "drivingCostNote": "Det periodens resor använde, till kWh-priset de 30 dagarna före varje"
+      "drivingCostNote": "Det periodens resor använde, till kWh-priset de 30 dagarna före varje",
+      "drivingCostElectricity": "Bara elen till periodens resor, till kWh-priset de 30 dagarna före varje",
+      "fuel": "Förbrukat bränsle",
+      "fuelAverage": "{value} i genomsnitt",
+      "fuelUnknown": "okänd för {n} resa | okänd för {n} resor",
+      "batteryAlone": "Enbart på batteriet",
+      "batteryTrips": "{n} resa | {n} resor"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Tankningar",
       "count": "{n} tankning | {n} tankningar",
-      "costUnknown": "ingen kostnad angiven för {n} tankning | ingen kostnad angiven för {n} tankningar",
+      "estimated": "varav {amount} uppskattat",
+      "costUnknown": "{n} tankning utan pris, inte i summan | {n} tankningar utan pris, inte i summan",
+      "unpriced": "{n} tankning utan pris | {n} tankningar utan pris",
       "orphans": "{n} kostnad utan tankning: {amount}, inte i summan. | {n} kostnader utan tankning: {amount}, inte i summan."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Det finns redan priser eller kostnader i en annan valuta: valutan kan inte längre ändras.",
       "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
       "error": "Valutan kunde inte sparas. Försök igen senare."
+    },
+    "fuelEstimates": {
+      "summary": "Inställningen sparades inte",
+      "title": "Uppskattade bränslekostnader",
+      "help": "Runsten kan uppskatta vad en tankning utan angiven kostnad kostade: litrarna till det genomsnittliga pumppriset i landet den veckan, från Europeiska kommissionens Weekly Oil Bulletin. Runsten läser då kommissionens fil varje vecka och skickar ingenting om din bil. Ett genomsnitt är inte mackens pris: en angiven kostnad ersätter alltid uppskattningen.",
+      "unsupported": "Det finns ingen uppskattning i {currency}, valutan för ditt konto.",
+      "enable": "Uppskatta kostnaden för tankningar",
+      "country": "Standardland (valfritt)",
+      "none": "Inget",
+      "countryHelp": "Används när tankningens land inte är känt.",
+      "save": "Spara inställningen",
+      "saved": "Inställningen har sparats.",
+      "unavailable": "Runsten kan inte nås. Försök igen om en stund.",
+      "error": "Inställningen kunde inte sparas. Försök igen senare."
     },
     "vehicles": {
       "title": "Fordon",
@@ -3439,7 +3467,16 @@
     "moreFailed": "Fler tankningar kunde inte läsas in. Försök igen.",
     "end": "Inga fler tankningar.",
     "about": "ungefär {value}",
-    "levels": "Nivå från {from} till {to}"
+    "levels": "Nivå från {from} till {to}",
+    "estimate": {
+      "petrol": "Uppskattat till det genomsnittliga bensinpriset i {country}, veckan från {week}",
+      "diesel": "Uppskattat till det genomsnittliga dieselpriset i {country}, veckan från {week}",
+      "pending": "Genomsnittspriset för den här tankningen är inte känt än. Uppskattningen visas av sig själv.",
+      "noCurrency": "Ingen uppskattning: det finns inget känt genomsnittspris i valutan för ditt konto.",
+      "noCountry": "Ingen uppskattning: landet är inte känt.",
+      "noPrice": "Ingen uppskattning: det finns inget känt genomsnittspris för den här tankningen.",
+      "noPriceIn": "Ingen uppskattning: det finns inget känt genomsnittspris för den här tankningen i {country}."
+    }
   },
   "refuelCost": {
     "help": "Det som betalades, som på kvittot.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "Som på kvittot.",
     "noteHelp": "Macken eller betalsättet, till exempel.",
     "aboveZero": "Mer än 0, högst {max} l.",
-    "deleteText": "Kostnaden för den här tankningen blir okänd igen.",
+    "deleteText": "Kostnaden du angav för den här tankningen tas bort.",
     "notFound": "Den här tankningen finns inte längre: tankningarna har identifierats på nytt. Ladda om sidan."
+  },
+  "refuelCountry": {
+    "change": "Ändra landet",
+    "choose": "Välj land",
+    "label": "Tankningens land",
+    "withPrice": "Med genomsnittspris",
+    "noPrice": "Utan genomsnittspris",
+    "save": "Spara landet",
+    "own": "Använd tankningens eget land",
+    "saved": "Landet har sparats.",
+    "restored": "Tankningen har sitt eget land igen.",
+    "notSaved": "Landet kunde inte sparas"
   },
   "refuelOrphans": {
     "title": "Bränslekostnader utan tankning",
@@ -3476,5 +3525,8 @@
       "cancel": "Avbryt",
       "confirm": "Koppla"
     }
+  },
+  "fuelPrice": {
+    "credits": "Runstens uppskattningar, utifrån genomsnittspriser: Europeiska kommissionen, {bulletin} ({licence})"
   }
 }

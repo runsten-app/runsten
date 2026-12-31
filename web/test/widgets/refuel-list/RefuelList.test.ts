@@ -5,6 +5,7 @@ import { i18n } from '@/shared/i18n'
 import { RefuelList } from '@/widgets/refuel-list'
 import cost from '@fixtures/refuel-cost.json'
 import refuels from '@fixtures/refuels.json'
+import estimates from '@fixtures/refuels-estimates.json'
 import session from '@fixtures/session.json'
 import settings from '@fixtures/settings.json'
 import unset from '@fixtures/settings-unset.json'
@@ -151,5 +152,132 @@ describe('RefuelList', () => {
     const w = await list({}, queryClient)
     expect(w.find('.refuel-cost-editor').exists()).toBe(false)
     expect(w.find('.no-currency').exists()).toBe(false)
+  })
+
+  // The fixture's first refuel has an estimate, its second no known country.
+  const estimated = estimates.items[0]
+  const only = (...items: unknown[]) =>
+    api.fetchRefuels.mockResolvedValue({ items, next_cursor: null })
+
+  it('shows an estimate as one, with what it rests on, and credits the prices once', async () => {
+    only(estimated, {
+      ...estimated,
+      id: 'r2',
+      estimate: { ...estimated?.estimate, fuel: 'diesel' },
+    })
+    const w = await list()
+    expect(seen(part('.cost'))).toBe('≈ €113.50')
+    expect(heard(part('.cost'))).toBe('about €113.50')
+    expect(rows()[0]?.find('.price').text()).toBe('€2.00/l')
+    expect(rows()[0]?.find('.basis').text()).toBe(
+      'Estimated at the average petrol price in France, week of 28 September',
+    )
+    expect(rows()[1]?.find('.basis').text()).toContain('diesel price')
+    expect(w.findAll('.fuel-price-credits')).toHaveLength(1)
+  })
+
+  const without = (gap: string, code: string | null) => ({
+    ...estimated,
+    estimate: null,
+    estimate_gap: gap,
+    country: code && { code, source: 'address' },
+  })
+
+  it.each([
+    [
+      'pending',
+      null,
+      'The average price for this refuel is not known yet. The estimate will appear by itself.',
+    ],
+    ['no_country', null, 'No estimate: the country is not known.'],
+    ['no_price', 'CH', 'No estimate: no average price is known for this refuel in Switzerland.'],
+    ['no_price', null, 'No estimate: no average price is known for this refuel.'],
+  ])('says why there is no estimate: %s, %s', async (gap, code, text) => {
+    only(without(gap, code))
+    const w = await list()
+    expect(rows()[0]?.find('.gap').text()).toBe(text)
+    expect(w.find('.cost').exists()).toBe(false)
+    expect(w.find('.fuel-price-credits').exists()).toBe(false)
+    expect(w.find('.refuel-country-editor .toggle').text()).toBe(
+      code ? 'Change the country' : 'Choose the country',
+    )
+  })
+
+  it('reads a list with a pending estimate again, for two minutes at most', async () => {
+    vi.useFakeTimers()
+    try {
+      only(without('pending', null))
+      await list()
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(api.fetchRefuels).toHaveBeenCalledTimes(2)
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
+      expect(api.fetchRefuels).toHaveBeenCalledTimes(13)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('gives a refuel that turns pending later its own two minutes', async () => {
+    vi.useFakeTimers()
+    try {
+      const first = without('pending', null)
+      const queryClient = testQueryClient()
+      only(first)
+      await list({}, queryClient)
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
+      const before = api.fetchRefuels.mock.calls.length
+      only({ ...first, id: 'r2' }, first)
+      await queryClient.invalidateQueries()
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect(api.fetchRefuels.mock.calls.length).toBe(before + 3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('offers no country in a currency without average prices', async () => {
+    only(without('no_currency', 'SE'))
+    const w = await list()
+    expect(rows()[0]?.find('.gap').text()).toBe(
+      'No estimate: no average price is known in the currency of your account.',
+    )
+    expect(w.find('.refuel-country-editor').exists()).toBe(false)
+  })
+
+  it('reads a list once without a pending estimate', async () => {
+    vi.useFakeTimers()
+    try {
+      only(estimated)
+      await list()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(api.fetchRefuels).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows neither an estimate nor its lack beside an entered cost', async () => {
+    only({ ...cost, estimate: estimated?.estimate, estimate_gap: 'pending' })
+    const w = await list()
+    expect(seen(part('.cost'))).toBe('€987.50')
+    for (const s of ['.estimate', '.basis', '.gap', '.fuel-price-credits'])
+      expect(w.find(s).exists()).toBe(false)
+  })
+
+  it('offers no country while the estimates are off', async () => {
+    const w = await list()
+    for (const s of ['.estimate', '.basis', '.gap', '.refuel-country-editor'])
+      expect(w.find(s).exists()).toBe(false)
+  })
+
+  it('offers no correction where the offer leaves the costs out', async () => {
+    only(estimated)
+    const queryClient = testQueryClient()
+    queryClient.setQueryData(sessionKeys.current(), {
+      ...session,
+      limits: { history_from: null, unavailable: ['costs'], unread_vehicles: [] },
+    })
+    const w = await list({}, queryClient)
+    expect(w.find('.refuel-country-editor').exists()).toBe(false)
   })
 })

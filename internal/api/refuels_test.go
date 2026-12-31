@@ -21,6 +21,8 @@ type memRefuels struct {
 	entered  []EnteredRefuelCost
 	next     int // of the entered costs' IDs
 	err      error
+
+	countries map[time.Time]string // corrected, by detection
 }
 
 func (m *memRefuels) costsOf(vehicle string) []core.RefuelCost {
@@ -38,6 +40,10 @@ func (m *memRefuels) Refuels(ctx context.Context, acc, vehicle string) (RefuelHi
 	h.Costs, h.Orphans = core.AttachRefuelCosts(h.Refuels, m.costsOf(vehicle))
 	h.Currency, _ = m.settings.Currency(ctx, acc)
 	h.Places, _ = m.settings.Places(ctx, acc)
+	h.Estimates, _ = m.settings.FuelEstimates(ctx, acc)
+	for _, r := range h.Refuels {
+		h.Countries = append(h.Countries, m.countries[r.DetectedAt.UTC()])
+	}
 	return h, m.err
 }
 
@@ -534,6 +540,39 @@ func TestStatsRefuels(t *testing.T) {
 	e.refuels.refuels[car] = slices.Insert(e.refuels.refuels[car], 0, early)
 	if got := refuels(); got.Count != 3 {
 		t.Errorf("a refuel before the first trip: %+v", got)
+	}
+}
+
+// A plug-in hybrid's trips tell their fuel, and its statistics what they burned, by day
+// too; another vehicle's have none, whatever is stored.
+func TestTripFuelJSON(t *testing.T) {
+	e, c := readerEnv(t)
+	e.clk.Advance(18 * time.Hour)
+	base := e.api.URL + "/api/v1/vehicles/" + car
+	e.reader.trips[car] = slices.Clone(e.reader.trips[car])
+	e.reader.trips[car][0].Fuel = some(core.Fuel{Litres: 0.04, ErrorL: 0.02})
+	stats := func() string {
+		t.Helper()
+		resp, body := get(t, noFollow(), base+"/stats?from=2026-09-28T00:00:00Z&bucket=day", c)
+		if resp.status != http.StatusOK {
+			t.Fatalf("stats: %d %s", resp.status, body)
+		}
+		return body
+	}
+	if body := stats(); strings.Count(body, `"fuel":null`) != 2 {
+		t.Errorf("an electric car's: %s", body)
+	}
+	e.reader.current[car] = append(slices.Clone(e.reader.current[car]), core.Record{
+		FetchedAt: h(7, 40), CheckedAt: h(7, 40), Snapshot: details("V60", 2027, 18.819, false),
+	})
+	golden(t, "stats-fuel.json", stats())
+	_, body := get(t, noFollow(), base+"/trips/"+e.reader.trips[car][0].DetectedAt.Format(time.RFC3339), c)
+	golden(t, "trip-fuel.json", body)
+
+	// Nothing in the period yet: a plug-in hybrid's all the same, not an electric car's.
+	e.reader.trips[car], e.reader.charges[car] = nil, nil
+	if _, body := get(t, noFollow(), base+"/stats", c); !strings.Contains(body, `"fuel":{"litres":0,"unknown":0,`) {
+		t.Errorf("without a trip: %s", body)
 	}
 }
 

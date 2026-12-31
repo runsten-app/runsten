@@ -359,6 +359,7 @@ func TestSummarizeTrips(t *testing.T) {
 				t.Fatal(err)
 			}
 			tt.want.Cost.Unknown = tt.want.Count // no trip cost given (TestSummarizeTripCosts)
+			tt.want.Fuel.Unknown = tt.want.Count // nor a fuel (TestSummarizeFuel)
 			if got := s.Totals.Trips; !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("trips = %+v\nwant    %+v", got, tt.want)
 			}

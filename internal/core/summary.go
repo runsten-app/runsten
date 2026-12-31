@@ -63,6 +63,9 @@ type TripStats struct {
 	// CostPer100km is the cost of the trips whose cost and positive distance are both
 	// known, over that distance, in minor units: unknown without such a trip.
 	CostPer100km Value[MinorRange]
+
+	// Fuel is what the engine burned, for a plug-in hybrid.
+	Fuel FuelStats
 }
 
 // CostSum sums the costs of charges, in minor units: every total their bounds allow lies
@@ -1010,6 +1013,7 @@ type acc struct {
 	consKWh, consKm float64
 	// Cost per 100 km: the costs and distance of the trips where both are known.
 	costMin, costMax, costKm float64
+	fuel                     fuelAcc
 	// The intervals that count in the rate (parkedInterval.rated): the time of those with
 	// a known loss, with that loss, and of those whose loss's energy is known too, with
 	// that energy.
@@ -1034,6 +1038,7 @@ func (a *acc) trip(t Trip, cost Value[TripCost]) {
 		a.consKWh += t.EnergyKWh.V
 		a.consKm += t.DistanceKm.V
 	}
+	a.fuel.trip(&s.Fuel, t)
 	if !cost.OK {
 		s.Cost.Unknown++
 		return
@@ -1181,6 +1186,7 @@ func (a *acc) stats(minRate time.Duration) Stats {
 	if a.consKm > 0 {
 		s.Trips.ConsumptionKWhPer100km = Value[float64]{V: a.consKWh * 100 / a.consKm, OK: true}
 	}
+	a.fuel.averages(&s.Trips.Fuel)
 	if a.costKm > 0 {
 		var r MinorRange
 		r.Min, r.Max = round(a.costMin*100/a.costKm, a.costMax*100/a.costKm, 0)

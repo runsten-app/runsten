@@ -33,6 +33,8 @@ type Settings interface {
 	CreatePlace(ctx context.Context, accountID string, p core.Place) (string, error)
 	ReplacePlace(ctx context.Context, accountID string, p core.Place, expectedCurrency string) error
 	DeletePlace(ctx context.Context, accountID, placeID string) error
+	FuelEstimates(ctx context.Context, accountID string) (core.FuelEstimates, error)
+	SetFuelEstimates(ctx context.Context, accountID string, e core.FuelEstimates) error
 }
 
 // The limits of a place, given to the front end by GET /settings (limitsJSON). huma's
@@ -120,11 +122,51 @@ type defaultEfficiencyJSON struct {
 	DC float64 `json:"dc" doc:"For the DC charges."`
 }
 
+// fuelCountryJSON is a country whose average pump prices are known.
+type fuelCountryJSON string
+
+// Schema lists the countries.
+func (fuelCountryJSON) Schema(huma.Registry) *huma.Schema {
+	return enumSchema(fuelCountriesOf(core.FuelCountries())...)
+}
+
+func fuelCountriesOf(codes []string) []fuelCountryJSON {
+	out := make([]fuelCountryJSON, len(codes))
+	for i, c := range codes {
+		out[i] = fuelCountryJSON(c)
+	}
+	return out
+}
+
+type fuelEstimatesUpdateJSON struct {
+	Enabled        bool                  `json:"enabled" doc:"Whether a refuel without an entered cost has an estimate (refuels.estimate). The first account of the instance to turn it on has the instance read the European Commission's Weekly Oil Bulletin: the whole file, every week. No vehicle, date or position goes there."`
+	DefaultCountry null[fuelCountryJSON] `json:"default_country" doc:"The country (ISO 3166-1) of the refuels whose own is not known: those at a position without an address, or without a position. null for none: they have no estimate."`
+}
+
+type fuelEstimatesJSON struct {
+	Enabled        bool                  `json:"enabled" doc:"Whether a refuel without an entered cost has an estimate; false until turned on."`
+	DefaultCountry null[fuelCountryJSON] `json:"default_country" doc:"The country of the refuels whose own is not known; null for none, and while enabled is false."`
+	Countries      []fuelCountryJSON     `json:"countries" nullable:"false" doc:"The countries (ISO 3166-1) whose average prices are known: a refuel in another has no estimate."`
+	Currencies     []currencyCodeJSON    `json:"currencies" nullable:"false" doc:"The currencies those prices are known in: an account in another has no estimate."`
+}
+
+func fuelEstimatesOf(e core.FuelEstimates) fuelEstimatesJSON {
+	out := fuelEstimatesJSON{Enabled: e.On, Countries: fuelCountriesOf(core.FuelCountries()), Currencies: []currencyCodeJSON{}}
+	if e.On && e.Country != "" {
+		out.DefaultCountry = known(fuelCountryJSON(e.Country))
+	}
+	for _, c := range core.FuelCurrencies() {
+		out.Currencies = append(out.Currencies, currencyCodeJSON(c))
+	}
+	return out
+}
+
 type settingsJSON struct {
 	Currency          null[currencyJSON]    `json:"currency" doc:"The account's currency: every amount and price is in it, without conversion. null until it is set: no cost is computed without it."`
 	Currencies        []currencyJSON        `json:"currencies" nullable:"false" doc:"The accepted currencies, by code."`
 	Limits            limitsJSON            `json:"limits" doc:"The limits of the places, their tariffs and the entered costs: those the writes are checked against. Besides the rules of the domain (a radius of at least 20 m, 5 decimals), they are safety caps far above any real use, which bound what an account may make each read compute."`
 	DefaultEfficiency defaultEfficiencyJSON `json:"default_efficiency" doc:"The share of the energy drawn from the grid that reaches the battery, assumed for the cost of a charge at a place without its own efficiency."`
+	FuelEstimates     fuelEstimatesJSON     `json:"fuel_estimates" doc:"What the refuels of a plug-in hybrid cost by estimate, until their costs are entered: litres at the average pump price of the country and the week, from the European Commission's Weekly Oil Bulletin, whose licence (CC BY 4.0) asks a client that shows an estimate to name it."`
 }
 
 // limits are those of the writes: the constants the schema's tags repeat.
@@ -148,10 +190,11 @@ func currencyOf(c core.Currency) currencyJSON {
 	return currencyJSON{Code: currencyCodeJSON(c.Code), MinorDigits: c.MinorDigits}
 }
 
-func (s *Server) settingsOf(c core.Value[core.Currency]) settingsJSON {
+func (s *Server) settingsOf(c core.Value[core.Currency], e core.FuelEstimates) settingsJSON {
 	out := settingsJSON{
 		Currency: nullOf(c, currencyOf), Currencies: []currencyJSON{}, Limits: limits,
 		DefaultEfficiency: defaultEfficiencyJSON{AC: s.CostParams.EfficiencyAC, DC: s.CostParams.EfficiencyDC},
+		FuelEstimates:     fuelEstimatesOf(e),
 	}
 	for _, c := range core.Currencies() {
 		out.Currencies = append(out.Currencies, currencyOf(c))
@@ -408,11 +451,16 @@ func (s *Server) settingsError(msg string, err error) error {
 }
 
 func (s *Server) getSettings(ctx context.Context, _ *struct{}) (*body[settingsJSON], error) {
-	c, err := s.Settings.Currency(ctx, sessionFrom(ctx).AccountID)
+	acc := sessionFrom(ctx).AccountID
+	c, err := s.Settings.Currency(ctx, acc)
 	if err != nil {
 		return nil, s.internal("currency not read", err)
 	}
-	return respond(s.settingsOf(c)), nil
+	e, err := s.Settings.FuelEstimates(ctx, acc)
+	if err != nil {
+		return nil, s.internal("fuel estimates not read", err)
+	}
+	return respond(s.settingsOf(c, e)), nil
 }
 
 func (s *Server) putSettings(ctx context.Context, in *settingsInput) (*body[settingsJSON], error) {
@@ -423,7 +471,22 @@ func (s *Server) putSettings(ctx context.Context, in *settingsInput) (*body[sett
 	if err := s.Settings.SetCurrency(ctx, sessionFrom(ctx).AccountID, c); err != nil {
 		return nil, s.settingsError("currency not set", err)
 	}
-	return respond(s.settingsOf(core.Value[core.Currency]{V: c, OK: true})), nil
+	return s.getSettings(ctx, nil)
+}
+
+type fuelEstimatesInput struct {
+	Body fuelEstimatesUpdateJSON
+}
+
+func (s *Server) putFuelEstimates(ctx context.Context, in *fuelEstimatesInput) (*body[settingsJSON], error) {
+	e := core.FuelEstimates{On: in.Body.Enabled}
+	if e.On && in.Body.DefaultCountry.ok {
+		e.Country = string(in.Body.DefaultCountry.v)
+	}
+	if err := s.Settings.SetFuelEstimates(ctx, sessionFrom(ctx).AccountID, e); err != nil {
+		return nil, s.internal("fuel estimates not set", err)
+	}
+	return s.getSettings(ctx, nil)
 }
 
 func (s *Server) listPlaces(ctx context.Context, _ *struct{}) (*body[placeListJSON], error) {
@@ -548,6 +611,8 @@ func (s *Server) registerSettings(api huma.API) {
 	read := map[int]string{http.StatusUnauthorized: errUnauthorized, http.StatusInternalServerError: errInternal}
 	write := writeErrors
 	jsonBody := huma.Middlewares{s.requireJSON}
+	estimates := write(nil)
+	estimates[http.StatusForbidden] = errCrossOrigin + " " + errFeature
 
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "getSettings", Method: http.MethodGet, Path: "/settings", Tags: []string{"settings"},
@@ -559,6 +624,13 @@ func (s *Server) registerSettings(api huma.API) {
 	}, "The settings.", write(map[int]string{
 		http.StatusConflict: "`currency_in_use`: another currency is set, and a tariff or an entered cost exists.",
 	})), s.putSettings)
+	huma.Register(api, s.operation(huma.Operation{
+		OperationID: "putFuelEstimates", Method: http.MethodPut, Path: "/settings/fuel-estimates", Tags: []string{"settings"},
+		Summary: "Turn the estimated costs of the refuels on or off",
+		Description: "Off until turned on. An entered cost always replaces an estimate, and is never changed by one. " +
+			"Turned off, the default country is forgotten, and the countries corrected by hand are kept.",
+		Middlewares: huma.Middlewares{s.requireJSON, s.requireCosts},
+	}, "The settings.", estimates), s.putFuelEstimates)
 
 	huma.Register(api, s.operation(huma.Operation{
 		OperationID: "listPlaces", Method: http.MethodGet, Path: "/places", Tags: []string{"settings"},

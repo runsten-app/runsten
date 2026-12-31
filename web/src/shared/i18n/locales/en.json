@@ -414,8 +414,14 @@
       "similar": "Trips {band} in {month}",
       "gap": "{pct} for this trip",
       "note": "Estimates from the state of charge, to a point: a short trip may read far from the average.",
-      "hybrid": "Not estimated for a plug-in hybrid: the state of charge tells the battery's energy only, and not which part of the trip the engine drove.",
-      "statsLink": "See the statistics of {month}"
+      "statsLink": "See the statistics of {month}",
+      "fuel": "Fuel burned",
+      "fuelPer100": "Fuel consumption",
+      "fuelNote": "From the car's trip meter, over the whole distance, whatever part the battery drove.",
+      "battery": "Driven on the battery alone",
+      "fuelMeter": "The trip's fuel is unknown: the car's trip meter was not read around this trip, or covers something else than it. No electric consumption is estimated for it either.",
+      "fuelImported": "The trip's fuel is unknown: the application it was imported from does not tell it. No electric consumption is estimated for it either.",
+      "fuelSource": "The trip's fuel is unknown: the source of its data does not tell it. No electric consumption is estimated for it either."
     },
     "energyImportedNote": "The energy is the one the app gave.",
     "energyCompletedNote": "The state of charge is the recording's, and the energy its change times the battery capacity. The statistics and the cost count Runsten's own readings.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Over the trips with a known cost and distance",
       "tripCostUnknown": "unknown for {n} trip | unknown for {n} trips",
       "drivingCost": "Driving cost",
-      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each"
+      "drivingCostNote": "What the period's trips used, at the price of the kWh of the 30 days before each",
+      "drivingCostElectricity": "The electricity only of the period's trips, at the price of the kWh of the 30 days before each",
+      "fuel": "Fuel burned",
+      "fuelAverage": "{value} on average",
+      "fuelUnknown": "unknown for {n} trip | unknown for {n} trips",
+      "batteryAlone": "On the battery alone",
+      "batteryTrips": "{n} trip | {n} trips"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Refuels",
       "count": "{n} refuel | {n} refuels",
-      "costUnknown": "no cost entered for {n} refuel | no cost entered for {n} refuels",
+      "estimated": "including {amount} estimated",
+      "costUnknown": "{n} refuel without a price, not in the total | {n} refuels without a price, not in the total",
+      "unpriced": "{n} refuel without a price | {n} refuels without a price",
       "orphans": "{n} cost without a refuel: {amount}, not in the total. | {n} costs without a refuel: {amount}, not in the total."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Prices or costs already exist in another currency: the currency can no longer change.",
       "unavailable": "Runsten cannot be reached. Try again in a moment.",
       "error": "The currency could not be saved. Try again later."
+    },
+    "fuelEstimates": {
+      "summary": "The setting was not saved",
+      "title": "Estimated fuel costs",
+      "help": "Runsten can estimate what a refuel cost until you enter it: the litres at the average pump price of its country over its week, from the European Commission's Weekly Oil Bulletin. Runsten then reads the Commission's file every week and sends nothing about your car. An average is not the price of the station: an entered cost always replaces the estimate.",
+      "unsupported": "No estimate exists in {currency}, the currency of your account.",
+      "enable": "Estimate the cost of refuels",
+      "country": "Default country (optional)",
+      "none": "None",
+      "countryHelp": "Used when the refuel's own country is not known.",
+      "save": "Save the estimates setting",
+      "saved": "Setting saved.",
+      "unavailable": "Runsten cannot be reached. Try again in a moment.",
+      "error": "The setting could not be saved. Try again later."
     },
     "vehicles": {
       "title": "Vehicles",
@@ -3439,7 +3467,16 @@
     "moreFailed": "More refuels could not be loaded. Try again.",
     "end": "No more refuels.",
     "about": "about {value}",
-    "levels": "Level from {from} to {to}"
+    "levels": "Level from {from} to {to}",
+    "estimate": {
+      "petrol": "Estimated at the average petrol price in {country}, week of {week}",
+      "diesel": "Estimated at the average diesel price in {country}, week of {week}",
+      "pending": "The average price for this refuel is not known yet. The estimate will appear by itself.",
+      "noCurrency": "No estimate: no average price is known in the currency of your account.",
+      "noCountry": "No estimate: the country is not known.",
+      "noPrice": "No estimate: no average price is known for this refuel.",
+      "noPriceIn": "No estimate: no average price is known for this refuel in {country}."
+    }
   },
   "refuelCost": {
     "help": "What was paid, as on the receipt.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "As on the receipt.",
     "noteHelp": "The station or the means of payment, for instance.",
     "aboveZero": "More than 0, at most {max} l.",
-    "deleteText": "The cost of this refuel is unknown again.",
+    "deleteText": "The cost you entered for this refuel is removed.",
     "notFound": "This refuel no longer exists: the refuels were detected again. Reload the page."
+  },
+  "refuelCountry": {
+    "change": "Change the country",
+    "choose": "Choose the country",
+    "label": "Country of the refuel",
+    "withPrice": "Average price known",
+    "noPrice": "No average price",
+    "save": "Save the country",
+    "own": "Use its own country",
+    "saved": "Country saved.",
+    "restored": "The refuel has its own country again.",
+    "notSaved": "The country could not be saved"
   },
   "refuelOrphans": {
     "title": "Fuel costs without a refuel",
@@ -3476,5 +3525,8 @@
       "cancel": "Cancel",
       "confirm": "Attach"
     }
+  },
+  "fuelPrice": {
+    "credits": "Runsten's estimates, from average prices: European Commission, {bulletin} ({licence})"
   }
 }

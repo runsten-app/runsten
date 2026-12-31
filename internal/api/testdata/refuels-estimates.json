@@ -1,0 +1,69 @@
+{
+  "items": [
+    {
+      "id": "2026-09-28T17:00:00.000000Z",
+      "detected_at": "2026-09-28T17:00:00Z",
+      "sources": [
+        "volvo"
+      ],
+      "filled": {
+        "after": "2026-09-28T15:00:00Z",
+        "before": "2026-09-28T15:05:00Z"
+      },
+      "level_before_l": 14,
+      "level_after_l": 65.5,
+      "burned_l": 5.25,
+      "litres": 56.75,
+      "odometer_km": 12432,
+      "position": {
+        "lat": 45.7797,
+        "lon": 4.927
+      },
+      "place": null,
+      "address": "Avenue Roger Salengro, Villeurbanne",
+      "address_source": {
+        "name": "openaddresses",
+        "attribution": "© OpenAddresses contributors",
+        "url": "https://openaddresses.io"
+      },
+      "cost": null,
+      "country": {
+        "code": "FR",
+        "source": "address"
+      },
+      "estimate": {
+        "currency": "EUR",
+        "amount_minor": 11350,
+        "price_per_litre": 2,
+        "fuel": "petrol",
+        "week": "2026-09-28T00:00:00Z"
+      },
+      "estimate_gap": null
+    },
+    {
+      "id": "2026-09-28T12:30:00.000000Z",
+      "detected_at": "2026-09-28T12:30:00Z",
+      "sources": [
+        "volvo"
+      ],
+      "filled": {
+        "after": "2026-09-28T10:00:00Z",
+        "before": "2026-09-28T12:15:00Z"
+      },
+      "level_before_l": 20,
+      "level_after_l": 32.5,
+      "burned_l": null,
+      "litres": 12.5,
+      "odometer_km": null,
+      "position": null,
+      "place": null,
+      "address": null,
+      "address_source": null,
+      "cost": null,
+      "country": null,
+      "estimate": null,
+      "estimate_gap": "no_country"
+    }
+  ],
+  "next_cursor": null
+}

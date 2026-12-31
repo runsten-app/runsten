@@ -99,6 +99,15 @@ const (
 	OtherPowertrain Powertrain = "other"
 )
 
+// FuelKind is what the engine of a vehicle burns.
+type FuelKind string
+
+// Kinds of fuel.
+const (
+	Petrol FuelKind = "petrol"
+	Diesel FuelKind = "diesel"
+)
+
 // Field identifies a value of Snapshot.
 type Field uint32
 
@@ -120,7 +129,7 @@ const (
 	FieldTripMeter
 	FieldConsumption
 	FieldCapacity
-	// FieldModel covers Brand, Family, ModelYear, Trim and Powertrain: what identifies
+	// FieldModel covers Brand, Family, ModelYear, Trim, Powertrain and FuelKind: what identifies
 	// the model, always reported together, by the same response as the capacity.
 	FieldModel
 	// FieldSleep covers Sleep: no other value depends on it.
@@ -221,6 +230,8 @@ type Snapshot struct {
 	// Powertrain tells whether the vehicle runs on its battery alone, is a plug-in hybrid,
 	// or neither.
 	Powertrain Value[Powertrain]
+	// FuelKind is what the engine burns, for a vehicle that has one and tells it.
+	FuelKind Value[FuelKind]
 
 	// Sleep is whether the vehicle is awake, asleep or out of reach.
 	Sleep Value[SleepState]
@@ -466,7 +477,8 @@ func (s *Snapshot) merge(o Snapshot) {
 		s.StateOfHealthPct = o.StateOfHealthPct
 	}
 	if set(FieldModel) {
-		s.Brand, s.Family, s.ModelYear, s.Trim, s.Powertrain = o.Brand, o.Family, o.ModelYear, o.Trim, o.Powertrain
+		s.Brand, s.Family, s.ModelYear, s.Trim = o.Brand, o.Family, o.ModelYear, o.Trim
+		s.Powertrain, s.FuelKind = o.Powertrain, o.FuelKind
 	}
 	if set(FieldSleep) {
 		s.Sleep = o.Sleep

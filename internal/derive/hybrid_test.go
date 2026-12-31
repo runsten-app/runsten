@@ -197,4 +197,15 @@ func TestSimulatedRefuel(t *testing.T) {
 	if !r.BurnedL.OK || r.BurnedL.V < 1 {
 		t.Errorf("burned %+v before the level was told, want what the drive home took", r.BurnedL)
 	}
+	// Its battery full enough for the drive to the station, the engine drove home; no
+	// trip's fuel is lost to the refuel.
+	if n := len(v.trips); n != 4 {
+		t.Fatalf("%d trips, want 4", n)
+	}
+	if to := v.trips[2].Fuel; !to.OK || !to.V.Electric() {
+		t.Errorf("fuel to the station %+v, want none burned", to)
+	}
+	if back := v.trips[3].Fuel; !back.OK || math.Abs(back.V.Litres-r.BurnedL.V) > 0.1 {
+		t.Errorf("fuel of the drive home %+v, want the %.2f l burned before the level was told", back, r.BurnedL.V)
+	}
 }

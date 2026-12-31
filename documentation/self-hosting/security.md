@@ -24,7 +24,7 @@ A self-hosted Runsten holds the credentials of your cars and where they have bee
 ## What leaves the server
 
 - The calls to the makers' APIs, with your credentials, and the vehicles' pictures, fetched from the makers' sites.
-- Only when you turn them on: the positions outside your places to the [reverse geocoder](./addresses.md) you choose, the [map tiles](./maps.md) (fetched by the browser, so their provider sees the areas shown), the [check for a newer release](./updating.md) on GitHub, at each start then once a day, the accounts' export archives to the S3 bucket you name (`RUNSTEN_EXPORT_S3_*`), the token of an [import from Aximote](../guide/importing.md#from-aximote) to Aximote's API, and what the accounts send to their MQTT brokers and webhooks.
+- Only when you turn them on: the positions outside your places to the [reverse geocoder](./addresses.md) you choose, the [map tiles](./maps.md) (fetched by the browser, so their provider sees the areas shown), the [check for a newer release](./updating.md) on GitHub, at each start then once a day, the reading of the average fuel prices from the European Commission, at each start then once a week, once an account has its [refuels estimated](../guide/costs.md#estimating-it), the accounts' export archives to the S3 bucket you name (`RUNSTEN_EXPORT_S3_*`), the token of an [import from Aximote](../guide/importing.md#from-aximote) to Aximote's API, and what the accounts send to their MQTT brokers and webhooks.
 
 Nothing else: Runsten sends no usage statistics.
 

@@ -393,6 +393,9 @@ func normalizeDetails(raw []byte, s *core.Snapshot) error {
 	}
 	if f, ok := text(v.Data.FuelType); ok {
 		s.Powertrain = core.Some(powertrain(f), time.Time{})
+		if k, ok := fuelKind(f); ok {
+			s.FuelKind = core.Some(k, time.Time{})
+		}
 	}
 	return nil
 }
@@ -499,6 +502,19 @@ func powertrain(fuelType string) core.Powertrain {
 		return core.PlugInHybrid
 	}
 	return core.OtherPowertrain
+}
+
+// fuelKind is the one fuel of an engine in fuelType: none when it names none known, or two.
+func fuelKind(fuelType string) (core.FuelKind, bool) {
+	fuels := strings.Split(fuelType, "/")
+	petrol, diesel := slices.Contains(fuels, "PETROL"), slices.Contains(fuels, "DIESEL")
+	switch {
+	case petrol == diesel:
+		return "", false
+	case diesel:
+		return core.Diesel, true
+	}
+	return core.Petrol, true
 }
 
 // openings maps a door's, a lid's or a window's state (the Connected Vehicle API's

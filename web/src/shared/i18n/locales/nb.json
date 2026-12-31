@@ -414,8 +414,14 @@
       "similar": "Turer på {band} i {month}",
       "gap": "{pct} for denne turen",
       "note": "Anslag ut fra ladenivået, med begrenset presisjon: en kort tur kan ligge langt fra snittet.",
-      "hybrid": "Ikke anslått for en ladbar hybrid: ladenivået viser bare energien i batteriet, ikke hvor stor del av turen motoren kjørte.",
-      "statsLink": "Se statistikken for {month}"
+      "statsLink": "Se statistikken for {month}",
+      "fuel": "Drivstoff forbrukt",
+      "fuelPer100": "Drivstofforbruk",
+      "fuelNote": "Fra bilens trippteller, over hele distansen, uansett hvor stor del batteriet kjørte.",
+      "battery": "Kjørt bare på batteriet",
+      "fuelMeter": "Drivstoffet for denne turen er ukjent: bilens trippteller ble ikke lest rundt denne turen, eller dekker noe annet. Strømforbruket anslås heller ikke.",
+      "fuelImported": "Drivstoffet for denne turen er ukjent: programmet den ble importert fra, oppgir det ikke. Strømforbruket anslås heller ikke.",
+      "fuelSource": "Drivstoffet for denne turen er ukjent: kilden til dataene oppgir det ikke. Strømforbruket anslås heller ikke."
     },
     "energyImportedNote": "Energien er den appen oppga.",
     "energyCompletedNote": "Ladenivået er opptakets, og energien endringen i det ganger batterikapasiteten. Statistikken og kostnaden regner med verdiene Runsten leste.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Over turene med kjent kostnad og distanse",
       "tripCostUnknown": "ukjent for {n} tur | ukjent for {n} turer",
       "drivingCost": "Kjørekostnad",
-      "drivingCostNote": "Det periodens turer brukte, til kWh-prisen de 30 dagene før hver"
+      "drivingCostNote": "Det periodens turer brukte, til kWh-prisen de 30 dagene før hver",
+      "drivingCostElectricity": "Bare strømmen til periodens turer, til kWh-prisen de 30 dagene før hver",
+      "fuel": "Drivstoff forbrukt",
+      "fuelAverage": "{value} i snitt",
+      "fuelUnknown": "ukjent for {n} tur | ukjent for {n} turer",
+      "batteryAlone": "Bare på batteriet",
+      "batteryTrips": "{n} tur | {n} turer"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Tankinger",
       "count": "{n} tanking | {n} tankinger",
-      "costUnknown": "ingen kostnad registrert for {n} tanking | ingen kostnad registrert for {n} tankinger",
+      "estimated": "hvorav {amount} er anslått",
+      "costUnknown": "{n} tanking uten pris, ikke med i totalen | {n} tankinger uten pris, ikke med i totalen",
+      "unpriced": "{n} tanking uten pris | {n} tankinger uten pris",
       "orphans": "{n} kostnad uten tanking: {amount}, ikke med i totalen. | {n} kostnader uten tanking: {amount}, ikke med i totalen."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Det finnes allerede priser eller kostnader i en annen valuta: valutaen kan ikke lenger endres.",
       "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
       "error": "Valutaen kunne ikke lagres. Prøv igjen senere."
+    },
+    "fuelEstimates": {
+      "summary": "Innstillingen ble ikke lagret",
+      "title": "Anslåtte drivstoffkostnader",
+      "help": "Runsten kan anslå hva en tanking uten registrert kostnad kostet: literne til gjennomsnittlig pumpepris i landet den uken, fra EU-kommisjonens Weekly Oil Bulletin. Runsten leser da kommisjonens fil hver uke og sender ingenting om bilen din. Et gjennomsnitt er ikke prisen på bensinstasjonen: en registrert kostnad erstatter alltid anslaget.",
+      "unsupported": "Det finnes ingen anslag i {currency}, valutaen til kontoen din.",
+      "enable": "Anslå kostnaden for tankinger",
+      "country": "Standardland (valgfritt)",
+      "none": "Ingen",
+      "countryHelp": "Brukes når landet for tankingen ikke er kjent.",
+      "save": "Lagre innstillingen",
+      "saved": "Innstillingen er lagret.",
+      "unavailable": "Får ikke kontakt med Runsten. Prøv igjen om litt.",
+      "error": "Innstillingen kunne ikke lagres. Prøv igjen senere."
     },
     "vehicles": {
       "title": "Biler",
@@ -3439,7 +3467,16 @@
     "moreFailed": "Flere tankinger kunne ikke lastes inn. Prøv igjen.",
     "end": "Ingen flere tankinger.",
     "about": "omtrent {value}",
-    "levels": "Nivå fra {from} til {to}"
+    "levels": "Nivå fra {from} til {to}",
+    "estimate": {
+      "petrol": "Anslått til gjennomsnittsprisen på bensin i {country}, uken fra {week}",
+      "diesel": "Anslått til gjennomsnittsprisen på diesel i {country}, uken fra {week}",
+      "pending": "Gjennomsnittsprisen for denne tankingen er ikke kjent ennå. Anslaget kommer av seg selv.",
+      "noCurrency": "Ingen anslag: det er ikke kjent noen gjennomsnittspris i valutaen til kontoen din.",
+      "noCountry": "Ingen anslag: landet er ikke kjent.",
+      "noPrice": "Ingen anslag: det er ikke kjent noen gjennomsnittspris for denne tankingen.",
+      "noPriceIn": "Ingen anslag: det er ikke kjent noen gjennomsnittspris for denne tankingen i {country}."
+    }
   },
   "refuelCost": {
     "help": "Det som ble betalt, slik det står på kvitteringen.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "Slik det står på kvitteringen.",
     "noteHelp": "For eksempel bensinstasjonen eller betalingsmåten.",
     "aboveZero": "Mer enn 0, høyst {max} l.",
-    "deleteText": "Kostnaden for denne tankingen blir ukjent igjen.",
+    "deleteText": "Kostnaden du registrerte for denne tankingen fjernes.",
     "notFound": "Denne tankingen finnes ikke lenger: tankingene ble gjenkjent på nytt. Last siden på nytt."
+  },
+  "refuelCountry": {
+    "change": "Endre landet",
+    "choose": "Velg landet",
+    "label": "Landet for tankingen",
+    "withPrice": "Med gjennomsnittspris",
+    "noPrice": "Uten gjennomsnittspris",
+    "save": "Lagre landet",
+    "own": "Bruk tankingens eget land",
+    "saved": "Landet er lagret.",
+    "restored": "Tankingen har sitt eget land igjen.",
+    "notSaved": "Landet kunne ikke lagres"
   },
   "refuelOrphans": {
     "title": "Drivstoffkostnader uten tanking",
@@ -3476,5 +3525,8 @@
       "cancel": "Avbryt",
       "confirm": "Knytt"
     }
+  },
+  "fuelPrice": {
+    "credits": "Runstens anslag, ut fra gjennomsnittspriser: EU-kommisjonen, {bulletin} ({licence})"
   }
 }

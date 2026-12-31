@@ -46,6 +46,7 @@ export {
 } from './money-format'
 export {
   formatDistance,
+  burnedDigits,
   formatQuantity,
   formatQuantityRange,
   formatSignedPercent,

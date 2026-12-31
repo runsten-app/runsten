@@ -414,8 +414,14 @@
       "similar": "Ritten {band} in {month}",
       "gap": "{pct} voor deze rit",
       "note": "Schattingen op basis van het laadniveau, met beperkte precisie: een korte rit kan ver van het gemiddelde afwijken.",
-      "hybrid": "Niet geschat voor een plug-inhybride: het laadniveau zegt alleen iets over de energie van de batterij, niet welk deel van de rit de verbrandingsmotor reed.",
-      "statsLink": "Bekijk de statistieken van {month}"
+      "statsLink": "Bekijk de statistieken van {month}",
+      "fuel": "Verbruikte brandstof",
+      "fuelPer100": "Brandstofverbruik",
+      "fuelNote": "Van de dagteller van de auto, over de hele afstand, welk deel de batterij ook reed.",
+      "battery": "Alleen op de batterij gereden",
+      "fuelMeter": "De brandstof van deze rit is onbekend: de dagteller van de auto is rond deze rit niet gelezen, of omvat iets anders. Ook het stroomverbruik wordt niet geschat.",
+      "fuelImported": "De brandstof van deze rit is onbekend: de app waaruit hij is geïmporteerd, geeft die niet. Ook het stroomverbruik wordt niet geschat.",
+      "fuelSource": "De brandstof van deze rit is onbekend: de bron van de gegevens geeft die niet. Ook het stroomverbruik wordt niet geschat."
     },
     "energyImportedNote": "De energie is die van de app.",
     "energyCompletedNote": "Het laadniveau is dat van de opname, en de energie de verandering ervan maal de batterijcapaciteit. De statistieken en de kosten rekenen met de waarden die Runsten uitlas.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Over de ritten met bekende kosten en afstand",
       "tripCostUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
       "drivingCost": "Rijkosten",
-      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit"
+      "drivingCostNote": "Wat de ritten van de periode gebruikten, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "drivingCostElectricity": "Alleen de stroom van de ritten van de periode, tegen de kWh-prijs van de 30 dagen vóór elke rit",
+      "fuel": "Verbruikte brandstof",
+      "fuelAverage": "gemiddeld {value}",
+      "fuelUnknown": "onbekend voor {n} rit | onbekend voor {n} ritten",
+      "batteryAlone": "Alleen op de batterij",
+      "batteryTrips": "{n} rit | {n} ritten"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Tankbeurten",
       "count": "{n} tankbeurt | {n} tankbeurten",
-      "costUnknown": "geen kosten ingevoerd voor {n} tankbeurt | geen kosten ingevoerd voor {n} tankbeurten",
+      "estimated": "waarvan {amount} geschat",
+      "costUnknown": "{n} tankbeurt zonder prijs, niet in het totaal | {n} tankbeurten zonder prijs, niet in het totaal",
+      "unpriced": "{n} tankbeurt zonder prijs | {n} tankbeurten zonder prijs",
       "orphans": "{n} ingevoerd bedrag zonder tankbeurt: {amount}, niet in het totaal. | {n} ingevoerde bedragen zonder tankbeurt: {amount}, niet in het totaal."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Er bestaan al prijzen of kosten in een andere valuta: de valuta kan niet meer worden gewijzigd.",
       "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
       "error": "De valuta kon niet worden opgeslagen. Probeer het later opnieuw."
+    },
+    "fuelEstimates": {
+      "summary": "De instelling is niet opgeslagen",
+      "title": "Geschatte brandstofkosten",
+      "help": "Runsten kan schatten wat een tankbeurt zonder ingevoerde kosten heeft gekost: de liters tegen de gemiddelde pompprijs van het land in die week, uit het Weekly Oil Bulletin van de Europese Commissie. Runsten leest dan elke week het bestand van de Commissie en verzendt niets over uw auto. Een gemiddelde is niet de prijs van het tankstation: ingevoerde kosten vervangen altijd de schatting.",
+      "unsupported": "In {currency}, de valuta van uw account, bestaat geen schatting.",
+      "enable": "Kosten van tankbeurten schatten",
+      "country": "Standaardland (optioneel)",
+      "none": "Geen",
+      "countryHelp": "Wordt gebruikt als het land van de tankbeurt niet bekend is.",
+      "save": "Instelling opslaan",
+      "saved": "Instelling opgeslagen.",
+      "unavailable": "Runsten is niet bereikbaar. Probeer het zo meteen opnieuw.",
+      "error": "De instelling kon niet worden opgeslagen. Probeer het later opnieuw."
     },
     "vehicles": {
       "title": "Voertuigen",
@@ -3439,7 +3467,16 @@
     "moreFailed": "Er konden geen tankbeurten meer worden geladen. Probeer het opnieuw.",
     "end": "Geen tankbeurten meer.",
     "about": "ongeveer {value}",
-    "levels": "Niveau van {from} naar {to}"
+    "levels": "Niveau van {from} naar {to}",
+    "estimate": {
+      "petrol": "Geschat tegen de gemiddelde benzineprijs in {country}, week van {week}",
+      "diesel": "Geschat tegen de gemiddelde dieselprijs in {country}, week van {week}",
+      "pending": "De gemiddelde prijs voor deze tankbeurt is nog niet bekend. De schatting verschijnt vanzelf.",
+      "noCurrency": "Geen schatting: in de valuta van uw account is geen gemiddelde prijs bekend.",
+      "noCountry": "Geen schatting: het land is niet bekend.",
+      "noPrice": "Geen schatting: voor deze tankbeurt is geen gemiddelde prijs bekend.",
+      "noPriceIn": "Geen schatting: voor deze tankbeurt is in {country} geen gemiddelde prijs bekend."
+    }
   },
   "refuelCost": {
     "help": "Wat u hebt betaald, zoals op het betaalbewijs.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "Zoals op het betaalbewijs.",
     "noteHelp": "Bijvoorbeeld het tankstation of het betaalmiddel.",
     "aboveZero": "Meer dan 0, hoogstens {max} l.",
-    "deleteText": "De kosten van deze tankbeurt zijn dan weer onbekend.",
+    "deleteText": "De kosten die u voor deze tankbeurt hebt ingevoerd, worden verwijderd.",
     "notFound": "Deze tankbeurt bestaat niet meer: de tankbeurten zijn opnieuw gedetecteerd. Laad de pagina opnieuw."
+  },
+  "refuelCountry": {
+    "change": "Land wijzigen",
+    "choose": "Land kiezen",
+    "label": "Land van de tankbeurt",
+    "withPrice": "Met gemiddelde prijs",
+    "noPrice": "Zonder gemiddelde prijs",
+    "save": "Land opslaan",
+    "own": "Eigen land gebruiken",
+    "saved": "Land opgeslagen.",
+    "restored": "De tankbeurt heeft weer haar eigen land.",
+    "notSaved": "Het land kon niet worden opgeslagen"
   },
   "refuelOrphans": {
     "title": "Brandstofkosten zonder tankbeurt",
@@ -3476,5 +3525,8 @@
       "cancel": "Annuleren",
       "confirm": "Koppelen"
     }
+  },
+  "fuelPrice": {
+    "credits": "Schattingen van Runsten op basis van gemiddelde prijzen: Europese Commissie, {bulletin} ({licence})"
   }
 }

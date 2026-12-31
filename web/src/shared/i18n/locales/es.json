@@ -414,8 +414,14 @@
       "similar": "Viajes de {band} en {month}",
       "gap": "{pct} en este viaje",
       "note": "Estimaciones a partir del nivel de carga, con cierto margen de error: un viaje corto puede quedar muy lejos del promedio.",
-      "hybrid": "No se estima en un híbrido enchufable: el nivel de carga indica solo la energía de la batería, no qué parte del viaje hizo el motor de combustión.",
-      "statsLink": "Ver las estadísticas de {month}"
+      "statsLink": "Ver las estadísticas de {month}",
+      "fuel": "Combustible consumido",
+      "fuelPer100": "Consumo de combustible",
+      "fuelNote": "Según el cuentakilómetros parcial del vehículo, sobre toda la distancia, sea cual sea la parte hecha con la batería.",
+      "battery": "Recorrido solo con la batería",
+      "fuelMeter": "El combustible de este viaje se desconoce: el cuentakilómetros parcial del vehículo no se leyó en torno a este viaje, o abarca algo distinto. Tampoco se estima su consumo eléctrico.",
+      "fuelImported": "El combustible de este viaje se desconoce: la aplicación de la que se importó no lo indica. Tampoco se estima su consumo eléctrico.",
+      "fuelSource": "El combustible de este viaje se desconoce: la fuente de sus datos no lo indica. Tampoco se estima su consumo eléctrico."
     },
     "energyImportedNote": "La energía es la que indicó la aplicación.",
     "energyCompletedNote": "El nivel de carga es el de la grabación, y la energía su variación multiplicada por la capacidad de la batería. Las estadísticas y el coste cuentan los valores leídos por Runsten.",
@@ -746,7 +752,13 @@
       "costPer100kmNote": "Sobre los trayectos con coste y distancia conocidos",
       "tripCostUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
       "drivingCost": "Coste de conducción",
-      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno"
+      "drivingCostNote": "Lo que usaron los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "drivingCostElectricity": "Solo la electricidad de los trayectos del periodo, al precio del kWh de los 30 días anteriores a cada uno",
+      "fuel": "Combustible consumido",
+      "fuelAverage": "{value} de promedio",
+      "fuelUnknown": "desconocido para {n} trayecto | desconocido para {n} trayectos",
+      "batteryAlone": "Solo con la batería",
+      "batteryTrips": "{n} trayecto | {n} trayectos"
     },
     "chart": {
       "odometer": {
@@ -976,7 +988,9 @@
     "refuels": {
       "title": "Repostajes",
       "count": "{n} repostaje | {n} repostajes",
-      "costUnknown": "sin costo indicado en {n} repostaje | sin costo indicado en {n} repostajes",
+      "estimated": "incluidos {amount} estimados",
+      "costUnknown": "{n} repostaje sin precio, no incluido en el total | {n} repostajes sin precio, no incluidos en el total",
+      "unpriced": "{n} repostaje sin precio | {n} repostajes sin precio",
       "orphans": "{n} costo sin repostaje: {amount}, no incluido en el total. | {n} costos sin repostaje: {amount}, no incluidos en el total."
     }
   },
@@ -1307,6 +1321,20 @@
       "inUse": "Ya existen precios o costos en otra moneda: la moneda ya no se puede cambiar.",
       "unavailable": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
       "error": "No se pudo guardar la moneda. Inténtelo de nuevo más tarde."
+    },
+    "fuelEstimates": {
+      "summary": "No se ha guardado el ajuste",
+      "title": "Costo estimado del combustible",
+      "help": "Runsten puede estimar lo que costó un repostaje sin costo indicado: los litros al precio medio en surtidor de su país en su semana, según el Weekly Oil Bulletin de la Comisión Europea. Runsten lee entonces cada semana el archivo de la Comisión y no envía nada sobre su auto. Un promedio no es el precio de la estación de servicio: un costo indicado sustituye siempre a la estimación.",
+      "unsupported": "No hay estimación en {currency}, la moneda de su cuenta.",
+      "enable": "Estimar el costo de los repostajes",
+      "country": "País predeterminado (opcional)",
+      "none": "Ninguno",
+      "countryHelp": "Se usa cuando no se conoce el país del repostaje.",
+      "save": "Guardar el ajuste",
+      "saved": "Ajuste guardado.",
+      "unavailable": "No se pudo acceder a Runsten. Inténtelo de nuevo en un momento.",
+      "error": "No se pudo guardar el ajuste. Inténtelo de nuevo más tarde."
     },
     "vehicles": {
       "title": "Vehículos",
@@ -3439,7 +3467,16 @@
     "moreFailed": "No se pudieron obtener más repostajes. Inténtelo de nuevo.",
     "end": "No hay más repostajes.",
     "about": "aproximadamente {value}",
-    "levels": "Nivel de {from} a {to}"
+    "levels": "Nivel de {from} a {to}",
+    "estimate": {
+      "petrol": "Estimado al precio medio de la gasolina en {country}, semana del {week}",
+      "diesel": "Estimado al precio medio del diésel en {country}, semana del {week}",
+      "pending": "Aún no se conoce el precio medio de este repostaje. La estimación aparecerá sola.",
+      "noCurrency": "Sin estimación: no se conoce ningún precio medio en la moneda de su cuenta.",
+      "noCountry": "Sin estimación: no se conoce el país.",
+      "noPrice": "Sin estimación: no se conoce ningún precio medio para este repostaje.",
+      "noPriceIn": "Sin estimación: no se conoce ningún precio medio para este repostaje en {country}."
+    }
   },
   "refuelCost": {
     "help": "Lo que se pagó, como figura en el recibo.",
@@ -3448,8 +3485,20 @@
     "litresHelp": "Tal como figura en el recibo.",
     "noteHelp": "Por ejemplo, la estación de servicio o el medio de pago.",
     "aboveZero": "Más de 0 y como máximo {max} l.",
-    "deleteText": "El costo de este repostaje vuelve a quedar desconocido.",
+    "deleteText": "Se elimina el costo que indicó para este repostaje.",
     "notFound": "Este repostaje ya no existe: se volvieron a detectar los repostajes. Vuelva a cargar la página."
+  },
+  "refuelCountry": {
+    "change": "Cambiar el país",
+    "choose": "Elegir el país",
+    "label": "País del repostaje",
+    "withPrice": "Con precio medio",
+    "noPrice": "Sin precio medio",
+    "save": "Guardar el país",
+    "own": "Usar su propio país",
+    "saved": "País guardado.",
+    "restored": "El repostaje vuelve a tener su propio país.",
+    "notSaved": "No se pudo guardar el país"
   },
   "refuelOrphans": {
     "title": "Costos de combustible sin repostaje",
@@ -3476,5 +3525,8 @@
       "cancel": "Cancelar",
       "confirm": "Asociar"
     }
+  },
+  "fuelPrice": {
+    "credits": "Estimaciones de Runsten a partir de precios promedio: Comisión Europea, {bulletin} ({licence})"
   }
 }
