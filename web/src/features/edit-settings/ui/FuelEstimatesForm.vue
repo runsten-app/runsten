@@ -49,7 +49,10 @@ watch([enabled, country], () => {
   reset()
 })
 
+// The fields wait for a save: changed meanwhile, they would go back to what it gives, or
+// hide its failure.
 async function submit() {
+  if (isPending.value) return
   try {
     await setFuelEstimates({
       enabled: enabled.value,
@@ -75,6 +78,7 @@ async function submit() {
       id="settings-fuel-estimates"
       :model-value="enabled"
       :label="t('settings.fuelEstimates.enable')"
+      :readonly="isPending"
       color="primary"
       hide-details
       inset
@@ -87,6 +91,7 @@ async function submit() {
       :items="items"
       :label="t('settings.fuelEstimates.country')"
       :hint="t('settings.fuelEstimates.countryHelp')"
+      :readonly="isPending"
       persistent-hint
       class="country my-3"
     />

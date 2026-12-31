@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiContentSave, mdiMapMarkerRadius } from '@mdi/js'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Refuel } from '@/entities/refuel'
 import type { FuelEstimates } from '@/entities/settings'
@@ -24,6 +24,9 @@ const f = useFormat()
 const set = useSetRefuelCountry()
 const back = useDeleteRefuelCountry()
 
+// A group's heading has no title of its own, which typing its first letter in the select
+// would choose as it chooses a country: the subheader slot shows its text.
+const heading = (value: string, text: string) => ({ type: 'subheader', title: '', value, text })
 // Europe's other countries: chosen, they say the refuel was not in one with a price.
 const others = 'AD AL BA CH GB IS LI MC MD ME MK NO RS SM TR UA'.split(' ')
 const items = computed(() => {
@@ -32,9 +35,9 @@ const items = computed(() => {
   // An address may be anywhere: its country is offered too.
   const rest = current && !known.includes(current) && !others.includes(current) ? [current] : []
   return [
-    { type: 'subheader', title: t('refuelCountry.withPrice') },
+    heading('with-price', t('refuelCountry.withPrice')),
     ...f.countryOptions(known),
-    { type: 'subheader', title: t('refuelCountry.noPrice') },
+    heading('no-price', t('refuelCountry.noPrice')),
     ...f.countryOptions([...others, ...rest]),
   ]
 })
@@ -42,6 +45,12 @@ const items = computed(() => {
 const open = ref(false)
 const chosen = ref<string | null>(null)
 const status = ref('')
+// The form waits for its save, or for the refuel's own country: left or changed meanwhile,
+// it would close on what is chosen next, or hide a failure. Followed here, not by the
+// mutations' isPending, still true when the focus goes back to the button.
+const saving = ref(false)
+const restoring = ref(false)
+const busy = computed(() => saving.value || restoring.value)
 
 function resetErrors() {
   set.reset()
@@ -84,29 +93,36 @@ async function close(said = '') {
 
 watch(chosen, resetErrors)
 
-async function submit() {
-  if (!chosen.value) return
+async function run(running: Ref<boolean>, change: () => Promise<unknown>, said: string) {
+  if (busy.value) return
   resetErrors()
-  try {
-    await set.setRefuelCountry({
-      vehicle: props.vehicle,
-      id: props.refuel.id,
-      country: chosen.value,
-    })
-    await close(t('refuelCountry.saved'))
-  } catch {
-    await focusSummary()
-  }
+  running.value = true
+  const done = await change().then(
+    () => true,
+    () => false, // shown from serverError
+  )
+  running.value = false
+  await (done ? close(said) : focusSummary())
+}
+
+async function submit() {
+  const country = chosen.value
+  if (!country) return
+  const { vehicle, refuel } = props
+  await run(
+    saving,
+    () => set.setRefuelCountry({ vehicle, id: refuel.id, country }),
+    t('refuelCountry.saved'),
+  )
 }
 
 async function useOwn() {
-  resetErrors()
-  try {
-    await back.deleteRefuelCountry({ vehicle: props.vehicle, id: props.refuel.id })
-    await close(t('refuelCountry.restored'))
-  } catch {
-    await focusSummary()
-  }
+  const { vehicle, refuel } = props
+  await run(
+    restoring,
+    () => back.deleteRefuelCountry({ vehicle, id: refuel.id }),
+    t('refuelCountry.restored'),
+  )
 }
 </script>
 
@@ -120,6 +136,7 @@ async function useOwn() {
       :aria-describedby="whenId"
       variant="text"
       color="primary"
+      :disabled="busy"
       class="toggle"
       @click="open ? close() : openForm()"
     >
@@ -138,25 +155,33 @@ async function useOwn() {
         v-model="chosen"
         :items="items"
         :label="t('refuelCountry.label')"
+        :readonly="busy"
         class="country mb-2"
-      />
+      >
+        <template #subheader="{ props: group }">
+          <v-list-subheader :title="String(group.text)" />
+        </template>
+      </v-select>
       <div class="d-flex flex-wrap ga-3">
         <v-btn
           type="submit"
           color="primary"
           :prepend-icon="mdiContentSave"
-          :disabled="!chosen"
-          :loading="set.isPending.value"
+          :disabled="!chosen || restoring"
+          :loading="saving"
           class="save"
         >
           {{ t('refuelCountry.save') }}
         </v-btn>
-        <v-btn variant="text" class="cancel" @click="close()">{{ t('chargeCost.cancel') }}</v-btn>
+        <v-btn variant="text" :disabled="busy" class="cancel" @click="close()">
+          {{ t('chargeCost.cancel') }}
+        </v-btn>
         <v-btn
           v-if="refuel.country?.source === 'entered'"
           variant="text"
           class="own"
-          :loading="back.isPending.value"
+          :disabled="saving"
+          :loading="restoring"
           @click="useOwn"
         >
           {{ t('refuelCountry.own') }}

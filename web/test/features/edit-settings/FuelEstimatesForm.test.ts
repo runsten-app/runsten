@@ -126,6 +126,24 @@ describe('FuelEstimatesForm', () => {
     wrapper.unmount()
   })
 
+  it('takes no change while it saves, and still tells a failure', async () => {
+    let refuse: (e: ApiError) => void = () => {}
+    setFuelEstimates.mockReturnValue(new Promise((_, reject) => (refuse = reject)))
+    const { wrapper } = form(on('SE'))
+    await submit(wrapper)
+    await turn(wrapper, false)
+    expect(wrapper.find<HTMLInputElement>('#settings-fuel-estimates').element.checked).toBe(true)
+    expect(select(wrapper).props('readonly')).toBe(true)
+    await submit(wrapper)
+    expect(setFuelEstimates).toHaveBeenCalledTimes(1)
+    refuse(new ApiError(500, 'internal', ''))
+    await flushPromises()
+    expect(wrapper.find('.v-alert').exists()).toBe(true)
+    await turn(wrapper, false)
+    expect(select(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('follows the settings once they change', async () => {
     const props = reactive({ settings: off })
     const { wrapper } = mountWith(FuelEstimatesForm, { props })

@@ -82,7 +82,7 @@ func (s *Server) priceRefuels(h RefuelHistory, kind core.Value[core.FuelKind], b
 		c, waiting := refuelCountryJSON{h.Countries[k], countryEntered}, false
 		if c.Code == "" {
 			c.Source = countryAddress
-			c.Code, waiting = book.country(r.Position)
+			c.Code, waiting = book.country(r.Position, h.Places)
 		}
 		if c.Code == "" && !waiting {
 			c = refuelCountryJSON{h.Estimates.Country, countryDefault}
@@ -160,9 +160,13 @@ type countryBook struct {
 }
 
 // country is the country of a position, as its address tells it: empty when unknown, for
-// now only when waiting.
-func (b countryBook) country(p core.Value[core.Position]) (code string, waiting bool) {
+// now only when waiting. One in a place has no address, even when b holds the one of a
+// position outside it in the same cell: else what is read with it would change its country.
+func (b countryBook) country(p core.Value[core.Position], places []core.Place) (code string, waiting bool) {
 	if !p.OK {
+		return "", false
+	}
+	if _, at := core.PlaceAt(p.V, places); at {
 		return "", false
 	}
 	c := core.CellOf(p.V)

@@ -137,6 +137,7 @@ func TestRefuelEstimates(t *testing.T) {
 		e.server.FuelPrices = prices
 	})
 	t.Run("an address still to come is no reason for the default", func(t *testing.T) {
+		e.settings.estimates[account] = core.FuelEstimates{On: true, Country: "LU"}
 		book := e.server.Addresses.(*memAddresses)
 		defer func() { book.waiting, book.err = nil, nil }()
 		known := villeurbanne
@@ -183,6 +184,7 @@ func TestRefuelEstimates(t *testing.T) {
 	})
 	t.Run("the currency", func(t *testing.T) {
 		defer func() { e.settings.currency[account] = eur }()
+		country(t, http.MethodPut, lunchRefuel, `{"country":"FR"}`)
 		nok, _ := core.CurrencyOf("NOK")
 		e.settings.currency[account] = nok
 		check(t, eveningRefuel, "address FR", -1, "no_currency")
@@ -202,6 +204,55 @@ func TestRefuelEstimates(t *testing.T) {
 		e.settings.estimates[account] = core.FuelEstimates{}
 		check(t, eveningRefuel, "-", -1, "-")
 	})
+}
+
+// The country of a refuel in a place does not depend on those read with it: another, just
+// outside the place, asks for the address of the cell they share.
+func TestRefuelInAPlaceSharesNoAddress(t *testing.T) {
+	e, c, _ := estimateEnv(t)
+	e.settings.estimates[account] = core.FuelEstimates{On: true, Country: "LU"}
+	inside, outside := work, work
+	inside.Lat -= 0.00004
+	outside.Lat += 0.00004
+	if core.CellOf(inside) != core.CellOf(outside) {
+		t.Fatal("not the same cell")
+	}
+	station := core.Place{ID: placeID(1), Name: "Station", Position: inside, RadiusM: 5}
+	e.settings.places[account] = []core.Place{station}
+	refuels := e.refuels.refuels[car]
+	refuels[1].Position = some(inside)
+	book := e.server.Addresses.(*memAddresses)
+	type item struct {
+		ID string `json:"id"`
+		estimateView
+	}
+	for _, tt := range []struct {
+		name    string
+		other   core.Value[core.Position]
+		waiting []core.GeoCell
+	}{
+		{"alone", core.Value[core.Position]{}, nil},
+		{"with one outside", some(outside), nil},
+		{"with one outside, its address to come", some(outside), []core.GeoCell{core.CellOf(outside)}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			refuels[0].Position, book.waiting = tt.other, tt.waiting
+			_, body := get(t, noFollow(), e.api.URL+"/api/v1/vehicles/"+car+"/refuels", c)
+			var list struct {
+				Items []item `json:"items"`
+			}
+			if err := json.Unmarshal([]byte(body), &list); err != nil {
+				t.Fatal(err)
+			}
+			i := slices.IndexFunc(list.Items, func(r item) bool { return r.ID == eveningRefuel })
+			if i < 0 {
+				t.Fatal(body)
+			}
+			if got := list.Items[i].Country; got == nil || got.Code != "LU" || got.Source != "default" {
+				t.Errorf("country: %+v", got)
+			}
+		})
+	}
 }
 
 func TestRefuelCountryRefusals(t *testing.T) {

@@ -63,11 +63,11 @@ describe('RefuelCountryEditor', () => {
     const items = select(wrapper).props('items') as {
       type?: string
       value?: string
-      title: string
+      text?: string
     }[]
-    const groups = items.filter((i) => i.type === 'subheader').map((i) => i.title)
+    const groups = items.filter((i) => i.type === 'subheader').map((i) => i.text)
     expect(groups).toEqual(['Average price known', 'No average price'])
-    const split = items.findIndex((i) => i.title === 'No average price')
+    const split = items.findIndex((i) => i.text === 'No average price')
     expect(split - 1).toBe(countries.length)
     expect(
       items
@@ -83,6 +83,70 @@ describe('RefuelCountryEditor', () => {
     await openForm(wrapper)
     const items = select(wrapper).props('items') as { value?: string }[]
     expect(items.map((i) => i.value)).toContain('US')
+  })
+
+  it('chooses a country by its first letters, never the heading above it', async () => {
+    const { wrapper } = editor()
+    await openForm(wrapper)
+    const type = async (key: string) => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await flushPromises()
+      return select(wrapper).props('modelValue') as string
+    }
+    // As "Average price known" and "No average price" begin.
+    expect(await type('a')).toBe('AT')
+    const later = performance.now() + 5000 // another word
+    const now = vi.spyOn(performance, 'now').mockReturnValue(later)
+    expect(await type('n')).toBe('NL')
+    expect(await type('o')).toBe('MK')
+    now.mockRestore()
+  })
+
+  it('shows the heading of each group in the list', async () => {
+    const { wrapper } = editor()
+    await openForm(wrapper)
+    await wrapper.find('.v-select .v-field').trigger('mousedown')
+    await flushPromises()
+    expect(document.querySelector('.v-list-subheader')?.textContent).toBe('Average price known')
+  })
+
+  it('waits for a save before it closes, or takes another choice', async () => {
+    let answer: (r: Refuel) => void = () => {}
+    api.setRefuelCountry.mockReturnValue(new Promise<Refuel>((resolve) => (answer = resolve)))
+    const { wrapper } = editor(entered)
+    await openForm(wrapper)
+    await submit(wrapper)
+    expect(select(wrapper).props('readonly')).toBe(true)
+    for (const button of ['.toggle', '.cancel', '.own'])
+      expect(wrapper.find(button).attributes('disabled')).toBeDefined()
+    // The button pressed keeps the focus.
+    expect(wrapper.find('.save').attributes('disabled')).toBeUndefined()
+    await submit(wrapper)
+    expect(api.setRefuelCountry).toHaveBeenCalledTimes(1)
+    answer(entered)
+    await flushPromises()
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(document.activeElement).toBe(toggle(wrapper).element)
+  })
+
+  it('waits for the own country too, and is left again once it failed', async () => {
+    let refuse: (e: ApiError) => void = () => {}
+    api.deleteRefuelCountry.mockReturnValue(new Promise((_, reject) => (refuse = reject)))
+    const { wrapper } = editor(entered)
+    await openForm(wrapper)
+    await wrapper.find('.own').trigger('click')
+    await flushPromises()
+    expect(select(wrapper).props('readonly')).toBe(true)
+    for (const button of ['.toggle', '.cancel', '.save'])
+      expect(wrapper.find(button).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.own').attributes('disabled')).toBeUndefined()
+    refuse(new ApiError(500, 'internal', ''))
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.find('.error-summary').element)
+    expect(select(wrapper).props('readonly')).toBe(false)
+    await wrapper.find('.cancel').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 
   it('saves the country chosen, refreshes, and says so on the button', async () => {
