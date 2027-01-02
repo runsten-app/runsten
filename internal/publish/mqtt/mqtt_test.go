@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	paho "github.com/eclipse/paho.mqtt.golang"
 	"github.com/eclipse/paho.mqtt.golang/packets"
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
@@ -430,6 +431,43 @@ func connectedWith(t *testing.T, p *Publisher, st *memStore, vehicles map[string
 		s := st.statusOf()
 		return !s.ConnectedAt.IsZero() && !s.FailedAt.After(s.ConnectedAt)
 	})
+}
+
+// Paho can report an open connection before its notification goroutine runs.
+// Flush on both sides of that notification, then change the battery level to
+// mark the end of the batch at the broker.
+func TestPublishBeforeConnectedNotification(t *testing.T) {
+	b := startBroker(t, nil, nil)
+	p := New(nil, nil, nil, clock.NewManual(t0), false, quiet)
+	c := &conn{
+		b:      brokerAt("mqtt://" + b.addr),
+		models: map[string]publish.Model{vehicle: {}},
+		values: map[string][]publish.Message{vehicle: {{Topic: state + "battery_level", Payload: "80", Retained: true}}},
+		sent:   map[string]map[string]string{},
+	}
+	opts := p.options(c)
+	notify := opts.OnConnectionNotification
+	opts.OnConnectionNotification = nil
+	c.client = paho.NewClient(opts)
+	defer c.client.Disconnect(quiesce)
+	if tok := c.client.Connect(); !tok.WaitTimeout(connectTimeout) || tok.Error() != nil {
+		t.Fatalf("connect: %v", tok.Error())
+	}
+	flush := func() {
+		t.Helper()
+		if err := p.flush(c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	flush()
+	notify(c.client, paho.ConnectionNotificationConnected{})
+	flush()
+	c.values[vehicle][0].Payload = "81"
+	flush()
+	want := []string{"runsten/status=online", state + "battery_level=80", state + "battery_level=81"}
+	if got := b.takeAtLeast(t, len(want)); !slices.Equal(got, want) {
+		t.Fatalf("received %v, want %v", got, want)
+	}
 }
 
 // TestPublish: connected, the publisher says it is online, with its testament, then the
