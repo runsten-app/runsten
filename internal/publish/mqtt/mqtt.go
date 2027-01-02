@@ -168,7 +168,7 @@ type conn struct {
 	logged string
 
 	mu sync.Mutex // guards what follows, written by paho's goroutines
-	// fresh: connected since the whole state was last sent.
+	// fresh: the next open connection needs the whole state.
 	fresh  bool
 	status publish.Status
 	dirty  bool // status not written yet
@@ -431,7 +431,13 @@ func (p *Publisher) open(b publish.Broker) {
 		discovery: map[string][]publish.Message{}, credentials: map[string][]publish.Message{},
 		settled: map[string][]publish.Message{}, sent: map[string]map[string]string{}, removed: map[string][]publish.Message{},
 	}
-	opts := paho.NewClientOptions().
+	c.client = paho.NewClient(p.options(c))
+	p.conns[b.AccountID] = c
+}
+
+func (p *Publisher) options(c *conn) *paho.ClientOptions {
+	b := c.b
+	return paho.NewClientOptions().
 		AddBroker(b.URL).
 		SetClientID(b.ClientIdentifier()).
 		SetUsername(b.Username).
@@ -445,10 +451,22 @@ func (p *Publisher) open(b publish.Broker) {
 		SetWriteTimeout(publishTimeout).
 		SetAutoReconnect(true).
 		SetMaxReconnectInterval(maxRetry).
-		SetCustomOpenConnectionFn(p.dial).
+		SetCustomOpenConnectionFn(c.onDial(p.dial)).
 		SetConnectionNotificationHandler(c.notified(p.clk))
-	c.client = paho.NewClient(opts)
-	p.conns[b.AccountID] = c
+}
+
+// Paho exposes the open connection before notifying us asynchronously.
+// Mark it fresh before handing it the socket, including on reconnect.
+func (c *conn) onDial(dial paho.OpenConnectionFunc) paho.OpenConnectionFunc {
+	return func(u *url.URL, opts paho.ClientOptions) (net.Conn, error) {
+		socket, err := dial(u, opts)
+		if err == nil {
+			c.mu.Lock()
+			c.fresh = true
+			c.mu.Unlock()
+		}
+		return socket, err
+	}
 }
 
 // cleanup is what a connection removes from its broker as it closes.
@@ -647,7 +665,6 @@ func (c *conn) notified(clk clock.Clock) paho.ConnectionNotificationHandler {
 		defer c.mu.Unlock()
 		switch n := n.(type) {
 		case paho.ConnectionNotificationConnected:
-			c.fresh = true
 			c.status.ConnectedAt = clk.Now()
 		case paho.ConnectionNotificationFailed:
 			c.status.FailedAt, c.status.Failure = clk.Now(), failure(n.Reason)
@@ -672,10 +689,11 @@ func (c *conn) failed(at time.Time, kind string) {
 // the vehicles gone. It stops at the first message the broker does not acknowledge,
 // which the next flush sends again.
 func (p *Publisher) flush(c *conn) error {
+	c.mu.Lock()
 	if !c.client.IsConnectionOpen() {
+		c.mu.Unlock()
 		return nil
 	}
-	c.mu.Lock()
 	fresh := c.fresh
 	c.fresh = false
 	c.mu.Unlock()
